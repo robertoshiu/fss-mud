@@ -408,6 +408,11 @@ export default {
       const id = w.resolveId(t.proto?.zone || 'common', d.item);
       if (w.protos.has(id) && w.rng.chance(d.chance ?? 1)) w.clone(id).moveTo(c);
     }
+    // 異界的菁英與首領也會掉彗星碎晶（強化 +4 以上的材料），不必回星團才拿得到
+    const zone = w.zones.get(t.proto?.zone);
+    if (zone?.world && !t.summoned && (rank === 'boss' || rank === 'elite') && w.protos.has('common/comet-crystal')) {
+      if (w.rng.chance(rank === 'boss' ? 0.35 : 0.06)) w.clone('common/comet-crystal').moveTo(c);
+    }
     // 掉落的兵器護具依怪物階級擲品質：精良 1 個詞綴、稀有 2 個、傳說 3 個（召喚物不掉好東西）
     if (w.d.items && !t.summoned) for (const it of c.inv) if (w.d.items.isGear(it) && it.quality === 'common') w.d.items.applyQuality(it, w.d.items.rollQuality(rank));
     if (w.state.comet?.active && w.protos.has('common/comet-crystal') && w.rng.chance(0.15)) w.clone('common/comet-crystal').moveTo(c);

@@ -19,8 +19,13 @@ export default {
     return PLANET_OF_ZONE[zone] || 'delta';
   },
 
+  // 依建議等級由低到高排
   worlds() {
-    return [...this.world.zones.values()].filter((z) => z.world).map((z) => ({ zone: z.id, ...z.world, entry: z.world.entry || `${z.id}/entry` }));
+    const lo = (x) => Number(String(x.levels || '').match(/\d+/)?.[0] ?? 999);
+    return [...this.world.zones.values()]
+      .filter((z) => z.world)
+      .map((z) => ({ zone: z.id, ...z.world, entry: z.world.entry || `${z.id}/entry` }))
+      .sort((a, b) => lo(a) - lo(b));
   },
 
   // 跨行星或異界時，先要去的出入口
@@ -99,6 +104,8 @@ export default {
       if (g.type === 'join') return 'capital/training-yard';
       if (g.type === 'fatima') return 'capital/fatima-workshop';
       if (g.type === 'enter') return g.room;
+      // 異界篇：還沒進過異界就帶去星門；要累積劇情線時，有進行中的劇情就去那裡，否則回星門挑一個
+      if (g.type === 'world' || g.type === 'lines') return storyRoom || 'gate/hall';
     }
     if (me.quests.sect) return me.quests.sect.n >= me.quests.sect.count ? me.master && this.spawnRoomOf(me.master) : this.spawnRoomOf(me.quests.sect.target);
     if (me.quests.bounty) return this.spawnRoomOf(me.quests.bounty.target);

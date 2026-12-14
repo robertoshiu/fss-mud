@@ -1049,8 +1049,9 @@ class Item extends Obj {
     this.equipped = null;
     this.gold = 0;
     this.req = proto.req || null;
-    this.quality = 'common';
-    this.mods = null;
+    // 固定品質的獎勵物品可以在原型寫 quality 與 mods
+    this.quality = proto.quality || 'common';
+    this.mods = proto.mods ? { ...proto.mods } : null;
     this.plus = 0;
     this.affixNames = null;
   }
@@ -6688,6 +6689,7 @@ __exports.default = {
 };
 __defs["core/content/zones/gate.js"] = function (__exports, __require) {
 // 萬界星門：王都中央廣場往下。用 portal 〈代號〉 前往各異界（異界區域檔有 world 欄位就會自動列入）。
+// 大廳有錢莊分號與懸賞榜；往下是主線最終章「彗星之源」的星門深處。
 
 __exports.default = {
   id: 'gate',
@@ -6696,11 +6698,24 @@ __exports.default = {
   rooms: {
     hall: {
       name: '萬界星門',
-      desc: '中央廣場底下挖出了一座超帝國時代的圓形殿堂，殿心立著一道由九重光環構成的巨門。每一重光環裡都映著一座經典中文 MUD 的異界：雪亭四洲、臨安江湖、風雲城郭、沉沒坎德斯、異想魔門、揚州古道、苦境武林、坦格拉美亞、太虛修真。（輸入 portal 查看異界、stories 查看劇情線）',
-      exits: { up: 'capital/plaza' },
-      flags: ['city', 'safe'],
-      spawns: [{ npc: 'warden', max: 1 }],
-      details: { '光環|巨門|星門': '九重光環緩緩轉動，靠近時會聽見另一個世界的聲音——馬蹄、刀劍、龍吟、仙雷、風雷與鐘聲。' },
+      desc: '中央廣場底下挖出了一座超帝國時代的圓形殿堂，殿心立著一道由九重光環構成的巨門。每一重光環裡都映著一座經典中文 MUD 的異界：雪亭四洲、臨安江湖、風雲城郭、沉沒坎德斯、異想魔門、揚州古道、苦境武林、坦格拉美亞、太虛修真。殿堂一角擺著錢莊分號的櫃檯與一面懸賞榜，往異界的旅人都在這裡存放行囊。巨門底下有一道往下的螺旋階梯，階梯盡頭透出彗星般的藍白光。（輸入 portal 查看異界、stories 查看劇情線）',
+      exits: { up: 'capital/plaza', down: 'depths' },
+      flags: ['city', 'safe', 'bank'],
+      spawns: [{ npc: 'warden', max: 1 }, { npc: 'teller', max: 1 }],
+      details: {
+        '光環|巨門|星門': '九重光環緩緩轉動，靠近時會聽見另一個世界的聲音——馬蹄、刀劍、龍吟、仙雷、風雷與鐘聲。',
+        '櫃檯|錢莊': '格利斯錢莊在這裡開的分號，存款與倉庫和王都本號相通（deposit、withdraw、store、retrieve）。',
+        '懸賞榜|榜': '榜上貼滿了各異界的委託，向帳房打聽懸賞（ask teller about 懸賞）。',
+        '階梯|螺旋階梯': '階梯一路往下，越往下越冷，石壁上結著發光的霜。',
+      },
+    },
+    depths: {
+      name: '星門深處',
+      desc: '螺旋階梯的盡頭是一座倒懸的穹頂，九重光環的根部全都扎進這裡，像樹根一樣纏著一團不斷脈動的藍白光核——那是史坦德彗星落下的碎片。光核周圍的空間像水面一樣起伏，偶爾浮現出你在各個異界見過的景色。光核前站著一道與你一模一樣的影子。',
+      exits: { up: 'hall' },
+      flags: ['indoor'],
+      spawns: [{ npc: 'comet-shade', max: 1 }],
+      details: { '光核|碎片|彗星': '光核的脈動和你懷裡晶片碎片的光一明一滅，節奏完全一致。' },
     },
   },
   npcs: {
@@ -6712,10 +6727,58 @@ __exports.default = {
         '星門|異界|portal': '這道門能通往九個彼此不相干的世界。站在這裡輸入 portal 看清單，portal 〈代號〉 就能過去；到了那邊，回到入口輸入 portal home 就會回來。',
         '劇情|故事|stories': '每個世界都有一段等著有緣人的故事。輸入 stories 看看，然後去找那邊的人打聽。',
         '危險|等級': '那些世界的敵人不會因為你是外來者而手下留情。看清楚建議等級再走。復活點不會改變，死了還是會回到星團這邊。',
+        '彗星|碎片|源頭|深處': '彗星每隔四千年經過一次，每次都在這裡落下一點東西。超帝國的人用它點亮了星門，卻從來沒弄懂它到底想要什麼。底下那團光，會模仿走近它的人。',
       },
     },
+    teller: {
+      name: '帳房艾洛', ids: ['teller', '帳房', '艾洛', 'banker'], title: '格利斯錢莊星門分號', gender: 'male', level: 30,
+      desc: '一個戴著單片眼鏡的年輕帳房，算盤打得飛快。他的櫃檯和王都錢莊本號用超帝國的通訊晶片連著，帳目一筆不差。',
+      flags: ['nokill', 'banker', 'bounty'],
+      ask: {
+        '錢莊|存錢|倉庫': '這裡和王都本號相通：deposit 存錢、withdraw 領錢、store 寄存物品、retrieve 取回，storage 看倉庫清單。',
+      },
+    },
+    'comet-shade': {
+      name: '彗星之影', ids: ['comet shade', 'shade', '彗星之影', '影子'], title: '星門深處', gender: 'none', level: 115,
+      desc: '一道和你一模一樣的影子，身上流轉著你走過的每一個異界的光——刀光、劍氣、雷火、龍息。它用你的招式、你的呼吸，靜靜看著你。',
+      flags: ['boss'],
+      attackMsgs: [
+        '$N使出了$n在異界學來的招式，一模一樣地打向$n的$l！',
+        '$N身上閃過另一個世界的光，一掌拍向$n的$l。',
+        '$N像鏡子一樣映出$n的破綻，一擊直取$n的$l！',
+      ],
+      abilities: [
+        { name: '萬界回響', kind: 'damage', mult: 2.8, chance: 0.15, charge: true,
+          warn: '$N身上九重光環同時亮起，九個世界的力量正往它掌心匯聚……',
+          msg: '$N把九個世界的力量一口氣砸在$n身上，四周的景色像碎鏡一樣片片剝落！' },
+        { name: '星塵環', kind: 'aoe', mult: 1.5, chance: 0.12,
+          msg: '$N周身爆開一圈彗星的冰塵，像刀片一樣掃過所有人！' },
+        { name: '異界殘影', kind: 'summon', npc: 'comet-echo', count: 2, once: true, below: 0.6, chance: 0.6,
+          msg: '光核一陣脈動，兩道來自異界的殘影從穹頂的水面裡走了出來！' },
+        { name: '彗核燃燒', kind: 'enrage', mult: 1.4, below: 0.3, once: true, chance: 1,
+          msg: '$N不再模仿任何人，身體化作一團燃燒的藍白彗火——這才是它的真面目！' },
+      ],
+      drops: [
+        { item: 'common/comet-crystal', chance: 1 },
+        { item: 'common/comet-crystal', chance: 0.5 },
+        { item: 'common/jindan-pill', chance: 0.2 },
+      ],
+    },
+    'comet-echo': {
+      name: '異界殘影', ids: ['echo', '殘影', '異界殘影'], gender: 'none', level: 80,
+      desc: '一道從光核裡走出來的殘影，模樣在劍客、騎士、修士之間不停變換。',
+      flags: ['aggressive'],
+      attackMsgs: ['$N換成一名劍客的模樣，一劍刺向$n的$l！', '$N化作一名修士，掐訣打出一道雷光，擊向$n的$l。'],
+    },
   },
-  items: {},
+  items: {
+    'comet-heart': {
+      name: '彗心星環', ids: ['comet heart', 'ring', '彗心星環', '星環'], unit: '枚', type: 'armor',
+      armor: { slot: 'accessory', ac: 6 }, quality: 'legend', mods: { hp: 200, ward: 6, crit: 6 },
+      value: 4000, weight: 1,
+      desc: '彗星之影消散後留下的一枚光環，環內有九道細細的光在流轉，各自映著一個異界。戴上它，彷彿能同時聽見九個世界的心跳。',
+    },
+  },
 };
 
 
@@ -14041,6 +14104,8 @@ top tower 看登塔排行。
   areas             區域與異界的建議等級
 每個異界都有一條劇情線：找當地的關鍵人物打聽（劇情、任務），一路打倒小王，最後討伐魔王，完成可得稱號。
 有些人物出場時會唸詩號。quest 會顯示進行中的劇情步驟，travel quest 會帶你去下一個目標。
+星門大廳有錢莊分號（和王都相通）與懸賞榜（ask teller about 懸賞）。異界的菁英與首領會掉彗星碎晶。
+主線第二章會帶你走過異界，最後在星門深處面對「彗星之影」。
 `,
   set: `{HIY}◎ 個人設定 ◎{NOR}
   set brief on|off      移動時不顯示房間長描述
@@ -14701,6 +14766,11 @@ __exports.default = {
     for (const d of t.drops || []) {
       const id = w.resolveId(t.proto?.zone || 'common', d.item);
       if (w.protos.has(id) && w.rng.chance(d.chance ?? 1)) w.clone(id).moveTo(c);
+    }
+    // 異界的菁英與首領也會掉彗星碎晶（強化 +4 以上的材料），不必回星團才拿得到
+    const zone = w.zones.get(t.proto?.zone);
+    if (zone?.world && !t.summoned && (rank === 'boss' || rank === 'elite') && w.protos.has('common/comet-crystal')) {
+      if (w.rng.chance(rank === 'boss' ? 0.35 : 0.06)) w.clone('common/comet-crystal').moveTo(c);
     }
     // 掉落的兵器護具依怪物階級擲品質：精良 1 個詞綴、稀有 2 個、傳說 3 個（召喚物不掉好東西）
     if (w.d.items && !t.summoned) for (const it of c.inv) if (w.d.items.isGear(it) && it.quality === 'common') w.d.items.applyQuality(it, w.d.items.rollQuality(rank));
@@ -15942,7 +16012,7 @@ __exports.default = {
     const q = this.current(p);
     if (q) {
       o += `{HIY}【主線・星墜之子 ${p.quests.main.step + 1}/${MAIN.length}】${q.title}{NOR}\n  ${q.desc}\n`;
-      if (q.goal.count > 1) o += `  進度：${p.quests.main.progress.n || 0}/${q.goal.count}\n`;
+      if (q.goal.count > 1) o += `  進度：${this.progress(p, q)}/${q.goal.count}\n`;
     } else o += '{HIG}【主線】星墜之子 已完成。{NOR}\n';
     const s = p.quests.sect;
     if (s) o += `{HIY}【師門】{NOR}擊殺${s.name} ${s.n}/${s.count}${s.n >= s.count ? '　{HIG}已完成，回去向師父覆命（ask 師父 about 任務）{NOR}' : ''}\n`;
@@ -15967,18 +16037,18 @@ __exports.default = {
     if (r.title && !p.titles.includes(r.title)) {
       p.titles.push(r.title);
       p.title = r.title;
+      w.d.channel.system(`{HIY}【星團】${p.name}完成了主線「${q.title}」，獲得稱號「${r.title}」！{NOR}`);
     }
     p.tell(`{HIG}獎勵：${[r.exp && `${r.exp} 點經驗`, r.pot && `${r.pot} 點潛能`, r.gold && `${r.gold} 星團幣`, ...(r.items || []).map((i) => w.protos.get(i)?.name), r.title && `稱號「${r.title}」`].filter(Boolean).join('、')}{NOR}\n`);
     p.quests.main.step++;
     p.quests.main.progress = {};
     const next = this.current(p);
     if (next) p.tell(`\n{HIY}【主線】${next.title}{NOR}：${next.desc}\n`);
-    else {
-      p.tell('\n{HIW}光皇天照在王宮前庭接見了你。祂只是靜靜看了你一會兒，說了一句：「星團很大，去走走吧。」主線「星墜之子」到此告一段落。{NOR}\n');
-      w.d.channel.system(`{HIY}【星團】${p.name}完成了「星墜之子」的旅程，獲得稱號「星墜之子」！{NOR}`);
-    }
+    else p.tell('\n{HIW}史坦德彗星漸漸遠去，萬界星門的九重光環卻依然亮著。主線「星墜之子」全部完成——往後的路，由你自己決定。{NOR}\n');
     if (next?.goal.type === 'join' && p.family) this.complete(p);
     if (next?.goal.type === 'fatima' && p.fatima) this.complete(p);
+    if (next?.goal.type === 'lines' && this.progress(p, next) >= next.goal.count) this.complete(p);
+    if (next?.goal.type === 'world' && w.zones.get(p.room()?.zone)?.world) this.complete(p);
     w.d.login.save(p);
   },
 
@@ -16045,6 +16115,23 @@ __exports.default = {
     this.world.d.story?.onEnter(p, room);
     const q = this.current(p);
     if (q && q.goal.type === 'enter' && room.id === q.goal.room) this.complete(p);
+    if (q && q.goal.type === 'world' && this.world.zones.get(room.zone)?.world) this.complete(p);
+  },
+
+  // 完成一條異界劇情線之後
+  onLineDone(p) {
+    const q = this.current(p);
+    if (!q || q.goal.type !== 'lines') return;
+    const n = this.progress(p, q);
+    if (n >= q.goal.count) this.complete(p);
+    else p.tell(`{HIY}【主線】${q.title}：${n}/${q.goal.count}{NOR}\n`);
+  },
+
+  // 目前主線步驟的進度數字
+  progress(p, q = this.current(p)) {
+    if (!q) return 0;
+    if (q.goal.type === 'lines') return p.quests.linesDone?.length || 0;
+    return p.quests.main.progress.n || 0;
   },
 
   onJoin(p) {
@@ -16128,7 +16215,8 @@ __exports.default = {
 __defs["core/content/quests.js"] = function (__exports, __require) {
 // 主線「星墜之子」與師門任務、懸賞榜資料。
 // goal.type：ask（向 npc 打聽 topic）、kill（殺 target 原型 count 次）、give（把 item 交給 npc）、
-//            enter（走進 room）、join（拜入任一門派）、fatima（擁有法提瑪）、mhkill（搭乘 MH 擊殺 target）
+//            enter（走進 room）、join（拜入任一門派）、fatima（擁有法提瑪）、mhkill（搭乘 MH 擊殺 target）、
+//            world（走進任何一個異界）、lines（累計完成 count 條異界劇情線）
 
 const MAIN = [
   {
@@ -16180,6 +16268,42 @@ const MAIN = [
     done: '盜賊頭目的機體冒著黑煙倒下。不久，王宮派來使者：光皇天照想見見這位「從星空墜落的人」。',
     reward: { exp: 8000, pot: 2000, gold: 3000, title: '星墜之子' },
   },
+  // ---------- 第二章：萬界星門 ----------
+  {
+    id: 'gate', title: '星門異動',
+    desc: '光皇天照在王宮前庭接見了你，只說了一句：「星團很大，去走走吧。」離開王宮時，法提瑪工房的學徒氣喘吁吁地追上來：大師說晶片碎片又在發光了。回法提瑪工房問大師「星門」的事（ask meister about 星門）。',
+    goal: { type: 'ask', npc: 'capital/meister', topic: '星門|異界|彗星|碎片' },
+    done: '大師把碎片和星核並排放在光譜儀下：「星核裡的資料說，超帝國在王都中央廣場底下建了一座『萬界星門』，靠史坦德彗星落下的碎片點亮。彗星這次經過，九重光環全都醒了——每一重都通往另一個世界。你的碎片和它在共鳴。去看看吧，守門人諾瓦會告訴你怎麼走。」',
+    reward: { exp: 3000, pot: 1000, gold: 1000 },
+  },
+  {
+    id: 'portal', title: '初入異界',
+    desc: '從王都中央廣場往下（down）到萬界星門，輸入 portal 看九個異界的建議等級，挑一個適合你實力的走進去（portal 〈代號〉）。不知道選哪個，輸入 next。',
+    goal: { type: 'world' },
+    done: '另一個世界的風吹在你臉上，氣味、光線、連星空都不一樣了。懷裡的晶片碎片輕輕一震，好像在記下這裡的一切。看來每個異界的故事裡，都藏著彗星留下的痕跡。',
+    reward: { exp: 2000, pot: 800 },
+  },
+  {
+    id: 'echoes', title: '異界的回聲',
+    desc: '完成三條異界劇情線（stories 查看進度；異界入口附近的人通常知道當地的故事）。每完成一條，晶片碎片就會吸收一道彗星的回聲。',
+    goal: { type: 'lines', count: 3 },
+    done: '三道回聲在碎片裡交疊成一段模糊的影像：一團藍白的光，蹲踞在萬界星門的根部，正一點一點模仿著每個走過星門的人。',
+    reward: { exp: 30000, pot: 8000, gold: 10000, items: ['common/comet-crystal', 'common/comet-crystal'] },
+  },
+  {
+    id: 'six', title: '萬界行旅',
+    desc: '再完成更多異界劇情線，累計六條。碎片裡的影像越來越清楚了。',
+    goal: { type: 'lines', count: 6 },
+    done: '六道回聲合在一起，碎片終於指向了一個方向——萬界星門底下的螺旋階梯。守門人諾瓦看著你，輕輕點頭：「它已經學得夠像你了。下去吧。」',
+    reward: { exp: 60000, pot: 15000, gold: 20000, items: ['common/comet-crystal', 'common/comet-crystal'] },
+  },
+  {
+    id: 'source', title: '彗星之源',
+    desc: '從萬界星門往下到「星門深處」，擊敗模仿著你的「彗星之影」（建議實力 100 以上，可以組隊）。',
+    goal: { type: 'kill', target: 'gate/comet-shade', count: 1 },
+    done: '彗星之影的最後一絲光散進光核裡。光核安靜下來，九重光環同時發出一聲長長的鳴響，像是在道謝。你懷裡的晶片碎片化成了一枚光環——裡面流轉著九個世界的光。',
+    reward: { exp: 120000, pot: 30000, gold: 50000, items: ['gate/comet-heart'], title: '萬界行者' },
+  },
 ];
 
 // 師門任務：依玩家實力（約等於主要武功等級）挑選目標；不存在的原型會自動略過
@@ -16210,9 +16334,37 @@ const SECT_TARGETS = [
   { target: 'peak/thunder-ape', name: '雷紋巨猿', min: 65, max: 106 },
   { target: 'peak/lightning-serpent', name: '雷蛟', min: 70, max: 120 },
   { target: 'peak/fallen-cultivator', name: '墮修', min: 78, max: 400 },
+  // 異界（萬界星門 portal 過去；travel quest 會先帶你到星門）
+  { target: 'w-eastern/tengu', name: '謫仙妖鴉', min: 20, max: 39 },
+  { target: 'w-eastern/bone-soldier', name: '酆都鬼卒', min: 23, max: 47 },
+  { target: 'w-dream/page-bat', name: '皇極禁衛', min: 25, max: 49 },
+  { target: 'w-jianghu/cult-disciple', name: '神教教眾', min: 25, max: 49 },
+  { target: 'w-jianghu/renegade-monk', name: '少林叛僧', min: 27, max: 55 },
+  { target: 'w-xiake/wangfu-guard', name: '慕容世家家賊', min: 29, max: 58 },
+  { target: 'w-dream/moon-jelly', name: '龍泉妖魅', min: 30, max: 60 },
+  { target: 'w-jianghu/cliff-guard', name: '黑木崖守衛', min: 31, max: 61 },
+  { target: 'w-xiake/killer', name: '西夏一品堂殺手', min: 34, max: 68 },
+  { target: 'w-dream/nightmare-shade', name: '影魔侍從', min: 36, max: 72 },
+  { target: 'w-fengyun/lost-challenger', name: '金錢幫死士', min: 36, max: 73 },
+  { target: 'w-kok/bandit-knight', name: '暗影騎士', min: 36, max: 73 },
+  { target: 'w-xiake/snake-servant', name: '白駝山蛇奴', min: 39, max: 78 },
+  { target: 'w-kok/sewer-lich', name: '下水道巫妖', min: 42, max: 83 },
+  { target: 'w-fengyun/storm-puppet', name: '蝙蝠島暗衛', min: 42, max: 83 },
+  { target: 'w-lost/drowned-soldier', name: '坎德斯亡兵', min: 44, max: 88 },
+  { target: 'w-fengyun/gale-fiend', name: '西方魔教刺客', min: 47, max: 94 },
+  { target: 'w-lost/gargoyle', name: '聖堂石像鬼', min: 48, max: 96 },
+  { target: 'w-kok/winged-demon', name: '長翼惡魔', min: 51, max: 101 },
+  { target: 'w-lost/death-knight', name: '闇黑騎士', min: 52, max: 104 },
+  { target: 'w-lost/crypt-ghoul', name: '古墓食屍鬼', min: 56, max: 112 },
+  { target: 'w-pili/demon-soldier', name: '異度魔兵', min: 57, max: 114 },
+  { target: 'w-xiuzhen/underworld-guardian', name: '酆都四聖獸陰靈', min: 61, max: 122 },
+  { target: 'w-pili/blood-assassin', name: '血榜殺手', min: 62, max: 124 },
+  { target: 'w-pili/curse-puppet', name: '召陰式神', min: 68, max: 136 },
+  { target: 'w-xiuzhen/tribulation-guard', name: '紫霄天劫將', min: 73, max: 146 },
+  { target: 'w-pili/sand-rider', name: '赦生魔騎', min: 75, max: 150 },
 ];
 
-// 懸賞榜（王都酒館、哈斯哈傭兵公會）：min／max 是適合的玩家實力
+// 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力
 const BOUNTIES = [
   { target: 'wilds/bandit-scout', count: 3, gold: 300, exp: 400, min: 15, max: 40, text: '北境荒原的盜賊斥候屢次搶劫商隊，討伐三名。' },
   { target: 'wilds/crystal-lizard', count: 3, gold: 250, exp: 350, min: 12, max: 35, text: '晶化蜥蜴咬傷了驛站的馱獸，討伐三隻。' },
@@ -16228,6 +16380,21 @@ const BOUNTIES = [
   { target: 'abyss/arc-guardian', count: 1, gold: 12000, exp: 20000, min: 70, max: 140, text: '學院懸賞：擊敗超帝國守護神「阿爾卡」。' },
   { target: 'peak/cloud-dragonling', count: 1, gold: 8000, exp: 14000, min: 80, max: 140, text: '雲龍幼體在雷劫峰上傷人，制伏它。' },
   { target: 'peak/peak-elder', count: 1, gold: 20000, exp: 35000, min: 95, max: 400, text: '讓守峰古修的殘魂安息。' },
+  // 異界的懸賞（萬界星門的帳房也收）
+  { target: 'w-eastern/nether-boss', count: 1, gold: 1600, exp: 2900, min: 30, max: 56, text: '雪亭四洲的幽冥地界出了個黑袍怪人，夜夜勾魂，討伐他。' },
+  { target: 'w-dream/hourglass-keeper', count: 1, gold: 2700, exp: 4900, min: 39, max: 73, text: '異想魔門的厲劍擎替魔道守關，擋了無數旅人，擊敗他。' },
+  { target: 'w-jianghu/yang-lianting', count: 1, gold: 3700, exp: 6700, min: 46, max: 85, text: '臨安江湖：楊蓮亭把持神教，假傳號令，擒下他。' },
+  { target: 'w-xiake/ouyang-ke', count: 1, gold: 4400, exp: 7800, min: 50, max: 92, text: '揚州古道：歐陽克仗著叔父的名頭橫行鄉里，教訓他。' },
+  { target: 'w-lost/death-knight', count: 3, gold: 6700, exp: 11500, min: 60, max: 112, text: '沉沒的坎德斯：闇黑騎士在廢城裡巡行，討伐三名。' },
+  { target: 'w-fengyun/heaven-champ', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '風雲城郭：上官金虹以金錢幫號令群雄，挫敗他。' },
+  { target: 'w-kok/modora', count: 1, gold: 7400, exp: 13300, min: 64, max: 120, text: '坦格拉美亞：惡魔莫多拉在地底召集魔物，討伐它。' },
+  { target: 'w-lost/court-mage', count: 1, gold: 8600, exp: 15600, min: 70, max: 130, text: '沉沒的坎德斯：宮廷法師尤麗被邪神蠱惑，阻止她。' },
+  { target: 'w-pili/blood-assassin', count: 3, gold: 9500, exp: 16200, min: 71, max: 133, text: '苦境武林：血榜殺手四處接單暗殺，清除三名。' },
+  { target: 'w-xiuzhen/qinguang-wang', count: 1, gold: 11000, exp: 19800, min: 79, max: 147, text: '太虛修真：秦廣王擅改生死簿，去和他講講道理。' },
+  { target: 'w-xiuzhen/wang-tianya', count: 1, gold: 27000, exp: 45600, min: 98, max: 182, text: '太虛修真：望天涯要以眾生為爐鼎飛昇，擊敗他。' },
+  { target: 'w-pili/bujianque', count: 1, gold: 17400, exp: 31400, min: 99, max: 185, text: '苦境武林：補劍缺為魔界鑄劍，打斷他的爐火。' },
+  { target: 'w-pili/jiuhuo', count: 1, gold: 18500, exp: 33300, min: 102, max: 190, text: '苦境武林：九禍坐鎮異度魔界的前線，擊退她。' },
+  { target: 'w-pili/zhuwu', count: 1, gold: 32300, exp: 54400, min: 106, max: 199, text: '苦境武林：銀鍠朱武率異度魔界叩關，正面擊敗他。' },
 ];
 
 Object.defineProperty(__exports, "MAIN", { enumerable: true, get: () => MAIN });
@@ -16958,8 +17125,13 @@ __exports.default = {
     return PLANET_OF_ZONE[zone] || 'delta';
   },
 
+  // 依建議等級由低到高排
   worlds() {
-    return [...this.world.zones.values()].filter((z) => z.world).map((z) => ({ zone: z.id, ...z.world, entry: z.world.entry || `${z.id}/entry` }));
+    const lo = (x) => Number(String(x.levels || '').match(/\d+/)?.[0] ?? 999);
+    return [...this.world.zones.values()]
+      .filter((z) => z.world)
+      .map((z) => ({ zone: z.id, ...z.world, entry: z.world.entry || `${z.id}/entry` }))
+      .sort((a, b) => lo(a) - lo(b));
   },
 
   // 跨行星或異界時，先要去的出入口
@@ -17038,6 +17210,8 @@ __exports.default = {
       if (g.type === 'join') return 'capital/training-yard';
       if (g.type === 'fatima') return 'capital/fatima-workshop';
       if (g.type === 'enter') return g.room;
+      // 異界篇：還沒進過異界就帶去星門；要累積劇情線時，有進行中的劇情就去那裡，否則回星門挑一個
+      if (g.type === 'world' || g.type === 'lines') return storyRoom || 'gate/hall';
     }
     if (me.quests.sect) return me.quests.sect.n >= me.quests.sect.count ? me.master && this.spawnRoomOf(me.master) : this.spawnRoomOf(me.quests.sect.target);
     if (me.quests.bounty) return this.spawnRoomOf(me.quests.bounty.target);
@@ -17622,6 +17796,7 @@ __exports.default = {
       w.d.items?.recallQuestItems(p, ids);
       if (line.finale) p.tell(`\n{HIW}${line.finale}{NOR}\n`);
       w.d.channel.system(`{HIM}【異界】${p.name}完成了劇情線「${line.title}」！{NOR}`);
+      w.d.quest?.onLineDone(p);
     } else {
       this.showStep(p, line);
       this.checkCollect(p, line);
@@ -17728,6 +17903,7 @@ __defs["core/daemons/items.js"] = function (__exports, __require) {
 
 const { REALMS } = __require("core/realms.js");
 const { Item } = __require("core/entity.js");
+const { AREAS } = __require("core/content/atlas.js");
 
 const QUALITY = {
   common: { name: '普通', color: '', affixes: 0 },
@@ -17775,14 +17951,76 @@ __exports.default = {
     return 1;
   },
 
-  // 需求境界：原型可以用 req: { realm: 'zhuji' } 指定，否則依強度自動算（tier 1 無需求）
+  // 需求境界：原型可以用 req: { realm: 'zhuji' } 指定。
+  // 沒指定時取兩者較低的：①依強度（傷害、護甲）②依出處等級（在哪裡拿得到）——
+  // 出處等級減 15 之後，那個實力的玩家通常修到什麼境界，就要求什麼境界，
+  // 這樣異界的商店貨、首領掉寶與劇情獎勵，在拿到它的地方就穿得上。
   reqRealm(it) {
     const r = it.req?.realm;
     if (r !== undefined) {
       const i = typeof r === 'number' ? r : REALMS.findIndex((x) => x.id === r);
       return Math.max(0, i);
     }
-    return this.isGear(it) ? this.tier(it) - 1 : 0;
+    if (!this.isGear(it)) return 0;
+    const byPower = this.tier(it) - 1;
+    const lv = this.sourceLevels().get(it.protoId);
+    return lv === undefined ? byPower : Math.min(byPower, this.typicalRealm(lv - 15));
+  },
+
+  // 實力 P 的玩家（技能練到上限）通常修到的境界：技能 ≈ P − 5，上限 = ∛(exp×10) × 境界倍率
+  typicalRealm(power) {
+    const S = Math.max(1, power - 5);
+    let r = 0;
+    for (let k = 0; k < REALMS.length; k++) {
+      const exp = (S / REALMS[r].mult) ** 3 / 10 - 100;
+      let nr = 0;
+      REALMS.forEach((x, i) => {
+        if (exp >= x.exp) nr = i;
+      });
+      if (nr <= r) return r;
+      r = nr;
+    }
+    return r;
+  },
+
+  // 區域的入口等級：異界看 world.levels，星團看區域表
+  zoneLevel(zoneId) {
+    const z = this.world.zones.get(zoneId);
+    const txt = z?.world?.levels || AREAS.find((a) => a.zone === zoneId)?.levels;
+    const m = String(txt || '').match(/\d+/);
+    return m ? Number(m[0]) : undefined;
+  },
+
+  // 每件物品「最早在哪個等級拿得到」：怪物身上的兵器護具與掉落看怪物等級、
+  // 商店與地上撿的看區域入口等級、劇情獎勵看該異界的最高等級
+  sourceLevels() {
+    if (this._levels) return this._levels;
+    const w = this.world;
+    const lv = new Map();
+    const note = (zone, ref, level) => {
+      if (!ref || level === undefined || Number.isNaN(level)) return;
+      const id = w.resolveId(zone, typeof ref === 'string' ? ref : ref.item);
+      if (!lv.has(id) || lv.get(id) > level) lv.set(id, level);
+    };
+    for (const z of w.content.zones || []) {
+      const zl = this.zoneLevel(z.id);
+      for (const n of Object.values(z.npcs || {})) {
+        if (n.level && !(n.flags || []).includes('nokill')) {
+          note(z.id, n.weapon, n.level);
+          for (const ref of n.wear || []) note(z.id, ref, n.level);
+          for (const ref of n.carry || []) note(z.id, ref, n.level);
+          for (const d of n.drops || []) note(z.id, d, n.level);
+        }
+        for (const ref of n.shop?.sells || []) note(z.id, ref, zl);
+      }
+      for (const r of Object.values(z.rooms || {})) for (const sp of r.spawns || []) if (sp.item) note(z.id, sp.item, zl);
+      if (z.story && z.world) {
+        const top = Number((String(z.world.levels).match(/\d+/g) || []).pop());
+        for (const st of z.story.steps || []) for (const ref of st.reward?.items || []) note(z.id, ref, top);
+      }
+    }
+    this._levels = lv;
+    return lv;
   },
 
   canEquip(me, it) {
@@ -17824,8 +18062,10 @@ __exports.default = {
   rename(it) {
     const base = it.baseName || it.name;
     it.baseName = base;
-    const q = { fine: 1.6, rare: 2.8, legend: 5 }[it.quality] || 1;
-    it.value = Math.round((this.world.protos.get(it.protoId)?.value ?? it.value) * q * (1 + (it.plus || 0) * 0.2));
+    const proto = this.world.protos.get(it.protoId);
+    // 原型自己寫好品質的（例如主線獎勵），價值已經算在原型裡
+    const q = proto?.quality ? 1 : { fine: 1.6, rare: 2.8, legend: 5 }[it.quality] || 1;
+    it.value = Math.round((proto?.value ?? it.value) * q * (1 + (it.plus || 0) * 0.2));
     const prefix = (it.affixNames || []).slice(0, 2).join('');
     it.name = `${it.plus ? `+${it.plus} ` : ''}${prefix}${base}`;
   },
@@ -18029,7 +18269,7 @@ const HINTS = {
   capital: '這裡是格利斯王都。不知道路的話，輸入 travel 看地標清單，travel 〈地標〉 會自動帶你過去。',
   gear: '你拿到了一件帶特殊屬性的裝備！look 它可以看詳細數值。到兵器鋪或防具鋪可以用 enhance 強化。',
   heavy: '你的背包快裝不下了。賣掉用不到的東西（當鋪 sell），或到錢莊用 store 寄存。',
-  gate: '萬界星門通往七個異界，每個都有自己的劇情線。輸入 portal 看清單，stories 看劇情進度。',
+  gate: '萬界星門通往九個異界，每個都有自己的劇情線。輸入 portal 看清單（含建議等級），stories 看劇情進度。大廳的帳房艾洛是錢莊分號，也收懸賞委託。',
 };
 
 __exports.default = {
@@ -18068,14 +18308,47 @@ __exports.default = {
     const next = REALMS[p.realm + 1];
     if (next && p.exp >= next.exp && tips.length < 3) tips.push(`經驗已夠突破到「${next.name}」：內力上限需要 ${next.neili}（目前 ${p.maxNeili}）${next.item ? `，還要準備突破材料` : ''}，然後 breakthrough。`);
     if (tips.length < 3) {
-      const fit = AREAS.find((a) => {
-        const [lo, hi] = a.levels.split('–').map(Number);
-        return power >= lo && power <= hi && a.zone !== 'village';
-      });
-      const z = fit && w.zones.get(fit.zone);
-      if (z) tips.push(`以你目前的實力（約 ${power}），適合去「${z.name}」練功：${fit.how}。`);
+      const spot = this.trainingSpot(p, power);
+      if (spot) tips.push(spot);
     }
     return tips.slice(0, 3);
+  },
+
+  // 依實力推薦練功地點：主線走到異界篇之後（或實力 25 以上），優先推薦劇情還沒完成的異界
+  trainingSpot(p, power) {
+    const w = this.world;
+    const range = (txt) => (String(txt).match(/\d+/g) || []).map(Number);
+    const fits = (txt, slack = 0) => {
+      const [lo, hi] = range(txt);
+      return lo !== undefined && power >= lo - slack && power <= (hi ?? lo) + slack;
+    };
+    const gap = (t) => {
+      const [lo, hi] = range(t);
+      return Math.abs((lo + (hi ?? lo)) / 2 - power);
+    };
+    const done = new Set(p.quests.linesDone || []);
+    const active = new Set(Object.keys(p.quests.lines || {}));
+    const worlds = w.d.nav?.worlds() || [];
+    const lineOf = (zone) => [...(w.d.story?.lines.values() || [])].find((l) => l.zone === zone);
+    const wantWorld = power >= 25 || p.quests.main.step >= MAIN.findIndex((q) => q.id === 'portal');
+    if (wantWorld) {
+      const pickWorld = worlds
+        .filter((x) => fits(x.levels))
+        .map((x) => ({ x, line: lineOf(x.zone) }))
+        .filter(({ line }) => line && !done.has(line.id) && !active.has(line.id) && power >= (line.min ?? 0))
+        // 等級區間的中點最接近目前實力的優先
+        .sort((a, b) => gap(a.x.levels) - gap(b.x.levels))[0];
+      if (pickWorld) {
+        const { x, line } = pickWorld;
+        return `以你目前的實力（約 ${power}），可以去異界「${x.name.replace(/^異界・/, '')}」：到萬界星門輸入 portal ${x.key}，那裡的劇情線「${line.title}」你還沒走過。`;
+      }
+    }
+    const home = AREAS.filter((a) => (a.zone !== 'village' || power < 10) && fits(a.levels)).sort((a, b) => gap(a.levels) - gap(b.levels))[0];
+    const z = home && w.zones.get(home.zone);
+    if (z) return z.id === 'village' ? `以你目前的實力（約 ${power}），先在星墜村附近練練：村東的野豬、墜落地點的晶化野獸，再到練武場 learn trainer 學基本功。` : `以你目前的實力（約 ${power}），適合去「${z.name}」練功：${home.how}。`;
+    const any = wantWorld && worlds.find((x) => fits(x.levels, 10));
+    if (any) return `以你目前的實力（約 ${power}），可以去異界「${any.name.replace(/^異界・/, '')}」練功（萬界星門 portal ${any.key}）。`;
+    return null;
   },
 };
 
@@ -18227,7 +18500,7 @@ __exports.default = {
     if (main) {
       entries.push({
         kind: 'main', title: main.title, step: p.quests.main.step + 1, total: MAIN.length, desc: main.desc,
-        progress: main.goal.count > 1 ? `${p.quests.main.progress.n || 0}/${main.goal.count}` : null,
+        progress: main.goal.count > 1 ? `${w.d.quest.progress(p, main)}/${main.goal.count}` : null,
       });
     }
     const s = p.quests.sect;

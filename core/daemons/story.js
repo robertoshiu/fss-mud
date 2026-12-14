@@ -132,6 +132,7 @@ export default {
       w.d.items?.recallQuestItems(p, ids);
       if (line.finale) p.tell(`\n{HIW}${line.finale}{NOR}\n`);
       w.d.channel.system(`{HIM}【異界】${p.name}完成了劇情線「${line.title}」！{NOR}`);
+      w.d.quest?.onLineDone(p);
     } else {
       this.showStep(p, line);
       this.checkCollect(p, line);

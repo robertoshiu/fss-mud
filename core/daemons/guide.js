@@ -16,7 +16,7 @@ const HINTS = {
   capital: '這裡是格利斯王都。不知道路的話，輸入 travel 看地標清單，travel 〈地標〉 會自動帶你過去。',
   gear: '你拿到了一件帶特殊屬性的裝備！look 它可以看詳細數值。到兵器鋪或防具鋪可以用 enhance 強化。',
   heavy: '你的背包快裝不下了。賣掉用不到的東西（當鋪 sell），或到錢莊用 store 寄存。',
-  gate: '萬界星門通往七個異界，每個都有自己的劇情線。輸入 portal 看清單，stories 看劇情進度。',
+  gate: '萬界星門通往九個異界，每個都有自己的劇情線。輸入 portal 看清單（含建議等級），stories 看劇情進度。大廳的帳房艾洛是錢莊分號，也收懸賞委託。',
 };
 
 export default {
@@ -55,13 +55,46 @@ export default {
     const next = REALMS[p.realm + 1];
     if (next && p.exp >= next.exp && tips.length < 3) tips.push(`經驗已夠突破到「${next.name}」：內力上限需要 ${next.neili}（目前 ${p.maxNeili}）${next.item ? `，還要準備突破材料` : ''}，然後 breakthrough。`);
     if (tips.length < 3) {
-      const fit = AREAS.find((a) => {
-        const [lo, hi] = a.levels.split('–').map(Number);
-        return power >= lo && power <= hi && a.zone !== 'village';
-      });
-      const z = fit && w.zones.get(fit.zone);
-      if (z) tips.push(`以你目前的實力（約 ${power}），適合去「${z.name}」練功：${fit.how}。`);
+      const spot = this.trainingSpot(p, power);
+      if (spot) tips.push(spot);
     }
     return tips.slice(0, 3);
+  },
+
+  // 依實力推薦練功地點：主線走到異界篇之後（或實力 25 以上），優先推薦劇情還沒完成的異界
+  trainingSpot(p, power) {
+    const w = this.world;
+    const range = (txt) => (String(txt).match(/\d+/g) || []).map(Number);
+    const fits = (txt, slack = 0) => {
+      const [lo, hi] = range(txt);
+      return lo !== undefined && power >= lo - slack && power <= (hi ?? lo) + slack;
+    };
+    const gap = (t) => {
+      const [lo, hi] = range(t);
+      return Math.abs((lo + (hi ?? lo)) / 2 - power);
+    };
+    const done = new Set(p.quests.linesDone || []);
+    const active = new Set(Object.keys(p.quests.lines || {}));
+    const worlds = w.d.nav?.worlds() || [];
+    const lineOf = (zone) => [...(w.d.story?.lines.values() || [])].find((l) => l.zone === zone);
+    const wantWorld = power >= 25 || p.quests.main.step >= MAIN.findIndex((q) => q.id === 'portal');
+    if (wantWorld) {
+      const pickWorld = worlds
+        .filter((x) => fits(x.levels))
+        .map((x) => ({ x, line: lineOf(x.zone) }))
+        .filter(({ line }) => line && !done.has(line.id) && !active.has(line.id) && power >= (line.min ?? 0))
+        // 等級區間的中點最接近目前實力的優先
+        .sort((a, b) => gap(a.x.levels) - gap(b.x.levels))[0];
+      if (pickWorld) {
+        const { x, line } = pickWorld;
+        return `以你目前的實力（約 ${power}），可以去異界「${x.name.replace(/^異界・/, '')}」：到萬界星門輸入 portal ${x.key}，那裡的劇情線「${line.title}」你還沒走過。`;
+      }
+    }
+    const home = AREAS.filter((a) => (a.zone !== 'village' || power < 10) && fits(a.levels)).sort((a, b) => gap(a.levels) - gap(b.levels))[0];
+    const z = home && w.zones.get(home.zone);
+    if (z) return z.id === 'village' ? `以你目前的實力（約 ${power}），先在星墜村附近練練：村東的野豬、墜落地點的晶化野獸，再到練武場 learn trainer 學基本功。` : `以你目前的實力（約 ${power}），適合去「${z.name}」練功：${home.how}。`;
+    const any = wantWorld && worlds.find((x) => fits(x.levels, 10));
+    if (any) return `以你目前的實力（約 ${power}），可以去異界「${any.name.replace(/^異界・/, '')}」練功（萬界星門 portal ${any.key}）。`;
+    return null;
   },
 };

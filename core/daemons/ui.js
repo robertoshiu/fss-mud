@@ -143,7 +143,7 @@ export default {
     if (main) {
       entries.push({
         kind: 'main', title: main.title, step: p.quests.main.step + 1, total: MAIN.length, desc: main.desc,
-        progress: main.goal.count > 1 ? `${p.quests.main.progress.n || 0}/${main.goal.count}` : null,
+        progress: main.goal.count > 1 ? `${w.d.quest.progress(p, main)}/${main.goal.count}` : null,
       });
     }
     const s = p.quests.sect;

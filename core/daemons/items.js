@@ -2,6 +2,7 @@
 
 import { REALMS } from '../realms.js';
 import { Item } from '../entity.js';
+import { AREAS } from '../content/atlas.js';
 
 export const QUALITY = {
   common: { name: '普通', color: '', affixes: 0 },
@@ -49,14 +50,76 @@ export default {
     return 1;
   },
 
-  // 需求境界：原型可以用 req: { realm: 'zhuji' } 指定，否則依強度自動算（tier 1 無需求）
+  // 需求境界：原型可以用 req: { realm: 'zhuji' } 指定。
+  // 沒指定時取兩者較低的：①依強度（傷害、護甲）②依出處等級（在哪裡拿得到）——
+  // 出處等級減 15 之後，那個實力的玩家通常修到什麼境界，就要求什麼境界，
+  // 這樣異界的商店貨、首領掉寶與劇情獎勵，在拿到它的地方就穿得上。
   reqRealm(it) {
     const r = it.req?.realm;
     if (r !== undefined) {
       const i = typeof r === 'number' ? r : REALMS.findIndex((x) => x.id === r);
       return Math.max(0, i);
     }
-    return this.isGear(it) ? this.tier(it) - 1 : 0;
+    if (!this.isGear(it)) return 0;
+    const byPower = this.tier(it) - 1;
+    const lv = this.sourceLevels().get(it.protoId);
+    return lv === undefined ? byPower : Math.min(byPower, this.typicalRealm(lv - 15));
+  },
+
+  // 實力 P 的玩家（技能練到上限）通常修到的境界：技能 ≈ P − 5，上限 = ∛(exp×10) × 境界倍率
+  typicalRealm(power) {
+    const S = Math.max(1, power - 5);
+    let r = 0;
+    for (let k = 0; k < REALMS.length; k++) {
+      const exp = (S / REALMS[r].mult) ** 3 / 10 - 100;
+      let nr = 0;
+      REALMS.forEach((x, i) => {
+        if (exp >= x.exp) nr = i;
+      });
+      if (nr <= r) return r;
+      r = nr;
+    }
+    return r;
+  },
+
+  // 區域的入口等級：異界看 world.levels，星團看區域表
+  zoneLevel(zoneId) {
+    const z = this.world.zones.get(zoneId);
+    const txt = z?.world?.levels || AREAS.find((a) => a.zone === zoneId)?.levels;
+    const m = String(txt || '').match(/\d+/);
+    return m ? Number(m[0]) : undefined;
+  },
+
+  // 每件物品「最早在哪個等級拿得到」：怪物身上的兵器護具與掉落看怪物等級、
+  // 商店與地上撿的看區域入口等級、劇情獎勵看該異界的最高等級
+  sourceLevels() {
+    if (this._levels) return this._levels;
+    const w = this.world;
+    const lv = new Map();
+    const note = (zone, ref, level) => {
+      if (!ref || level === undefined || Number.isNaN(level)) return;
+      const id = w.resolveId(zone, typeof ref === 'string' ? ref : ref.item);
+      if (!lv.has(id) || lv.get(id) > level) lv.set(id, level);
+    };
+    for (const z of w.content.zones || []) {
+      const zl = this.zoneLevel(z.id);
+      for (const n of Object.values(z.npcs || {})) {
+        if (n.level && !(n.flags || []).includes('nokill')) {
+          note(z.id, n.weapon, n.level);
+          for (const ref of n.wear || []) note(z.id, ref, n.level);
+          for (const ref of n.carry || []) note(z.id, ref, n.level);
+          for (const d of n.drops || []) note(z.id, d, n.level);
+        }
+        for (const ref of n.shop?.sells || []) note(z.id, ref, zl);
+      }
+      for (const r of Object.values(z.rooms || {})) for (const sp of r.spawns || []) if (sp.item) note(z.id, sp.item, zl);
+      if (z.story && z.world) {
+        const top = Number((String(z.world.levels).match(/\d+/g) || []).pop());
+        for (const st of z.story.steps || []) for (const ref of st.reward?.items || []) note(z.id, ref, top);
+      }
+    }
+    this._levels = lv;
+    return lv;
   },
 
   canEquip(me, it) {
@@ -98,8 +161,10 @@ export default {
   rename(it) {
     const base = it.baseName || it.name;
     it.baseName = base;
-    const q = { fine: 1.6, rare: 2.8, legend: 5 }[it.quality] || 1;
-    it.value = Math.round((this.world.protos.get(it.protoId)?.value ?? it.value) * q * (1 + (it.plus || 0) * 0.2));
+    const proto = this.world.protos.get(it.protoId);
+    // 原型自己寫好品質的（例如主線獎勵），價值已經算在原型裡
+    const q = proto?.quality ? 1 : { fine: 1.6, rare: 2.8, legend: 5 }[it.quality] || 1;
+    it.value = Math.round((proto?.value ?? it.value) * q * (1 + (it.plus || 0) * 0.2));
     const prefix = (it.affixNames || []).slice(0, 2).join('');
     it.name = `${it.plus ? `+${it.plus} ` : ''}${prefix}${base}`;
   },

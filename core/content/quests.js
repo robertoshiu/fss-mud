@@ -1,6 +1,7 @@
 // 主線「星墜之子」與師門任務、懸賞榜資料。
 // goal.type：ask（向 npc 打聽 topic）、kill（殺 target 原型 count 次）、give（把 item 交給 npc）、
-//            enter（走進 room）、join（拜入任一門派）、fatima（擁有法提瑪）、mhkill（搭乘 MH 擊殺 target）
+//            enter（走進 room）、join（拜入任一門派）、fatima（擁有法提瑪）、mhkill（搭乘 MH 擊殺 target）、
+//            world（走進任何一個異界）、lines（累計完成 count 條異界劇情線）
 
 export const MAIN = [
   {
@@ -52,6 +53,42 @@ export const MAIN = [
     done: '盜賊頭目的機體冒著黑煙倒下。不久，王宮派來使者：光皇天照想見見這位「從星空墜落的人」。',
     reward: { exp: 8000, pot: 2000, gold: 3000, title: '星墜之子' },
   },
+  // ---------- 第二章：萬界星門 ----------
+  {
+    id: 'gate', title: '星門異動',
+    desc: '光皇天照在王宮前庭接見了你，只說了一句：「星團很大，去走走吧。」離開王宮時，法提瑪工房的學徒氣喘吁吁地追上來：大師說晶片碎片又在發光了。回法提瑪工房問大師「星門」的事（ask meister about 星門）。',
+    goal: { type: 'ask', npc: 'capital/meister', topic: '星門|異界|彗星|碎片' },
+    done: '大師把碎片和星核並排放在光譜儀下：「星核裡的資料說，超帝國在王都中央廣場底下建了一座『萬界星門』，靠史坦德彗星落下的碎片點亮。彗星這次經過，九重光環全都醒了——每一重都通往另一個世界。你的碎片和它在共鳴。去看看吧，守門人諾瓦會告訴你怎麼走。」',
+    reward: { exp: 3000, pot: 1000, gold: 1000 },
+  },
+  {
+    id: 'portal', title: '初入異界',
+    desc: '從王都中央廣場往下（down）到萬界星門，輸入 portal 看九個異界的建議等級，挑一個適合你實力的走進去（portal 〈代號〉）。不知道選哪個，輸入 next。',
+    goal: { type: 'world' },
+    done: '另一個世界的風吹在你臉上，氣味、光線、連星空都不一樣了。懷裡的晶片碎片輕輕一震，好像在記下這裡的一切。看來每個異界的故事裡，都藏著彗星留下的痕跡。',
+    reward: { exp: 2000, pot: 800 },
+  },
+  {
+    id: 'echoes', title: '異界的回聲',
+    desc: '完成三條異界劇情線（stories 查看進度；異界入口附近的人通常知道當地的故事）。每完成一條，晶片碎片就會吸收一道彗星的回聲。',
+    goal: { type: 'lines', count: 3 },
+    done: '三道回聲在碎片裡交疊成一段模糊的影像：一團藍白的光，蹲踞在萬界星門的根部，正一點一點模仿著每個走過星門的人。',
+    reward: { exp: 30000, pot: 8000, gold: 10000, items: ['common/comet-crystal', 'common/comet-crystal'] },
+  },
+  {
+    id: 'six', title: '萬界行旅',
+    desc: '再完成更多異界劇情線，累計六條。碎片裡的影像越來越清楚了。',
+    goal: { type: 'lines', count: 6 },
+    done: '六道回聲合在一起，碎片終於指向了一個方向——萬界星門底下的螺旋階梯。守門人諾瓦看著你，輕輕點頭：「它已經學得夠像你了。下去吧。」',
+    reward: { exp: 60000, pot: 15000, gold: 20000, items: ['common/comet-crystal', 'common/comet-crystal'] },
+  },
+  {
+    id: 'source', title: '彗星之源',
+    desc: '從萬界星門往下到「星門深處」，擊敗模仿著你的「彗星之影」（建議實力 100 以上，可以組隊）。',
+    goal: { type: 'kill', target: 'gate/comet-shade', count: 1 },
+    done: '彗星之影的最後一絲光散進光核裡。光核安靜下來，九重光環同時發出一聲長長的鳴響，像是在道謝。你懷裡的晶片碎片化成了一枚光環——裡面流轉著九個世界的光。',
+    reward: { exp: 120000, pot: 30000, gold: 50000, items: ['gate/comet-heart'], title: '萬界行者' },
+  },
 ];
 
 // 師門任務：依玩家實力（約等於主要武功等級）挑選目標；不存在的原型會自動略過
@@ -82,9 +119,37 @@ export const SECT_TARGETS = [
   { target: 'peak/thunder-ape', name: '雷紋巨猿', min: 65, max: 106 },
   { target: 'peak/lightning-serpent', name: '雷蛟', min: 70, max: 120 },
   { target: 'peak/fallen-cultivator', name: '墮修', min: 78, max: 400 },
+  // 異界（萬界星門 portal 過去；travel quest 會先帶你到星門）
+  { target: 'w-eastern/tengu', name: '謫仙妖鴉', min: 20, max: 39 },
+  { target: 'w-eastern/bone-soldier', name: '酆都鬼卒', min: 23, max: 47 },
+  { target: 'w-dream/page-bat', name: '皇極禁衛', min: 25, max: 49 },
+  { target: 'w-jianghu/cult-disciple', name: '神教教眾', min: 25, max: 49 },
+  { target: 'w-jianghu/renegade-monk', name: '少林叛僧', min: 27, max: 55 },
+  { target: 'w-xiake/wangfu-guard', name: '慕容世家家賊', min: 29, max: 58 },
+  { target: 'w-dream/moon-jelly', name: '龍泉妖魅', min: 30, max: 60 },
+  { target: 'w-jianghu/cliff-guard', name: '黑木崖守衛', min: 31, max: 61 },
+  { target: 'w-xiake/killer', name: '西夏一品堂殺手', min: 34, max: 68 },
+  { target: 'w-dream/nightmare-shade', name: '影魔侍從', min: 36, max: 72 },
+  { target: 'w-fengyun/lost-challenger', name: '金錢幫死士', min: 36, max: 73 },
+  { target: 'w-kok/bandit-knight', name: '暗影騎士', min: 36, max: 73 },
+  { target: 'w-xiake/snake-servant', name: '白駝山蛇奴', min: 39, max: 78 },
+  { target: 'w-kok/sewer-lich', name: '下水道巫妖', min: 42, max: 83 },
+  { target: 'w-fengyun/storm-puppet', name: '蝙蝠島暗衛', min: 42, max: 83 },
+  { target: 'w-lost/drowned-soldier', name: '坎德斯亡兵', min: 44, max: 88 },
+  { target: 'w-fengyun/gale-fiend', name: '西方魔教刺客', min: 47, max: 94 },
+  { target: 'w-lost/gargoyle', name: '聖堂石像鬼', min: 48, max: 96 },
+  { target: 'w-kok/winged-demon', name: '長翼惡魔', min: 51, max: 101 },
+  { target: 'w-lost/death-knight', name: '闇黑騎士', min: 52, max: 104 },
+  { target: 'w-lost/crypt-ghoul', name: '古墓食屍鬼', min: 56, max: 112 },
+  { target: 'w-pili/demon-soldier', name: '異度魔兵', min: 57, max: 114 },
+  { target: 'w-xiuzhen/underworld-guardian', name: '酆都四聖獸陰靈', min: 61, max: 122 },
+  { target: 'w-pili/blood-assassin', name: '血榜殺手', min: 62, max: 124 },
+  { target: 'w-pili/curse-puppet', name: '召陰式神', min: 68, max: 136 },
+  { target: 'w-xiuzhen/tribulation-guard', name: '紫霄天劫將', min: 73, max: 146 },
+  { target: 'w-pili/sand-rider', name: '赦生魔騎', min: 75, max: 150 },
 ];
 
-// 懸賞榜（王都酒館、哈斯哈傭兵公會）：min／max 是適合的玩家實力
+// 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力
 export const BOUNTIES = [
   { target: 'wilds/bandit-scout', count: 3, gold: 300, exp: 400, min: 15, max: 40, text: '北境荒原的盜賊斥候屢次搶劫商隊，討伐三名。' },
   { target: 'wilds/crystal-lizard', count: 3, gold: 250, exp: 350, min: 12, max: 35, text: '晶化蜥蜴咬傷了驛站的馱獸，討伐三隻。' },
@@ -100,4 +165,19 @@ export const BOUNTIES = [
   { target: 'abyss/arc-guardian', count: 1, gold: 12000, exp: 20000, min: 70, max: 140, text: '學院懸賞：擊敗超帝國守護神「阿爾卡」。' },
   { target: 'peak/cloud-dragonling', count: 1, gold: 8000, exp: 14000, min: 80, max: 140, text: '雲龍幼體在雷劫峰上傷人，制伏它。' },
   { target: 'peak/peak-elder', count: 1, gold: 20000, exp: 35000, min: 95, max: 400, text: '讓守峰古修的殘魂安息。' },
+  // 異界的懸賞（萬界星門的帳房也收）
+  { target: 'w-eastern/nether-boss', count: 1, gold: 1600, exp: 2900, min: 30, max: 56, text: '雪亭四洲的幽冥地界出了個黑袍怪人，夜夜勾魂，討伐他。' },
+  { target: 'w-dream/hourglass-keeper', count: 1, gold: 2700, exp: 4900, min: 39, max: 73, text: '異想魔門的厲劍擎替魔道守關，擋了無數旅人，擊敗他。' },
+  { target: 'w-jianghu/yang-lianting', count: 1, gold: 3700, exp: 6700, min: 46, max: 85, text: '臨安江湖：楊蓮亭把持神教，假傳號令，擒下他。' },
+  { target: 'w-xiake/ouyang-ke', count: 1, gold: 4400, exp: 7800, min: 50, max: 92, text: '揚州古道：歐陽克仗著叔父的名頭橫行鄉里，教訓他。' },
+  { target: 'w-lost/death-knight', count: 3, gold: 6700, exp: 11500, min: 60, max: 112, text: '沉沒的坎德斯：闇黑騎士在廢城裡巡行，討伐三名。' },
+  { target: 'w-fengyun/heaven-champ', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '風雲城郭：上官金虹以金錢幫號令群雄，挫敗他。' },
+  { target: 'w-kok/modora', count: 1, gold: 7400, exp: 13300, min: 64, max: 120, text: '坦格拉美亞：惡魔莫多拉在地底召集魔物，討伐它。' },
+  { target: 'w-lost/court-mage', count: 1, gold: 8600, exp: 15600, min: 70, max: 130, text: '沉沒的坎德斯：宮廷法師尤麗被邪神蠱惑，阻止她。' },
+  { target: 'w-pili/blood-assassin', count: 3, gold: 9500, exp: 16200, min: 71, max: 133, text: '苦境武林：血榜殺手四處接單暗殺，清除三名。' },
+  { target: 'w-xiuzhen/qinguang-wang', count: 1, gold: 11000, exp: 19800, min: 79, max: 147, text: '太虛修真：秦廣王擅改生死簿，去和他講講道理。' },
+  { target: 'w-xiuzhen/wang-tianya', count: 1, gold: 27000, exp: 45600, min: 98, max: 182, text: '太虛修真：望天涯要以眾生為爐鼎飛昇，擊敗他。' },
+  { target: 'w-pili/bujianque', count: 1, gold: 17400, exp: 31400, min: 99, max: 185, text: '苦境武林：補劍缺為魔界鑄劍，打斷他的爐火。' },
+  { target: 'w-pili/jiuhuo', count: 1, gold: 18500, exp: 33300, min: 102, max: 190, text: '苦境武林：九禍坐鎮異度魔界的前線，擊退她。' },
+  { target: 'w-pili/zhuwu', count: 1, gold: 32300, exp: 54400, min: 106, max: 199, text: '苦境武林：銀鍠朱武率異度魔界叩關，正面擊敗他。' },
 ];

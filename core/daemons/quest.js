@@ -25,7 +25,7 @@ export default {
     const q = this.current(p);
     if (q) {
       o += `{HIY}【主線・星墜之子 ${p.quests.main.step + 1}/${MAIN.length}】${q.title}{NOR}\n  ${q.desc}\n`;
-      if (q.goal.count > 1) o += `  進度：${p.quests.main.progress.n || 0}/${q.goal.count}\n`;
+      if (q.goal.count > 1) o += `  進度：${this.progress(p, q)}/${q.goal.count}\n`;
     } else o += '{HIG}【主線】星墜之子 已完成。{NOR}\n';
     const s = p.quests.sect;
     if (s) o += `{HIY}【師門】{NOR}擊殺${s.name} ${s.n}/${s.count}${s.n >= s.count ? '　{HIG}已完成，回去向師父覆命（ask 師父 about 任務）{NOR}' : ''}\n`;
@@ -50,18 +50,18 @@ export default {
     if (r.title && !p.titles.includes(r.title)) {
       p.titles.push(r.title);
       p.title = r.title;
+      w.d.channel.system(`{HIY}【星團】${p.name}完成了主線「${q.title}」，獲得稱號「${r.title}」！{NOR}`);
     }
     p.tell(`{HIG}獎勵：${[r.exp && `${r.exp} 點經驗`, r.pot && `${r.pot} 點潛能`, r.gold && `${r.gold} 星團幣`, ...(r.items || []).map((i) => w.protos.get(i)?.name), r.title && `稱號「${r.title}」`].filter(Boolean).join('、')}{NOR}\n`);
     p.quests.main.step++;
     p.quests.main.progress = {};
     const next = this.current(p);
     if (next) p.tell(`\n{HIY}【主線】${next.title}{NOR}：${next.desc}\n`);
-    else {
-      p.tell('\n{HIW}光皇天照在王宮前庭接見了你。祂只是靜靜看了你一會兒，說了一句：「星團很大，去走走吧。」主線「星墜之子」到此告一段落。{NOR}\n');
-      w.d.channel.system(`{HIY}【星團】${p.name}完成了「星墜之子」的旅程，獲得稱號「星墜之子」！{NOR}`);
-    }
+    else p.tell('\n{HIW}史坦德彗星漸漸遠去，萬界星門的九重光環卻依然亮著。主線「星墜之子」全部完成——往後的路，由你自己決定。{NOR}\n');
     if (next?.goal.type === 'join' && p.family) this.complete(p);
     if (next?.goal.type === 'fatima' && p.fatima) this.complete(p);
+    if (next?.goal.type === 'lines' && this.progress(p, next) >= next.goal.count) this.complete(p);
+    if (next?.goal.type === 'world' && w.zones.get(p.room()?.zone)?.world) this.complete(p);
     w.d.login.save(p);
   },
 
@@ -128,6 +128,23 @@ export default {
     this.world.d.story?.onEnter(p, room);
     const q = this.current(p);
     if (q && q.goal.type === 'enter' && room.id === q.goal.room) this.complete(p);
+    if (q && q.goal.type === 'world' && this.world.zones.get(room.zone)?.world) this.complete(p);
+  },
+
+  // 完成一條異界劇情線之後
+  onLineDone(p) {
+    const q = this.current(p);
+    if (!q || q.goal.type !== 'lines') return;
+    const n = this.progress(p, q);
+    if (n >= q.goal.count) this.complete(p);
+    else p.tell(`{HIY}【主線】${q.title}：${n}/${q.goal.count}{NOR}\n`);
+  },
+
+  // 目前主線步驟的進度數字
+  progress(p, q = this.current(p)) {
+    if (!q) return 0;
+    if (q.goal.type === 'lines') return p.quests.linesDone?.length || 0;
+    return p.quests.main.progress.n || 0;
   },
 
   onJoin(p) {

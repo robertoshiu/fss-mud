@@ -118,8 +118,9 @@ export class Item extends Obj {
     this.equipped = null;
     this.gold = 0;
     this.req = proto.req || null;
-    this.quality = 'common';
-    this.mods = null;
+    // 固定品質的獎勵物品可以在原型寫 quality 與 mods
+    this.quality = proto.quality || 'common';
+    this.mods = proto.mods ? { ...proto.mods } : null;
     this.plus = 0;
     this.affixNames = null;
   }
