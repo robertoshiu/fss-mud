@@ -3,6 +3,8 @@
 以《五星物語》的究加太陽星團為故事主體，揉合金庸式門派武功、修真境界與《萬王之王》社交建國的繁體中文文字 MUD。
 同一套零相依的遊戲核心，可以跑成 **多人伺服器**（網頁客戶端 + telnet），也可以打包成 **單機 HTML**。
 
+另有 **圖形版**：同一套遊戲核心配上棋盤地圖、人物棋子與戰鬥畫面的單一 HTML 單機遊戲——[線上玩](https://robertoshiu.github.io/fss-mud-graphic/)／[原始碼](https://github.com/robertoshiu/fss-mud-graphic)。
+
 > 個人同人練習作品。描述文字皆為原創，原作專有名詞只作背景；公開散布前請自行評估智慧財產權風險。
 
 ## 怎麼玩
@@ -21,6 +23,8 @@ node server/main.js
 - 存檔在 `data/`。玩家檔是 `data/players/<代號>.json`，世界狀態是 `data/world.json`
 
 **線上單機版（GitHub Pages）**：https://robertoshiu.github.io/fss-mud/
+
+**線上圖形版**：https://robertoshiu.github.io/fss-mud-graphic/ （同一個網域，標題畫面可以直接「匯入文字版角色」）
 
 手機、平板、電腦都能玩，進度存在各自瀏覽器的 localStorage。手機上可以「加入主畫面」，當成 App 開啟。推到 `main` 分支時，GitHub Actions 會自動跑測試、打包並重新部署（`.github/workflows/pages.yml`）。
 
