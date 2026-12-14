@@ -104,7 +104,8 @@ export default {
         if (p.wanted > 0) return p;
         continue;
       }
-      if (npc.has('aggressive') && p.unconscious <= 0) return p;
+      // 剛打贏這個玩家、或對這個玩家來說是「不可挑戰」的，就不主動找他
+      if (npc.has('aggressive') && p.unconscious <= 0 && !this.world.d.combat.challengeBlock(p, npc)) return p;
     }
     return null;
   },

@@ -24,6 +24,7 @@ export default {
       return me.tell(`一股無形的力量把你擋了回來——你還沒有擊敗第${cnum(target.floor - 1)}層的守關者。\n`);
     }
     if (me.isPlayer && me.food <= 0 && me.water <= 0 && w.rng.chance(0.3)) return me.tell('你又餓又渴，兩腿發軟，一步也邁不動。\n');
+    if (me.isPlayer && w.d.service && !w.d.service.confirmEnter(me, target)) return;
     this.moveLiving(me, target, dir);
   },
 
@@ -101,6 +102,15 @@ export default {
     }
     const claim = w.d.nation?.claimText(room);
     if (claim) out += claim + '\n';
+    const S = w.d.service;
+    if (S && me.isPlayer) {
+      const can = [];
+      if (S.canRestHere(room)) can.push(`${link('rest', 'rest', 'dir')} 休息${S.restCost(me) ? `（${S.restCost(me)} 星團幣）` : '（免費）'}`);
+      if (S.jobAt(room)) can.push(`${link('work', 'work', 'dir')} 打工`);
+      if (room.has('water')) can.push(`${link('fill', 'fill', 'dir')} 裝水`);
+      if (can.length) out += `    {CYN}這裡可以：${can.join('、')}{NOR}\n`;
+      out += S.dangerNote(me, room);
+    }
     const exits = Object.keys(room.exits);
     if (exits.length) out += `    這裡明顯的出口是 ${exits.map((d) => `{HIY}${link(d, d, 'dir')}{NOR}`).join('、')}。\n`;
     else out += '    這裡沒有任何明顯的出路。\n';
@@ -150,6 +160,13 @@ export default {
     const name = linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : 'npc') : l.short();
     const color = viewer && !(l instanceof Player) && !l.has('nokill') && !l.isFatima ? w.d.combat.diffColor(viewer, l) : '';
     s += color ? `${color}${name}{NOR}` : name;
+    // 可以打的 NPC 標出等級；剛輸給他或打不過的另外標記
+    if (color && l.level) {
+      s += ` {WHT}Lv${l.level}{NOR}`;
+      const block = w.d.combat.challengeBlock(viewer, l);
+      if (block?.kind === 'strong') s += ' {HIR}〔不可挑戰〕{NOR}';
+      else if (block) s += ` {YEL}〔${block.rounds} 回合後可再戰〕{NOR}`;
+    }
     if (l.isFatima) s += ' {HIM}（法提瑪）{NOR}';
     if (l instanceof Player && l.linkdead) s += ' {HIR}〈斷線中〉{NOR}';
     if (l.unconscious > 0) s += ' {HIR}〈昏迷不醒〉{NOR}';
@@ -184,6 +201,19 @@ export default {
       }
       if (target.mech) out += `${target.pro}正駕駛著${target.mech.name}，機體耐久 ${target.mech.hp}/${target.mech.maxHp}。\n`;
       out += `${target.pro}${this.healthText(target)}\n`;
+      // 敵方等級與狀態：NPC 一律看得到等級、氣血；能打的再附上勝算與能否挑戰
+      if (!(target instanceof Player) && !target.isFatima && me?.isPlayer) {
+        const C = w.d.combat;
+        const lv = w.d.skills.power(target);
+        const rank = target.rank === 'boss' ? '・首領' : target.rank === 'elite' ? '・菁英' : '';
+        out += `{WHT}等級 ${lv}${rank}　氣血 ${target.hp}/${target.maxHp}（${Math.round((target.hp / Math.max(1, target.maxHp)) * 100)}%）{NOR}`;
+        if (!target.has('nokill')) {
+          out += `　勝算：${C.winText(me, target)}`;
+          const block = C.challengeBlock(me, target);
+          if (block) out += `\n${C.blockText(me, target, block)}`;
+        }
+        out += '\n';
+      }
       const eq = Object.entries(target.equip).filter(([, it]) => it);
       if (eq.length) {
         out += `${target.pro}身上裝備著：\n`;

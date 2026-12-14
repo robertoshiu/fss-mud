@@ -37,19 +37,24 @@ export default {
     return Math.floor(Math.cbrt(l.exp * 10 + 1000) * wx * REALMS[l.realm || 0].mult);
   },
 
+  // 從 lv 級升到 lv+1 級要多少技能點：線性的平緩曲線（舊版是 (lv+1)²，高等級時太陡）
+  need(lv) {
+    return 6 * (lv + 1) + 20;
+  },
+
   // 加技能點，回傳升了幾級；超過上限就卡住
   improve(l, skill, amount) {
     if (!l.skills[skill]) l.skills[skill] = 0;
     l.pts[skill] = (l.pts[skill] || 0) + amount;
     let up = 0;
     const cap = this.cap(l);
-    while (l.pts[skill] >= (l.skills[skill] + 1) ** 2) {
+    while (l.pts[skill] >= this.need(l.skills[skill])) {
       if (l.skills[skill] + 1 > cap) {
-        l.pts[skill] = (l.skills[skill] + 1) ** 2 - 1;
+        l.pts[skill] = this.need(l.skills[skill]) - 1;
         l.tell?.(`你的${this.name(skill)}已經到了目前經驗所能領悟的極限（${cap} 級）。\n`);
         break;
       }
-      l.pts[skill] -= (l.skills[skill] + 1) ** 2;
+      l.pts[skill] -= this.need(l.skills[skill]);
       l.skills[skill]++;
       up++;
     }

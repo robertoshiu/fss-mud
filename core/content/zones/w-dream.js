@@ -19,7 +19,7 @@ export default {
       name: '江津武館前院',
       desc: '寬敞的武館院落立著一排練功紙人，江津武館師父「江雲」正坐鎮院心指點新手配點與武學；一旁藥舖與雜貨攤擺滿補精補氣良藥與精鐵細劍。西邊出村是迷藏森林，東邊為御法宗外門鎮，北邊山道則通往山林重建的天劍派。南邊回新手村靈門。',
       exits: { south: 'entry', west: 'candy-forest', east: 'clock-town', north: 'castle-gate' },
-      flags: ['outdoor', 'safe'],
+      flags: ['inn', 'outdoor', 'safe'],
       spawns: [{ npc: 'cat', max: 1 }, { npc: 'merchant', max: 1 }],
       details: {
         '紙人|武館': '幾個練功紙人上佈滿「春寒殘雪」詠春奧義與春風拳的拳印。',
@@ -52,7 +52,7 @@ export default {
       name: '昊龍城・龍泉湖',
       desc: '由巧匠修築的宏偉名城「昊龍城」城郊碧湖如鏡，水月妖魅在湖面飄盪，湖畔散落著一枚發光的封印靈晶。東邊小徑直上天劍派劍心堂，東北方天際則裂開一道漆黑魔縫——正是「封印之地・魔界之門」！南邊回迷藏深澗。',
       exits: { south: 'syrup-falls', east: 'castle-hall', northeast: 'rift-edge' },
-      flags: ['outdoor'],
+      flags: ['water', 'outdoor'],
       spawns: [{ npc: 'moon-jelly', max: 2 }, { item: 'dream-shard', max: 1 }],
       details: {
         '昊龍城|魔縫': '東北方魔氣翻湧，彷彿隨時會有魔界妖物破封而出。',

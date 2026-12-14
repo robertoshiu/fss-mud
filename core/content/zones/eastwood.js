@@ -8,6 +8,7 @@ export default {
       name: '沉星林林緣',
       desc: '從後山坡再往北走，田野的氣息很快被一片深綠吞沒。高大的杉木排成一道牆，樹皮上嵌著點點暗銀色的斑痕，在斜陽下像撒了一層碎星。林子裡傳出不知名的鳥叫，空氣潮濕，帶著腐葉與鐵鏽混雜的氣味。一條獵人踩出來的小徑往北鑽進樹影，南邊回到後山坡。',
       exits: { south: 'village/hill', north: 'fern-path' },
+      spawns: [{ npc: 'shadow-fox', max: 1 }],
       flags: ['outdoor'],
       details: {
         '杉木|樹皮|斑痕|銀斑': '你用指甲刮了刮那些銀斑，是嵌進木質裡的金屬顆粒，冰涼、堅硬，怎麼也刮不下來。村裡的老人說，那是很久很久以前從天上落下來的星星。',
@@ -31,7 +32,7 @@ export default {
       name: '獵人小屋',
       desc: '一座原木搭成的小屋蹲在空地邊緣，屋簷下掛著一排風乾的獸皮與成串的草藥，門口木樁上釘著幾副鹿角。屋前燃著一堆小火，鐵架上燻著肉，松脂的煙味一陣陣飄來。小屋外牆上用炭筆畫著一張粗略的林中地圖，好幾處打了叉。西邊回到蕨葉小徑。',
       exits: { west: 'fern-path' },
-      flags: ['outdoor'],
+      flags: ['inn', 'outdoor'],
       spawns: [{ npc: 'hunter', max: 1 }],
       details: {
         '地圖|林中地圖|炭筆': '地圖畫得歪歪扭扭：林子中央是「哨站」，哨站東邊是「湖」，湖北邊寫著「狼」；西北的「苔石」上方畫了一個骷髏。最北邊的深林裡有一條細線鑽進藤蔓，旁邊只寫了兩個字：「別去」。',
@@ -188,7 +189,7 @@ export default {
       desc: '一個頭髮花白、身形精瘦的老獵人，穿著打滿補丁的鹿皮外套，腰間掛著獵刀與一串叮噹作響的小藥瓶。他的右腿有點跛，握弓的左手卻穩得像釘在空中。仔細看，他外套內襯縫著一塊洗得發白的騎士團臂章——那件事，他不太愛提。',
       gender: 'male',
       level: 35,
-      flags: ['shopkeeper', 'nokill'],
+      flags: ['pawn', 'shopkeeper', 'nokill'],
       shop: { sells: ['common/bread', 'common/waterskin', 'common/salve'] },
       chat: {
         chance: 0.02,

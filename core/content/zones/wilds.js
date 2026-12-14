@@ -60,7 +60,7 @@ export default {
       name: '殘骸溝',
       desc: '一道淺溝裡堆滿了 MH 的殘骸：斷裂的裝甲板、扭曲的骨架、半融化的關節，層層疊疊，像一座鋼鐵墳場。風從溝口灌進來，吹得鬆脫的鐵片叮噹作響。殘骸間搭著一頂防水布棚子，棚下擺著幾只木箱與一盞油燈，看來有人長住在這裡，專門翻找值錢的零件。',
       exits: { east: 'old-road', north: 'outpost' },
-      flags: ['outdoor'],
+      flags: ['inn', 'outdoor'],
       spawns: [ { npc: 'scavenger', max: 1 } ],
       details: {
         '殘骸|裝甲板|骨架|關節': '大部分殘骸都被拆得只剩空殼，值錢的驅動器與感光鏡頭早被挖走。有一塊肩甲上還看得到騎士家徽的輪廓。',
@@ -72,7 +72,7 @@ export default {
       name: '枯河泉眼',
       desc: '乾涸的河床在這裡拐了一個彎，彎口的岩縫間卻湧出一股清泉，在沙地上積成一汪小池。池邊長著荒原上難得一見的蘆葦與矮樹，蛙鳴與鳥聲讓人一時忘了身在邊境。泥地上布滿獸蹄與靴印，人和野獸都靠它活命。誰在這裡紮營，誰就握住了方圓數十里唯一的水源。',
       exits: { west: 'old-road', north: 'salt-flat' },
-      flags: ['outdoor', 'claimable'],
+      flags: ['water', 'outdoor', 'claimable'],
       spawns: [ { npc: 'dust-wolf', max: 2 } ],
       details: {
         '泉|池|泉眼|岩縫': '泉水清涼，帶著淡淡的礦物味。老一輩的人說，泉脈直通地底的古代遺跡，所以從來沒有乾過。',
@@ -262,7 +262,7 @@ export default {
       desc: '一個佝僂的老人，皮圍裙上沾滿機油，腰間掛著大大小小的扳手、鉗子與一只裝滿螺絲的皮袋。他的左眼換成了一顆從 MH 上拆下來的感光鏡頭，轉動時會發出細微的喀喀聲。荒野上的盜賊都不碰他，大家的 MH 壞了，總得有人幫忙修。',
       gender: 'male',
       level: 20,
-      flags: ['shopkeeper', 'nokill'],
+      flags: ['pawn', 'shopkeeper', 'nokill'],
       shop: { sells: ['common/bread', 'common/waterskin', 'common/salve'] },
       chat: { chance: 0.02, lines: ['*拿扳手敲了敲一塊裝甲板，側耳聽著回音。', '進荒野之前，水袋要灌滿。這是規矩。', '這片荒原上什麼都會生鏽，只有傳聞不會。'] },
       ask: {

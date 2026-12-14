@@ -102,7 +102,7 @@ export default {
         return {
           id: k, name: d.name, type: d.type === 'basic' ? 'basic' : 'special',
           level: lv,
-          pct: Math.floor(((p.pts?.[k] || 0) / (lv + 1) ** 2) * 100),
+          pct: Math.floor(((p.pts?.[k] || 0) / this.world.d.skills.need(lv)) * 100),
           cats: d.cats || [],
           enabledAs,
           canPractice: d.type !== 'basic' && !!pc && enabledAs.includes(pc) && (p.skills[pc] || 0) > lv && lv < cap,
@@ -198,21 +198,31 @@ export default {
     const ids = [...w.rooms.values()].filter((r) => r.zone === zoneId).map((r) => r.id);
     const pos = new Map();
     const used = new Set();
+    const cell = (x, y, z) => `${x},${y},${z}`;
     const place = (id, x, y, zz) => {
-      let k = `${x},${y},${zz}`;
+      let k = cell(x, y, zz);
       let dx = 0;
       while (used.has(k) && dx < 3) {
         dx += 1;
-        k = `${x + dx * 0.34},${y},${zz}`;
+        k = cell(x + dx * 0.34, y, zz);
       }
       used.add(k);
       pos.set(id, { x: x + dx * 0.34, y, z: zz });
+    };
+    // 沿著方向找空格：目標格被占了就再往前延伸（最多 4 格），連線變長但房間不會疊在一起
+    const placeAlong = (id, c, vx, vy) => {
+      for (let k = 1; k <= 4; k++) {
+        const x = c.x + vx * k;
+        const y = c.y + vy * k;
+        if (!used.has(cell(x, y, c.z))) return place(id, x, y, c.z);
+      }
+      return place(id, c.x + vx, c.y + vy, c.z);
     };
     for (const startId of ids) {
       if (pos.has(startId)) continue;
       // 不相連的區塊往右擺
       const maxX = pos.size ? Math.max(...[...pos.values()].map((v) => v.x)) + 3 : 0;
-      place(startId, maxX, 0, 0);
+      place(startId, Math.round(maxX), 0, 0);
       const queue = [startId];
       while (queue.length) {
         const cur = queue.shift();
@@ -221,10 +231,10 @@ export default {
           const r = w.room(to);
           if (!r || r.zone !== zoneId || pos.has(to)) continue;
           const v = DIR_VEC[dir];
-          if (v) place(to, c.x + v[0], c.y + v[1], c.z);
+          if (v) placeAlong(to, c, v[0], v[1]);
           else if (dir === 'up') place(to, c.x, c.y, c.z + 1);
           else if (dir === 'down') place(to, c.x, c.y, c.z - 1);
-          else place(to, c.x + 1, c.y + 1, c.z);
+          else placeAlong(to, c, 1, 1);
           queue.push(to);
         }
       }
@@ -234,7 +244,8 @@ export default {
       rooms: ids.map((id) => {
         const r = w.room(id);
         const q = pos.get(id);
-        return { id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits } };
+        // danger：會主動攻擊的敵人最高等級（客戶端拿去和玩家實力比，畫紅框或橘框）
+        return { id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits }, danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r) };
       }),
     };
     this.mapCache.set(zoneId, data);

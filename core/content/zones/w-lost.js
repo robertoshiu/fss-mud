@@ -9,7 +9,7 @@ export default {
       name: '愚人鎮・新手渡口',
       desc: '星門的光在你身後闔上，四周迷霧茫茫，腳下是「失落的國度」新手起點愚人鎮外的石砌渡口。殘缺石柱上刻著「有失落的地方就有愛」的古老銘文，水底隱約映著沉沒於海底的坎德斯王國輪廓。北邊石堤伸進陰森的鬼魅森林。在此輸入 portal home 可返回萬界星門。',
       exits: { north: 'mist-marsh' },
-      flags: ['portal', 'safe', 'outdoor'],
+      flags: ['water', 'portal', 'safe', 'outdoor'],
       details: {
         '石柱|銘文': '石柱上刻著坎德斯遺民的口號：「有失落的地方就有愛（Where is lost, where is love）」。',
         '坎德斯|水底': '相傳四千年前伊克斯國王以紫水晶與邪神同歸於盡，整座坎德斯王國因此沉沒。',
@@ -31,7 +31,7 @@ export default {
       name: '迪納鎮・摩里斯貨棧',
       desc: '小土丘上篝火正旺，將陰冷迷霧推開一圈。貨車旁掛著「摩里斯鐵匠鋪」招牌，鐵匠大師兄「哈伯特」正擦拭著紫翎劍、聖徽鎖子甲與恆熱斗篷，旁邊放著幾瓶補血的王冠藥劑。東邊回鬼魅森林。',
       exits: { east: 'mist-marsh' },
-      flags: ['outdoor', 'safe'],
+      flags: ['inn', 'outdoor', 'safe'],
       spawns: [{ npc: 'peddler', max: 1 }],
       details: {
         '貨車|兵器': '貨架上從新手劍、紫翎劍到防凍的恆熱斗篷一應俱全。',

@@ -141,7 +141,7 @@ export default {
     p.session.data('vitals', {
       name: p.name, hp: p.hp, maxHp: p.maxHp, jing: p.jing, maxJing: p.maxJing,
       neili: p.neili, maxNeili: p.maxNeili, food: p.food, maxFood: p.maxFood, water: p.water, maxWater: p.maxWater,
-      exp: p.exp, pot: p.pot, gold: p.gold, realm: REALMS[p.realm].name,
+      exp: p.exp, pot: p.pot, gold: p.gold, realm: REALMS[p.realm].name, power: this.world.d.skills.power(p),
       mech: p.mech ? { name: p.mech.name, hp: p.mech.hp, maxHp: p.mech.maxHp } : null,
       fighting: p.isFighting(),
       target: this.targetInfo(p),

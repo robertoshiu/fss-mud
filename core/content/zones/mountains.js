@@ -8,6 +8,7 @@ export default {
       name: '西山山道',
       desc: '出了王都西門，官道很快就變成一條沿著山腳蜿蜒的碎石山道。路旁的界碑上刻著「星隱山」三個古字，碑頂卻嵌著一枚早已失效的導航信標。山風從谷口吹來，帶著松脂與濕土的氣味，回頭還能望見王都的白色城牆。往西是一片松林。',
       exits: { east: 'capital/west-gate', west: 'pine-path' },
+      spawns: [{ npc: 'grey-wolf', max: 1 }],
       flags: ['outdoor', 'nomh'],
       details: {
         '界碑|信標': '界碑是千年前的古物，信標卻是近百年才裝上去的，如今兩者都一樣斑駁，倒像是本來就長在一起。',
@@ -30,6 +31,7 @@ export default {
       name: '雲岔口',
       desc: '山路在這裡分成三條。往北是一道陡峭的石階，隱入雲霧之中，太一宗的山門就在上頭；往南的小徑鑽進一片青翠的竹林，通往流雲谷；往西則是一條荒僻的碎石路，路邊的告示牌被人砍成了兩半。岔口立著一座小小的土地祠，香爐裡插著幾截沒燒完的香。',
       exits: { east: 'pine-path', north: 'stone-steps', south: 'bamboo-grove', west: 'eagle-cliff' },
+      spawns: [{ npc: 'grey-wolf', max: 1 }],
       flags: ['outdoor', 'nomh'],
       details: {
         '土地祠|香爐': '土地祠只有半人高，裡頭供著一尊看不出年代的小石像。石像的額頭上不知被誰貼了一枚亮晶晶的晶片，像是第三隻眼睛。',
@@ -53,6 +55,7 @@ export default {
       name: '千級石階',
       desc: '一道由整塊青石鑿成的石階沿著山壁盤旋而上，每一級都被無數腳步磨得微微凹陷。石階兩側的岩壁上刻著古老的劍痕，有的深達數寸，彷彿是被飛劍一劍削出。越往上雲霧越濃，耳邊只剩下自己的呼吸，和遠處隱約的鐘聲。',
       exits: { south: 'fork', north: 'taiyi-gate' },
+      spawns: [{ npc: 'grey-wolf', max: 1 }],
       flags: ['outdoor', 'nomh'],
       details: {
         '劍痕|岩壁': '劍痕筆直而深，切口平滑如鏡。用手指一摸，竟還能感到一絲涼意，像是劍氣至今未散。',
@@ -122,6 +125,7 @@ export default {
       name: '流雲谷口',
       desc: '竹林盡頭豁然開朗，一道狹長的山谷夾在兩座青峰之間，谷中終年白雲流淌，像一條慢慢流動的河。谷口立著一塊巨石，上面龍飛鳳舞地寫著「流雲」兩個大字。西邊傳來轟隆的水聲，東邊的草坪上有人在呼喝練掌，南面的雲霧後，隱約可見流雲門的屋頂。',
       exits: { north: 'bamboo-grove', south: 'liuyun-hall', west: 'waterfall', east: 'practice-ground' },
+      spawns: [{ npc: 'bamboo-viper', max: 1 }],
       flags: ['outdoor', 'nomh'],
       details: {
         '巨石|流雲': '「流雲」兩字是用掌力拍上去的，字跡邊緣圓潤如雲，沒有一絲鑿痕。',
@@ -145,7 +149,7 @@ export default {
       name: '飛雲瀑',
       desc: '一道白練似的瀑布從百丈高的崖頂直瀉而下，砸進底下的深潭，激起漫天水霧。陽光一照，水霧中便掛起一道淡淡的彩虹。潭邊的岩石長滿青苔，滑溜溜的不好落腳。瀑布後頭似乎有個洞穴，偶爾有幾道毛茸茸的影子在水簾後一閃而過，頭上還閃著晶光。東邊回谷口。',
       exits: { east: 'liuyun-valley' },
-      flags: ['outdoor', 'nomh'],
+      flags: ['water', 'outdoor', 'nomh'],
       spawns: [{ npc: 'crystal-ape', max: 2 }],
       details: {
         '水簾|洞穴': '水簾後黑黝黝的，隱約傳出吱吱的叫聲，還有啃果子的聲音。',

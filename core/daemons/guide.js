@@ -7,9 +7,9 @@ import { AREAS } from '../content/atlas.js';
 
 const HINTS = {
   firstFight: '戰鬥開始了。打不過就 flee 逃跑，對方蓄力時用 defend 防禦；學了門派武功後可以用 perform 放絕招。網頁版下方會換成戰鬥按鈕。',
-  lowHp: '你的氣血不多了！可以 flee 逃跑、exert recover 用內力療傷、或 eat salve 吃金創藥。設定 set wimpy 30，血量低於三成時會自動逃跑。',
+  lowHp: '你的氣血不多了！可以 flee 逃跑、exert recover 用內力療傷、或 eat salve 吃金創藥。到旅店、神殿或異界入口 rest 可以一次補滿（travel 旅店）。設定 set wimpy 30，血量低於三成時會自動逃跑。',
   firstKill: '打倒怪物了！用 loot 拿走屍體上的東西（set autoloot on 會自動拿）。名字有顏色的裝備帶有特殊屬性：綠色精良、藍色稀有、金色傳說。',
-  hungry: '肚子餓或口渴時會一直掉血。用 eat 吃東西、drink 喝水；井邊或溪邊可以 fill 把水袋裝滿。',
+  hungry: '肚子餓或口渴時會一直掉血。用 eat 吃東西、drink 喝水；溪邊、湖邊、渡口可以 fill 把水袋裝滿。不知道去哪補給就輸入 supply，或 travel 旅店（休息一次會吃飽喝足）。',
   pot: '你累積了一些潛能，可以拿來學武功了：到星墜村的練武場 learn trainer sword 10（基本劍法學 10 次）。武功越高，打怪越輕鬆。',
   breakthrough: '你的經驗已經夠突破到「練氣」境界了！先 dazuo 打坐把內力上限練到 100，再輸入 breakthrough。境界越高，氣血越多，也能穿更好的裝備。',
   family: '拜師之後，用 skills 〈師父〉 看他能教什麼，learn 學門派武功，再用 enable 激發（例如 enable sword starlight-sword）才會生效。',
@@ -76,13 +76,17 @@ export default {
     const done = new Set(p.quests.linesDone || []);
     const active = new Set(Object.keys(p.quests.lines || {}));
     const worlds = w.d.nav?.worlds() || [];
-    const lineOf = (zone) => [...(w.d.story?.lines.values() || [])].find((l) => l.zone === zone);
+    const allLines = [...(w.d.story?.lines.values() || [])];
     const wantWorld = power >= 25 || p.quests.main.step >= MAIN.findIndex((q) => q.id === 'portal');
     if (wantWorld) {
       const pickWorld = worlds
         .filter((x) => fits(x.levels))
-        .map((x) => ({ x, line: lineOf(x.zone) }))
-        .filter(({ line }) => line && !done.has(line.id) && !active.has(line.id) && power >= (line.min ?? 0))
+        .map((x) => ({
+          x,
+          // 同一個異界可能有好幾條劇情：挑第一條還沒走過、實力也夠的
+          line: allLines.find((l) => l.zone === x.zone && !done.has(l.id) && !active.has(l.id) && power >= (l.min ?? 0) && (!l.levels || fits(l.levels, 10))),
+        }))
+        .filter(({ line }) => line)
         // 等級區間的中點最接近目前實力的優先
         .sort((a, b) => gap(a.x.levels) - gap(b.x.levels))[0];
       if (pickWorld) {

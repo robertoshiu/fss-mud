@@ -165,7 +165,7 @@ test('主線第 2 步：擊倒晶化野獸', async () => {
   assert.match(t, /晶塊|星團幣|沒有東西/);
 });
 
-test('死亡、虛數迴廊、復活與新手保護', async () => {
+test('死亡、虛數迴廊、復活：不扣東西反而補償', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
@@ -174,7 +174,7 @@ test('死亡、虛數迴廊、復活與新手保護', async () => {
   w.d.combat.die(p, null);
   assert.ok(p.ghost);
   assert.equal(p.room().id, 'ghost/entry');
-  assert.equal(p.exp, 500, '新手不該損失經驗');
+  assert.equal(p.exp, 510, '死亡不扣經驗，反而加上原本會扣的 2%');
   await c.cmd('n');
   await c.cmd('n');
   await c.cmd('n');
@@ -182,9 +182,10 @@ test('死亡、虛數迴廊、復活與新手保護', async () => {
   await c.cmd('out');
   assert.equal(p.ghost, false);
   assert.equal(p.room().id, 'village/temple');
+  assert.equal(p.hp, p.maxHp, '復活時氣血全滿');
   p.exp = 10000;
   w.d.combat.die(p, null);
-  assert.equal(p.exp, 9800);
+  assert.equal(p.exp, 10200);
 });
 
 test('存檔往返：登出再登入資料一致', async () => {

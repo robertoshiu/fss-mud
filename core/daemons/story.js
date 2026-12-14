@@ -1,4 +1,4 @@
-// STORY_D：異界劇情線。每個區域檔可以有一條 story（格式見 docs/content-schema.md「劇情線」）。
+// STORY_D：異界劇情線。每個區域檔可以有一條 story，另外的支線放在 stories 陣列（格式見 docs/content-schema.md「劇情線」）。
 // 玩家資料：p.quests.lines = { 劇情id: { step, n } }，p.quests.linesDone = [劇情id]
 
 const DEFAULT_TOPICS = '劇情|故事|任務|委託|quest';
@@ -16,18 +16,20 @@ export default {
     const w = this.world;
     const out = new Map();
     for (const z of w.zones.values()) {
-      const s = z.story;
-      if (!s) continue;
+      for (const [i, s] of (z.stories || []).entries()) {
       const R = (ref) => (ref ? w.resolveId(z.id, ref) : ref);
-      const id = s.id || z.id;
+      // 第一條用區域 id（舊存檔的進度沿用），其他支線要自己寫 id
+      const id = s.id || (i === 0 ? z.id : `${z.id}-${i + 1}`);
       out.set(id, {
         ...s, id, zone: z.id, giver: R(s.giver),
+        requires: (s.requires || []).map((x) => (x.includes('/') || x.startsWith('w-') ? x : x === 'main' ? z.id : `${z.id}-${x}`)),
         steps: (s.steps || []).map((st) => ({
           ...st,
           goal: { ...st.goal, npc: R(st.goal.npc), target: R(st.goal.target), item: R(st.goal.item), room: R(st.goal.room) },
           reward: { ...(st.reward || {}), items: (st.reward?.items || []).map(R) },
         })),
       });
+      }
     }
     this.cache = out;
     return out;
@@ -47,6 +49,12 @@ export default {
     return line.steps[st.step] || null;
   },
 
+  // 已經寫成「某某說：「……」」的句子直接當敘述，不再包一層「某某說道：」
+  speak(p, npc, text) {
+    if (/：「/.test(text)) p.tell(`${text}\n`);
+    else npc.say(text);
+  },
+
   // 問 NPC：開始劇情、或推進 ask 類型的步驟
   onAsk(p, npc, topic) {
     this.ensure(p);
@@ -61,13 +69,19 @@ export default {
       if (npc.protoId !== line.giver) continue;
       if (!match(topic, line.topic ? `${line.topic}|${DEFAULT_TOPICS}` : DEFAULT_TOPICS)) continue;
       if (p.quests.linesDone.includes(line.id)) {
-        npc.say(line.thanks || '你為這裡做的一切，我們都記在心裡。');
+        this.speak(p, npc, line.thanks || '你為這裡做的一切，我們都記在心裡。');
         return true;
       }
       const st = p.quests.lines[line.id];
       if (st) {
         const step = this.current(line, st);
         npc.say(step ? `${step.title}——${step.desc}` : '就快結束了。');
+        return true;
+      }
+      // 需要先完成的劇情（requires：劇情 id 陣列，本區的可以只寫本地 id）
+      const need = (line.requires || []).filter((id) => !p.quests.linesDone.includes(id));
+      if (need.length) {
+        this.speak(p, npc, line.locked || `這件事還輪不到你。先把「${need.map((id) => this.lines.get(id)?.title || id).join('」「')}」辦完再說。`);
         return true;
       }
       this.start(p, line);
@@ -225,7 +239,7 @@ export default {
       const st = p.quests.lines[line.id];
       const status = done ? '{HIG}已完成{NOR}' : st ? `{HIY}進行中 ${st.step + 1}/${line.steps.length}{NOR}` : '未開始';
       const giver = w.protos.get(line.giver);
-      o += `  ${line.title}（${z?.world?.name || z?.name}，建議 ${z?.world?.levels || '?'}）　${status}\n`;
+      o += `  ${line.title}（${z?.world?.name || z?.name}，建議 ${line.levels || z?.world?.levels || '?'}）　${status}\n`;
       if (!st && !done && giver) o += `    開始：找${giver.name}打聽「${String(line.topic || '劇情').split('|')[0]}」\n`;
     }
     p.tell(o);

@@ -20,6 +20,7 @@ export default [
       o += L(`師父：${me.master ? w.protos.get(me.master)?.name || '？' : '無'}　師門貢獻：${me.contrib}　叛師：${me.betrayals} 次`);
       o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attrs[k]}{NOR}`).join('　'));
       o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
+      o += L(`等級：{HIY}${w.d.skills.power(me)}{NOR}（依武功與內力綜合計算，區域與劇情的建議等級都以這個為準）`);
       o += L(`經驗：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
       o += L(`星團幣：${pad(String(me.gold), 9)}存款：${pad(String(me.bank), 9)}名聲：${me.fame}`);
       const pc = (a, b) => `${Math.round((a / Math.max(1, b)) * 100)}%`;
@@ -36,9 +37,9 @@ export default [
   },
   {
     name: 'hp', aliases: ['氣血'], free: true, help: '快速查看氣血、精神、內力、飲食。',
-    fn(me) {
+    fn(me, arg, w) {
       const c = (cur, max) => (cur < max * 0.3 ? '{HIR}' : cur < max * 0.7 ? '{HIY}' : '{HIG}');
-      let o = `${c(me.hp, me.maxHp)}氣血 ${bar(me.hp, me.maxHp)} ${me.hp}/${me.maxHp}{NOR}　`;
+      let o = `{HIY}等級 ${w.d.skills.power(me)}{NOR}　${c(me.hp, me.maxHp)}氣血 ${bar(me.hp, me.maxHp)} ${me.hp}/${me.maxHp}{NOR}　`;
       o += `${c(me.jing, me.maxJing)}精神 ${me.jing}/${me.maxJing}{NOR}　`;
       o += `{HIC}內力 ${me.neili}/${me.maxNeili}{NOR}\n`;
       o += `食物 ${bar(me.food, me.maxFood, 6)}　飲水 ${bar(me.water, me.maxWater, 6)}　經驗 ${fmtNum(me.exp)}　潛能 ${me.pot}`;

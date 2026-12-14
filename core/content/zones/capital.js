@@ -217,7 +217,7 @@ export default {
       name: '流星酒館',
       desc: '酒館裡煙霧繚繞，低矮的木樑上掛著幾盞昏黃的油燈，牆角卻有一台嗡嗡作響的全息點唱機。傭兵、退役騎士和跑貨運的駕駛擠在長桌邊大聲說笑，空氣裡瀰漫著麥酒與烤肉的氣味。吧台旁的牆上釘著一塊懸賞榜，貼滿了通緝畫像。東邊的門通回星屑巷。',
       exits: { east: 'alley' },
-      flags: ['city'],
+      flags: ['inn', 'city'],
       spawns: [
         { npc: 'bartender', max: 1 },
         { npc: 'storyteller', max: 1 },

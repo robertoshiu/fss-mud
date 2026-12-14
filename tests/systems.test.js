@@ -134,6 +134,8 @@ test('主線荒野之戰：搭乘 MH 擊毀盜賊頭目', async () => {
   const c = await newChar(w);
   const p = c.player;
   p.quests.main.step = 6;
+  // 走到這一步的玩家通常已經在練武場學過機甲駕駛；這裡測的是流程，不要讓勝負只看一次亂數
+  p.skills.pilot = 20;
   p.fatima = { template: 'iris', name: '伊莉絲', affinity: 40, level: 1, energy: 100, code: 'X' };
   w.d.fatima.spawn(p);
   p.mhLoan = 'trainer';

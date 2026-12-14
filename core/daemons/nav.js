@@ -50,7 +50,7 @@ export default {
   },
 
   // 廣度優先尋路，回傳方向陣列
-  findPath(me, fromId, toId) {
+  findPath(me, fromId, toId, avoid = null) {
     const w = this.world;
     if (fromId === toId) return [];
     const prev = new Map([[fromId, null]]);
@@ -62,6 +62,7 @@ export default {
         if (prev.has(to)) continue;
         const r = w.room(to);
         if (!this.canEnter(me, r)) continue;
+        if (avoid && to !== toId && avoid(to)) continue;
         prev.set(to, [id, dir]);
         if (to === toId) {
           const path = [];
@@ -118,6 +119,13 @@ export default {
     word = String(word || '').trim();
     if (!word) return null;
     if (/^(quest|任務)$/i.test(word)) return this.questRoom(me);
+    // 補給：最近的休息處、食物、水源、打工處
+    const S = w.d.service;
+    const kind = /^(旅店|客棧|休息|旅館|rest|inn|sleep)$/i.test(word) ? 'inn'
+      : /^(補給|食物|糧食|吃的|food|雜貨)$/i.test(word) ? 'food'
+        : /^(水源|水|喝水|water)$/i.test(word) ? 'water'
+          : /^(打工|工作|work|job)$/i.test(word) ? 'work' : null;
+    if (kind && S) return S.nearest(me, kind)?.room.id || null;
     // 網頁地圖點房間時送房間 id（例如 village/store）
     if (/^[a-z0-9-]+\/[a-z0-9-]+$/.test(word)) {
       const r = w.room(word);
@@ -170,14 +178,23 @@ export default {
       }
     }
     if (here.id === target) return { dirs: [], dest, target, note };
-    const dirs = this.findPath(me, here.id, target);
+    // 先找一條不經過致命危險區域的路；真的繞不開才走原路，並提醒
+    const S = w.d.service;
+    const deadly = S ? (id) => S.dangerFor(me, id) === 'deadly' : null;
+    let dirs = deadly ? this.findPath(me, here.id, target, deadly) : null;
+    let danger = [];
+    if (!dirs) {
+      dirs = this.findPath(me, here.id, target);
+      if (dirs && S) danger = S.deadlyOnPath(me, here.id, dirs);
+    }
+    if (dirs && !danger.length && S?.dangerFor(me, target) === 'deadly') danger = [target];
     if (!dirs) {
       let why = '找不到能走過去的路';
       if (me.mech) why += '（MH 進不了室內與窄路，先下機看看）';
       else if (w.room(target)?.floor) why += '（試煉塔要一層一層打上去）';
       return { error: `${why}。` };
     }
-    return { dirs, dest, target, note };
+    return { dirs, dest, target, note, danger };
   },
 
   path(me, word) {
@@ -198,7 +215,19 @@ export default {
     if (r.error) return me.tell(r.error + '\n');
     const room = w.room(r.target);
     if (!r.dirs.length) return me.tell(`你已經在${room.name}了。${r.note || ''}\n`);
-    const token = {};
+    // 非經過危險區域不可：先提醒，一分鐘內再輸入一次才出發
+    if (r.danger?.length) {
+      const ack = me.travelAck;
+      if (!(ack && ack.target === r.target && ack.until > w.pulses)) {
+        me.travelAck = { target: r.target, until: w.pulses + 240 };
+        const S = w.d.service;
+        const names = [...new Set(r.danger.map((id) => w.room(id)?.name))].slice(0, 4);
+        const worst = Math.max(...r.danger.map((id) => S.dangerOf(id)));
+        return me.tell(`{HIR}⚠ 這條路繞不開危險區域：${names.join('、')}（會主動攻擊的敵人約 ${worst} 級，你的實力約 ${w.d.skills.power(me)}）。真的要走，一分鐘內再輸入一次同樣的 travel。{NOR}\n`);
+      }
+      me.travelAck = null;
+    }
+    const token = { confirmed: !!r.danger?.length };
     me.travelling = token;
     me.tell(`{HIC}你動身前往${room.name}（${r.dirs.length} 步，輸入 stop 停下）。{NOR}${r.note ? `\n${r.note}` : ''}\n`);
     let i = 0;

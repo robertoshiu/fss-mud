@@ -9,7 +9,9 @@
   const pop = $('#pop');
   const feed = $('#side-feed');
   const svg = $('#map-svg');
-  const MAX_NODES = 3000;
+  // 輸出區分頁：每頁約 80 行，最多保留 30 頁（約 2400 行）；畫面外的頁面用 content-visibility 跳過排版
+  const PAGE_LINES = 80;
+  const MAX_PAGES = 30;
   const TOKENS = /(\{(?:RED|HIR|GRN|HIG|YEL|HIY|BLU|HIB|MAG|HIM|CYN|HIC|WHT|HIW|NOR)\}|\{LINK=[^{}]*\}|\{\/LINK\})/;
   const STRIP = /\{(?:[A-Z]{3}|LINK=[^{}]*|\/LINK)\}/g;
   // 手機或很矮的螢幕：狀態變成一個分頁（與 client.css 的同名媒體查詢一致）
@@ -21,6 +23,8 @@
 
   // 伺服器推來的面板資料；ready 表示已經登入（收到 vitals／room 之後才送隱藏請求）
   const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, shop: null, sr: false };
+  // 收到資料但分頁沒在畫面上：先記著，切過去時再畫（戰鬥中每回合都有新資料，平板上重建隱藏分頁很浪費）
+  const dirty = new Set();
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const arr = (v) => (Array.isArray(v) ? v : []);
@@ -101,15 +105,72 @@
     out.scrollTop = out.scrollHeight;
   };
 
+  // 同一個畫格裡收到的訊息合併成一次 DOM 寫入與一次捲動。
+  // Safari 每次讀 scrollHeight 都會強制重新排版，逐則寫入在戰鬥洗版時會卡頓。
+  let page = null;
+  let pageLines = 0;
+  let endedNewline = true;
+  let pending = [];
+  let flushQueued = false;
+  let wantBottom = false;
+
   function print(text, cls) {
-    const stick = nearBottom();
-    const span = document.createElement('span');
-    if (cls) span.className = cls;
-    span.innerHTML = markup(text);
-    out.appendChild(span);
-    while (out.childNodes.length > MAX_NODES) out.removeChild(out.firstChild);
-    if (stick) toBottom();
+    pending.push([String(text), cls || '']);
+    // 分頁在背景很久（rAF 暫停）時，只留最後一段，反正舊的也會被分頁上限丟掉
+    if (pending.length > 4000) pending.splice(0, pending.length - 3000);
+    if (!flushQueued) {
+      flushQueued = true;
+      requestAnimationFrame(flush);
+      // 背景分頁暫停 rAF 時也要寫出去（例如切到別的 App 再回來）
+      setTimeout(flush, 150);
+    }
     if (cls !== 'echo') feedPush(text);
+  }
+
+  function newPage() {
+    // 最新的兩頁一直完整排版；更舊的才交給 content-visibility 跳過（它們已經排過一次，高度會被記住）
+    const older = out.children[out.children.length - 2];
+    if (older) older.classList.add('old');
+    page = document.createElement('div');
+    page.className = 'page';
+    out.appendChild(page);
+    pageLines = 0;
+    while (out.children.length > MAX_PAGES) out.removeChild(out.firstElementChild);
+  }
+
+  function flush() {
+    if (!flushQueued) return;
+    flushQueued = false;
+    if (!pending.length) return;
+    const stick = wantBottom || nearBottom();
+    wantBottom = false;
+    const batch = pending;
+    pending = [];
+    let span = null;
+    let spanCls = null;
+    for (const [text, cls] of batch) {
+      // 只在上一則以換行結束時換頁，版面才會和連續輸出一模一樣
+      if (!page || (pageLines >= PAGE_LINES && endedNewline)) {
+        newPage();
+        span = null;
+      }
+      if (!span || spanCls !== cls) {
+        span = document.createElement('span');
+        if (cls) span.className = cls;
+        spanCls = cls;
+        page.appendChild(span);
+      }
+      span.insertAdjacentHTML('beforeend', markup(text));
+      for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) pageLines++;
+      if (text) endedNewline = text.endsWith('\n');
+    }
+    if (stick) {
+      toBottom();
+      // 下一個畫格再貼底一次：頁面高度在那時才會定案
+      requestAnimationFrame(() => {
+        if (out.scrollHeight - out.scrollTop - out.clientHeight < 600) toBottom();
+      });
+    }
   }
 
   // 手機面板蓋住輸出區時，把最新的幾行回應顯示在分頁列下方，連續操作也看得到結果
@@ -129,15 +190,27 @@
     }, 8000);
   }
 
-  function pct(cur, max) {
-    return `${max > 0 ? Math.max(0, Math.min(100, (cur / max) * 100)) : 0}%`;
+  const ratio = (cur, max) => (max > 0 ? Math.max(0, Math.min(1, cur / max)) : 0);
+  // 血條用 transform 縮放（只需要合成，不必重新排版）；數值沒變就不寫，免得 Safari 重算版面
+  function setFill(el, cur, max) {
+    if (!el) return;
+    const v = `scaleX(${ratio(Number(cur) || 0, Number(max) || 0).toFixed(3)})`;
+    if (el.style.transform !== v) el.style.transform = v;
+  }
+  function setText(el, text) {
+    if (el && el.textContent !== text) el.textContent = text;
   }
 
+  const statEls = new Map();
   function setStat(k, cur, max) {
-    const el = document.querySelector(`.stat[data-k="${k}"]`);
-    if (!el) return;
-    el.querySelector('.fill').style.width = pct(cur, max);
-    el.querySelector('.num').textContent = `${cur}/${max}`;
+    if (!statEls.has(k)) {
+      const el = document.querySelector(`.stat[data-k="${k}"]`);
+      statEls.set(k, el && { fill: el.querySelector('.fill'), num: el.querySelector('.num') });
+    }
+    const e = statEls.get(k);
+    if (!e) return;
+    setFill(e.fill, cur, max);
+    setText(e.num, `${cur}/${max}`);
   }
 
   // 面板裡的進度條；有 label 時是給螢幕閱讀器的 progressbar，沒有時純裝飾
@@ -145,7 +218,7 @@
     const c = Number(cur) || 0;
     const m = Number(max) || 0;
     const fill = h('i', { class: `fill ${cls}` });
-    fill.style.width = pct(c, m);
+    setFill(fill, c, m);
     const attrs = label
       ? { class: 'track', role: 'progressbar', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': m, 'aria-valuenow': Math.min(c, m) }
       : { class: 'track', 'aria-hidden': 'true' };
@@ -155,9 +228,13 @@
   function onVitals(d) {
     const wasFighting = !!S.vitals?.fighting;
     const oldGold = S.vitals?.gold;
+    const oldPower = S.vitals?.power;
     S.vitals = d;
-    $('#who-name').textContent = d.name || '—';
-    $('#who-realm').textContent = `${d.realm || ''}${d.fighting ? '・戰鬥中' : ''}`;
+    // 實力變了，地圖上的危險框也要重畫
+    if (oldPower !== undefined && d.power !== oldPower && M.data) paint('map');
+    setText($('#who-name'), d.name || '—');
+    setText($('#lv'), String(d.power ?? '—'));
+    setText($('#who-realm'), `${d.realm || ''}${d.fighting ? '・戰鬥中' : ''}`);
     setStat('hp', d.hp, d.maxHp);
     setStat('jing', d.jing, d.maxJing);
     setStat('neili', d.neili, d.maxNeili);
@@ -168,21 +245,21 @@
     const mini = document.querySelectorAll('.mini-bar');
     const vals = [[d.hp, d.maxHp, '氣血'], [d.jing, d.maxJing, '精神'], [d.neili, d.maxNeili, '內力']];
     vals.forEach(([c, m, n], i) => {
-      mini[i].querySelector('.fill').style.width = pct(c, m);
-      mini[i].querySelector('span').textContent = `${n} ${c}/${m}`;
+      setFill(mini[i].querySelector('.fill'), c, m);
+      setText(mini[i].querySelector('span'), `${n} ${c}/${m}`);
     });
-    mini[3].hidden = !d.mech;
+    if (mini[3].hidden !== !d.mech) mini[3].hidden = !d.mech;
     if (d.mech) {
-      mini[3].querySelector('.fill').style.width = pct(d.mech.hp, d.mech.maxHp);
-      mini[3].querySelector('span').textContent = `MH ${d.mech.hp}`;
+      setFill(mini[3].querySelector('.fill'), d.mech.hp, d.mech.maxHp);
+      setText(mini[3].querySelector('span'), `MH ${d.mech.hp}`);
     }
     onFoe(d);
-    $('#exp').textContent = Number(d.exp || 0).toLocaleString();
-    $('#pot').textContent = d.pot ?? 0;
-    $('#gold').textContent = d.gold ?? 0;
+    setText($('#exp'), Number(d.exp || 0).toLocaleString());
+    setText($('#pot'), String(d.pot ?? 0));
+    setText($('#gold'), String(d.gold ?? 0));
     // 進出戰鬥會改變絕招能不能按；錢變了要重算商店買不買得起
-    if (!!d.fighting !== wasFighting && S.skills) renderSkills();
-    if (d.gold !== oldGold && S.shop) renderShop();
+    if (!!d.fighting !== wasFighting && S.skills) paint('skills');
+    if (d.gold !== oldGold && S.shop) paint('shop');
   }
 
   // 戰鬥中：顯示敵人血條，快捷列換成戰鬥指令與可用的絕招
@@ -193,9 +270,14 @@
     if (t) {
       const pctv = Math.max(0, Math.round((t.hp / Math.max(1, t.maxHp)) * 100));
       const tag = t.rank === 'boss' ? '《首領》' : t.rank === 'elite' ? '《菁英》' : '';
-      $('#foe-name').innerHTML = `${esc(tag + t.name)}${t.charging ? ` <span class="warn"><span aria-hidden="true">⚠</span> 蓄力：${esc(t.charging)}</span>` : ''}`;
-      $('#foe-fill').style.width = `${pctv}%`;
-      $('#foe-pct').textContent = `${pctv}%`;
+      const html = `${esc(tag + t.name)}${t.charging ? ` <span class="warn"><span aria-hidden="true">⚠</span> 蓄力：${esc(t.charging)}</span>` : ''}`;
+      const fn = $('#foe-name');
+      if (fn.dataset.h !== html) {
+        fn.innerHTML = html;
+        fn.dataset.h = html;
+      }
+      setFill($('#foe-fill'), pctv, 100);
+      setText($('#foe-pct'), `${pctv}%`);
     }
     const fighting = !!d.fighting;
     $('#combat-chips').hidden = !fighting;
@@ -243,16 +325,16 @@
     } else if (t === 'inv') {
       markReady();
       S.inv = d || null;
-      renderInv();
-      if (S.shop) renderShop();
+      paint('inv');
+      if (S.shop) paint('shop');
     } else if (t === 'skills') {
       markReady();
       S.skills = d || null;
-      renderSkills();
+      paint('skills');
     } else if (t === 'quest') {
       markReady();
       S.quest = d || null;
-      renderQuest();
+      paint('quest');
     } else if (t === 'shop') onShop(d || null);
     else if (t === 'map') {
       markReady();
@@ -288,7 +370,7 @@
     if (passwordMode) print('\n');
     else print(`${text}\n`, 'echo');
     transport.send(text);
-    toBottom();
+    wantBottom = true;
   }
 
   // 隱藏請求（例如 ui inv）：不印出來；還沒登入或正在輸入密碼時不送，免得被當成名字或密碼
@@ -378,6 +460,7 @@
       feed.hidden = true;
       feedLines = [];
     }
+    if (open && !was) paintDirty();
     if (open && !was && curTab === 'map') requestAnimationFrame(mapFit);
   }
   document.querySelectorAll('.panel-btn').forEach((b) => b.addEventListener('click', () => {
@@ -396,6 +479,25 @@
   const DATA_TABS = new Set(['inv', 'skills', 'quest', 'shop', 'map']);
   const tabBtn = (t) => document.getElementById(`tab-${t}`);
   const tabPanel = (t) => document.getElementById(`tp-${t}`);
+  const tabShown = (t) => curTab === t && panelVisible();
+  function paint(t) {
+    if (!tabShown(t)) {
+      dirty.add(t);
+      return;
+    }
+    dirty.delete(t);
+    if (t === 'inv') renderInv();
+    else if (t === 'skills') renderSkills();
+    else if (t === 'quest') renderQuest();
+    else if (t === 'shop') renderShop();
+    else if (t === 'map') {
+      mapRender();
+      mapFit();
+    }
+  }
+  function paintDirty() {
+    if (dirty.has(curTab)) paint(curTab);
+  }
   let curTab = store.get('tab');
   if (!TABS.includes(curTab) || curTab === 'shop') curTab = statusIsTab() ? 'status' : 'inv';
   let lastDataTab = DATA_TABS.has(curTab) ? curTab : 'inv';
@@ -433,6 +535,7 @@
     store.set('tab', t);
     tabBtn(t).classList.remove('ping');
     applyTabs();
+    paintDirty();
     if (focus) tabBtn(t).focus();
     revealPanel(t);
     if (t === 'map') requestAnimationFrame(mapFit);
@@ -809,7 +912,7 @@
     S.shop = d && typeof d === 'object' ? d : null;
     if (S.shop && !had && curTab !== 'shop') tabBtn('shop').classList.add('ping');
     if (!S.shop) tabBtn('shop').classList.remove('ping');
-    renderShop();
+    paint('shop');
     applyTabs();
   }
 
@@ -888,8 +991,7 @@
     const cur = M.byId.get(S.roomId);
     M.viewZ = cur ? zOf(cur) : M.floors.includes(0) ? 0 : M.floors[0];
     M.asked = null;
-    mapRender();
-    mapFit();
+    paint('map');
   }
 
   function mapBounds(z) {
@@ -918,13 +1020,28 @@
     return false;
   }
 
+  let lastScale = 0;
+  let viewQueued = false;
   function mapView() {
     const vw = M.w / M.scale;
     const vh = M.h / M.scale;
-    svg.setAttribute('viewBox', `${(M.cx - vw / 2).toFixed(1)} ${(M.cy - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
-    // 放大到看得清楚時才顯示每個地點的名字；字的大小維持在約 11px
-    svg.classList.toggle('zoomed', M.scale >= 1.35);
-    svg.style.setProperty('--lf', `${(11 / M.scale).toFixed(2)}px`);
+    const vb = `${(M.cx - vw / 2).toFixed(1)} ${(M.cy - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`;
+    if (svg.getAttribute('viewBox') !== vb) svg.setAttribute('viewBox', vb);
+    // 放大到看得清楚時才顯示每個地點的名字；字的大小維持在約 11px（縮放倍率沒變就不動樣式）
+    if (M.scale !== lastScale) {
+      lastScale = M.scale;
+      svg.classList.toggle('zoomed', M.scale >= 1.35);
+      svg.style.setProperty('--lf', `${(11 / M.scale).toFixed(2)}px`);
+    }
+  }
+  // 拖曳與雙指縮放時每個畫格最多更新一次（Safari 每改一次 viewBox 就重畫整張 SVG）
+  function queueView() {
+    if (viewQueued) return;
+    viewQueued = true;
+    requestAnimationFrame(() => {
+      viewQueued = false;
+      mapView();
+    });
   }
 
   // 置中在目前位置；不在地圖上就置中在這一層的中間
@@ -958,12 +1075,22 @@
     mapView();
   }
 
+  // 危險度：會主動攻擊的敵人比玩家強 15 級以上畫紅框、5 級以上畫橘框
+  function dangerClass(r) {
+    const d = Number(r.danger) || 0;
+    const p = Number(S.vitals?.power) || 0;
+    if (!d || !p) return '';
+    return d >= p + 15 ? ' deadly' : d >= p + 5 ? ' risky' : '';
+  }
+
   function roomNode(r, x, y, n, faint) {
     const id = String(r.id);
     const cur = id === S.roomId;
     const hit = n > 1 ? RS + 4 : CELL - 6;
-    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}`, 'data-id': id },
-      sv('title', null, `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}`),
+    const dc = dangerClass(r);
+    const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${r.inn ? '（可休息）' : ''}`;
+    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}`, 'data-id': id },
+      sv('title', null, tip),
       sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
       cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
       sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }));
@@ -1108,6 +1235,10 @@
   function mapOnMove() {
     const cur = M.byId.get(S.roomId);
     if (cur) M.viewZ = zOf(cur);
+    if (!tabShown('map')) {
+      if (M.data) dirty.add('map');
+      return;
+    }
     else if (M.data && S.roomId && M.asked !== S.roomId && curTab === 'map' && panelVisible()) {
       // 走到地圖外（換區域但還沒收到新地圖）：補要一次
       M.asked = S.roomId;
@@ -1184,7 +1315,7 @@
     if (ptrs.size >= 2) {
       const [a, b] = [...ptrs.values()];
       M.scale = clamp(gesture.s0 * (Math.hypot(a[0] - b[0], a[1] - b[1]) / gesture.d0), 0.4, 3);
-      mapView();
+      queueView();
       return;
     }
     if (!gesture.moved && Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) < 6) return;
@@ -1193,7 +1324,7 @@
     M.cy -= (e.clientY - gesture.ly) / M.scale;
     gesture.lx = e.clientX;
     gesture.ly = e.clientY;
-    mapView();
+    queueView();
   });
   const endPtr = (e) => {
     if (!ptrs.delete(e.pointerId)) return;
@@ -1207,6 +1338,8 @@
       gesture.ly = p[1];
     }
   };
+  // iPad Safari 的雙指手勢會觸發整頁縮放，在地圖上攔下來交給上面的 pointer 處理
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) svg.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
   svg.addEventListener('pointerup', endPtr);
   svg.addEventListener('pointercancel', endPtr);
   svg.addEventListener('wheel', (e) => {
@@ -1296,15 +1429,29 @@
   // ---------- 視窗與虛擬鍵盤 ----------
   // iOS 的虛擬鍵盤不會縮小版面，改用 visualViewport 的高度，讓輸入框始終在鍵盤上方
   const vv = window.visualViewport;
+  let appH = '';
   function fitViewport() {
-    const stick = nearBottom();
-    if (vv) document.body.style.setProperty('--app-h', `${Math.round(vv.height)}px`);
+    const h = vv ? `${Math.round(vv.height)}px` : '';
     if (vv && vv.offsetTop) window.scrollTo(0, 0);
+    if (h === appH) return;
+    // 鍵盤升降時 iOS 會連發幾十個事件；高度真的變了才改版面
+    const stick = nearBottom();
+    appH = h;
+    document.body.style.setProperty('--app-h', h);
     if (stick) toBottom();
   }
+  let vvQueued = false;
+  const queueFit = () => {
+    if (vvQueued) return;
+    vvQueued = true;
+    requestAnimationFrame(() => {
+      vvQueued = false;
+      fitViewport();
+    });
+  };
   if (vv) {
-    vv.addEventListener('resize', fitViewport);
-    vv.addEventListener('scroll', fitViewport);
+    vv.addEventListener('resize', queueFit);
+    vv.addEventListener('scroll', queueFit);
   }
   let resizeTimer = 0;
   window.addEventListener('resize', () => {

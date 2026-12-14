@@ -51,7 +51,12 @@ body {
   flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   padding: 14px 18px; font-family: var(--mono); font-size: var(--fs); line-height: 1.55;
   white-space: pre-wrap; overflow-wrap: anywhere;
+  /* 新輸出只影響輸出區本身的排版與繪製 */
+  contain: content;
 }
+/* 輸出分成約 80 行一頁；較舊的頁面捲到畫面外就不排版也不繪製（Safari 18、Chrome 85 以上，舊版瀏覽器照常顯示） */
+.out .page { contain-intrinsic-size: auto 1800px; }
+.out .page.old { content-visibility: auto; }
 .out .echo { color: var(--dim); }
 .out::-webkit-scrollbar { width: 10px; }
 .out::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; }
@@ -123,7 +128,11 @@ button:disabled { opacity: 0.28; cursor: default; }
 .stat { display: grid; grid-template-columns: 34px minmax(0, 1fr) 78px; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
 .stat label { color: var(--dim); }
 .track { height: 8px; background: #0d1322; border-radius: 4px; overflow: hidden; border: 1px solid #1d2741; }
-.fill { display: block; height: 100%; width: 0; transition: width 0.3s ease; }
+.fill {
+  display: block; height: 100%; width: 100%;
+  /* 用 transform 縮放而不是改 width：只需要合成，平板上不會每格重新排版 */
+  transform: scaleX(0); transform-origin: left center; transition: transform 0.3s ease;
+}
 .fill.hp { background: linear-gradient(90deg, #8e2a2a, #ff5c5c); }
 .fill.jing { background: linear-gradient(90deg, #2a5a8e, #82aaff); }
 .fill.neili { background: linear-gradient(90deg, #2a7a6e, #7fdbff); }
@@ -234,6 +243,10 @@ button.wide { width: 100%; padding: 9px 10px; }
 .m-room .box { fill: #1d2a48; stroke: #7fd1ff; stroke-width: 1.3; vector-effect: non-scaling-stroke; }
 .m-room .hit { fill: transparent; }
 .m-room.cur .box { fill: var(--gold); stroke: #fff3c4; }
+/* 危險區域：紅框（遠超過你的實力）、橘框（比你強一些）；可休息的地方是綠框 */
+.m-room.deadly .box { stroke: #ff4d4d; stroke-width: 2.4; fill: #3a1418; }
+.m-room.risky .box { stroke: #ffae42; stroke-width: 2; }
+.m-room.inn:not(.cur) .box { stroke: #6fe08a; }
 .m-room.faint { opacity: 0.16; }
 .m-ring { fill: none; stroke: var(--gold); stroke-width: 1.5; opacity: 0.55; vector-effect: non-scaling-stroke; }
 .m-marks { pointer-events: none; }
@@ -255,7 +268,8 @@ button.wide { width: 100%; padding: 9px 10px; }
 .map-list .exits { font-size: 12px; color: var(--dim); flex-basis: 100%; }
 .map-list button { padding: 4px 10px; }
 @media (prefers-reduced-motion: no-preference) {
-  .m-ring { animation: ring 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  /* 只閃三次：一直播放的 SVG 動畫在 Safari 會讓整張地圖每格重畫 */
+  .m-ring { animation: ring 2.4s ease-out 3; transform-box: fill-box; transform-origin: center; }
   @keyframes ring { 0% { opacity: 0.7; transform: scale(0.8); } 100% { opacity: 0; transform: scale(1.6); } }
 }
 

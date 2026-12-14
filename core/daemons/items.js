@@ -113,9 +113,15 @@ export default {
         for (const ref of n.shop?.sells || []) note(z.id, ref, zl);
       }
       for (const r of Object.values(z.rooms || {})) for (const sp of r.spawns || []) if (sp.item) note(z.id, sp.item, zl);
-      if (z.story && z.world) {
-        const top = Number((String(z.world.levels).match(/\d+/g) || []).pop());
-        for (const st of z.story.steps || []) for (const ref of st.reward?.items || []) note(z.id, ref, top);
+      // 劇情獎勵：看那條劇情要打倒的對手裡等級最高的（沒有就用異界的最高等級）
+      const stories = [z.story, ...(z.stories || [])].filter(Boolean);
+      if (z.world) {
+        const worldTop = Number((String(z.world.levels).match(/\d+/g) || []).pop());
+        for (const s of stories) {
+          const foes = (s.steps || []).filter((st) => st.goal?.type === 'kill').map((st) => z.npcs?.[st.goal.target]?.level).filter(Boolean);
+          const top = foes.length ? Math.max(...foes) : worldTop;
+          for (const st of s.steps || []) for (const ref of st.reward?.items || []) note(z.id, ref, top);
+        }
       }
     }
     this._levels = lv;

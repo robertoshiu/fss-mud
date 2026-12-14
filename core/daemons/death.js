@@ -1,4 +1,4 @@
-// 死亡（鬼門關 → 虛數迴廊）：懲罰、新手保護、PK 通緝、復活。
+// 死亡（鬼門關 → 虛數迴廊）：不扣任何東西，反而給一份補償；PK 通緝、再戰限制、復活。
 
 export default {
   init(world) {
@@ -12,22 +12,30 @@ export default {
     p.unconscious = 0;
     p.busy = 0;
     if (p.mech) w.d.mecha.destroyMech(p, true);
-    let lost = '';
-    if (p.exp > 1000) {
-      const e = Math.floor(p.exp * 0.02);
-      p.exp -= e;
-      p.pot = Math.floor(p.pot / 2);
-      const dropped = [];
-      for (const s of Object.keys(p.skills)) {
-        if (p.skills[s] > 0 && w.rng.chance(0.3)) {
-          p.skills[s]--;
-          p.pts[s] = 0;
-          dropped.push(w.d.skills.name(s));
-        }
+    // 不懲罰：原本會扣掉的經驗（2%）、潛能（一半）、技能等級（每項三成機率退一級），改成加上去
+    const e = Math.max(1, Math.floor(p.exp * 0.02));
+    p.exp += e;
+    const potGain = Math.max(0, Math.min(Math.floor(p.pot / 2), w.d.combat.potCap(p) - p.pot));
+    p.pot += potGain;
+    const cap = w.d.skills.cap(p);
+    const raised = [];
+    for (const s of Object.keys(p.skills)) {
+      if (p.skills[s] > 0 && p.skills[s] < cap && w.rng.chance(0.3)) {
+        p.skills[s]++;
+        raised.push(w.d.skills.name(s));
       }
-      lost = `你損失了 ${e} 點經驗、一半的潛能${dropped.length ? `，${dropped.join('、')}各退步了一級` : ''}。`;
-    } else {
-      lost = '你還是新手，星團的守護讓你沒有任何損失。';
+    }
+    let lost = `{HIG}星團的守護化解了這次死劫，你從敗戰中有所領悟：得到 ${e} 點經驗${potGain ? `、${potGain} 點潛能` : ''}${raised.length ? `，${raised.join('、')}各進步了一級` : ''}。{NOR}`;
+    // 再戰限制：敗給哪個對手，一段時間內不能再挑戰他，他也不會主動找你
+    const C = w.d.combat;
+    const foe = killer && !killer.isPlayer && !killer.isFatima && killer.protoId ? killer : null;
+    if (foe) {
+      p.rematch ||= {};
+      p.rematch[foe.protoId] = w.pulses + C.REMATCH_ROUNDS * 8;
+      p.lostTo ||= {};
+      p.lostTo[foe.protoId] = 1;
+      lost += `\n{HIY}${C.REMATCH_ROUNDS} 回合內你不能再挑戰${foe.name}，${foe.pro}也不會主動找你。{NOR}`;
+      if (C.tooStrong(p, foe)) lost += `\n{HIR}${foe.name}的等級 ${w.d.skills.power(foe)} 遠高於你的 ${w.d.skills.power(p)}，在你變強之前會標示為「不可挑戰」。{NOR}`;
     }
     const kname = killer ? (killer.isFatima ? killer.owner?.name : killer.name) : '不知名的力量';
     w.d.channel?.rumor(`聽說${p.name}被${kname}殺死了。`);
@@ -60,8 +68,10 @@ ${lost}
     const w = this.world;
     const room = w.room(p.recall) || w.room('village/temple');
     p.ghost = false;
-    p.hp = Math.ceil(p.maxHp * 0.3);
-    p.jing = Math.ceil(p.maxJing * 0.3);
+    // 復活時氣血、精神、內力全滿
+    p.hp = p.maxHp;
+    p.jing = p.maxJing;
+    p.neili = Math.max(p.neili, p.maxNeili);
     p.food = Math.max(p.food, Math.floor(p.maxFood / 2));
     p.water = Math.max(p.water, Math.floor(p.maxWater / 2));
     p.tell('{HIW}你穿過復生之門，刺眼的光芒過後，你重新感受到了心跳與呼吸。{NOR}\n\n');

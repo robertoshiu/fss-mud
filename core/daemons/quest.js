@@ -77,6 +77,10 @@ export default {
     if (npc.has('bounty') && match(topic, '懸賞|bounty|賞金')) return this.bounty(p, npc), true;
     if (npc.has('bounty') && match(topic, '罰金|fine|自首')) return this.payFine(p, npc), true;
     if (npc.has('mhdealer') && match(topic, '借機|練習機|loan|借')) return w.d.mecha.loan(p, npc), true;
+    if (npc.has?.('spar') && match(topic, '切磋|練功|過招|指點|請教|spar')) {
+      npc.say(`想過幾招？隨時可以。輸入 fight ${npc.ids?.[0] || npc.name}，我會配合你的功力出手，打完再跟你說說心得。`);
+      return true;
+    }
     if (npc.has('meister') && match(topic, '披露會|ceremony|法提瑪|fatima') && q?.id === 'ceremony') {
       npc.say('披露會隨時可以開始，你只要在這裡輸入 attend 就行了。');
       return true;

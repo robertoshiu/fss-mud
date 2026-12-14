@@ -32,7 +32,47 @@ export default {
       if (!war && room.has('city')) return '城裡禁止私鬥，衛兵會找上門的。想切磋請用 fight。';
       if (!war && (a.exp < 1000 || t.exp < 1000)) return '新手受到星團法保護，不能殺害或被殺害（經驗 1000 以下）。';
     }
+    const block = this.challengeBlock(a, t);
+    if (block) return this.blockText(a, t, block);
     return null;
+  },
+
+  // ---------- 勝算、再戰限制、不可挑戰 ----------
+  // 敗給某個對手後，REMATCH_ROUNDS 回合內不能再挑戰對方，對方也不會主動找你；
+  // 如果對方等級高出 20 以上、或估計勝算不到三成，在你變強之前都標示「不可挑戰」。
+  REMATCH_ROUNDS: 30,
+
+  // 估計 me 對上 t 的勝算（0～1）：等級比加上首領／菁英的加成，用首領模擬校正過
+  winChance(me, t) {
+    const S = this.world.d.skills;
+    const x = (S.power(me) + 10) / (S.power(t) + 10);
+    const c = t.rank === 'boss' ? 0.93 : t.rank === 'elite' ? 0.85 : 0.75;
+    return 1 / (1 + Math.exp(-9 * (x - c)));
+  },
+
+  tooStrong(me, t) {
+    const S = this.world.d.skills;
+    return S.power(t) - S.power(me) >= 20 || this.winChance(me, t) < 0.3;
+  },
+
+  // 玩家現在能不能挑戰這個 NPC；不能的話回傳原因
+  challengeBlock(p, t) {
+    if (!p?.isPlayer || !(t instanceof Npc) || !t.protoId || t.has('nokill')) return null;
+    const until = p.rematch?.[t.protoId] || 0;
+    if (until > this.world.pulses) return { kind: 'rematch', rounds: Math.ceil((until - this.world.pulses) / 8) };
+    if (p.lostTo?.[t.protoId] && this.tooStrong(p, t)) return { kind: 'strong' };
+    return null;
+  },
+
+  blockText(p, t, block) {
+    const S = this.world.d.skills;
+    if (block.kind === 'rematch') return `你剛敗在${t.name}手下，還要 ${block.rounds} 回合才能再挑戰${t.pro}。`;
+    return `{HIR}${t.name}不可挑戰{NOR}：你曾敗在${t.pro}手下，${t.pro}的等級 ${S.power(t)} 遠高於你的 ${S.power(p)}，勝算不到三成。等實力接近了再來。`;
+  },
+
+  winText(p, t) {
+    const r = Math.round(this.winChance(p, t) * 10);
+    return r >= 10 ? '十拿九穩' : r <= 0 ? '幾乎沒有勝算' : `約 ${r} 成`;
   },
 
   startFight(a, t, mode = 'fight') {
@@ -53,6 +93,102 @@ export default {
     t.targets = t.targets.filter((x) => x !== a);
     a.killers.delete(t);
     t.killers.delete(a);
+    if (a.spar?.player === t) this.endSpar(a);
+    else if (t.spar?.player === a) this.endSpar(t);
+  },
+
+  // ---------- 切磋練功：和標了 spar 的正義人物過招 ----------
+  // 對方會收斂功力，用與你相當的實力出手，任一方氣血低於一半就停手，不會死、不掉寶；
+  // 打完對方會指點幾句：經驗、潛能，主要武功也會長進。同一位高手要隔一段時間才能再請教。
+  SPAR_COOLDOWN: 1200,
+
+  sparCheck(p, npc) {
+    const w = this.world;
+    if (p.ghost) return '你現在只是一縷魂魄。';
+    if (npc.room() !== p.room()) return '對方不在這裡。';
+    if (npc.spar || npc.isFighting() || npc.unconscious > 0) return `${npc.name}正在和人過招，等一下吧。`;
+    if (p.isFighting()) return '你正在戰鬥中，沒空切磋。';
+    if (p.mech) return '駕著 MH 怎麼切磋？先下機吧。';
+    if (p.wanted > 0) return `${npc.name}搖搖頭：「你身上還背著官司，我不和通緝在身的人過招。」`;
+    if (p.hp < p.maxHp * 0.6) return `${npc.name}看了你一眼：「你傷還沒好，先去歇著，養好了再來。」`;
+    const until = p.sparCd?.[npc.protoId] || 0;
+    if (until > w.pulses) {
+      const min = Math.ceil((until - w.pulses) / 240);
+      return `${npc.name}擺擺手：「剛才那一場你還沒消化完，過 ${min} 分鐘再來。」`;
+    }
+    return null;
+  },
+
+  sparRealm(L) {
+    return L >= 200 ? 5 : L >= 120 ? 4 : L >= 80 ? 3 : L >= 45 ? 2 : L >= 20 ? 1 : 0;
+  },
+
+  beginSpar(p, npc) {
+    const w = this.world;
+    const L = Math.max(5, Math.min(npc.level, w.d.skills.power(p)));
+    npc.spar = { player: p, L, level: npc.level, realm: npc.realm, dmgBonus: npc.dmgBonus, attrs: { ...npc.attrs } };
+    npc.level = L;
+    npc.realm = this.sparRealm(L);
+    npc.dmgBonus = Math.round(L * 0.4);
+    const base = Math.min(40, 15 + Math.floor(L / 10));
+    npc.attrs = { ...npc.attrs, str: base, int: base, con: base, dex: base };
+    npc.hp = npc.maxHp;
+    p.act(`${p.name}對著${npc.name}抱拳說道：「請前輩指教！」\n`, `你對著${npc.name}抱拳說道：「請前輩指教！」\n`);
+    npc.say(L < npc.spar.level ? '好，我只用與你相當的功力，你儘管出招。' : '好，讓我看看你的本事。');
+    this.startFight(p, npc, 'fight');
+  },
+
+  endSpar(npc) {
+    const w = this.world;
+    const s = npc.spar;
+    if (!s) return;
+    const p = s.player;
+    const playerLost = p.hp < p.maxHp * 0.5 || p.unconscious > 0;
+    const npcLost = npc.hp < npc.maxHp * 0.5 || npc.unconscious > 0;
+    // 收回配合的功力，回到原本的模樣
+    npc.spar = null;
+    npc.level = s.level;
+    npc.realm = s.realm;
+    npc.dmgBonus = s.dmgBonus;
+    npc.attrs = s.attrs;
+    npc.unconscious = 0;
+    npc.busy = 0;
+    npc.hp = npc.maxHp;
+    p.sparCd ||= {};
+    if (!playerLost && !npcLost) {
+      // 中途離開或逃跑：沒有指點，稍等一下就能再來
+      p.sparCd[npc.protoId] = w.pulses + 240;
+      if (p.room() === npc.room()) p.tell(`${npc.name}收了招：「這就不打了？也好，改天再來。」\n`);
+      return;
+    }
+    p.sparCd[npc.protoId] = w.pulses + this.SPAR_COOLDOWN;
+    this.sparReward(p, npc, s.L, npcLost && !playerLost);
+  },
+
+  sparReward(p, npc, L, won) {
+    const w = this.world;
+    const S = w.d.skills;
+    const exp = Math.round((10 + L * L * 1.5) * (won ? 0.5 : 0.25) * (w.d.nation?.expBonus(p) || 1));
+    const pot = Math.round(exp / 2) + 1;
+    p.exp += exp;
+    p.pot = Math.min(this.potCap(p), p.pot + pot);
+    // 指點：攻擊用的基本功與激發的特殊功進一大截，輕功、招架、內功也有長進（只限已經會的功夫）
+    const cat = S.attackCat(p);
+    const main = [cat, p.enabled[cat]].filter(Boolean);
+    const side = ['dodge', p.enabled.dodge, 'parry', p.enabled.parry, 'force', p.enabled.force].filter(Boolean);
+    const trained = [];
+    for (const k of [...new Set([...main, ...side])]) {
+      if (!S.def(k) || !((p.skills[k] || 0) > 0 || (p.pts?.[k] || 0) > 0)) continue;
+      const share = main.includes(k) ? (won ? 0.2 : 0.1) : won ? 0.12 : 0.06;
+      S.improve(p, k, Math.max(1, Math.round(S.need(p.skills[k] || 0) * share)));
+      trained.push(S.name(k));
+    }
+    const line = won
+      ? (npc.proto?.sparWin || '好！這幾招使得漂亮。記住剛才的感覺，回去多練。')
+      : (npc.proto?.sparLose || '不錯了，只是出手還太急。看清楚對手再動，才不會被我抓到破綻。');
+    npc.say(line);
+    p.tell(`{HIG}${won ? '你在切磋中勝了一場！' : '這一場你輸了，但收穫不小。'}${npc.name}的指點讓你獲得 ${exp} 點經驗、${pot} 點潛能${trained.length ? `，${trained.join('、')}都有長進` : ''}。{NOR}\n`);
+    w.d.login.sendVitals(p);
   },
 
   stopAll(a) {
@@ -68,6 +204,8 @@ export default {
   round(a) {
     const room = a.room();
     a.targets = a.targets.filter((t) => t.env && t.room() === room && !t.dead);
+    // 切磋的對手不見了（離開、斷線）：收招
+    if (a.spar && !a.targets.includes(a.spar.player)) this.endSpar(a);
     if (!a.targets.length) {
       a.killers.clear();
       return;
@@ -195,9 +333,10 @@ export default {
     if (t.hp > 0) {
       if (a && !a.killers.has(t) && !t.killers.has(a) && t.hp < t.maxHp * 0.5 && t.targets.includes(a)) {
         const room = t.room();
-        this.msg(room, '$n向後一躍，拱手說道：「承讓了！」', a, t);
+        const sparring = t.spar?.player === a || a.spar?.player === t;
+        this.msg(room, sparring ? '$n收住招式，向後一躍：「好，就到這裡。」' : '$n向後一躍，拱手說道：「承讓了！」', a, t);
         this.stopFight(a, t);
-        if (a.isPlayer && t instanceof Npc) a.tell('你在切磋中佔了上風。\n');
+        if (a.isPlayer && t instanceof Npc && !sparring) a.tell('你在切磋中佔了上風。\n');
       }
       return;
     }
@@ -235,6 +374,7 @@ export default {
     let player = killer;
     if (player?.isFatima) player = player.owner;
     if (player instanceof Player) {
+      if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
       this.reward(player, t, corpse);
       w.d.team?.share(player, t);
       w.d.quest?.onKill(player, t);
@@ -383,7 +523,7 @@ export default {
   // kill／fight 沒指定對象時，自動挑一個：先挑正在打我的，再挑主動怪，最後挑一般怪（不挑商人、師父、衛兵、法提瑪）
   autoTarget(me) {
     const room = me.room();
-    const npcs = room.livings().filter((l) => l instanceof Npc && !l.has('nokill') && !l.isFatima && l.unconscious <= 0 && !l.ghost);
+    const npcs = room.livings().filter((l) => l instanceof Npc && !l.has('nokill') && !l.isFatima && l.unconscious <= 0 && !l.ghost && !this.challengeBlock(me, l));
     const safeToHit = (l) => !l.shop && !l.master && !l.has('guard') && !l.claimGuard;
     return npcs.find((l) => l.targets.includes(me)) || npcs.find((l) => l.has('aggressive')) || npcs.find(safeToHit) || null;
   },
@@ -404,9 +544,23 @@ export default {
     }
     const rank = t.rank || null;
     c.gold = t.gold || 0;
+    const L = t.level || 1;
+    const flags = t.proto?.flags || [];
+    const beast = flags.includes('animal') || (t.gender === 'none' && !flags.includes('machine'));
+    // 人形的敵人身上多少帶點錢；野獸剝得到獸皮，可以拿去當鋪換錢
+    if (!c.gold && !t.summoned && t.level && !beast && !flags.includes('machine')) c.gold = w.rng.range(L, L * 3);
+    if (beast && !t.summoned && w.rng.chance(0.6)) {
+      const hide = L < 30 ? 'common/beast-hide' : L < 80 ? 'common/fine-hide' : 'common/rare-hide';
+      if (w.protos.has(hide)) w.clone(hide).moveTo(c);
+    }
+    // 一般怪物的掉落機率提高五成；另外有機會掉一份藥
     for (const d of t.drops || []) {
       const id = w.resolveId(t.proto?.zone || 'common', d.item);
-      if (w.protos.has(id) && w.rng.chance(d.chance ?? 1)) w.clone(id).moveTo(c);
+      if (w.protos.has(id) && w.rng.chance(Math.min(1, (d.chance ?? 1) * (rank ? 1 : 1.5)))) w.clone(id).moveTo(c);
+    }
+    if (!t.summoned && t.level && w.rng.chance(0.12)) {
+      const id = L < 60 ? 'common/salve' : 'common/neili-pill';
+      if (w.protos.has(id)) w.clone(id).moveTo(c);
     }
     // 異界的菁英與首領也會掉彗星碎晶（強化 +4 以上的材料），不必回星團才拿得到
     const zone = w.zones.get(t.proto?.zone);
@@ -468,6 +622,12 @@ export default {
     else s = '深不可測，你根本看不出對方的深淺';
     let extra = '';
     if (t.mech && !me.mech) extra = '\n對方駕駛著 MH，生身與機甲對抗只能造成一成傷害（金丹以上的高手例外）。';
-    me.tell(`你仔細打量${t.name}，覺得${t.pro}${s}。${extra}\n`);
+    let info = '';
+    if (t instanceof Npc) {
+      info = `\n等級 ${theirs}（你 ${mine}）　勝算：${this.winText(me, t)}`;
+      const block = this.challengeBlock(me, t);
+      if (block) info += `\n${this.blockText(me, t, block)}`;
+    }
+    me.tell(`你仔細打量${t.name}，覺得${t.pro}${s}。${info}${extra}\n`);
   },
 };

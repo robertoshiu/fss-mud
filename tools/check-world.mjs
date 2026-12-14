@@ -55,7 +55,7 @@ for (const line of w.d.story.lines.values()) {
   });
 }
 
-const count = (z) => `${Object.keys(z.rooms || {}).length} 房 ${Object.keys(z.npcs || {}).length} NPC ${Object.keys(z.items || {}).length} 物品${z.story ? `，劇情 ${z.story.steps.length} 步` : ''}`;
+const count = (z) => `${Object.keys(z.rooms || {}).length} 房 ${Object.keys(z.npcs || {}).length} NPC ${Object.keys(z.items || {}).length} 物品${[z.story, ...(z.stories || [])].filter(Boolean).map((s) => `，劇情「${s.title}」${s.steps.length} 步`).join('')}`;
 for (const z of extra) console.log(`${z.id}：${count(z)}`);
 if (problems.length) {
   console.log(`發現 ${problems.length} 個問題：`);

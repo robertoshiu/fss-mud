@@ -361,7 +361,7 @@ export class Player extends Living {
       spouse: this.spouse, sworn: this.sworn, nation: this.nation, wiz: this.wiz,
       recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, tower: this.tower,
       storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,
-      aliases: this.aliases, settings: this.settings, blocked: this.blocked,
+      aliases: this.aliases, settings: this.settings, blocked: this.blocked, lostTo: this.lostTo,
       location: this.mech?.room || room?.id || this.recall,
       inventory: this.inv.filter((o) => o instanceof Item && !o.has('nosave')).map((o) => o.toJSON()),
     };
@@ -370,7 +370,7 @@ export class Player extends Living {
   static fromJSON(world, data) {
     const p = new Player(world, data);
     const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm',
-      'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted'];
+      'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted', 'lostTo'];
     for (const k of copy) if (data[k] !== undefined) p[k] = data[k];
     p.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(data.attrs || {}) };
     for (const it of data.inventory || []) {

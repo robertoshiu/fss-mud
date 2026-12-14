@@ -33,7 +33,7 @@ function skillList(me, l, w) {
   const specials = ids.filter((k) => S.def(k)?.type !== 'basic');
   const row = (k) => {
     const lv = l.skills[k] || 0;
-    const need = (lv + 1) ** 2;
+    const need = w.d.skills.need(lv);
     const pct = Math.floor(((l.pts?.[k] || 0) / need) * 100);
     const used = Object.entries(l.enabled).filter(([, v]) => v === k).map(([c]) => S.name(c));
     return `  ${pad(S.name(k), 12)}${pad(`(${k})`, 18)}${pad(`${lv} 級`, 8)}${pad(`${pct}%`, 6)}${used.length ? `{HIC}← 激發為${used.join('、')}{NOR}` : ''}`;
@@ -357,10 +357,16 @@ export default [
     },
   },
   {
-    name: 'fight', aliases: ['切磋'], usage: 'fight [對象]', help: '切磋武藝，任一方氣血低於一半就停手。對玩家要雙方都輸入 fight 才會開始。不指定對象時自動挑附近的怪物。',
+    name: 'fight', aliases: ['切磋', 'spar'], usage: 'fight [對象]', help: '切磋武藝，任一方氣血低於一半就停手。對玩家要雙方都輸入 fight 才會開始。不指定對象時自動挑附近的怪物。郭靖、蕭峰、令狐沖這些正義人物也願意指點你：他們會配合你的實力出手，打完傳授心得（help spar）。',
     fn(me, arg, w) {
       const t = arg ? findLiving(me, arg) : w.d.combat.autoTarget(me);
       if (!t) return me.tell('這裡沒有這個人。\n');
+      // 正義人物：在清靜之地也能請教，對方會配合你的實力出手
+      if (t instanceof Npc && t.has('spar')) {
+        const why = w.d.combat.sparCheck(me, t);
+        if (why) return me.tell(why + '\n');
+        return w.d.combat.beginSpar(me, t);
+      }
       const err = w.d.combat.canAttack(me, t, 'fight');
       if (err) return me.tell(err + '\n');
       if (t instanceof Player && t.fightRequest !== me) {

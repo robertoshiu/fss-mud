@@ -58,6 +58,9 @@ export default {
     'zhuji-pill': { name: '築基丹', ids: ['zhuji pill', '築基丹'], unit: '顆', type: 'pill', pill: { effect: 'realm', realm: 'zhuji' }, value: 2000, weight: 1, desc: '修士突破築基境界時服用的靈丹，藥香清冽。' },
     'jindan-pill': { name: '凝金丹', ids: ['jindan pill', '凝金丹'], unit: '顆', type: 'pill', pill: { effect: 'realm', realm: 'jindan' }, value: 8000, weight: 1, desc: '色澤如金的丹藥，能助修士凝結金丹。荒野盜賊與遺跡守衛身上偶爾帶著。' },
     'yuanying-fruit': { name: '元嬰果', ids: ['yuanying fruit', 'fruit', '元嬰果'], unit: '顆', type: 'pill', pill: { effect: 'realm', realm: 'yuanying' }, value: 30000, weight: 1, desc: '形似嬰孩的奇異果實，只生長在超帝國遺跡深處。' },
+    'beast-hide': { name: '獸皮', ids: ['beast hide', 'hide', '獸皮', '皮'], unit: '張', type: 'misc', value: 40, weight: 2, desc: '剛剝下來的獸皮，還帶著野獸的氣味。當鋪收，能換幾個錢。' },
+    'fine-hide': { name: '上等獸皮', ids: ['fine hide', 'hide', '上等獸皮', '獸皮', '皮'], unit: '張', type: 'misc', value: 200, weight: 2, desc: '毛色油亮、沒什麼破洞的好皮子，皮貨商人搶著要。' },
+    'rare-hide': { name: '奇獸皮', ids: ['rare hide', 'hide', '奇獸皮', '獸皮', '皮'], unit: '張', type: 'misc', value: 800, weight: 3, desc: '從罕見的異獸身上剝下來的皮，摸起來隱隱有股熱氣，價值不菲。' },
     'comet-crystal': { name: '彗星碎晶', ids: ['comet crystal', 'crystal', '彗星碎晶', '碎晶'], unit: '塊', type: 'misc', value: 500, weight: 1, desc: '史坦德彗星落下的碎片，內部有星光在流轉。可以賣給當鋪換錢。' },
     'comet-core': { name: '彗星核晶', ids: ['comet core', 'core', '彗星核晶', '核晶'], unit: '顆', type: 'pill', pill: { effect: 'realm', realm: 'huashen' }, value: 100000, weight: 1, desc: '彗星碎片中最純粹的核心，傳說能讓修士觸摸到化神的門檻。' },
     // 書籍
