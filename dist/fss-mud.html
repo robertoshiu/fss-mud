@@ -2615,8 +2615,8 @@ const skills = {
   },
   'xixing-dafa': {
     name: '吸星大法', type: 'special', cats: ['force'], school: 'riyue', dazuo: 1.0, breakthrough: 5,
-    absorb: 0.2, absorbMax: 0.3,
-    desc: '日月神教任我行的獨門內功，陽春版的北冥神功：戰鬥中打中敵人時（發動機率 30%～50%）吸取對方內力，但效率只有北冥神功的 20%～30%（功夫越高越多），也不能拓寬丹田、提升內力上限。吸來的異種真氣積在體內，衝關時常生反噬（突破境界成功率 +5%）。',
+    absorb: 1.8, absorbMax: 2.7,
+    desc: '日月神教任我行的獨門內功，由北冥神功殘篇化出的吸功心法：戰鬥中打中敵人時（發動機率 30%～50%）吸取對方內力補充自身內力；吸取效率是北冥神功的 9 倍（180%～270%，功夫越高越多），但不能拓寬丹田、提升內力上限。吸來的異種真氣積在體內，衝關時常生反噬（突破境界成功率 +5%）。',
   },
   'nazhen-shenjue': {
     name: '納真神訣', type: 'special', cats: ['force'], school: 'sanren', dazuo: 1.3, breakthrough: 16,
@@ -26996,8 +26996,8 @@ __exports.default = {
 
     crossroads: {
       name: '長江北渡口',
-      desc: '出臨安北行來到江水浩蕩的長江北渡口，古道由此分岔：西北通往險峻華山，西邊官道赴嵩山少林寺，東北竹徑深處隱著晚月莊綠竹精舍，東邊則是陰沉肅殺的黑松林與黑木崖。地上散落著被撕碎的門派腰牌。南邊回臨安武林廣場。往北一條石階路通上泰山。',
-      exits: { south: 'plaza', northwest: 'huashan-foot', west: 'shaolin-gate', east: 'blackwood-foot', northeast: 'bamboo', north: 'taishan-path' },
+      desc: '出臨安北行來到江水浩蕩的長江北渡口，古道由此分岔：西邊通往險峻華山，西北官道赴嵩山少林寺，東北竹徑深處隱著晚月莊綠竹精舍，東邊則是陰沉肅殺的黑松林與黑木崖。地上散落著被撕碎的門派腰牌。南邊回臨安武林廣場。往北一條石階路通上泰山。',
+      exits: { south: 'plaza', west: 'huashan-foot', northwest: 'shaolin-gate', east: 'blackwood-foot', northeast: 'bamboo', north: 'taishan-path' },
       flags: ['water', 'outdoor'],
       spawns: [{ npc: 'renegade', max: 2 }, { npc: 'cult-disciple', max: 1 }],
       details: {
@@ -27018,8 +27018,8 @@ __exports.default = {
 
     'huashan-foot': {
       name: '華山思過崖下',
-      desc: '華山山門立於蒼松絕壁之間，石壁上「華山派」三字被一道陰冷劍氣劃破。山門前幾名撕去門派徽記的叛派弟子鬼祟徘徊。東南方回北渡口，往上是蒼龍嶺，往西小徑通往華山隱秘之地「思過崖」。北邊石階上去是華山派的正氣堂。',
-      exits: { southeast: 'crossroads', up: 'huashan-ridge', west: 'siguo-cliff', north: 'zhengqi-hall' },
+      desc: '華山山門立於蒼松絕壁之間，石壁上「華山派」三字被一道陰冷劍氣劃破。山門前幾名撕去門派徽記的叛派弟子鬼祟徘徊。東邊回北渡口，往上是蒼龍嶺，往西小徑通往華山隱秘之地「思過崖」。北邊石階上去是華山派的正氣堂。',
+      exits: { east: 'crossroads', up: 'huashan-ridge', west: 'siguo-cliff', north: 'zhengqi-hall' },
       flags: ['outdoor'],
       spawns: [{ npc: 'renegade', max: 2 }],
       details: {
@@ -27051,8 +27051,8 @@ __exports.default = {
 
     'shaolin-gate': {
       name: '嵩山少林山門',
-      desc: '嵩山蒼松掩映著千年古剎「少林寺」山門，石階前橫著幾截斷裂禪杖。數名破戒投敵的少林叛僧在山門外叫囂喧嘩。東邊回長江北渡口，北面進入少林方丈院。山門西側另有一條石徑，通往嵩山派的峻極禪院。',
-      exits: { east: 'crossroads', north: 'shaolin-hall', west: 'songshan-temple' },
+      desc: '嵩山蒼松掩映著千年古剎「少林寺」山門，石階前橫著幾截斷裂禪杖。數名破戒投敵的少林叛僧在山門外叫囂喧嘩。東南邊回長江北渡口，北面進入少林方丈院，東邊山道通往泰山十八盤；山門西側另有一條石徑，通往嵩山派的峻極禪院。',
+      exits: { southeast: 'crossroads', north: 'shaolin-hall', east: 'taishan-path', west: 'songshan-temple' },
       flags: ['outdoor'],
       spawns: [{ npc: 'renegade-monk', max: 2 }],
       details: {
@@ -27136,8 +27136,8 @@ __exports.default = {
 
     'taishan-path': {
       name: '泰山・十八盤',
-      desc: '石階像一條灰白長帶從山腰折進雲裡，每轉一彎就陡上幾分，挑山的腳夫走幾步便得歇口氣。今天階上不見香客，只有幾名嵩山弟子守在轉角，逐一盤問上山的人。一名身材魁梧的老者大剌剌坐在石欄上，雙掌擱在膝頭，像一座搬不動的鐵塔。往上登玉皇頂，西邊山路通往恆山，南邊下山回長江北渡口。',
-      exits: { south: 'crossroads', up: 'taishan-summit', west: 'hengshan-north' },
+      desc: '石階像一條灰白長帶從山腰折進雲裡，每轉一彎就陡上幾分，挑山的腳夫走幾步便得歇口氣。今天階上不見香客，只有幾名嵩山弟子守在轉角，逐一盤問上山的人。一名身材魁梧的老者大剌剌坐在石欄上，雙掌擱在膝頭，像一座搬不動的鐵塔。往上登玉皇頂，北邊山路通往恆山，西邊山道通往嵩山少林山門，南邊下山回長江北渡口。',
+      exits: { south: 'crossroads', up: 'taishan-summit', north: 'hengshan-north', west: 'shaolin-gate' },
       flags: ['outdoor'],
       spawns: [{ npc: 'songshan-disciple', max: 2 }, { npc: 'ding-mian', max: 1 }],
       details: { '石階|十八盤': '石階一級比一級高，邊上的鐵鍊被無數隻手握得烏亮。往下望去，來時的路已縮成一條細線。' },
@@ -27154,8 +27154,8 @@ __exports.default = {
 
     'hengshan-north': {
       name: '恆山・見性峰',
-      desc: '見性峰上松柏蒼翠，幾座素樸的庵堂依山勢錯落，簷下掛著銅磬，風一吹便叮噹輕響。本該是早課時分，院裡的小尼姑卻三三兩兩聚在一處低聲說話，不時回頭望向北邊山谷。庵堂前，一位清瘦的老師太手撥念珠，眉間鎖著一層淡淡的憂色。東邊回泰山十八盤，北面山谷裡便是懸空寺。',
-      exits: { east: 'taishan-path', north: 'xuankong-temple' },
+      desc: '見性峰上松柏蒼翠，幾座素樸的庵堂依山勢錯落，簷下掛著銅磬，風一吹便叮噹輕響。本該是早課時分，院裡的小尼姑卻三三兩兩聚在一處低聲說話，不時回頭望向北邊山谷。庵堂前，一位清瘦的老師太手撥念珠，眉間鎖著一層淡淡的憂色。南邊山路回泰山十八盤，北面山谷裡便是懸空寺。',
+      exits: { south: 'taishan-path', north: 'xuankong-temple' },
       flags: ['outdoor', 'safe'],
       spawns: [{ npc: 'dingxian', max: 1 }, { npc: 'yilin', max: 1 }],
       details: { '庵堂|銅磬': '庵堂門楣上沒有匾額，只刻著一朵小小的蓮花。銅磬擦得發亮，看得出天天有人照料。' },
@@ -27585,8 +27585,9 @@ __exports.default = {
       ids: ['yue buqun', 'yue', '岳不群', '君子劍'],
       desc: '面目儒雅、長鬚飄灑的華山派掌門，江湖人稱「君子劍」，實則工於心計。為了奪取五嶽霸權，他不惜暗中與魔教勾連、更自宮修成陰毒迅疾的《辟邪劍法》，面容已泛起幾分詭異陰柔。',
       gender: 'male',
-      level: 52,
-      skills: { sword: 52, parry: 50, dodge: 54, force: 48 },
+      // 華山派掌門兼練紫霞神功與辟邪劍法，實力與五嶽掌門同級（寧中則 160、定閒 170、莫大 165、天門 160）。
+      level: 170,
+      skills: { sword: 170, parry: 165, dodge: 175, force: 160 },
       weapon: 'azure-steel-sword',
       wear: ['scholar-headscarf', 'huashan-blue-robe'],
       gold: [120, 300],
@@ -49944,7 +49945,7 @@ __exports.default = {
   每層成功率上限：對上同等級的對手 85%，對手每高你 1 級少 3%、每低你 1 級多 3%（最低 5%、最高 95%）。
   內功激發多門：內力上限、打坐、突破的加成以最好的那門為主，再乘上次高兩門的加乘（B 的等級是主內功的 80% → ×1.8；再加 C 是 30% → ×1.8×1.3＝×2.34）。北冥神功只要有激發就會吸內力。
   內功的突破加成（breakthrough 突破修真境界的成功率）：北冥神功 45%、易筋經／洗髓經 37%、太一玄功 35%、先天功 27%、九陽神功 26%、九陰真經 25%、小無相功 24%、太極心法 23%、逆練九陰真經 22%、龍象般若功 21%、昊天神功 20%、玉女心經 19%、紫霞神功 18%、羅漢伏魔神功 17%、納真神訣 16%、流雲心經 15%、朱皇寶典 14%、寒冰真氣 9%、天魔心法 8%、九邪御神訣 6%、吸星大法 5%、化功大法 3%、三分歸元氣 13%、封山心法 12%、御法心法 15%；其餘新門派內功各有 3%～27% 不等的突破加成（進門後 skills 〈師父〉 看得到）；騎士心法、魔導心法，以及西洋世界的戰士鬥氣、奧術冥想、聖光禱言、暗影吐納、聖光祝禱、騎士誓約沒有。武俠內功的秘笈散落在各異界（study 研讀），洗髓經在嵩山少林藏經閣，太極心法在武當凌霄宮，九陽真經在崑崙山道，九陰真經抄本在梅超風身上；玉女心經、羅漢伏魔神功、吸星大法、納真神訣、昊天神功、天魔心法、九邪御神訣的秘笈由該門派的模擬玩家掉落（help sim）。
-  吸星大法是陽春版的北冥神功：戰鬥中一樣能吸對方內力，但效率只有北冥的 20%～30%（功夫越高越多），也不能拓寬丹田、提升內力上限。
+  吸星大法由北冥神功殘篇化出：戰鬥中打中敵人時（發動機率 30%～50%）吸取對方內力補充自身內力，效率是北冥神功的 9 倍（180%～270%，功夫越高越多）；但不能拓寬丹田、提升內力上限，吸來的內力超過自身上限的部分會散掉。同時激發北冥與吸星時，取效率較高的吸星大法。
   激發了某門派的內功，同門派的攻擊、招架、輕功成功率提升 30%～45%（內功越高越多，200 級最高）。
 戰鬥中{YEL}兵器{NOR}與{HIM}招式{NOR}用不同顏色標示。
 有效等級 = 基本功（玩家依境界加成）÷ 2 + 激發的特殊功。
@@ -49996,7 +49997,7 @@ __exports.default = {
 拜師：到各地門派找收新人的師父（look 看誰是師父；ask 師父 about 拜師 可打聽），bai 〈師父〉 入門。星團四派經驗夠了還可以拜掌門為親傳弟子（rank 2），規則不變。
 入門後可向該區師父 learn 當地內功、基本功與本派特殊功夫；每位師父至少教 2 門非心法特殊功夫（例如洪七公的降龍十八掌、打狗棒法；小龍女的玉女素心劍、玉蜂針；無崖子的天山折梅手、天山六陽掌；張三豐的太極拳、太極劍），skills 〈師父〉 可看全部可學武功。除了師父，相關的既有 NPC 也會本派／家傳武功：黃蓉會打狗棒法與黃藥師的落英神劍掌、彈指神通、玉簫劍法；郭靖會降龍十八掌；楊過會玉女素心劍與黯然銷魂掌；令狐沖會獨孤九劍與華山劍法；師父本人與相關人士在切磋、戰鬥中都會真的使出來，在他們面前用 skills 〈名字〉 可看他們會的武功（例：skills 黃蓉）。師門任務：ask 〈師父〉 about 任務，完成後回去覆命，得到經驗、潛能與師門貢獻。
 每個師門都配有自己的武器、防裝、秘笈與信物：師父身上有兵器、防裝與隨身信物，打敗各派模擬玩家（help sim）可取得本派兵器、防裝、手套、靴子與配飾，並有機會掉出秘笈與信物。ask 師父 about 師門 可聽本門來歷與原作典故，inspect 〈模擬玩家〉 可看完整掉落。
-師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。**清靜之地（禁止打鬥的房間）只解鎖 50 級以上高階對手與師傅**，低階一般 NPC 仍不能在清靜之地動手。擊殺 50 級以上高階對手或師門師父會發布【江湖】公告。模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商人）；可以挑戰師傅，但只在模擬玩家等級低於師傅時。所有可擊殺角色（含野獸、NPC、師父與模擬玩家）的掉落依敵人等級分配：新防具、既有兵器／防具與消耗品／材料都會出現在他們的掉落裡；高等級野獸不再只掉獸皮。低階 nokill 居民不列入掉落分配。
+師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。**清靜之地（禁止打鬥的房間）只解鎖 50 級以上高階對手與師傅**，低階一般 NPC 仍不能在清靜之地動手。擊殺 50 級以上高階**人物**對手或師門師父會發布【江湖】公告；一般高階野獸、怪物、機械、幻影等非人物角色被擊殺不公告。模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商人）；可以挑戰師傅，但只在模擬玩家等級低於師傅時。所有可擊殺角色（含野獸、NPC、師父與模擬玩家）的掉落依敵人等級分配：新防具、既有兵器／防具與消耗品／材料都會出現在他們的掉落裡；高等級野獸不再只掉獸皮。低階 nokill 居民不列入掉落分配。
 同區換門派：先 betray 〈世界〉 yes（例如 betray 俠客古道 yes）叛出該區師門，再 bai 新師父；betray yes 叛出所有門派。原門派學到的武功與絕招全部保留、照樣能激發與施展；之後可以改投別派或回頭重新拜入。原門派的人不會找你麻煩，你要動手也行。
 
 {HIY}星團（4）{NOR}
@@ -50018,12 +50019,12 @@ __exports.default = {
   江津武館（江雲，w-dream/cat）— 異想世界的市井武館，江雲師父傳授詠春拳與養生吐納，是初入江湖者打穩根基、習練拳腳的地方。
 
 {HIY}再戰江湖（7）{NOR}
-  華山派（寧中則，w-jianghu/ning-zhongze）— 五嶽劍派華山派，掌門夫人寧中則以寧氏一劍、玉女劍十九式獨撐正氣堂，華山氣宗紫霞神功與劍法名震江湖。
+  華山派（寧中則，w-jianghu/ning-zhongze）— 五嶽劍派華山派，掌門夫人寧中則以寧氏一劍、玉女劍十九式獨撐正氣堂，華山氣宗紫霞神功與劍法名震江湖。掌門岳不群在蒼龍嶺（170 級，紫霞神功與辟邪劍法）。
   嵩山派（樂厚，大陰陽手，w-jianghu/songshan-master）— 五嶽劍派盟主左冷禪的根據地，十三太保與寒冰真氣名震江湖，正力推五嶽併派、圖謀武林霸權。
   日月神教（任盈盈，w-jianghu/renying）— 盤踞黑木崖的日月神教，任我行以吸星大法縱橫江湖，現任教主東方不敗武功蓋世，教眾以「千秋萬載，一統江湖」為志。
   衡山派（莫大先生，w-jianghu/mo-da）— 衡山派以「瀟湘夜雨」莫大先生為掌門，琴中藏劍、百變千幻，衡山劍法與衡山心法清雅中暗藏殺機。
   恆山派（定閒師太，w-jianghu/dingxian）— 恆山派是佛門清修的女尼劍派，定閒師太領「三定」守持祖師規矩，恆山劍法與萬花劍法綿密守成、後發制人。
-  泰山派（天門道長，w-jianghu/tianmen）— 泰山派以天門道人為掌門，泰山十八盤、五大夫劍與鎮派絕學「岱宗如何」沉穩剛猛，最重祖師清譽。
+  泰山派（天門道長，w-jianghu/tianmen）— 泰山派以天門道人為掌門，泰山十八盤、五大夫劍與鎮派絕學「岱宗如何」沉穩剛猛，最重祖師清譽。泰山十八盤北通恆山、西通嵩山少林山門、南回長江北渡口。
   青城派（侯人英，青城四秀，w-jianghu/qingcheng-master）— 青城派掌門余滄海以松風劍法與摧心掌名震巴蜀，座下「青城四秀」侯人英、洪人雄、于人豪、羅人傑。
 
 {HIY}俠客古道（9）{NOR}
@@ -50215,7 +50216,7 @@ top tower 看登塔排行。
 對方會收斂功力，用與你相當的實力出手；任一方氣血低於一半就停手，不會死、也不會掉東西。
 打完對方會指點你：得到經驗與潛能，攻擊用的武功進步最多，輕功、招架、內功也有長進（只限你已經會的功夫）。
 贏了收穫加倍。同一位高手要隔五分鐘才能再請教；氣血不到六成、或被通緝時，他們不會跟你動手。
-這些人物與師父都超過 50 級，不再是 nokill：可以用 kill 下殺手（陣亡會【江湖】公告），也可以照常 fight 切磋；50 級以下的一般 NPC 仍不可殺。
+這些人物與師父都超過 50 級，不再是 nokill：可以用 kill 下殺手（人物角色陣亡會【江湖】公告；一般野獸、怪物、機械、幻影等非人物角色不公告），也可以照常 fight 切磋；50 級以下的一般 NPC 仍不可殺。
 `,
   friend: `{HIY}◎ 好友 ◎{NOR}
   friend                 好友名單與上線狀態
@@ -53333,7 +53334,7 @@ __exports.default = {
     this.world = world;
   },
 
-  // 師傅與 50 級以上的高階對手不吃 nokill：可以挑戰、擊殺，陣亡照樣公告。
+  // 師傅與 50 級以上的高階對手不吃 nokill：可以挑戰、擊殺；人物角色陣亡會公告（野獸／怪物等非人物不公告）。
   // 50 級以下的一般 NPC（村民、掌櫃、說書人等）仍保留 nokill 的保護。
   isProtected(l) {
     if (!l) return false;
@@ -53347,6 +53348,15 @@ __exports.default = {
   // 50 級以下的一般 NPC、玩家與法提瑪仍受清靜之地保護。
   isUnlockedInSafe(t) {
     return t instanceof Npc && ((t.level || 0) > 50 || !!t.master);
+  },
+
+  // 是不是「人物角色」：有男女性別、且不是野獸／機械／無性別怪物。
+  // 高階擊殺公告與以弱勝強公告只發給人物；一般高階野獸、怪物、傀儡、幻影等非人物角色不公告。
+  isHumanoid(l) {
+    if (!l) return false;
+    const has = (f) => (typeof l.has === 'function' ? l.has(f) : (l.flags || l.proto?.flags || []).includes(f));
+    if (has('animal') || has('machine')) return false;
+    return l.gender === 'male' || l.gender === 'female';
   },
 
   // 是否可以出手；回傳錯誤訊息或 null
@@ -53575,7 +53585,7 @@ __exports.default = {
     if (extra > 0 && this.world.rng.chance(extra) && t.unconscious <= 0 && a.targets.includes(t)) this.attack(a, t);
   },
 
-  // 北冥神功、乾坤大挪移、斗轉星移的發動機率：功夫越高越容易，三成起、200 級時五成
+  // 北冥神功、吸星大法、乾坤大挪移、斗轉星移的發動機率：功夫越高越容易，三成起、200 級時五成
   procChance(l, skill) {
     return 0.3 + 0.2 * Math.min(1, (l.skills?.[skill] || 0) / 200);
   },
@@ -53878,9 +53888,9 @@ __exports.default = {
     const S = w.d.skills;
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
-      // 以弱勝強：擊殺比自己高 10 級以上的對手，江湖公告
+      // 以弱勝強：擊殺比自己高 10 級以上的人物對手，江湖公告（野獸／怪物等非人物不公告）
       const gap = S.power(t) - S.power(player);
-      if (gap > 10 && !t.summoned) {
+      if (gap > 10 && !t.summoned && this.isHumanoid(t)) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
         w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
@@ -53890,8 +53900,9 @@ __exports.default = {
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
-    // 高階對手（>50 級或師門師父）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
-    if (t instanceof Npc && !t.sim && !t.summoned && ((t.level || 0) > 50 || !!t.master) && !announcedStrong && killer && killer !== t) {
+    // 高階人物對手（>50 級或師門師父）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
+    // 一般高階野獸、怪物與其他非人物角色（isHumanoid 為 false）被擊殺不公告。
+    if (t instanceof Npc && !t.sim && !t.summoned && this.isHumanoid(t) && ((t.level || 0) > 50 || !!t.master) && !announcedStrong && killer && killer !== t) {
       const who = player instanceof Player
         ? `${player.name}（${S.power(player)} 級）`
         : killer.sim
@@ -55280,7 +55291,8 @@ __exports.default = {
   // 北冥神功：每回合第一次打中敵人時（發動機率 30%～50%，功夫越高越容易）吸取對方內力（按對方內力上限的比例），最多吸到對方只剩一成。
   // 雙方等級差在 5 級以內每回合吸一成（9 回合吸滿九成）；你高出 5 級以上每回合三成；對方高出 5 級以上每回合半成。
   // 吸來的內力化為己用，滿溢的部分拓寬丹田、提升內力上限。
-  // 吸星大法（陽春版北冥）：absorb 是效率下限、absorbMax 是上限（功夫 200 級時），只吸到內力上限為止，不會拓寬丹田。
+  // 吸星大法：absorb 是效率下限、absorbMax 是上限（功夫 200 級時）；現在是北冥的 9 倍（180%～270%），
+  // 吸取的內力直接補進自身內力（超過上限的部分散掉），不會拓寬丹田。同時激發兩門時取效率最好的一門。
   // 同時激發兩門時用效率最好的那門（北冥神功 absorb: true 視為 100%）。
   absorbRate(l, fs) {
     const d = this.world.d.skills.def(fs);

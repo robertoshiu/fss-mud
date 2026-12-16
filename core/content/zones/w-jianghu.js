@@ -71,8 +71,8 @@ export default {
 
     crossroads: {
       name: '長江北渡口',
-      desc: '出臨安北行來到江水浩蕩的長江北渡口，古道由此分岔：西北通往險峻華山，西邊官道赴嵩山少林寺，東北竹徑深處隱著晚月莊綠竹精舍，東邊則是陰沉肅殺的黑松林與黑木崖。地上散落著被撕碎的門派腰牌。南邊回臨安武林廣場。往北一條石階路通上泰山。',
-      exits: { south: 'plaza', northwest: 'huashan-foot', west: 'shaolin-gate', east: 'blackwood-foot', northeast: 'bamboo', north: 'taishan-path' },
+      desc: '出臨安北行來到江水浩蕩的長江北渡口，古道由此分岔：西邊通往險峻華山，西北官道赴嵩山少林寺，東北竹徑深處隱著晚月莊綠竹精舍，東邊則是陰沉肅殺的黑松林與黑木崖。地上散落著被撕碎的門派腰牌。南邊回臨安武林廣場。往北一條石階路通上泰山。',
+      exits: { south: 'plaza', west: 'huashan-foot', northwest: 'shaolin-gate', east: 'blackwood-foot', northeast: 'bamboo', north: 'taishan-path' },
       flags: ['water', 'outdoor'],
       spawns: [{ npc: 'renegade', max: 2 }, { npc: 'cult-disciple', max: 1 }],
       details: {
@@ -93,8 +93,8 @@ export default {
 
     'huashan-foot': {
       name: '華山思過崖下',
-      desc: '華山山門立於蒼松絕壁之間，石壁上「華山派」三字被一道陰冷劍氣劃破。山門前幾名撕去門派徽記的叛派弟子鬼祟徘徊。東南方回北渡口，往上是蒼龍嶺，往西小徑通往華山隱秘之地「思過崖」。北邊石階上去是華山派的正氣堂。',
-      exits: { southeast: 'crossroads', up: 'huashan-ridge', west: 'siguo-cliff', north: 'zhengqi-hall' },
+      desc: '華山山門立於蒼松絕壁之間，石壁上「華山派」三字被一道陰冷劍氣劃破。山門前幾名撕去門派徽記的叛派弟子鬼祟徘徊。東邊回北渡口，往上是蒼龍嶺，往西小徑通往華山隱秘之地「思過崖」。北邊石階上去是華山派的正氣堂。',
+      exits: { east: 'crossroads', up: 'huashan-ridge', west: 'siguo-cliff', north: 'zhengqi-hall' },
       flags: ['outdoor'],
       spawns: [{ npc: 'renegade', max: 2 }],
       details: {
@@ -126,8 +126,8 @@ export default {
 
     'shaolin-gate': {
       name: '嵩山少林山門',
-      desc: '嵩山蒼松掩映著千年古剎「少林寺」山門，石階前橫著幾截斷裂禪杖。數名破戒投敵的少林叛僧在山門外叫囂喧嘩。東邊回長江北渡口，北面進入少林方丈院。山門西側另有一條石徑，通往嵩山派的峻極禪院。',
-      exits: { east: 'crossroads', north: 'shaolin-hall', west: 'songshan-temple' },
+      desc: '嵩山蒼松掩映著千年古剎「少林寺」山門，石階前橫著幾截斷裂禪杖。數名破戒投敵的少林叛僧在山門外叫囂喧嘩。東南邊回長江北渡口，北面進入少林方丈院，東邊山道通往泰山十八盤；山門西側另有一條石徑，通往嵩山派的峻極禪院。',
+      exits: { southeast: 'crossroads', north: 'shaolin-hall', east: 'taishan-path', west: 'songshan-temple' },
       flags: ['outdoor'],
       spawns: [{ npc: 'renegade-monk', max: 2 }],
       details: {
@@ -211,8 +211,8 @@ export default {
 
     'taishan-path': {
       name: '泰山・十八盤',
-      desc: '石階像一條灰白長帶從山腰折進雲裡，每轉一彎就陡上幾分，挑山的腳夫走幾步便得歇口氣。今天階上不見香客，只有幾名嵩山弟子守在轉角，逐一盤問上山的人。一名身材魁梧的老者大剌剌坐在石欄上，雙掌擱在膝頭，像一座搬不動的鐵塔。往上登玉皇頂，西邊山路通往恆山，南邊下山回長江北渡口。',
-      exits: { south: 'crossroads', up: 'taishan-summit', west: 'hengshan-north' },
+      desc: '石階像一條灰白長帶從山腰折進雲裡，每轉一彎就陡上幾分，挑山的腳夫走幾步便得歇口氣。今天階上不見香客，只有幾名嵩山弟子守在轉角，逐一盤問上山的人。一名身材魁梧的老者大剌剌坐在石欄上，雙掌擱在膝頭，像一座搬不動的鐵塔。往上登玉皇頂，北邊山路通往恆山，西邊山道通往嵩山少林山門，南邊下山回長江北渡口。',
+      exits: { south: 'crossroads', up: 'taishan-summit', north: 'hengshan-north', west: 'shaolin-gate' },
       flags: ['outdoor'],
       spawns: [{ npc: 'songshan-disciple', max: 2 }, { npc: 'ding-mian', max: 1 }],
       details: { '石階|十八盤': '石階一級比一級高，邊上的鐵鍊被無數隻手握得烏亮。往下望去，來時的路已縮成一條細線。' },
@@ -229,8 +229,8 @@ export default {
 
     'hengshan-north': {
       name: '恆山・見性峰',
-      desc: '見性峰上松柏蒼翠，幾座素樸的庵堂依山勢錯落，簷下掛著銅磬，風一吹便叮噹輕響。本該是早課時分，院裡的小尼姑卻三三兩兩聚在一處低聲說話，不時回頭望向北邊山谷。庵堂前，一位清瘦的老師太手撥念珠，眉間鎖著一層淡淡的憂色。東邊回泰山十八盤，北面山谷裡便是懸空寺。',
-      exits: { east: 'taishan-path', north: 'xuankong-temple' },
+      desc: '見性峰上松柏蒼翠，幾座素樸的庵堂依山勢錯落，簷下掛著銅磬，風一吹便叮噹輕響。本該是早課時分，院裡的小尼姑卻三三兩兩聚在一處低聲說話，不時回頭望向北邊山谷。庵堂前，一位清瘦的老師太手撥念珠，眉間鎖著一層淡淡的憂色。南邊山路回泰山十八盤，北面山谷裡便是懸空寺。',
+      exits: { south: 'taishan-path', north: 'xuankong-temple' },
       flags: ['outdoor', 'safe'],
       spawns: [{ npc: 'dingxian', max: 1 }, { npc: 'yilin', max: 1 }],
       details: { '庵堂|銅磬': '庵堂門楣上沒有匾額，只刻著一朵小小的蓮花。銅磬擦得發亮，看得出天天有人照料。' },
@@ -660,8 +660,9 @@ export default {
       ids: ['yue buqun', 'yue', '岳不群', '君子劍'],
       desc: '面目儒雅、長鬚飄灑的華山派掌門，江湖人稱「君子劍」，實則工於心計。為了奪取五嶽霸權，他不惜暗中與魔教勾連、更自宮修成陰毒迅疾的《辟邪劍法》，面容已泛起幾分詭異陰柔。',
       gender: 'male',
-      level: 52,
-      skills: { sword: 52, parry: 50, dodge: 54, force: 48 },
+      // 華山派掌門兼練紫霞神功與辟邪劍法，實力與五嶽掌門同級（寧中則 160、定閒 170、莫大 165、天門 160）。
+      level: 170,
+      skills: { sword: 170, parry: 165, dodge: 175, force: 160 },
       weapon: 'azure-steel-sword',
       wear: ['scholar-headscarf', 'huashan-blue-robe'],
       gold: [120, 300],

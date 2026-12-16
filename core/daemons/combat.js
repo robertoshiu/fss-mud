@@ -20,7 +20,7 @@ export default {
     this.world = world;
   },
 
-  // 師傅與 50 級以上的高階對手不吃 nokill：可以挑戰、擊殺，陣亡照樣公告。
+  // 師傅與 50 級以上的高階對手不吃 nokill：可以挑戰、擊殺；人物角色陣亡會公告（野獸／怪物等非人物不公告）。
   // 50 級以下的一般 NPC（村民、掌櫃、說書人等）仍保留 nokill 的保護。
   isProtected(l) {
     if (!l) return false;
@@ -34,6 +34,15 @@ export default {
   // 50 級以下的一般 NPC、玩家與法提瑪仍受清靜之地保護。
   isUnlockedInSafe(t) {
     return t instanceof Npc && ((t.level || 0) > 50 || !!t.master);
+  },
+
+  // 是不是「人物角色」：有男女性別、且不是野獸／機械／無性別怪物。
+  // 高階擊殺公告與以弱勝強公告只發給人物；一般高階野獸、怪物、傀儡、幻影等非人物角色不公告。
+  isHumanoid(l) {
+    if (!l) return false;
+    const has = (f) => (typeof l.has === 'function' ? l.has(f) : (l.flags || l.proto?.flags || []).includes(f));
+    if (has('animal') || has('machine')) return false;
+    return l.gender === 'male' || l.gender === 'female';
   },
 
   // 是否可以出手；回傳錯誤訊息或 null
@@ -262,7 +271,7 @@ export default {
     if (extra > 0 && this.world.rng.chance(extra) && t.unconscious <= 0 && a.targets.includes(t)) this.attack(a, t);
   },
 
-  // 北冥神功、乾坤大挪移、斗轉星移的發動機率：功夫越高越容易，三成起、200 級時五成
+  // 北冥神功、吸星大法、乾坤大挪移、斗轉星移的發動機率：功夫越高越容易，三成起、200 級時五成
   procChance(l, skill) {
     return 0.3 + 0.2 * Math.min(1, (l.skills?.[skill] || 0) / 200);
   },
@@ -565,9 +574,9 @@ export default {
     const S = w.d.skills;
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
-      // 以弱勝強：擊殺比自己高 10 級以上的對手，江湖公告
+      // 以弱勝強：擊殺比自己高 10 級以上的人物對手，江湖公告（野獸／怪物等非人物不公告）
       const gap = S.power(t) - S.power(player);
-      if (gap > 10 && !t.summoned) {
+      if (gap > 10 && !t.summoned && this.isHumanoid(t)) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
         w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
@@ -577,8 +586,9 @@ export default {
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
-    // 高階對手（>50 級或師門師父）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
-    if (t instanceof Npc && !t.sim && !t.summoned && ((t.level || 0) > 50 || !!t.master) && !announcedStrong && killer && killer !== t) {
+    // 高階人物對手（>50 級或師門師父）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
+    // 一般高階野獸、怪物與其他非人物角色（isHumanoid 為 false）被擊殺不公告。
+    if (t instanceof Npc && !t.sim && !t.summoned && this.isHumanoid(t) && ((t.level || 0) > 50 || !!t.master) && !announcedStrong && killer && killer !== t) {
       const who = player instanceof Player
         ? `${player.name}（${S.power(player)} 級）`
         : killer.sim

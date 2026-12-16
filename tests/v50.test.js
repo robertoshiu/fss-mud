@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeWorld, newChar, goto } from './helpers.js';
+
+const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
+
+async function hero(w, lv = 150) {
+  const c = await newChar(w);
+  const p = c.player;
+  p.exp = 500000;
+  for (const k of ['sword', 'dodge', 'parry', 'force', 'unarmed']) p.skills[k] = lv;
+  return { c, p };
+}
+
+test('岳不群是華山掌門：等級 170，紫霞神功／辟邪劍法／華山劍法都依掌門等级發揮', () => {
+  const w = makeWorld();
+  const yue = w.protos.get('w-jianghu/huashan-traitor');
+  assert.ok(yue, '岳不群存在');
+  assert.equal(yue.level, 170, '岳不群等級 170（原 52 過低）');
+  assert.ok(yue.level >= w.protos.get('w-jianghu/ning-zhongze').level, '不低於寧中則（160）');
+  assert.ok(yue.level >= w.protos.get('w-jianghu/tianmen').level, '不低於泰山掌門天門（160）');
+  assert.equal(yue.skills.sword, 170);
+  assert.equal(yue.skills.dodge, 175);
+  assert.equal(yue.skills.force, 160);
+  for (const art of ['huashan-jianfa', 'zixia-shengong', 'bixie-jianfa']) {
+    assert.equal(yue.skills[art], 170, `${art} 依岳不群等級 170`);
+  }
+  assert.ok(w.d.skills.power(yue) > 150, `岳不群實力 ${w.d.skills.power(yue)}`);
+});
+
+test('再戰江湖地圖：泰山十八盤北接恆山、西接嵩山峻極禪院，雙向方向一致', () => {
+  const w = makeWorld();
+  const exits = (id) => w.room(`w-jianghu/${id}`).exits;
+  const T = exits('taishan-path');
+  const H = exits('hengshan-north');
+  const S = exits('songshan-temple');
+  const G = exits('shaolin-gate');
+  const X = exits('crossroads');
+  const F = exits('huashan-foot');
+
+  assert.equal(T.north, 'w-jianghu/hengshan-north', '泰山十八盤往北是恆山');
+  assert.equal(T.west, 'w-jianghu/shaolin-gate', '泰山十八盤往西是嵩山少林山門');
+  assert.equal(T.south, 'w-jianghu/crossroads', '往南回長江北渡口');
+  assert.equal(T.up, 'w-jianghu/taishan-summit', '往上玉皇頂');
+  assert.notEqual(T.west, 'w-jianghu/hengshan-north', '泰山不再誤把恆山放在西邊');
+
+  // 恆山：南邊回泰山十八盤（不再誤用東邊）
+  assert.equal(H.south, 'w-jianghu/taishan-path', '恆山往南回泰山十八盤');
+  assert.equal(H.north, 'w-jianghu/xuankong-temple', '恆山往北是懸空寺');
+  assert.equal(H.east, undefined, '恆山不再有往東回泰山的錯誤出口');
+
+  // 嵩山少林山門：東邊上泰山十八盤、東南回長江北渡口、北面方丈院、西邊峻極禪院
+  assert.equal(G.east, 'w-jianghu/taishan-path', '少林山門往東上泰山十八盤');
+  assert.equal(G.southeast, 'w-jianghu/crossroads', '少林山門往東南回長江北渡口');
+  assert.equal(G.north, 'w-jianghu/shaolin-hall', '少林山門往北進方丈院');
+  assert.equal(G.west, 'w-jianghu/songshan-temple', '少林山門往西到峻極禪院');
+  // 嵩山峻極禪院：東邊回少林山門、北邊封禪台
+  assert.equal(S.east, 'w-jianghu/shaolin-gate', '峻極禪院往東回少林山門');
+  assert.equal(S.north, 'w-jianghu/fengshan-terrace', '嵩山往北到封禪台');
+  // 長江北渡口：北邊泰山、西北少林、西邊華山；華山往東回渡口
+  assert.equal(X.north, 'w-jianghu/taishan-path', '長江往北通泰山十八盤');
+  assert.equal(X.northwest, 'w-jianghu/shaolin-gate', '長江往西北赴嵩山少林');
+  assert.equal(X.west, 'w-jianghu/huashan-foot', '長江往西赴華山');
+  assert.equal(F.east, 'w-jianghu/crossroads', '華山往東回長江北渡口');
+
+  // 雙向互逆；相關描述同步改正。
+  assert.equal(w.room('w-jianghu/taishan-path').desc.includes('北邊山路通往恆山'), true);
+  assert.equal(w.room('w-jianghu/taishan-path').desc.includes('西邊山道通往嵩山少林山門'), true);
+  assert.equal(w.room('w-jianghu/hengshan-north').desc.includes('南邊山路回泰山十八盤'), true);
+  assert.equal(w.room('w-jianghu/shaolin-gate').desc.includes('東南邊回長江北渡口'), true);
+  assert.equal(w.room('w-jianghu/shaolin-gate').desc.includes('東邊山道通往泰山十八盤'), true);
+  assert.equal(w.room('w-jianghu/crossroads').desc.includes('西北官道赴嵩山少林寺'), true);
+
+  // 地圖連通性不受影響
+  const seen = new Set(['w-jianghu/entry']);
+  const queue = ['w-jianghu/entry'];
+  while (queue.length) {
+    const r = w.room(queue.shift());
+    for (const to of Object.values(r.exits)) if (to.startsWith('w-jianghu/') && !seen.has(to)) seen.add(to), queue.push(to);
+  }
+  for (const id of ['fengshan-terrace', 'taishan-summit', 'xuankong-temple', 'hengshan-north', 'songshan-temple', 'shaolin-gate']) {
+    assert.ok(seen.has(`w-jianghu/${id}`), id);
+  }
+});
+
+test('高階野獸／怪物／非人物角色被擊殺不發公告；高階人物仍公告（含以弱勝強）', async () => {
+  const w = makeWorld();
+  const { c, p } = await hero(w, 150);
+  const S = w.d.skills;
+  goto(w, p, 'village/woods');
+
+  // 一般高階野獸（洪荒古獸 158 級；玩家 150 級，等級差不到 10）：不公告
+  const beast = w.clone('w-pili/primal-beast');
+  beast.moveTo(p.room());
+  c.clear();
+  w.d.combat.die(beast, p);
+  assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '高階野獸被擊殺不公告');
+
+  // 以弱勝強（野獸高玩家 20 級以上）：也不公告
+  const strongBeast = w.clone('w-xiake/tr-ridge-bear');
+  strongBeast.moveTo(p.room());
+  strongBeast.level = S.power(p) + 20;
+  c.clear();
+  w.d.combat.die(strongBeast, p);
+  assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '以弱勝強打野獸也不公告');
+
+  // 機械／無性別怪物也不公告
+  const machine = w.clone('abyss/siege-golem');
+  machine.moveTo(p.room());
+  c.clear();
+  w.d.combat.die(machine, p);
+  assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '機械怪物不公告');
+
+  // 高階人物（令狐沖，人類）仍發高階擊殺公告（等級調到與玩家相近，不走以弱勝強）
+  const human = w.clone('w-jianghu/linghu');
+  human.moveTo(p.room());
+  human.level = S.power(p) + 5;
+  c.clear();
+  w.d.combat.die(human, p);
+  assert.match(strip(c.text()), /【江湖】.*擊殺了高階高手令狐沖/, '高階人物被擊殺仍公告');
+
+  // 人類低階玩家以弱勝強打高階人物：仍公告
+  const weak = await newChar(w);
+  goto(w, weak.player, 'village/woods');
+  const human2 = w.clone('w-xiake/huangrong');
+  human2.moveTo(weak.player.room());
+  human2.level = S.power(weak.player) + 20;
+  weak.clear();
+  w.d.combat.die(human2, weak.player);
+  assert.match(strip(weak.text()), /【江湖】.*擊敗了比自己高/, '人類對手仍發以弱勝強公告');
+});

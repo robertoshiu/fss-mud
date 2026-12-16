@@ -247,8 +247,8 @@ const skills = {
   },
   'xixing-dafa': {
     name: '吸星大法', type: 'special', cats: ['force'], school: 'riyue', dazuo: 1.0, breakthrough: 5,
-    absorb: 0.2, absorbMax: 0.3,
-    desc: '日月神教任我行的獨門內功，陽春版的北冥神功：戰鬥中打中敵人時（發動機率 30%～50%）吸取對方內力，但效率只有北冥神功的 20%～30%（功夫越高越多），也不能拓寬丹田、提升內力上限。吸來的異種真氣積在體內，衝關時常生反噬（突破境界成功率 +5%）。',
+    absorb: 1.8, absorbMax: 2.7,
+    desc: '日月神教任我行的獨門內功，由北冥神功殘篇化出的吸功心法：戰鬥中打中敵人時（發動機率 30%～50%）吸取對方內力補充自身內力；吸取效率是北冥神功的 9 倍（180%～270%，功夫越高越多），但不能拓寬丹田、提升內力上限。吸來的異種真氣積在體內，衝關時常生反噬（突破境界成功率 +5%）。',
   },
   'nazhen-shenjue': {
     name: '納真神訣', type: 'special', cats: ['force'], school: 'sanren', dazuo: 1.3, breakthrough: 16,

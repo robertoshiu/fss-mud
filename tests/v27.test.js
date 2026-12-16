@@ -26,7 +26,7 @@ test('新內功：玉女心經、羅漢伏魔神功、納真神訣、朱皇寶�
   assert.equal(w.protos.get('w-pili/zhuhuang-codex').book.skill, 'zhuhuang-baodian');
 });
 
-test('吸星大法是陽春版北冥神功：效率只有 20%～30%，而且不能提升內力上限', async () => {
+test('吸星大法：吸取效率是北冥的 9 倍（180%～270%）、戰鬥中補充自身內力，而且不能提升內力上限', async () => {
   const w = makeWorld();
   const { p } = await strongChar(w);
   const Cu = w.d.cultivate;
@@ -37,18 +37,32 @@ test('吸星大法是陽春版北冥神功：效率只有 20%～30%，而且不�
   foe.moveTo(p.room());
   p.skills['xixing-dafa'] = 0;
   p.enabled.force = 'xixing-dafa';
-  assert.ok(Math.abs(Cu.absorbRate(p, 'xixing-dafa') - 0.2) < 1e-9, '0 級 20%');
+  assert.ok(Math.abs(Cu.absorbRate(p, 'xixing-dafa') - 1.8) < 1e-9, '0 級 180%');
   p.skills['xixing-dafa'] = 200;
-  assert.ok(Math.abs(Cu.absorbRate(p, 'xixing-dafa') - 0.3) < 1e-9, '200 級 30%');
+  assert.ok(Math.abs(Cu.absorbRate(p, 'xixing-dafa') - 2.7) < 1e-9, '200 級 270%');
   p.skills['xixing-dafa'] = 100;
-  // 吸星：吸到的量是北冥的 25%
+  assert.ok(Math.abs(Cu.absorbRate(p, 'xixing-dafa') - 2.25) < 1e-9, '100 級 225%');
+  // 吸星：吸到的量是北冥的 9 倍（100 級＝225%）
   const gap = w.d.skills.power(p) - w.d.skills.power(foe);
   const base = gap > 5 ? 0.3 : gap < -5 ? 0.05 : 0.1;
   foe.neili = foe.maxNeili;
   p.maxNeili = 100000;
   p.neili = 0;
   Cu.absorb(p, foe);
-  assert.equal(p.neili, Math.round(foe.maxNeili * base * 0.25));
+  const taken = Math.round(foe.maxNeili * base * 2.25);
+  assert.ok(taken > 0);
+  assert.equal(p.neili, taken, '吸到的內力補進自身內力');
+  assert.equal(foe.neili, foe.maxNeili - taken, '對方少了同樣的內力');
+  assert.ok(p.neili > Math.round(foe.maxNeili * base * 0.25) * 8, '比原本 9 倍效率還多');
+  // 自身內力沒滿時，吸來的內力直接補到自身上限為止；多出的散掉，不拓寬丹田。
+  w.pulses += 8;
+  p.maxNeili = 100;
+  p.neili = 0;
+  foe.neili = foe.maxNeili;
+  Cu.absorb(p, foe);
+  assert.equal(p.neili, Math.min(100, taken), '補充自身內力到自身上限');
+  assert.equal(p.maxNeili, 100, '內力上限不變');
+  assert.equal(p.maxNeiliBase, 100, '基礎丹田上限不變');
   // 滿溢時不會拓寬丹田
   w.pulses += 8;
   foe.neili = foe.maxNeili;
@@ -57,10 +71,10 @@ test('吸星大法是陽春版北冥神功：效率只有 20%～30%，而且不�
   Cu.absorb(p, foe);
   assert.equal(p.maxNeili, 50, '內力上限不變');
   assert.equal(p.neili, 50);
-  // 北冥神功同時激發時，用效率最好的那門
+  // 北冥神功同時激發時，用效率最好的那門（吸星 225% > 北冥 100%，所以取吸星）
   p.skills['beiming-shengong'] = 50;
   p.enabledSet = { force: ['xixing-dafa', 'beiming-shengong'] };
-  assert.equal(w.d.skills.forceWith(p, 'absorb'), 'beiming-shengong');
+  assert.equal(w.d.skills.forceWith(p, 'absorb'), 'xixing-dafa');
 });
 
 test('主動攻擊的敵人比你低 10 級以上就不會主動出手', async () => {
