@@ -4922,6 +4922,7 @@ export default {
       level: 158,
       skills: { unarmed: 158, dodge: 158, parry: 126 },
       flags: ['animal'],
+      drops: [{ item: 'common/rare-hide', chance: 0.6 }],
       chat: { chance: 0.02, lines: ['*緩緩轉動巨大的頭顱，渾濁的眼睛淡漠地掃過你。', '*發出一聲低沉悠長的吼聲，遠處的山巒彷彿都在回應。'] },
       attackMsgs: ['$N抬起粗如古木的前肢，重重踏向$n的$l！', '$N甩動山丘般的身軀，狠狠撞上$n的$l！', '$N張開巨口，一口咬向$n的$l！'],
     },

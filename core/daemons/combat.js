@@ -70,6 +70,16 @@ export default {
     return false;
   },
 
+  // 比擊殺者等級低的一般擊殺不公告：Boss 與師門師父屬於特殊擊殺，不受此限；
+  // 其餘公告對象（80+ 人物、90+ 野獸）需目標等級 ≥ 擊殺者等級（玩家以 S.power 顯示等級為準）。
+  isLowerLevelKill(t, killer) {
+    if (!t || !killer) return false;
+    if (this.isBoss(t) || t.master) return false;
+    const S = this.world.d.skills;
+    const killerLevel = killer instanceof Player ? S.power(killer) : (killer.level || S.power(killer));
+    return (t.level || 0) < killerLevel;
+  },
+
   // 是否可以出手；回傳錯誤訊息或 null
   canAttack(a, t, mode) {
     const room = a.room();
@@ -598,11 +608,12 @@ export default {
     let announcedStrong = false;
     const S = w.d.skills;
     const announceTarget = this.isAnnounceTarget(t);
+    const lowerLevelKill = this.isLowerLevelKill(t, player instanceof Player ? player : killer);
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
       // 以弱勝強：擊殺比自己高 10 級以上、且符合公告對象（80+ 人物／師門師父／90+ 野獸／>80 Boss）的對手才公告
       const gap = S.power(t) - S.power(player);
-      if (gap > 10 && !t.summoned && announceTarget) {
+      if (gap > 10 && !t.summoned && announceTarget && !lowerLevelKill) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
         w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
@@ -612,9 +623,9 @@ export default {
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
-    // 公告對象（80+ 人物、90+ 野獸、>80 Boss）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
-    // 80 級以下人物、90 級以下野獸與一般怪物、機械、幻影不公告。
-    if (t instanceof Npc && !t.sim && !t.summoned && announceTarget && !announcedStrong && killer && killer !== t) {
+    // 公告對象（80+ 人物、90+ 野獸、>80 Boss）被擊殺，且不是「比擊殺者等級低的一般擊殺」才公告；
+    // 已由「以弱勝強」公告者不重複；Boss 與師門師父不受相對等級限制。
+    if (t instanceof Npc && !t.sim && !t.summoned && announceTarget && !lowerLevelKill && !announcedStrong && killer && killer !== t) {
       const who = player instanceof Player
         ? `${player.name}（${S.power(player)} 級）`
         : killer.sim
@@ -780,8 +791,8 @@ export default {
     c.unit = '具';
     c.weight = 50;
     c.flags.add('noget');
-    // 身上帶的東西一定掉；穿戴中的武器防具：Boss 必掉、菁英一半機率、一般四分之一（避免每殺一隻就掉一把好劍），drops 另外計算
-    const wornChance = t.rank === 'boss' ? 1 : t.rank === 'elite' ? 0.5 : 0.25;
+    // 身上帶的東西一定掉；穿戴中的武器防具：主要角色（main）與 Boss 必掉、菁英一半機率、一般四分之一（避免每殺一隻就掉一把好劍），drops 另外計算
+    const wornChance = (t.has?.('main') || t.rank === 'boss') ? 1 : t.rank === 'elite' ? 0.5 : 0.25;
     for (const it of [...t.inv]) {
       const worn = !!it.equipped;
       it.equipped = null;

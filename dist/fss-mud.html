@@ -2737,6 +2737,103 @@ const skills = {
       huolin: { name: '火麟噬日', kind: 'damage', mult: 3.2, cost: 105, minLevel: 90, msg: '{HIR}$N旋身出劍，使出「蝕日劍法」的絕招「火麟噬日」，劍光如火麟吞日直取$n的$l！{NOR}' },
     },
   },
+  'wanjian-guizong': {
+    name: '萬劍歸宗', type: 'special', cats: ['sword', 'parry'], school: 'wuming',
+    desc: '無名的絕世劍道：以神御劍，萬劍歸宗。劍氣所至，如萬流歸海，無堅不摧。',
+    actions: [
+      '$N手中$w一振，使出「萬劍歸宗」的「萬劍歸宗」，劍氣如潮湧向$n的$l。',
+      '$N手中$w一引，使出「萬劍歸宗」的「無名劍氣」，無形劍意直取$n的$l。',
+      '$N手中$w一振，身劍合一，使出「萬劍歸宗」的「萬流歸海」，一點寒光刺向$n的$l。',
+    ],
+    parryMsgs: ['$n手中$w一劃，以「萬劍歸宗」的劍意卸開來招。'],
+    performs: {
+      wanjian: { name: '萬劍歸宗', kind: 'aoe', mult: 2.2, cost: 120, minLevel: 60, msg: '{HIY}$N手中$w高舉，使出「萬劍歸宗」的絕招「萬劍歸宗」，萬道劍影如暴雨傾瀉，掃向$n與四週！{NOR}' },
+      jianqi: { name: '無名劍氣', kind: 'multi', hits: 3, cost: 90, minLevel: 40, msg: '{HIY}$N並指如劍，使出「萬劍歸宗」的絕招「無名劍氣」，三道無形劍氣射向$n的$l！{NOR}' },
+    },
+  },
+  'moming-jianfa': {
+    name: '莫名劍法', type: 'special', cats: ['sword', 'parry'], school: 'wuming',
+    desc: '無名自創的劍法，劍意似有若無、莫名難測；看似平平無奇，實則每一劍都藏著後著。',
+    actions: [
+      '$N手中$w輕描淡寫地一遞，使出「莫名劍法」的「莫名劍法」，劍尖點向$n的$l。',
+      '$N手中$w一轉，使出「莫名劍法」的「無名一劍」，劍光直取$n的$l。',
+      '$N手中$w一抖，使出「莫名劍法」的「莫名劍氣」，無形劍氣削向$n的$l。',
+    ],
+    parryMsgs: ['$n手中$w一帶，以「莫名劍法」的劍意化開來招。'],
+    performs: {
+      moming: { name: '莫名劍法', kind: 'damage', mult: 2.8, cost: 65, minLevel: 40, msg: '{HIY}$N手中$w一遞，使出「莫名劍法」的絕招「莫名劍法」，劍意似有若無，直取$n的$l！{NOR}' },
+      wuming: { name: '無名一劍', kind: 'damage', mult: 3.3, cost: 105, minLevel: 70, msg: '{HIY}$N手中$w高舉，使出「莫名劍法」的絕招「無名一劍」，一劍落下如天外飛仙！{NOR}' },
+      momingqi: { name: '莫名劍氣', kind: 'multi', hits: 3, cost: 85, minLevel: 85, msg: '{HIY}$N手中$w連揮，使出「莫名劍法」的絕招「莫名劍氣」，三道劍氣分取$n的$l！{NOR}' },
+    },
+  },
+  'shengling-jianfa': {
+    name: '聖靈劍法', type: 'special', cats: ['sword', 'parry'], school: 'jianzong',
+    desc: '劍聖獨孤劍的成名劍法，劍勢如聖靈降世；最後一劍「劍二十三」，相傳已超越人力極限。',
+    actions: [
+      '$N手中$w一橫，使出「聖靈劍法」的「聖靈劍法」，劍氣如聖光掃向$n的$l。',
+      '$N手中$w一挑，使出「聖靈劍法」的「聖靈劍氣」，凌厲劍意刺向$n的$l。',
+      '$N手中$w一舉，周身劍意暴漲，使出「聖靈劍法」的「劍二十三」，一劍破空斬向$n的$l。',
+    ],
+    parryMsgs: ['$n手中$w一立，以「聖靈劍法」的劍勢架開來招。'],
+    performs: {
+      shengling: { name: '聖靈劍法', kind: 'damage', mult: 2.9, cost: 70, minLevel: 40, msg: '{HIY}$N手中$w一橫，使出「聖靈劍法」的絕招「聖靈劍法」，劍氣如聖光直取$n的$l！{NOR}' },
+      shenglingqi: { name: '聖靈劍氣', kind: 'multi', hits: 3, cost: 95, minLevel: 70, msg: '{HIY}$N手中$w連揮，使出「聖靈劍法」的絕招「聖靈劍氣」，三道劍氣射向$n的$l！{NOR}' },
+      jian23: { name: '劍二十三', kind: 'damage', mult: 4.0, cost: 140, minLevel: 90, msg: '{HIR}$N周身劍意暴漲，使出「聖靈劍法」的絕招「劍二十三」，一劍破空、天地失色，直斬$n的$l！{NOR}' },
+    },
+  },
+  'wushen-juegong': {
+    name: '無神絕功', type: 'special', cats: ['unarmed', 'parry'], school: 'wushen',
+    desc: '無神絕宮絕無神的獨門絕功，拳掌之間蘊含霸道無匹的無神真氣；配合不滅金身，攻守皆為極致。',
+    actions: [
+      '$N雙掌一合，使出「無神絕功」的「無神絕功」，掌力如山壓向$n的$l。',
+      '$N欺身而上，使出「無神絕功」的「殺拳」，一拳轟向$n的$l。',
+      '$N吐氣開聲，使出「無神絕功」的「無神崩天」，重掌砸向$n的$l。',
+    ],
+    parryMsgs: ['$n雙臂一橫，以「無神絕功」的護體真氣硬接來招。'],
+    performs: {
+      wushen: { name: '無神絕功', kind: 'damage', mult: 2.9, cost: 70, minLevel: 40, msg: '{HIR}$N雙掌一合，使出「無神絕功」的絕招「無神絕功」，霸道掌力如山壓向$n的$l！{NOR}' },
+      shaquan: { name: '殺拳', kind: 'multi', hits: 3, cost: 90, minLevel: 70, msg: '{HIR}$N欺身而上，使出「無神絕功」的絕招「殺拳」，連環三拳轟向$n的$l！{NOR}' },
+      bengtian: { name: '無神崩天', kind: 'aoe', mult: 2.0, cost: 110, minLevel: 90, msg: '{HIR}$N吐氣開聲，使出「無神絕功」的絕招「無神崩天」，無神真氣如狂濤掃向$n與四週！{NOR}' },
+    },
+  },
+  'bumie-jinshen': {
+    name: '不滅金身', type: 'special', cats: ['force'], school: 'wushen', dazuo: 1.3, breakthrough: 25,
+    desc: '無神絕宮的護體神功，真氣凝成金身、刀槍難傷；練至深處，氣血與內息綿綿不絕（突破境界成功率 +25%）。',
+  },
+  'shengxin-jue': {
+    name: '聖心訣', type: 'special', cats: ['force'], school: 'tianmen', dazuo: 1.4, breakthrough: 30,
+    desc: '天門之主帝釋天的根本心法，聖心流轉、生生不息；傳說修至大成可窺天人之境（突破境界成功率 +30%）。',
+  },
+  'tianji-jianfa': {
+    name: '天極劍法', type: 'special', cats: ['sword', 'parry'], school: 'tianmen',
+    desc: '帝釋天的劍法，以聖心訣馭劍，劍勢直指天極；一劍出而天地變色。',
+    actions: [
+      '$N手中$w斜指蒼穹，使出「天極劍法」的「天極劍法」，劍光直取$n的$l。',
+      '$N手中$w一沉，使出「天極劍法」的「天極滅世」，無匹劍壓罩向$n的$l。',
+      '$N手中$w反手一削，使出「天極劍法」的「地極劍氣」，劍氣貼地削向$n的$l。',
+    ],
+    parryMsgs: ['$n手中$w一轉，以「天極劍法」的劍勢化開來招。'],
+    performs: {
+      tianji: { name: '天極劍法', kind: 'damage', mult: 3.0, cost: 75, minLevel: 40, msg: '{HIM}$N手中$w斜指蒼穹，使出「天極劍法」的絕招「天極劍法」，劍光如天極降世直取$n的$l！{NOR}' },
+      diji: { name: '地極劍氣', kind: 'multi', hits: 3, cost: 100, minLevel: 70, msg: '{HIM}$N手中$w連揮，使出「天極劍法」的絕招「地極劍氣」，三道劍氣貼地射向$n的$l！{NOR}' },
+      tianjimie: { name: '天極滅世', kind: 'aoe', mult: 2.3, cost: 140, minLevel: 90, msg: '{HIM}$N手中$w高舉，使出「天極劍法」的絕招「天極滅世」，無匹劍壓如天崩般掃向$n與四週！{NOR}' },
+    },
+  },
+  'pojun-jianfa': {
+    name: '破軍劍法', type: 'special', cats: ['sword', 'parry'], school: 'jianzong',
+    desc: '劍宗大師兄破軍的劍法，劍勢剛猛無匹、專破萬法；一劍既出，如破軍星降世，千軍辟易。',
+    actions: [
+      '$N手中$w一沉，使出「破軍劍法」的「破軍劍法」，劍勢如破軍星直劈$n的$l。',
+      '$N手中$w一偏，使出「破軍劍法」的「破軍七殺」，連環劍光罩向$n的$l。',
+      '$N手中$w一橫，大喝一聲，使出「破軍劍法」的「劍破千軍」，一劍橫掃$n的$l。',
+    ],
+    parryMsgs: ['$n手中$w一橫，以「破軍劍法」的剛勁震開來招。'],
+    performs: {
+      pojun: { name: '破軍劍法', kind: 'damage', mult: 2.8, cost: 65, minLevel: 40, msg: '{HIY}$N手中$w一沉，使出「破軍劍法」的絕招「破軍劍法」，劍勢如破軍星直劈$n的$l！{NOR}' },
+      qisha: { name: '破軍七殺', kind: 'multi', hits: 3, cost: 95, minLevel: 70, msg: '{HIY}$N手中$w連揮，使出「破軍劍法」的絕招「破軍七殺」，三道劍光分取$n的$l！{NOR}' },
+      poqian: { name: '劍破千軍', kind: 'aoe', mult: 2.0, cost: 115, minLevel: 90, msg: '{HIY}$N手中$w橫掃，使出「破軍劍法」的絕招「劍破千軍」，劍氣如潮掃向$n與四週！{NOR}' },
+    },
+  },
   'fengshan-force': {
     name: '封山心法', type: 'special', cats: ['force'], school: 'fengshan', dazuo: 1.2, breakthrough: 12,
     desc: '封山劍派歷代劍廬弟子吐納山嵐寒氣所成的內功，劍意清冷、內息沉穩（突破境界成功率 +12%）。',
@@ -18940,6 +19037,7 @@ __exports.default = {
       level: 158,
       skills: { unarmed: 158, dodge: 158, parry: 126 },
       flags: ['animal'],
+      drops: [{ item: 'common/rare-hide', chance: 0.6 }],
       chat: { chance: 0.02, lines: ['*緩緩轉動巨大的頭顱，渾濁的眼睛淡漠地掃過你。', '*發出一聲低沉悠長的吼聲，遠處的山巒彷彿都在回應。'] },
       attackMsgs: ['$N抬起粗如古木的前肢，重重踏向$n的$l！', '$N甩動山丘般的身軀，狠狠撞上$n的$l！', '$N張開巨口，一口咬向$n的$l！'],
     },
@@ -38044,8 +38142,8 @@ __exports.default = {
 
     'stands': {
       name: '風雲閣',
-      desc: '朱漆大門兩側懸著一副響徹江湖的對聯：「一門七進士，父子三探花」。閣內酒香清冽，面容清癯、手中削著木像的「小李飛刀 李尋歡」與留著四條眉毛、眼神機靈的「陸小鳳」正對飲深談。東邊回中心廣場，北邊通往城外興雲莊。',
-      exits: { east: 'gate-plaza', north: 'sutra-pavilion' },
+      desc: '朱漆大門兩側懸著一副響徹江湖的對聯：「一門七進士，父子三探花」。閣內酒香清冽，面容清癯、手中削著木像的「小李飛刀 李尋歡」與留著四條眉毛、眼神機靈的「陸小鳳」正對飲深談。東邊回中心廣場，北邊通往城外興雲莊，西邊則通往無雙城劍聖殿。',
+      exits: { east: 'gate-plaza', north: 'sutra-pavilion', west: 'wushuang-hall' },
       flags: ['outdoor', 'safe'],
       spawns: [{ npc: 'ling-suqiu', max: 1 }, { npc: 'duan', max: 1 }],
       details: {
@@ -38061,6 +38159,22 @@ __exports.default = {
       spawns: [{ npc: 'lost-challenger', max: 2 }],
       details: {
         '石壁|題詩': '歷代風雲劍客在此留詩論武，酒痕與劍痕交錯。',
+      },
+    },
+
+    'wushuang-hall': {
+      name: '無雙城・劍聖殿',
+      desc: '無雙城深處的一座青石劍殿，殿中只供一柄古劍與一塊無字石碑。北劍聖獨孤劍負手立於碑前，身上劍意如霜；少城主獨孤鳴抱劍侍立一旁，第二夢則靜靜坐在殿角，眉目間帶著一絲揮之不去的憂色。東邊回風雲閣。',
+      exits: { east: 'stands' },
+      flags: ['outdoor'],
+      spawns: [
+        { npc: 'jian-sheng', max: 1 },
+        { npc: 'di-er-meng', max: 1 },
+        { npc: 'dugu-ming', max: 1 },
+      ],
+      details: {
+        '無字碑|古劍': '碑上無字，卻有一道淺淺劍痕；相傳是劍聖悟出「劍二十三」時所留。',
+        '無雙城|劍聖': '無雙城立於風雲城西，城主獨孤一方；其兄獨孤劍人稱北劍聖，劍道修為更在城主之上。',
       },
     },
 
@@ -38100,11 +38214,27 @@ __exports.default = {
     'sutra-pavilion': {
       name: '興雲莊・梅園書閣',
       desc: '風雲城外梅林環繞的古雅莊園，原為李尋歡故居李園，後更名興雲莊。書閣架上擺滿武林秘籍，角落還靜靜躺著一冊《無劍心法》殘卷。幾具機關暗衛守在樓梯前，樓上暗道竟通往海外「蝙蝠島」暗室。南邊回風雲閣。',
-      exits: { south: 'stands', up: 'puppet-hall' },
+      exits: { south: 'stands', up: 'puppet-hall', east: 'zhonghua-pavilion' },
       flags: [],
       spawns: [{ npc: 'storm-puppet', max: 1 }, { item: 'cloud-step-manual', max: 1 }],
       details: {
         '書架|無劍心法': '相傳西門吹雪所著《無劍心法》被陸小鳳偷出後流落江湖，此處竟留有抄本。',
+      },
+    },
+
+    'zhonghua-pavilion': {
+      name: '中華閣・無名居',
+      desc: '城外一處臨水而築的清雅小閣，竹簾半捲、素琴橫案。武林神話無名正坐在窗前烹茶，眉目淡然；弟子劍晨與懷空在廊下練劍，劍風過處，竹葉卻一片未落。西邊回興雲莊。',
+      exits: { west: 'sutra-pavilion' },
+      flags: ['outdoor', 'safe'],
+      spawns: [
+        { npc: 'wu-ming', max: 1 },
+        { npc: 'jian-chen', max: 1 },
+        { npc: 'huai-kong', max: 1 },
+      ],
+      details: {
+        '素琴|茶案': '茶案上只有一壺清茶與一張素琴；無名說，劍意到了深處，聽的是水聲。',
+        '中華閣|無名': '無名隱居中華閣，江湖傳言「得無名者得天下」，他卻只守著這一閣清風。',
       },
     },
 
@@ -38122,7 +38252,7 @@ __exports.default = {
     'thunder-pool': {
       name: '白雲島・東海碼頭',
       desc: '白浪拍岸，海霧翻湧，一座雲煙繚繞的東海仙島浮現眼前——「白雲城」所在。碼頭邊巡邏著身法詭異的白雲精銳衛士，據說他們身上藏著葉孤城進出皇城的「紫禁腰牌」。西邊海道直達紫禁皇城外階，往下回蝙蝠暗室。',
-      exits: { down: 'puppet-hall', west: 'wind-eye' },
+      exits: { down: 'puppet-hall', west: 'wind-eye', east: 'wushen-palace' },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'thunder-toad', max: 2 }],
       details: {
@@ -38130,14 +38260,44 @@ __exports.default = {
       },
     },
 
+    'wushen-palace': {
+      name: '無神絕宮・絕神殿',
+      desc: '東海孤島深處，一座以黑鐵與赤銅鑄成的陰沉宮殿，殿門上嵌著一張猙獰的鬼面。無神絕宮之主絕無神端坐殿中，身形魁梧、周身泛著暗金微光；其子絕心垂手立於階下，眼神陰冷。西邊回白雲島碼頭。',
+      exits: { west: 'thunder-pool' },
+      flags: [],
+      spawns: [
+        { npc: 'jue-wushen', max: 1 },
+        { npc: 'jue-xin', max: 1 },
+      ],
+      details: {
+        '鬼面|絕神殿': '鬼面口中銜著一枚鐵環，環上刻著「無神」二字；殿中終年迴盪著低沉的氣流聲。',
+        '絕無神|不滅金身': '絕無神修成不滅金身，刀槍不入；江湖傳言，唯有「萬劍歸宗」一類的絕世劍道方能破之。',
+      },
+    },
+
     'wind-eye': {
       name: '紫禁皇城・太和殿階',
       desc: '巍峨莊嚴的紫禁皇城太和殿前，月華如銀，殺氣卻冰冷刺骨。數名被收買的黑衣魔教刺客潛伏於漢白玉欄杆之間，阻攔任何欲上金鑾殿頂之人。東邊通往白雲島秘道，往下回黃金塔，沿飛簷石階往上（up）便是萬眾矚目的「紫禁之巔」！',
-      exits: { down: 'ring-heaven', east: 'thunder-pool', up: 'summit' },
+      exits: { down: 'ring-heaven', east: 'thunder-pool', up: 'summit', north: 'tianmen' },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'gale-fiend', max: 2 }],
       details: {
         '太和殿|飛簷': '漢白玉台階映著滿月清輝，殿頂琉璃瓦上似有一襲白衣傲立。',
+      },
+    },
+
+    'tianmen': {
+      name: '天門・天極殿',
+      desc: '紫禁皇城地底深處，竟藏著一座以白玉與星鐵砌成的神殿，穹頂鑲著一整幅旋轉的星圖。天門之主帝釋天白衣如雪，負手立於星圖之下；破軍抱劍守在殿門旁，劍意如虹。南邊回太和殿階。',
+      exits: { south: 'wind-eye' },
+      flags: [],
+      spawns: [
+        { npc: 'di-shitian', max: 1 },
+        { npc: 'po-jun', max: 1 },
+      ],
+      details: {
+        '星圖|天極殿': '星圖緩緩轉動，每一顆星辰都對應著人間的一道劍意；帝釋天說，天極之上，還有一層天。',
+        '帝釋天|天門': '天門之主帝釋天，來歷無人知曉；有人說他已在人間活了千年。',
       },
     },
 
@@ -38547,10 +38707,10 @@ __exports.default = {
       ids: ['xiongba', 'xiong ba', '雄霸', '幫主', '天下會幫主'],
       desc: '天下會幫主，霸氣深沉、目光如鷹。他以「三分歸元氣」為本，融匯排雲掌、天霜拳、風神腿三絕，一手創立天下會，立志將天下盡握掌中。相傳他信奉「金麟豈是池中物，一遇風雲便化龍」，卻不知自己終將被風雲所噬。',
       gender: 'male',
-      level: 300,
+      level: 160,
       skills: {
-        force: 300, unarmed: 300, parry: 290, dodge: 280, literate: 160,
-        'sanfen-guiyuan': 300, 'paiyun-zhang': 300, 'tianshuang-quan': 300, 'fengshen-tui': 300,
+        force: 160, unarmed: 160, parry: 155, dodge: 150, literate: 120,
+        'sanfen-guiyuan': 160, 'paiyun-zhang': 160, 'tianshuang-quan': 160, 'fengshen-tui': 160,
       },
       enable: { force: 'sanfen-guiyuan', unarmed: 'paiyun-zhang', parry: 'tianshuang-quan', dodge: 'fengshen-tui' },
       weapon: 'xiongba-gauntlets',
@@ -38573,7 +38733,7 @@ __exports.default = {
         { item: 'common/jindan-pill', chance: 0.2 },
       ],
       gold: [8000, 12000],
-      flags: ['boss'],
+      flags: ['boss', 'main'],
       chat: { chance: 0.04, lines: ['*端坐主位，指尖輕敲扶手，目光似乎已越過風雲城，看向更遠的地方。', '「金麟豈是池中物，一遇風雲便化龍。」'] },
       ask: {
         '天下會|幫主|風雲': '天下會是我一手創立。秦霜沉穩、步驚雲剛烈、聶風仁厚——三人各有所長，卻都還需磨練。',
@@ -38589,10 +38749,10 @@ __exports.default = {
       ids: ['nie feng', 'niefeng', '聶風', '風師弟', '風神堂堂主'],
       desc: '天下會三弟子、風神堂堂主，面容俊朗、神情溫厚。他身負聶家麒麟血，以風神腿與傲寒六訣名動江湖，平日卻以冰心訣壓制體內魔性；一頭長髮隨風輕揚，正如其名。',
       gender: 'male',
-      level: 240,
+      level: 120,
       skills: {
-        force: 240, unarmed: 240, blade: 240, parry: 230, dodge: 250, literate: 100,
-        'bingxin-jue': 240, 'sanfen-guiyuan': 220, 'fengshen-tui': 240, 'aohan-liujue': 240,
+        force: 120, unarmed: 120, blade: 120, parry: 115, dodge: 125, literate: 80,
+        'bingxin-jue': 120, 'sanfen-guiyuan': 110, 'fengshen-tui': 120, 'aohan-liujue': 120,
       },
       enable: { force: 'bingxin-jue', unarmed: 'fengshen-tui', blade: 'aohan-liujue', parry: 'aohan-liujue', dodge: 'fengshen-tui' },
       weapon: 'xueyin-blade',
@@ -38611,7 +38771,7 @@ __exports.default = {
         { item: 'common/jindan-pill', chance: 0.2 },
       ],
       gold: [6000, 9000],
-      flags: ['boss'],
+      flags: ['elite', 'main'],
       chat: { chance: 0.04, lines: ['*望向堂外的天空，長髮被風輕輕吹起。', '「風，是自由的；可人一旦背負了什麼，就再也飛不起來了。」'] },
       ask: {
         '風神腿|武功': '風神腿講究借風使力、身隨意動；若只憑蠻力，便失了我的本意。',
@@ -38627,10 +38787,10 @@ __exports.default = {
       ids: ['bu jingyun', 'bujingyun', '步驚雲', '雲師兄', '飛雲堂堂主'],
       desc: '天下會二弟子、飛雲堂堂主，一身黑衣、神情冷峻，左臂麒麟鱗紋隱隱泛紅。他繼承霍家劍法，又以排雲掌與麒麟臂名震江湖；寡言少語，出手卻如驚雲破空，從不留半分餘地。',
       gender: 'male',
-      level: 240,
+      level: 120,
       skills: {
-        force: 240, unarmed: 240, sword: 240, parry: 240, dodge: 220, literate: 100,
-        'sanfen-guiyuan': 230, 'paiyun-zhang': 240, 'huojia-jianfa': 240, 'qilin-bi': 240,
+        force: 120, unarmed: 120, sword: 120, parry: 115, dodge: 110, literate: 80,
+        'sanfen-guiyuan': 110, 'paiyun-zhang': 120, 'huojia-jianfa': 120, 'qilin-bi': 120,
       },
       enable: { force: 'sanfen-guiyuan', unarmed: 'paiyun-zhang', sword: 'huojia-jianfa', parry: 'qilin-bi' },
       weapon: 'jueshi-sword',
@@ -38649,7 +38809,7 @@ __exports.default = {
         { item: 'common/jindan-pill', chance: 0.2 },
       ],
       gold: [6000, 9000],
-      flags: ['boss'],
+      flags: ['elite', 'main'],
       chat: { chance: 0.03, lines: ['*抱劍而立，目光冷冷掃過堂外。', '「我步驚雲要殺的人，從來沒有活著離開的。」'] },
       ask: {
         '排雲掌|武功': '排雲掌是師父所授；掌勢要如雲海翻湧，不能只靠手臂的力。',
@@ -38674,7 +38834,7 @@ __exports.default = {
         { item: 'common/neili-pill', chance: 0.25 },
       ],
       gold: [1000, 2000],
-      flags: [],
+      flags: ['main'],
       chat: { chance: 0.04, lines: ['*低頭替雄霸添了一杯熱茶，眉眼間帶著幾分憂色。', '「幫主、雲師兄、風師兄……大家都把心事藏得太深了。」'] },
       ask: {
         '雄霸|幫主': '幫主收養了我，待我如親女；只是他近來越發沉默，常常一個人望著那四個字出神。',
@@ -38688,8 +38848,8 @@ __exports.default = {
       ids: ['duan lang', 'duanlang', '斷浪', '南麟劍首之子'],
       desc: '南麟劍首斷帥之子，天資卓絕、心高氣傲。他自小在天下會長大，卻始終覺得自己活在雄霸與聶風、步驚雲的陰影之下；一柄火麟劍、一套蝕日劍法，藏著他不甘屈居人下的野心。',
       gender: 'male',
-      level: 200,
-      skills: { force: 200, sword: 200, parry: 190, dodge: 180, literate: 80, 'shiri-jianfa': 200 },
+      level: 120,
+      skills: { force: 120, sword: 120, parry: 115, dodge: 110, literate: 70, 'shiri-jianfa': 120 },
       enable: { sword: 'shiri-jianfa', parry: 'shiri-jianfa' },
       weapon: 'huolin-sword',
       wear: ['tianxia-robe'],
@@ -38703,7 +38863,7 @@ __exports.default = {
         { item: 'common/jindan-pill', chance: 0.12 },
       ],
       gold: [3000, 5000],
-      flags: ['boss'],
+      flags: ['elite', 'main'],
       chat: { chance: 0.04, lines: ['*倚著門柱擦拭火麟劍，眼神陰晴不定。', '「總有一天，我要讓天下人記住的是斷浪，而不是誰的兒子。」'] },
       ask: {
         '火麟劍|蝕日劍法': '火麟劍與蝕日劍法本是一體；劍如火，法如日，日能蝕空，劍能焚心。',
@@ -38731,11 +38891,334 @@ __exports.default = {
         { item: 'common/salve', chance: 0.3 },
       ],
       gold: [1500, 2500],
-      flags: [],
+      flags: ['main'],
       chat: { chance: 0.04, lines: ['*悄悄看向聶風的方向，又很快移開視線。', '「爹爹總說我任性，可這天下會裡，誰又真的問過我想要什麼？」'] },
       ask: {
         '雄霸|爹爹|幫主': '爹爹心裡只有天下；他總說等他一統江湖，便會多陪陪我，可這句話我已經聽了很多年。',
         '聶風|風師兄': '風師兄待誰都好，可他心裡裝著天下蒼生，未必裝得下我一個人。',
+      },
+    },
+
+    // ---------- 風雲正反派：無名、劍聖、無雙城、無神絕宮、天門 ----------
+    'wu-ming': {
+      name: '無名',
+      title: '武林神話',
+      ids: ['wu ming', 'wuming', '無名', '武林神話', '中華閣'],
+      desc: '隱居中華閣的一代劍道宗師，江湖人稱「武林神話」。他面容清瘦、神情淡然，手中無劍，心中卻有萬劍；一套莫名劍法與萬劍歸宗，曾讓無數高手望而卻步。',
+      gender: 'male',
+      level: 200,
+      skills: {
+        force: 200, sword: 200, parry: 200, dodge: 190, literate: 160,
+        'wanjian-guizong': 200, 'moming-jianfa': 200,
+      },
+      enable: { sword: 'wanjian-guizong', parry: 'moming-jianfa' },
+      weapon: 'yingxiong-sword',
+      wear: ['wuming-robe'],
+      abilities: [
+        { name: '莫名劍法', kind: 'damage', mult: 2.9, chance: 0.22, msg: '$N手中$w輕描淡寫地一遞，劍意似有若無，直取$n的$l！' },
+        { name: '無名劍氣', kind: 'damage', mult: 2.7, chance: 0.2, msg: '$N並指如劍，一道無形劍氣破空射向$n的$l！' },
+        { name: '萬劍歸宗', kind: 'aoe', mult: 2.4, chance: 0.25, below: 0.6, msg: '$N手中$w高舉，萬道劍影如暴雨傾瀉，掃向$n與四週！' },
+      ],
+      drops: [
+        { item: 'wanjian-manual', chance: 0.35 },
+        { item: 'moming-manual', chance: 0.3 },
+        { item: 'common/jindan-pill', chance: 0.2 },
+      ],
+      gold: [7000, 10000],
+      flags: ['elite', 'main'],
+      chat: { chance: 0.04, lines: ['*替茶案添了一盞清茶，目光落在窗外流水上。', '「劍，不在手中，也不在心中；你覺得它在哪裡，它就在哪裡。」'] },
+      ask: {
+        '萬劍歸宗|莫名劍法|武功': '萬劍歸宗，歸的是一個「宗」字；若心中無宗，劍再多也不過是亂麻。莫名劍法亦然，似有若無，才最難防。',
+        '劍聖|獨孤劍': '北劍聖獨孤劍，是我今生最敬重的對手之一；他的聖靈劍法已臻化境，最後一劍「劍二十三」更是超越凡俗。',
+        '雄霸|天下會': '雄霸的野心太大，三分歸元氣雖強，卻終究容不下這片江湖。',
+        '風雲|聶風|步驚雲': '聶風仁厚、步驚雲剛烈，兩人都是可造之材；只是江湖路遠，還得看他們自己怎麼走。',
+      },
+    },
+
+    'jian-chen': {
+      name: '劍晨',
+      title: '無名首徒',
+      ids: ['jian chen', 'jianchen', '劍晨', '無名首徒'],
+      desc: '無名的首徒，性情溫厚、劍法沉穩，一柄莫名劍使得中規中矩卻後勁綿長。他對師父敬若神明，也一直以守護中華閣為己任。',
+      gender: 'male',
+      level: 110,
+      skills: { force: 110, sword: 110, parry: 110, dodge: 100, literate: 90, 'moming-jianfa': 110 },
+      enable: { sword: 'moming-jianfa', parry: 'moming-jianfa' },
+      weapon: 'moming-sword',
+      wear: ['cloud-vest'],
+      abilities: [
+        { name: '莫名劍法', kind: 'damage', mult: 2.5, chance: 0.2, msg: '$N手中$w一遞，劍意似有若無，直取$n的$l！' },
+        { name: '莫名劍氣', kind: 'damage', mult: 2.3, chance: 0.16, msg: '$N手中$w連揮，一道劍氣削向$n的$l！' },
+      ],
+      drops: [
+        { item: 'moming-manual', chance: 0.25 },
+        { item: 'common/jindan-pill', chance: 0.1 },
+      ],
+      gold: [2000, 3500],
+      flags: ['elite', 'main'],
+      chat: { chance: 0.04, lines: ['*在中華閣廊下練劍，劍風過處竹葉不落。', '「師父說，劍練到最後，比的不是快，而是靜。」'] },
+      ask: {
+        '無名|師父': '師父他老人家從不輕易出劍；他說劍一出手，便要有守護的東西。',
+        '莫名劍法|武功': '莫名劍法看似平平無奇，可每一劍都留著三分後著；我練了十年，也只摸到一點皮毛。',
+        '萬劍歸宗': '萬劍歸宗是師父的絕學；我資質有限，還未能領悟。',
+      },
+    },
+
+    'huai-kong': {
+      name: '懷空',
+      title: '無名弟子',
+      ids: ['huai kong', 'huaikong', '懷空', '無名弟子'],
+      desc: '無名的弟子，天性純良、重情重義，劍法雖不如師兄劍晨沉穩，卻多了一分一往無前的赤誠。',
+      gender: 'male',
+      level: 110,
+      skills: { force: 110, sword: 110, parry: 105, dodge: 100, literate: 85, 'moming-jianfa': 110 },
+      enable: { sword: 'moming-jianfa', parry: 'moming-jianfa' },
+      weapon: 'moming-sword',
+      wear: ['cloud-vest'],
+      abilities: [
+        { name: '莫名劍法', kind: 'damage', mult: 2.5, chance: 0.2, msg: '$N手中$w一遞，劍意似有若無，直取$n的$l！' },
+        { name: '莫名劍氣', kind: 'damage', mult: 2.2, chance: 0.15, msg: '$N手中$w一揮，一道劍氣削向$n的$l！' },
+      ],
+      drops: [
+        { item: 'moming-manual', chance: 0.2 },
+        { item: 'common/salve', chance: 0.35 },
+      ],
+      gold: [1800, 3000],
+      flags: ['elite', 'main'],
+      chat: { chance: 0.04, lines: ['*抱著劍坐在門檻上，望著天上的雲。', '「師兄說我劍法太直，可我覺得，有些事情就是要直著來。」'] },
+      ask: {
+        '無名|師父': '師父待我恩重如山；等我劍法練成，一定要替他分擔些什麼。',
+        '劍晨|師兄': '師兄練劍最是勤奮，我常偷懶，被他念了好幾回。',
+      },
+    },
+
+    'jian-sheng': {
+      name: '劍聖',
+      title: '北劍聖・獨孤劍',
+      ids: ['jian sheng', 'jiansheng', '劍聖', '獨孤劍', '北劍聖'],
+      desc: '無雙城城主獨孤一方之兄，人稱「北劍聖」。他一生痴於劍道，白髮如霜、眼神卻銳利如劍；聖靈劍法在他手中已至化境，最後一式「劍二十三」更被視為超越人力極限的一劍。',
+      gender: 'male',
+      level: 120,
+      skills: { force: 120, sword: 120, parry: 120, dodge: 120, literate: 90, 'shengling-jianfa': 120 },
+      enable: { sword: 'shengling-jianfa', parry: 'shengling-jianfa' },
+      weapon: 'shengling-sword',
+      wear: ['jiansheng-robe'],
+      abilities: [
+        { name: '聖靈劍法', kind: 'damage', mult: 2.8, chance: 0.22, msg: '$N手中$w一橫，劍氣如聖光直取$n的$l！' },
+        { name: '聖靈劍氣', kind: 'damage', mult: 2.5, chance: 0.2, msg: '$N手中$w連揮，凌厲劍氣射向$n的$l！' },
+        {
+          name: '劍二十三', kind: 'damage', mult: 4.2, chance: 0.3, below: 0.7, once: true, charge: true,
+          warn: '$N周身劍意暴漲，白衣無風自動，緩緩舉起手中$w……',
+          msg: '$N一劍破空，天地失色——「劍二十三」直斬$n的$l！',
+        },
+      ],
+      drops: [
+        { item: 'shengling-manual', chance: 0.35 },
+        { item: 'common/jindan-pill', chance: 0.15 },
+      ],
+      gold: [5000, 8000],
+      flags: ['boss', 'main'],
+      chat: { chance: 0.04, lines: ['*閉目立在無字碑前，指尖在碑面輕輕劃過。', '「劍，是我一生的道；除此之外，別無他物。」'] },
+      ask: {
+        '聖靈劍法|劍二十三|武功': '聖靈劍法共二十三式，前二十二式練的是劍，最後一式練的是命。劍二十三既出，便再無回頭路。',
+        '無名|武林神話': '無名的萬劍歸宗與我的聖靈劍法，曾是江湖上最常被人並提的兩門劍道；可惜我們終究沒能真正分個高下。',
+        '獨孤一方|無雙城': '一方是我弟弟，他守的是無雙城，我守的是劍；城主之位，我從來無意與他爭。',
+        '雄霸|天下會': '雄霸的野心，遲早會把天下會帶向毀滅；到那時，我這把劍或許還得再出一次。',
+      },
+    },
+
+    'di-er-meng': {
+      name: '第二夢',
+      title: '無雙城大小姐',
+      ids: ['di er meng', 'dier-meng', '第二夢', '無雙城大小姐'],
+      desc: '無雙城的大小姐，容色清麗、性子溫柔卻倔強；自幼習無雙劍法，卻不喜爭強好勝。她與聶風相識於江湖，自此心中便多了一道吹不散的風。',
+      gender: 'female',
+      level: 100,
+      skills: { force: 100, sword: 100, parry: 95, dodge: 110, literate: 90, 'wushuang-jianfa': 100 },
+      enable: { sword: 'wushuang-jianfa', parry: 'wushuang-jianfa' },
+      weapon: 'wushuang-sword',
+      wear: ['wushuang-battle-robe'],
+      carry: ['wushuang-token'],
+      abilities: [
+        { name: '無雙劍法', kind: 'damage', mult: 2.3, chance: 0.18, msg: '$N手中$w一轉，無雙劍意直取$n的$l！' },
+        { name: '傾城之戀', kind: 'damage', mult: 2.6, chance: 0.15, below: 0.65, msg: '$N手中$w一引，劍光如月華傾瀉，直取$n的$l！' },
+      ],
+      drops: [
+        { item: 'common/jing-pill', chance: 0.35 },
+        { item: 'wushuang-token', chance: 0.15 },
+      ],
+      gold: [1500, 2500],
+      flags: ['main'],
+      chat: { chance: 0.04, lines: ['*倚著殿柱，靜靜看著手中的劍，眼神卻飄向遠方。', '「風師兄說，等他處理完天下會的事，就帶我去看海。」'] },
+      ask: {
+        '聶風|風師兄': '風師兄待我很好，只是他心裡裝著太多事；我明白，卻還是忍不住想他。',
+        '無雙城|爹爹|獨孤一方': '爹爹總說我該多練劍、少想些沒用的；可我覺得，人活著不能只剩一把劍。',
+        '劍聖|伯伯': '伯伯一心只有劍，連爹爹都說他這輩子嫁給了劍；可他對我倒還算溫和。',
+      },
+    },
+
+    'dugu-ming': {
+      name: '獨孤鳴',
+      title: '無雙城少城主',
+      ids: ['dugu ming', 'duguming', '獨孤鳴', '無雙城少城主', '少城主'],
+      desc: '無雙城少城主，獨孤一方之子，性情急躁卻不失赤子之心；無雙劍法已有火候，只是閱歷尚淺，總想著早日重振無雙城聲威。',
+      gender: 'male',
+      level: 100,
+      skills: { force: 100, sword: 100, parry: 100, dodge: 100, literate: 80, 'wushuang-jianfa': 100 },
+      enable: { sword: 'wushuang-jianfa', parry: 'wushuang-jianfa' },
+      weapon: 'wushuang-sword',
+      wear: ['wushuang-battle-robe'],
+      carry: ['wushuang-token'],
+      abilities: [
+        { name: '無雙劍法', kind: 'damage', mult: 2.3, chance: 0.18, msg: '$N手中$w一轉，無雙劍意直取$n的$l！' },
+        { name: '無雙無對', kind: 'damage', mult: 2.6, chance: 0.15, below: 0.6, msg: '$N手中$w一振，劍光如匹練直取$n的$l！' },
+      ],
+      drops: [
+        { item: 'common/salve', chance: 0.35 },
+        { item: 'wushuang-token', chance: 0.15 },
+      ],
+      gold: [1500, 2500],
+      flags: ['main'],
+      chat: { chance: 0.04, lines: ['*抱著劍靠在碑旁，時不時往殿外張望。', '「總有一天，我要讓無雙城的名號再次響徹江湖。」'] },
+      ask: {
+        '無雙城|爹爹|獨孤一方': '爹爹總說我火候未到；可若不去江湖上闖一闖，火候又怎麼會到？',
+        '劍聖|伯伯': '伯伯的劍法深不可測，我每次看他練劍，都覺得自己像個初學者。',
+        '第二夢|妹妹': '妹妹總說我太急躁；可無雙城如今四面楚歌，不急怎麼行？',
+      },
+    },
+
+    'jue-wushen': {
+      name: '絕無神',
+      title: '無神絕宮宮主',
+      ids: ['jue wushen', 'juewushen', '絕無神', '無神絕宮宮主', '絕宮主'],
+      desc: '無神絕宮之主，來自東瀛的絕世梟雄。他身形魁梧如鐵塔，周身暗金微光流轉，修成不滅金身、刀槍不入；一套無神絕功霸道無匹，舉手投足間盡是睥睨天下的氣勢。',
+      gender: 'male',
+      level: 180,
+      skills: {
+        force: 180, unarmed: 180, parry: 180, dodge: 160, literate: 100,
+        'wushen-juegong': 180, 'bumie-jinshen': 180,
+      },
+      enable: { force: 'bumie-jinshen', unarmed: 'wushen-juegong', parry: 'wushen-juegong' },
+      weapon: 'wushen-gauntlets',
+      wear: ['wushen-robe'],
+      abilities: [
+        { name: '無神絕功', kind: 'damage', mult: 2.9, chance: 0.22, msg: '$N雙掌一合，霸道無匹的無神真氣如山壓向$n的$l！' },
+        { name: '殺拳', kind: 'damage', mult: 2.7, chance: 0.2, msg: '$N欺身而上，一記殺拳轟向$n的$l！' },
+        { name: '無神崩天', kind: 'aoe', mult: 2.1, chance: 0.2, below: 0.5, msg: '$N吐氣開聲，無神真氣如狂濤般掃向$n與四週！' },
+        { name: '不滅金身', kind: 'heal', amount: 0.15, below: 0.65, chance: 0.2, msg: '$N周身暗金光芒大盛，不滅金身流轉，傷勢迅速平復。' },
+      ],
+      drops: [
+        { item: 'wushen-manual', chance: 0.35 },
+        { item: 'bumie-manual', chance: 0.3 },
+        { item: 'common/jindan-pill', chance: 0.2 },
+      ],
+      gold: [6500, 9500],
+      flags: ['boss', 'main'],
+      chat: { chance: 0.04, lines: ['*端坐黑鐵王座，指節輕輕敲著扶手。', '「不滅金身已成，這世上還有誰能傷老夫？」'] },
+      ask: {
+        '無神絕功|不滅金身|武功': '無神絕功主攻，不滅金身主守；攻守合一，方為無神絕宮的至高境界。',
+        '無名|萬劍歸宗': '無名的萬劍歸宗，是老夫少數忌憚的武功；若他親自前來，倒值得老夫活動活動筋骨。',
+        '帝釋天|天門': '帝釋天？哼，裝神弄鬼之輩；天門遲早也要臣服於無神絕宮。',
+        '絕心|兒子': '絕心資質不差，只是心思太沉；總有一天，他得學會自己站起來。',
+      },
+    },
+
+    'jue-xin': {
+      name: '絕心',
+      title: '無神絕宮少主',
+      ids: ['jue xin', 'juexin', '絕心', '無神絕宮少主'],
+      desc: '絕無神之子，面容陰沉、心思深沉；自幼在無神絕宮長大，修習無神絕功與劍術，一心想要超越父親，卻又始終活在他的陰影之下。',
+      gender: 'male',
+      level: 120,
+      skills: { force: 120, unarmed: 120, parry: 120, sword: 110, dodge: 110, literate: 80, 'wushen-juegong': 120 },
+      enable: { unarmed: 'wushen-juegong', parry: 'wushen-juegong' },
+      weapon: 'juexin-sword',
+      wear: ['cloud-vest'],
+      abilities: [
+        { name: '無神絕功', kind: 'damage', mult: 2.6, chance: 0.2, msg: '$N雙掌一合，無神真氣拍向$n的$l！' },
+        { name: '絕心一劍', kind: 'damage', mult: 2.9, chance: 0.18, msg: '$N手中$w一顫，劍光如毒蛇吐信，直取$n的$l！' },
+      ],
+      drops: [
+        { item: 'common/jindan-pill', chance: 0.15 },
+        { item: 'common/neili-pill', chance: 0.25 },
+      ],
+      gold: [2500, 4000],
+      flags: ['elite', 'main'],
+      chat: { chance: 0.04, lines: ['*垂手立於階下，目光冷冷掃向殿門。', '「父親的天下，遲早會是我的；但在那之前，我得先證明自己。」'] },
+      ask: {
+        '無神絕功|武功': '無神絕功我自然會；只是父親總說，我的火候還差得遠。',
+        '絕無神|父親': '父親眼裡只有他的霸業；他從來沒問過我想要什麼。',
+        '帝釋天|天門': '帝釋天和父親一樣，都是被野心吞掉的人；我不會走他們的路。',
+      },
+    },
+
+    'po-jun': {
+      name: '破軍',
+      title: '劍宗大師兄',
+      ids: ['po jun', 'pojun', '破軍', '劍宗大師兄'],
+      desc: '劍宗大師兄，無名的師兄，性情剛烈、爭強好勝。他畢生以超越無名為念，一套破軍劍法剛猛無匹；後投天門，成為帝釋天座下最鋒利的一把劍。',
+      gender: 'male',
+      level: 120,
+      skills: { force: 120, sword: 120, parry: 120, dodge: 110, literate: 80, 'pojun-jianfa': 120 },
+      enable: { sword: 'pojun-jianfa', parry: 'pojun-jianfa' },
+      weapon: 'pojun-sword',
+      wear: ['jiansheng-robe'],
+      abilities: [
+        { name: '破軍劍法', kind: 'damage', mult: 2.8, chance: 0.22, msg: '$N手中$w一沉，劍勢如破軍星直劈$n的$l！' },
+        { name: '破軍七殺', kind: 'damage', mult: 2.6, chance: 0.18, msg: '$N手中$w連揮，七道劍光罩向$n的$l！' },
+        { name: '劍破千軍', kind: 'aoe', mult: 2.0, chance: 0.18, below: 0.55, msg: '$N大喝一聲，手中$w橫掃，劍氣如潮掃向$n與四週！' },
+      ],
+      drops: [
+        { item: 'pojun-manual', chance: 0.35 },
+        { item: 'common/jindan-pill', chance: 0.15 },
+      ],
+      gold: [2500, 4000],
+      flags: ['elite', 'main'],
+      chat: { chance: 0.04, lines: ['*抱劍立在殿門旁，眼神銳利如刀。', '「無名，總有一天，我會用破軍劍法勝過你的萬劍歸宗。」'] },
+      ask: {
+        '破軍劍法|武功': '破軍劍法只有一個字：破。破盡萬法、破盡敵招，也破盡自己心中的那道坎。',
+        '無名|師弟': '無名是我師弟，天資勝我十倍；正因如此，我才更要勝他。',
+        '帝釋天|天門': '帝釋天能給我打敗無名的機會；至於他心裡打的什麼算盤，我不在乎。',
+      },
+    },
+
+    'di-shitian': {
+      name: '帝釋天',
+      title: '天門之主',
+      ids: ['di shi tian', 'dishitian', '帝釋天', '天門之主', '天門'],
+      desc: '天門之主，來歷如謎，有人說他已活了千年。他白衣如雪、面容年輕得不像凡人，眼底卻藏著看透世事的冷漠；聖心訣與天極劍法在他手中，已近天人之境。',
+      gender: 'male',
+      level: 220,
+      skills: {
+        force: 220, sword: 220, parry: 210, dodge: 210, literate: 180,
+        'shengxin-jue': 220, 'tianji-jianfa': 220,
+      },
+      enable: { force: 'shengxin-jue', sword: 'tianji-jianfa', parry: 'tianji-jianfa' },
+      weapon: 'tianji-sword',
+      wear: ['dishi-robe'],
+      abilities: [
+        { name: '天極劍法', kind: 'damage', mult: 3.1, chance: 0.22, msg: '$N手中$w斜指蒼穹，劍光如天極降世直取$n的$l！' },
+        { name: '地極劍氣', kind: 'damage', mult: 2.8, chance: 0.2, msg: '$N手中$w連揮，三道劍氣貼地射向$n的$l！' },
+        { name: '聖心訣', kind: 'heal', amount: 0.16, below: 0.65, chance: 0.2, msg: '$N閉目凝神，聖心訣流轉，周身傷勢轉眼平復。' },
+        {
+          name: '天極滅世', kind: 'aoe', mult: 2.4, chance: 0.25, below: 0.5, once: true, charge: true,
+          warn: '$N手中$w高舉，天門星圖隨之逆轉，整座神殿都在微微震顫……',
+          msg: '$N一劍落下，天極滅世，無匹劍壓如天崩般掃向$n與四週！',
+        },
+      ],
+      drops: [
+        { item: 'shengxin-manual', chance: 0.4 },
+        { item: 'tianji-manual', chance: 0.35 },
+        { item: 'common/jindan-pill', chance: 0.2 },
+      ],
+      gold: [9000, 13000],
+      flags: ['boss', 'main'],
+      chat: { chance: 0.04, lines: ['*負手立於星圖之下，彷彿在數著千年來往的星辰。', '「凡人爭的是天下，本座爭的是天；你們眼裡的江湖，不過是本座棋盤上的一角。」'] },
+      ask: {
+        '聖心訣|天極劍法|武功': '聖心訣乃天門根本，天極劍法不過是它的影子；你若能參透聖心，才配談天極。',
+        '無名|武林神話': '無名？他守著他那點可笑的正道；本座倒想看看，他的劍能不能斬斷天命。',
+        '雄霸|天下會': '雄霸不過是池中物；他的天下會，在本座眼裡連一枚棋子都算不上。',
+        '破軍|天門': '破軍有野心、有恨意，這正是本座用他的理由；至於他的忠誠，本座從不需要。',
       },
     },
 
@@ -39021,7 +39504,7 @@ __exports.default = {
       desc: '雄霸施展排雲掌與天霜拳時所戴的烏金拳套，拳面刻著三分歸元的雲紋，出拳時沉猛無匹。',
       type: 'weapon',
       weapon: { skill: 'unarmed', damage: 44 },
-      req: { realm: 'yuanying' },
+      req: { realm: 'jindan' },
       value: 30000,
       weight: 3,
     },
@@ -39148,6 +39631,209 @@ __exports.default = {
       type: 'book',
       book: { skill: 'shiri-jianfa', max: 200 },
       value: 18000,
+      weight: 1,
+    },
+
+    // ---------- 風雲正反派角色：無名、劍聖、絕無神、帝釋天等人的裝備與秘笈 ----------
+    'yingxiong-sword': {
+      name: '英雄劍',
+      ids: ['yingxiong sword', 'hero sword', '英雄劍', '英雄'],
+      unit: '柄',
+      desc: '無名的佩劍，劍身古樸無華，卻蘊著一代武林神話的浩然劍意；劍名英雄，問的是持劍之人的心。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 54 },
+      req: { realm: 'yuanying' },
+      value: 40000,
+      weight: 4,
+    },
+    'wuming-robe': {
+      name: '無名劍袍',
+      ids: ['wuming robe', 'nameless robe', '無名劍袍', '劍袍'],
+      unit: '件',
+      desc: '無名慣穿的素白長袍，袖口與衣襟繡著淡墨劍紋，看似文士衣衫，卻能卸去尋常刀劍的大部分勁力。',
+      type: 'armor',
+      armor: { slot: 'body', ac: 20 },
+      req: { realm: 'yuanying' },
+      value: 32000,
+      weight: 3,
+    },
+    'shengling-sword': {
+      name: '聖靈劍',
+      ids: ['shengling sword', 'holy spirit sword', '聖靈劍'],
+      unit: '柄',
+      desc: '劍聖獨孤劍的佩劍，劍身如秋水凝霜，隱隱透著一股凜然聖意；傳說此劍曾與無名的英雄劍並稱於世。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 48 },
+      req: { realm: 'jindan' },
+      value: 30000,
+      weight: 4,
+    },
+    'jiansheng-robe': {
+      name: '劍聖戰袍',
+      ids: ['jiansheng robe', 'sword saint robe', '劍聖戰袍', '劍聖袍'],
+      unit: '件',
+      desc: '劍聖閉關悟劍時所穿的青灰戰袍，衣擺繡著二十三道細密劍痕，每一道都是一次生死領悟。',
+      type: 'armor',
+      armor: { slot: 'body', ac: 16 },
+      req: { realm: 'jindan' },
+      value: 24000,
+      weight: 4,
+    },
+    'wushen-gauntlets': {
+      name: '無神拳套',
+      ids: ['wushen gauntlets', 'godless gauntlets', '無神拳套'],
+      unit: '對',
+      desc: '無神絕宮以寒鐵與金霞砂鍛成的拳套，拳面隱現暗金紋路；絕無神運起無神絕功時，拳風可裂金石。',
+      type: 'weapon',
+      weapon: { skill: 'unarmed', damage: 46 },
+      req: { realm: 'jindan' },
+      value: 28000,
+      weight: 3,
+    },
+    'wushen-robe': {
+      name: '無神戰甲',
+      ids: ['wushen armor', 'godless armor', '無神戰甲', '無神袍'],
+      unit: '件',
+      desc: '無神絕宮的暗金重甲，甲片層層相疊，胸口嵌著一枚「絕」字鐵印；尋常兵刃難入。',
+      type: 'armor',
+      armor: { slot: 'body', ac: 20 },
+      req: { realm: 'yuanying' },
+      value: 34000,
+      weight: 5,
+    },
+    'juexin-sword': {
+      name: '絕心劍',
+      ids: ['juexin sword', 'heartless sword', '絕心劍'],
+      unit: '柄',
+      desc: '絕心所用的長劍，劍脊刻著細密咒紋，出鞘時寒氣中帶著一縷若有若無的邪意。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 44 },
+      req: { realm: 'jindan' },
+      value: 22000,
+      weight: 3,
+    },
+    'pojun-sword': {
+      name: '破軍劍',
+      ids: ['pojun sword', 'army breaker sword', '破軍劍'],
+      unit: '柄',
+      desc: '劍宗大師兄破軍的佩劍，劍身厚重如刀，劍鋒帶著一股一往無前的殺伐之氣。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 46 },
+      req: { realm: 'jindan' },
+      value: 26000,
+      weight: 4,
+    },
+    'moming-sword': {
+      name: '莫名劍',
+      ids: ['moming sword', 'nameless sword', '莫名劍'],
+      unit: '柄',
+      desc: '無名弟子慣用的制式長劍，劍身輕靈、韌而不折，最適合施展莫名劍法那種似有若無的劍意。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 42 },
+      req: { realm: 'jindan' },
+      value: 20000,
+      weight: 3,
+    },
+    'tianji-sword': {
+      name: '天極劍',
+      ids: ['tianji sword', 'heaven pole sword', '天極劍'],
+      unit: '柄',
+      desc: '帝釋天的佩劍，劍身流轉著暗金與銀白兩色光華，仿佛將天極星輝凝於一劍之中。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 56 },
+      req: { realm: 'yuanying' },
+      value: 42000,
+      weight: 4,
+    },
+    'dishi-robe': {
+      name: '天門帝袍',
+      ids: ['dishi robe', 'heaven gate robe', '天門帝袍', '帝袍'],
+      unit: '件',
+      desc: '天門之主帝釋天的玄金帝袍，袍上繡著日月星辰與天門紋章；水火不侵，尋常刀劍難透。',
+      type: 'armor',
+      armor: { slot: 'body', ac: 21 },
+      req: { realm: 'yuanying' },
+      value: 38000,
+      weight: 4,
+    },
+    'wanjian-manual': {
+      name: '《萬劍歸宗》秘笈',
+      ids: ['wanjian manual', 'wanjian-guizong manual', '萬劍歸宗秘笈', '萬劍歸宗'],
+      unit: '冊',
+      desc: '無名記下的萬劍歸宗劍理，詳述以神御劍、萬氣歸宗的法門，以及「無名劍氣」的運使訣竅。',
+      type: 'book',
+      book: { skill: 'wanjian-guizong', max: 200 },
+      value: 26000,
+      weight: 1,
+    },
+    'moming-manual': {
+      name: '《莫名劍法》秘笈',
+      ids: ['moming manual', 'moming-jianfa manual', '莫名劍法秘笈', '莫名劍法'],
+      unit: '冊',
+      desc: '無名自創的莫名劍法劍譜，記載「莫名劍法」「無名一劍」與「莫名劍氣」的變化。',
+      type: 'book',
+      book: { skill: 'moming-jianfa', max: 200 },
+      value: 22000,
+      weight: 1,
+    },
+    'shengling-manual': {
+      name: '《聖靈劍法》秘笈',
+      ids: ['shengling manual', 'shengling-jianfa manual', '聖靈劍法秘笈', '聖靈劍法'],
+      unit: '冊',
+      desc: '劍聖獨孤劍留下的聖靈劍法殘譜，末頁以朱筆寫著「劍二十三」四字，筆跡凌厲如劍。',
+      type: 'book',
+      book: { skill: 'shengling-jianfa', max: 200 },
+      value: 24000,
+      weight: 1,
+    },
+    'wushen-manual': {
+      name: '《無神絕功》秘笈',
+      ids: ['wushen manual', 'wushen-juegong manual', '無神絕功秘笈', '無神絕功'],
+      unit: '冊',
+      desc: '無神絕宮的鎮宮絕功秘本，記載無神真氣的運行法門與「殺拳」「無神崩天」的發勁之道。',
+      type: 'book',
+      book: { skill: 'wushen-juegong', max: 200 },
+      value: 26000,
+      weight: 1,
+    },
+    'bumie-manual': {
+      name: '《不滅金身》秘笈',
+      ids: ['bumie manual', 'bumie-jinshen manual', '不滅金身秘笈', '不滅金身'],
+      unit: '冊',
+      desc: '無神絕宮的護體神功抄本，記載以真氣凝金身、化去外力的法門；字裡行間透著霸道之氣。',
+      type: 'book',
+      book: { skill: 'bumie-jinshen', max: 200 },
+      value: 24000,
+      weight: 1,
+    },
+    'shengxin-manual': {
+      name: '《聖心訣》秘笈',
+      ids: ['shengxin manual', 'shengxin-jue manual', '聖心訣秘笈', '聖心訣'],
+      unit: '冊',
+      desc: '天門秘傳的聖心訣殘卷，字句古奧，記載帝釋天賴以窺探天人之境的根本心法。',
+      type: 'book',
+      book: { skill: 'shengxin-jue', max: 200 },
+      value: 32000,
+      weight: 1,
+    },
+    'tianji-manual': {
+      name: '《天極劍法》秘笈',
+      ids: ['tianji manual', 'tianji-jianfa manual', '天極劍法秘笈', '天極劍法'],
+      unit: '冊',
+      desc: '帝釋天的天極劍法秘笈，以聖心訣馭劍；末章「天極滅世」的劍壓記載得尤其詳盡。',
+      type: 'book',
+      book: { skill: 'tianji-jianfa', max: 200 },
+      value: 30000,
+      weight: 1,
+    },
+    'pojun-manual': {
+      name: '《破軍劍法》秘笈',
+      ids: ['pojun manual', 'pojun-jianfa manual', '破軍劍法秘笈', '破軍劍法'],
+      unit: '冊',
+      desc: '劍宗大師兄破軍的劍譜，劍路剛猛、招招搶攻；其中「破軍七殺」與「劍破千軍」最為霸道。',
+      type: 'book',
+      book: { skill: 'pojun-jianfa', max: 200 },
+      value: 24000,
       weight: 1,
     },
 
@@ -42831,7 +43517,7 @@ const SIM_SECTS = [
   // ---------- 風雲城 ----------
   { id: 'wushuang', zone: 'w-fengyun', name: '無雙城', force: 'wushuang-force', cat: 'sword', weapon: 'w-fengyun/wushuang-sword', wear: ['w-fengyun/wushuang-battle-robe'],
     manual: 'w-fengyun/wushuang-manual', bonusDrops: [{ item: 'w-fengyun/wushuang-token', chance: 0.15 }],
-    moves: ['「無雙劍法」', '「傾城之戀」', '「劍二十三」', '「無雙無對」'], mem: [['獨孤鳴', 'm'], ['明月', 'f']] },
+    moves: ['「無雙劍法」', '「傾城之戀」', '「劍二十三」', '「無雙無對」'], mem: [['獨孤鳴兒', 'm'], ['明月', 'f']] },
 
   // ---------- 異想世界 ----------
   { id: 'tianjian', zone: 'w-dream', name: '天劍派', force: 'tianjian-force', cat: 'sword', weapon: 'w-dream/tianjian-sword', wear: ['w-dream/tianjian-robe'],
@@ -50461,7 +51147,7 @@ __exports.default = {
 拜師：到各地門派找收新人的師父（look 看誰是師父；ask 師父 about 拜師 可打聽），bai 〈師父〉 入門。星團四派經驗夠了還可以拜掌門為親傳弟子（rank 2），規則不變。
 入門後可向該區師父 learn 當地內功、基本功與本派特殊功夫；每位師父至少教 2 門非心法特殊功夫（例如洪七公的降龍十八掌、打狗棒法；小龍女的玉女素心劍、玉蜂針；無崖子的天山折梅手、天山六陽掌；張三豐的太極拳、太極劍），skills 〈師父〉 可看全部可學武功。除了師父，相關的既有 NPC 也會本派／家傳武功：黃蓉會打狗棒法與黃藥師的落英神劍掌、彈指神通、玉簫劍法；郭靖會降龍十八掌；楊過會玉女素心劍與黯然銷魂掌；令狐沖會獨孤九劍與華山劍法；師父本人與相關人士在切磋、戰鬥中都會真的使出來，在他們面前用 skills 〈名字〉 可看他們會的武功（例：skills 黃蓉）。師門任務：ask 〈師父〉 about 任務，完成後回去覆命，得到經驗、潛能與師門貢獻。
 每個師門都配有自己的武器、防裝、秘笈與信物：師父身上有兵器、防裝與隨身信物，打敗各派模擬玩家（help sim）可取得本派兵器、防裝、手套、靴子與配飾，並有機會掉出秘笈與信物。ask 師父 about 師門 可聽本門來歷與原作典故，inspect 〈模擬玩家〉 可看完整掉落。
-師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。**清靜之地（禁止打鬥的房間）只解鎖 50 級以上高階對手與師傅**，低階一般 NPC 仍不能在清靜之地動手。**擊殺公告對象**：80 級以上人物角色、師門師父、90 級以上野獸、或超過 80 級 Boss（含非人物 Boss，如天劫、心魔、影魔塔主、機械 Boss）；80 級以下的一般人物（例如 56 級金錢幫死士）、90 級以下野獸與一般怪物、機械、幻影被擊殺不公告，以弱勝強公告也套用同一對象。模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商人）；可以挑戰師傅，但只在模擬玩家等級低於師傅時。所有可擊殺角色（含野獸、NPC、師父與模擬玩家）的掉落依敵人等級分配：新防具、既有兵器／防具與消耗品／材料都會出現在他們的掉落裡；高等級野獸不再只掉獸皮。低階 nokill 居民不列入掉落分配。
+師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。**清靜之地（禁止打鬥的房間）只解鎖 50 級以上高階對手與師傅**，低階一般 NPC 仍不能在清靜之地動手。**擊殺公告對象**：80 級以上人物角色、師門師父、90 級以上野獸、或超過 80 級 Boss（含非人物 Boss，如天劫、心魔、影魔塔主、機械 Boss）；但**比擊殺者等級低的一般擊殺不公告**（例如 61 級玩家殺 56 級金錢幫死士，或 105 級玩家殺 80 級人物／90 級野獸）；Boss 與師門師父例外。80 級以下的一般人物、90 級以下野獸與一般怪物、機械、幻影被擊殺不公告，以弱勝強公告也套用同一對象。模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商人）；可以挑戰師傅，但只在模擬玩家等級低於師傅時。所有可擊殺角色（含野獸、NPC、師父與模擬玩家）的掉落依敵人等級分配：新防具、既有兵器／防具與消耗品／材料都會出現在他們的掉落裡；高等級野獸不再只掉獸皮。低階 nokill 居民不列入掉落分配。
 同區換門派：先 betray 〈世界〉 yes（例如 betray 俠客古道 yes）叛出該區師門，再 bai 新師父；betray yes 叛出所有門派。原門派學到的武功與絕招全部保留、照樣能激發與施展；之後可以改投別派或回頭重新拜入。原門派的人不會找你麻煩，你要動手也行。
 
 {HIY}星團（4）{NOR}
@@ -50503,9 +51189,11 @@ __exports.default = {
   全真教（丘處機，w-xiake/qiu-chuji）— 全真教由中神通王重陽開創，先天功與天罡北斗陣名動天下，全真七子以丘處機性子最烈、嫉惡如仇。
 
 {HIY}風雲城（3）{NOR}
-  天下會（秦霜，w-fengyun/tianxia-senior）— 風雲城天下會，幫主雄霸以三分歸元氣與天霜拳、排雲掌、風神腿威震江湖；大弟子秦霜、二弟子步驚雲、三弟子聶風分掌天霜、飛雲、風神三堂。雄霸（w-fengyun/xiongba，300 級）與步驚雲（排雲掌、霍家劍法、麒麟臂）、聶風（風神腿、傲寒六訣、冰心訣）、秦霜、孔慈、斷浪、幽若都在南城門西側的「天下會・風雲堂」；眾人的秘笈（《排雲掌》《風神腿》《傲寒六訣》《冰心訣》《霍家劍法》《麒麟臂》《蝕日劍法》）與裝備（天下會主袍、雄霸拳套、雪飲刀、風神靴、絕世好劍、麒麟臂甲、火麟劍）可從他們身上取得。
+  天下會（秦霜，w-fengyun/tianxia-senior）— 風雲城天下會，幫主雄霸以三分歸元氣與天霜拳、排雲掌、風神腿威震江湖；大弟子秦霜、二弟子步驚雲、三弟子聶風分掌天霜、飛雲、風神三堂。雄霸（w-fengyun/xiongba，160 級）與步驚雲（120 級，排雲掌、霍家劍法、麒麟臂）、聶風（120 級，風神腿、傲寒六訣、冰心訣）、斷浪（120 級，蝕日劍法）、孔慈、幽若都在南城門西側的「天下會・風雲堂」；秘笈與裝備（天下會主袍、雄霸拳套、雪飲刀、風神靴、絕世好劍、麒麟臂甲、火麟劍）可從他們身上取得。
   無雙城（獨孤一方，無雙城城主，w-fengyun/wushuang-master）— 風雲城無雙城，城主獨孤一方以無雙心法與無雙劍法名震江湖，與天下會雄霸先盟後裂、分庭抗禮。
   金獅鏢局（查猛，w-fengyun/porter）— 風雲城金獅鏢局，總鏢頭查猛以雄渾掌力與金獅心法走鏢護貨，千金肆中兵器、軟甲、丹藥齊備。
+
+  風雲正反派（不在入門師門內，但可挑戰、可擊殺）：無名（w-fengyun/wu-ming，200 級，萬劍歸宗／莫名劍法；英雄劍、無名劍袍，中華閣・無名居）與弟子劍晨、懷空；劍聖獨孤劍（w-fengyun/jian-sheng，120 級，聖靈劍法／劍二十三；聖靈劍、劍聖戰袍，無雙城・劍聖殿）與第二夢、獨孤鳴；絕無神（w-fengyun/jue-wushen，180 級，無神絕功／不滅金身；無神拳套、無神戰甲）與絕心（無神絕宮・絕神殿）；帝釋天（w-fengyun/di-shitian，220 級，聖心訣／天極劍法；天極劍、天門帝袍）與破軍（天門・天極殿）。他們的秘笈（《萬劍歸宗》《莫名劍法》《聖靈劍法》《無神絕功》《不滅金身》《聖心訣》《天極劍法》《破軍劍法》）可從身上取得研讀。
 
 {HIY}坦格拉美亞（4）{NOR}
   戰士公會（蓋茲，w-kok/guts）— 坦格拉美亞戰士公會，超魔劍王蓋茲以戰士鬥氣與重劍長兵行走無門塔，是新手戰士的起點。
@@ -50680,7 +51368,7 @@ top tower 看登塔排行。
 對方會收斂功力，用與你相當的實力出手；任一方氣血低於一半就停手，不會死、也不會掉東西。
 打完對方會指點你：得到經驗與潛能，攻擊用的武功進步最多，輕功、招架、內功也有長進（只限你已經會的功夫）。
 贏了收穫加倍。同一位高手要隔五分鐘才能再請教；氣血不到六成、或被通緝時，他們不會跟你動手。
-這些人物與師父都超過 50 級，不再是 nokill：可以用 kill 下殺手（80 級以上人物、師門師父、90 級以上野獸與超過 80 級 Boss 陣亡會【江湖】公告；其他人物、野獸、怪物、機械、幻影不公告），也可以照常 fight 切磋；50 級以下的一般 NPC 仍不可殺。
+這些人物與師父都超過 50 級，不再是 nokill：可以用 kill 下殺手（80 級以上人物、師門師父、90 級以上野獸與超過 80 級 Boss 陣亡會【江湖】公告，但比擊殺者等級低的一般擊殺不公告，Boss 與師父例外；其他人物、野獸、怪物、機械、幻影不公告），也可以照常 fight 切磋；50 級以下的一般 NPC 仍不可殺。
 `,
   friend: `{HIY}◎ 好友 ◎{NOR}
   friend                 好友名單與上線狀態
@@ -50986,6 +51674,16 @@ __exports.default = {
   "w-fengyun/kongci": ["一盞清茶，半生溫柔；", "身在風雲，心向自由。"],
   "w-fengyun/duanlang": ["火麟噬日，壯志難藏；", "南麟之子，不甘人後。"],
   "w-fengyun/youruo": ["幽谷若蘭，偏生風裡；", "情深一往，不問歸期。"],
+  "w-fengyun/wu-ming": ["萬劍歸宗，一劍無名；", "中華閣外，雲淡風輕。"],
+  "w-fengyun/jian-sheng": ["劍二十三，問盡平生；", "北劍聖者，獨孤一人。"],
+  "w-fengyun/di-er-meng": ["夢裡風聲，吹過無雙；", "一劍柔情，不訴離殤。"],
+  "w-fengyun/dugu-ming": ["少城主志，欲振無雙；", "無雙劍出，少年鋒芒。"],
+  "w-fengyun/jian-chen": ["莫名一劍，守閣十年；", "師恩如山，記在心間。"],
+  "w-fengyun/huai-kong": ["赤子之心，直劍無前；", "風裡少年，不負師緣。"],
+  "w-fengyun/jue-wushen": ["不滅金身，無神絕功；", "東海孤宮，睥睨蒼穹。"],
+  "w-fengyun/jue-xin": ["無神少主，心思如淵；", "一劍絕心，不問明天。"],
+  "w-fengyun/po-jun": ["破軍星落，劍破千軍；", "師兄執念，只爭一分。"],
+  "w-fengyun/di-shitian": ["天門星轉，聖心千年；", "一劍天極，敢問蒼天。"],
   // 坦格拉美亞（萬王之王；夜梟為本作原創人物）
   "w-kok/arcane-master": ["星輝落卷，奧術無涯；", "一杖引光，萬法歸心。"],
   "w-kok/priest-master": ["聖光垂野，長夜將明；", "一禱一心，護此行人。"],
@@ -53854,6 +54552,16 @@ __exports.default = {
     return false;
   },
 
+  // 比擊殺者等級低的一般擊殺不公告：Boss 與師門師父屬於特殊擊殺，不受此限；
+  // 其餘公告對象（80+ 人物、90+ 野獸）需目標等級 ≥ 擊殺者等級（玩家以 S.power 顯示等級為準）。
+  isLowerLevelKill(t, killer) {
+    if (!t || !killer) return false;
+    if (this.isBoss(t) || t.master) return false;
+    const S = this.world.d.skills;
+    const killerLevel = killer instanceof Player ? S.power(killer) : (killer.level || S.power(killer));
+    return (t.level || 0) < killerLevel;
+  },
+
   // 是否可以出手；回傳錯誤訊息或 null
   canAttack(a, t, mode) {
     const room = a.room();
@@ -54382,11 +55090,12 @@ __exports.default = {
     let announcedStrong = false;
     const S = w.d.skills;
     const announceTarget = this.isAnnounceTarget(t);
+    const lowerLevelKill = this.isLowerLevelKill(t, player instanceof Player ? player : killer);
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
       // 以弱勝強：擊殺比自己高 10 級以上、且符合公告對象（80+ 人物／師門師父／90+ 野獸／>80 Boss）的對手才公告
       const gap = S.power(t) - S.power(player);
-      if (gap > 10 && !t.summoned && announceTarget) {
+      if (gap > 10 && !t.summoned && announceTarget && !lowerLevelKill) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
         w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
@@ -54396,9 +55105,9 @@ __exports.default = {
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
-    // 公告對象（80+ 人物、90+ 野獸、>80 Boss）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
-    // 80 級以下人物、90 級以下野獸與一般怪物、機械、幻影不公告。
-    if (t instanceof Npc && !t.sim && !t.summoned && announceTarget && !announcedStrong && killer && killer !== t) {
+    // 公告對象（80+ 人物、90+ 野獸、>80 Boss）被擊殺，且不是「比擊殺者等級低的一般擊殺」才公告；
+    // 已由「以弱勝強」公告者不重複；Boss 與師門師父不受相對等級限制。
+    if (t instanceof Npc && !t.sim && !t.summoned && announceTarget && !lowerLevelKill && !announcedStrong && killer && killer !== t) {
       const who = player instanceof Player
         ? `${player.name}（${S.power(player)} 級）`
         : killer.sim
@@ -54564,8 +55273,8 @@ __exports.default = {
     c.unit = '具';
     c.weight = 50;
     c.flags.add('noget');
-    // 身上帶的東西一定掉；穿戴中的武器防具：Boss 必掉、菁英一半機率、一般四分之一（避免每殺一隻就掉一把好劍），drops 另外計算
-    const wornChance = t.rank === 'boss' ? 1 : t.rank === 'elite' ? 0.5 : 0.25;
+    // 身上帶的東西一定掉；穿戴中的武器防具：主要角色（main）與 Boss 必掉、菁英一半機率、一般四分之一（避免每殺一隻就掉一把好劍），drops 另外計算
+    const wornChance = (t.has?.('main') || t.rank === 'boss') ? 1 : t.rank === 'elite' ? 0.5 : 0.25;
     for (const it of [...t.inv]) {
       const worn = !!it.equipped;
       it.equipped = null;

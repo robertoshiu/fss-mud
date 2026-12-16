@@ -249,7 +249,7 @@ export const SIM_SECTS = [
   // ---------- 風雲城 ----------
   { id: 'wushuang', zone: 'w-fengyun', name: '無雙城', force: 'wushuang-force', cat: 'sword', weapon: 'w-fengyun/wushuang-sword', wear: ['w-fengyun/wushuang-battle-robe'],
     manual: 'w-fengyun/wushuang-manual', bonusDrops: [{ item: 'w-fengyun/wushuang-token', chance: 0.15 }],
-    moves: ['「無雙劍法」', '「傾城之戀」', '「劍二十三」', '「無雙無對」'], mem: [['獨孤鳴', 'm'], ['明月', 'f']] },
+    moves: ['「無雙劍法」', '「傾城之戀」', '「劍二十三」', '「無雙無對」'], mem: [['獨孤鳴兒', 'm'], ['明月', 'f']] },
 
   // ---------- 異想世界 ----------
   { id: 'tianjian', zone: 'w-dream', name: '天劍派', force: 'tianjian-force', cat: 'sword', weapon: 'w-dream/tianjian-sword', wear: ['w-dream/tianjian-robe'],

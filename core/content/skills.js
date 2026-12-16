@@ -369,6 +369,103 @@ const skills = {
       huolin: { name: '火麟噬日', kind: 'damage', mult: 3.2, cost: 105, minLevel: 90, msg: '{HIR}$N旋身出劍，使出「蝕日劍法」的絕招「火麟噬日」，劍光如火麟吞日直取$n的$l！{NOR}' },
     },
   },
+  'wanjian-guizong': {
+    name: '萬劍歸宗', type: 'special', cats: ['sword', 'parry'], school: 'wuming',
+    desc: '無名的絕世劍道：以神御劍，萬劍歸宗。劍氣所至，如萬流歸海，無堅不摧。',
+    actions: [
+      '$N手中$w一振，使出「萬劍歸宗」的「萬劍歸宗」，劍氣如潮湧向$n的$l。',
+      '$N手中$w一引，使出「萬劍歸宗」的「無名劍氣」，無形劍意直取$n的$l。',
+      '$N手中$w一振，身劍合一，使出「萬劍歸宗」的「萬流歸海」，一點寒光刺向$n的$l。',
+    ],
+    parryMsgs: ['$n手中$w一劃，以「萬劍歸宗」的劍意卸開來招。'],
+    performs: {
+      wanjian: { name: '萬劍歸宗', kind: 'aoe', mult: 2.2, cost: 120, minLevel: 60, msg: '{HIY}$N手中$w高舉，使出「萬劍歸宗」的絕招「萬劍歸宗」，萬道劍影如暴雨傾瀉，掃向$n與四週！{NOR}' },
+      jianqi: { name: '無名劍氣', kind: 'multi', hits: 3, cost: 90, minLevel: 40, msg: '{HIY}$N並指如劍，使出「萬劍歸宗」的絕招「無名劍氣」，三道無形劍氣射向$n的$l！{NOR}' },
+    },
+  },
+  'moming-jianfa': {
+    name: '莫名劍法', type: 'special', cats: ['sword', 'parry'], school: 'wuming',
+    desc: '無名自創的劍法，劍意似有若無、莫名難測；看似平平無奇，實則每一劍都藏著後著。',
+    actions: [
+      '$N手中$w輕描淡寫地一遞，使出「莫名劍法」的「莫名劍法」，劍尖點向$n的$l。',
+      '$N手中$w一轉，使出「莫名劍法」的「無名一劍」，劍光直取$n的$l。',
+      '$N手中$w一抖，使出「莫名劍法」的「莫名劍氣」，無形劍氣削向$n的$l。',
+    ],
+    parryMsgs: ['$n手中$w一帶，以「莫名劍法」的劍意化開來招。'],
+    performs: {
+      moming: { name: '莫名劍法', kind: 'damage', mult: 2.8, cost: 65, minLevel: 40, msg: '{HIY}$N手中$w一遞，使出「莫名劍法」的絕招「莫名劍法」，劍意似有若無，直取$n的$l！{NOR}' },
+      wuming: { name: '無名一劍', kind: 'damage', mult: 3.3, cost: 105, minLevel: 70, msg: '{HIY}$N手中$w高舉，使出「莫名劍法」的絕招「無名一劍」，一劍落下如天外飛仙！{NOR}' },
+      momingqi: { name: '莫名劍氣', kind: 'multi', hits: 3, cost: 85, minLevel: 85, msg: '{HIY}$N手中$w連揮，使出「莫名劍法」的絕招「莫名劍氣」，三道劍氣分取$n的$l！{NOR}' },
+    },
+  },
+  'shengling-jianfa': {
+    name: '聖靈劍法', type: 'special', cats: ['sword', 'parry'], school: 'jianzong',
+    desc: '劍聖獨孤劍的成名劍法，劍勢如聖靈降世；最後一劍「劍二十三」，相傳已超越人力極限。',
+    actions: [
+      '$N手中$w一橫，使出「聖靈劍法」的「聖靈劍法」，劍氣如聖光掃向$n的$l。',
+      '$N手中$w一挑，使出「聖靈劍法」的「聖靈劍氣」，凌厲劍意刺向$n的$l。',
+      '$N手中$w一舉，周身劍意暴漲，使出「聖靈劍法」的「劍二十三」，一劍破空斬向$n的$l。',
+    ],
+    parryMsgs: ['$n手中$w一立，以「聖靈劍法」的劍勢架開來招。'],
+    performs: {
+      shengling: { name: '聖靈劍法', kind: 'damage', mult: 2.9, cost: 70, minLevel: 40, msg: '{HIY}$N手中$w一橫，使出「聖靈劍法」的絕招「聖靈劍法」，劍氣如聖光直取$n的$l！{NOR}' },
+      shenglingqi: { name: '聖靈劍氣', kind: 'multi', hits: 3, cost: 95, minLevel: 70, msg: '{HIY}$N手中$w連揮，使出「聖靈劍法」的絕招「聖靈劍氣」，三道劍氣射向$n的$l！{NOR}' },
+      jian23: { name: '劍二十三', kind: 'damage', mult: 4.0, cost: 140, minLevel: 90, msg: '{HIR}$N周身劍意暴漲，使出「聖靈劍法」的絕招「劍二十三」，一劍破空、天地失色，直斬$n的$l！{NOR}' },
+    },
+  },
+  'wushen-juegong': {
+    name: '無神絕功', type: 'special', cats: ['unarmed', 'parry'], school: 'wushen',
+    desc: '無神絕宮絕無神的獨門絕功，拳掌之間蘊含霸道無匹的無神真氣；配合不滅金身，攻守皆為極致。',
+    actions: [
+      '$N雙掌一合，使出「無神絕功」的「無神絕功」，掌力如山壓向$n的$l。',
+      '$N欺身而上，使出「無神絕功」的「殺拳」，一拳轟向$n的$l。',
+      '$N吐氣開聲，使出「無神絕功」的「無神崩天」，重掌砸向$n的$l。',
+    ],
+    parryMsgs: ['$n雙臂一橫，以「無神絕功」的護體真氣硬接來招。'],
+    performs: {
+      wushen: { name: '無神絕功', kind: 'damage', mult: 2.9, cost: 70, minLevel: 40, msg: '{HIR}$N雙掌一合，使出「無神絕功」的絕招「無神絕功」，霸道掌力如山壓向$n的$l！{NOR}' },
+      shaquan: { name: '殺拳', kind: 'multi', hits: 3, cost: 90, minLevel: 70, msg: '{HIR}$N欺身而上，使出「無神絕功」的絕招「殺拳」，連環三拳轟向$n的$l！{NOR}' },
+      bengtian: { name: '無神崩天', kind: 'aoe', mult: 2.0, cost: 110, minLevel: 90, msg: '{HIR}$N吐氣開聲，使出「無神絕功」的絕招「無神崩天」，無神真氣如狂濤掃向$n與四週！{NOR}' },
+    },
+  },
+  'bumie-jinshen': {
+    name: '不滅金身', type: 'special', cats: ['force'], school: 'wushen', dazuo: 1.3, breakthrough: 25,
+    desc: '無神絕宮的護體神功，真氣凝成金身、刀槍難傷；練至深處，氣血與內息綿綿不絕（突破境界成功率 +25%）。',
+  },
+  'shengxin-jue': {
+    name: '聖心訣', type: 'special', cats: ['force'], school: 'tianmen', dazuo: 1.4, breakthrough: 30,
+    desc: '天門之主帝釋天的根本心法，聖心流轉、生生不息；傳說修至大成可窺天人之境（突破境界成功率 +30%）。',
+  },
+  'tianji-jianfa': {
+    name: '天極劍法', type: 'special', cats: ['sword', 'parry'], school: 'tianmen',
+    desc: '帝釋天的劍法，以聖心訣馭劍，劍勢直指天極；一劍出而天地變色。',
+    actions: [
+      '$N手中$w斜指蒼穹，使出「天極劍法」的「天極劍法」，劍光直取$n的$l。',
+      '$N手中$w一沉，使出「天極劍法」的「天極滅世」，無匹劍壓罩向$n的$l。',
+      '$N手中$w反手一削，使出「天極劍法」的「地極劍氣」，劍氣貼地削向$n的$l。',
+    ],
+    parryMsgs: ['$n手中$w一轉，以「天極劍法」的劍勢化開來招。'],
+    performs: {
+      tianji: { name: '天極劍法', kind: 'damage', mult: 3.0, cost: 75, minLevel: 40, msg: '{HIM}$N手中$w斜指蒼穹，使出「天極劍法」的絕招「天極劍法」，劍光如天極降世直取$n的$l！{NOR}' },
+      diji: { name: '地極劍氣', kind: 'multi', hits: 3, cost: 100, minLevel: 70, msg: '{HIM}$N手中$w連揮，使出「天極劍法」的絕招「地極劍氣」，三道劍氣貼地射向$n的$l！{NOR}' },
+      tianjimie: { name: '天極滅世', kind: 'aoe', mult: 2.3, cost: 140, minLevel: 90, msg: '{HIM}$N手中$w高舉，使出「天極劍法」的絕招「天極滅世」，無匹劍壓如天崩般掃向$n與四週！{NOR}' },
+    },
+  },
+  'pojun-jianfa': {
+    name: '破軍劍法', type: 'special', cats: ['sword', 'parry'], school: 'jianzong',
+    desc: '劍宗大師兄破軍的劍法，劍勢剛猛無匹、專破萬法；一劍既出，如破軍星降世，千軍辟易。',
+    actions: [
+      '$N手中$w一沉，使出「破軍劍法」的「破軍劍法」，劍勢如破軍星直劈$n的$l。',
+      '$N手中$w一偏，使出「破軍劍法」的「破軍七殺」，連環劍光罩向$n的$l。',
+      '$N手中$w一橫，大喝一聲，使出「破軍劍法」的「劍破千軍」，一劍橫掃$n的$l。',
+    ],
+    parryMsgs: ['$n手中$w一橫，以「破軍劍法」的剛勁震開來招。'],
+    performs: {
+      pojun: { name: '破軍劍法', kind: 'damage', mult: 2.8, cost: 65, minLevel: 40, msg: '{HIY}$N手中$w一沉，使出「破軍劍法」的絕招「破軍劍法」，劍勢如破軍星直劈$n的$l！{NOR}' },
+      qisha: { name: '破軍七殺', kind: 'multi', hits: 3, cost: 95, minLevel: 70, msg: '{HIY}$N手中$w連揮，使出「破軍劍法」的絕招「破軍七殺」，三道劍光分取$n的$l！{NOR}' },
+      poqian: { name: '劍破千軍', kind: 'aoe', mult: 2.0, cost: 115, minLevel: 90, msg: '{HIY}$N手中$w橫掃，使出「破軍劍法」的絕招「劍破千軍」，劍氣如潮掃向$n與四週！{NOR}' },
+    },
+  },
   'fengshan-force': {
     name: '封山心法', type: 'special', cats: ['force'], school: 'fengshan', dazuo: 1.2, breakthrough: 12,
     desc: '封山劍派歷代劍廬弟子吐納山嵐寒氣所成的內功，劍意清冷、內息沉穩（突破境界成功率 +12%）。',

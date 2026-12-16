@@ -148,9 +148,11 @@ test('特殊功夫在戰鬥中也會提升（出招用的、閃開與架開時�
     foe.moveTo(p.room());
     const keys = ['starlight-sword', 'knight-step'];
     const before = keys.map((k) => totalPts(w, p, k));
-    for (let i = 0; i < 300; i++) {
+    // 100 回合：累積點數不會讓基本功或特殊功升級（升級會改變閃避率與 RNG 流程），才能精確比較五倍。
+    for (let i = 0; i < 100; i++) {
       p.hp = p.maxHp;
-      foe.hp = foe.maxHp;
+      // 不讓野豬被打死：避免五倍組因基本劍法升級、傷害不同而改變後續 RNG 流程（只比較技能點數倍率）
+      foe.hp = 1e9;
       foe.unconscious = 0;
       w.d.combat.attack(p, foe);
       w.d.combat.attack(foe, p);
