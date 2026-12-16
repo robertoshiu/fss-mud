@@ -50,6 +50,10 @@ const SECT_ZONES = {
   'w-lost': wLost,
   'w-xiuzhen': wXiuzhen,
   'w-pili': wPili,
+  // 模擬玩家的手套／靴子／配飾也要注入這三個基礎區域（遺跡獵人、星際流浪者、機甲學院）。
+  ruins,
+  wilds,
+  hasuha,
 };
 installSects(SECT_ZONES);
 installSectArts(SECT_ZONES);

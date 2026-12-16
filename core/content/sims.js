@@ -1,10 +1,12 @@
 // 模擬玩家：在各世界自行遊走練功的「玩家」。
 // - 在門派所屬的世界（zone，或 zones 列出的幾個區域）裡走動，找比自己弱一點的怪物練功
 // - 學的是該區域門派的功法（多數有內功，部分門派還有輕功、招架、兵器的特殊功）
-// - 全世界常駐、每個門派最多 2 名（共 130 名，65 個門派）；不會主動攻擊玩家；區域裡有玩家時等級最高只比玩家高 3 級
+// - 全世界常駐、每個門派最多 2 名（共 130 名，65 個門派）；不會主動攻擊玩家；等級已放開玩家 +3 限制
 // - 死了會公告，屍體留在原地，身上的東西全部掉出來；過一陣子重新出現
 // - 裝備與門派相符：兵器、防具、秘笈（20% 掉落）、信物（15% 掉落，見 bonusDrops）
 // 這個檔案產生一個沒有房間的區域「sim」：NPC 原型與新的內功秘笈都放在這裡。
+
+import { SIM_GEAR } from './sect-gear.js';
 
 const SIM_NOTE = '（這是一位模擬玩家：inspect 可以查看完整狀態與可掉落物品。不會主動攻擊你。）';
 
@@ -355,7 +357,8 @@ function buildZone() {
         skills: { force: 10, dodge: 10, parry: 10, [s.cat]: 10, ...special },
         enable,
         weapon: s.weapon,
-        wear: s.wear || [],
+        // 第二人（若 SIM_GEAR 有配裝）穿 wear2，第一人與沒有配裝的團體照原本 wear。
+        wear: (s.wear2 && s.members.indexOf(m) === 1 ? s.wear2 : s.wear) || [],
         attackMsgs: attackMsgs(s),
         drops: [
           ...(s.manual ? [{ item: s.manual, chance: 0.2 }] : []),
@@ -375,6 +378,16 @@ function buildZone() {
 // 簡寫的成員（mem）展開成 members：英文代號用門派代號加編號
 for (const s of SIM_SECTS) {
   if (s.mem) s.members = s.mem.map(([name, g], i) => ({ key: `m${i + 1}`, name, eng: `${s.id}${i + 1}`, gender: g === 'f' ? 'female' : 'male' }));
+}
+
+// 65 個模擬玩家團體各配 2 雙護手、2 雙靴與 1 件配飾：第一人穿甲、第二人穿乙，兩人都帶配飾；
+// 原本若穿過同槽的舊裝備（例如 common/boots、common/gloves）會被新裝備取代，避免同槽重複。
+for (const s of SIM_SECTS) {
+  const g = SIM_GEAR[s.id];
+  if (!g) continue;
+  const keep = (s.wear || []).filter((id) => !g.replace.includes(id));
+  s.wear = [...keep, g.hands[0], g.boots[0], g.accessory];
+  s.wear2 = [...keep, g.hands[1], g.boots[1], g.accessory];
 }
 
 export default buildZone();

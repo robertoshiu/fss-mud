@@ -19,10 +19,14 @@ import wKok from '../core/content/zones/w-kok.js';
 import wLost from '../core/content/zones/w-lost.js';
 import wXiuzhen from '../core/content/zones/w-xiuzhen.js';
 import wPili from '../core/content/zones/w-pili.js';
+import ruins from '../core/content/zones/ruins.js';
+import wilds from '../core/content/zones/wilds.js';
+import hasuha from '../core/content/zones/hasuha.js';
 
 const ZONES = {
   capital, mountains, 'w-eastern': wEastern, 'w-dream': wDream, 'w-jianghu': wJianghu, 'w-xiake': wXiake,
   'w-fengyun': wFengyun, 'w-kok': wKok, 'w-lost': wLost, 'w-xiuzhen': wXiuzhen, 'w-pili': wPili,
+  ruins, wilds, hasuha,
 };
 
 // 53 個可拜師門派 → 對應的模擬玩家門派 id（舊 13 派＋新 40 派）。
@@ -66,8 +70,12 @@ function familyItems(familyId) {
   const zone = family.home.split('/')[0];
   const prefix = `${zone}/${familyId}-`;
   const entries = Object.entries(SECT_ITEMS).filter(([id]) => id.startsWith(prefix));
-  const pick = (type) => entries.find(([, d]) => d.type === type) || null;
-  return { zone, family, entries, weapon: pick('weapon'), armor: pick('armor'), manual: pick('book'), token: pick('misc') };
+  // 每個門派另有 2 護手／2 靴／1 配飾（sect-gear.js），這裡只取原本的兵器／防具／秘笈／信物 4 件。
+  const isGear = (id) => /-(gloves|boots)-[ab]$|-charm$/.test(id);
+  const base = entries.filter(([id]) => !isGear(id));
+  const gear = entries.filter(([id]) => isGear(id));
+  const pick = (type) => base.find(([, d]) => d.type === type) || null;
+  return { zone, family, entries: base, gear, weapon: pick('weapon'), armor: pick('armor'), manual: pick('book'), token: pick('misc') };
 }
 
 const masterNpcId = (spec) => (spec.newNpc ? `${spec.room.split('/')[0]}/${spec.newNpc.key}` : spec.npc);
@@ -79,8 +87,8 @@ test('40 個新門派各 4 件物品：兵器／防具／秘笈／信物，類�
   assert.equal(Object.keys(FAMILIES).length, 53, '53 個可拜師門派');
   assert.equal(Object.keys(SECT_FAMILIES).length, 40, '40 個新門派');
 
-  // 160 件新門派物品＋30 件舊 13 派補件。
-  assert.equal(Object.keys(SECT_ITEMS).length, 190, 'SECT_ITEMS = 40×4 + 30 件舊派補件');
+  // 160 件新門派物品＋30 件舊 13 派補件＋325 件手套／靴子／配飾（65 團 × 5）。
+  assert.equal(Object.keys(SECT_ITEMS).length, 515, 'SECT_ITEMS = 40×4 + 30 舊派補件 + 65×5 手套／靴子／配飾');
   const newFamilyItemIds = new Set();
   const seenNames = new Set();
 

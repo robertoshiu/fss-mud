@@ -6,6 +6,8 @@
 //   - 依 MASTER_GEAR 補师父裝備：新 NPC 三件全上；其餘只補缺（不覆蓋原本的兵器／防具），信物一律補上不重複
 //   - 缺少參照的物品或 NPC 會丟出明確錯誤。
 
+import { SECT_GEAR } from './sect-gear.js';
+
 export const SECT_ITEMS = {
   // ============================================================
   // 東方故事（w-eastern）
@@ -2073,6 +2075,10 @@ export const SECT_ITEMS = {
     weight: 1,
   },
 };
+
+// 65 個模擬玩家團體各 2 雙護手、2 雙靴與 1 件配飾（325 件）；由 sect-gear.js 產生資料，
+// 併入 SECT_ITEMS 後與其他門派物品一起注入各區域，並配給模擬玩家（見 sims.js 的 SIM_GEAR）。
+Object.assign(SECT_ITEMS, SECT_GEAR);
 
 // 53 位 rank 1、非 public 入門師父的裝備（key 是完整 NPC id）。
 // 新 NPC（newNpc: true）三件全上；既有師父只補缺：
