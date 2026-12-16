@@ -177,6 +177,21 @@ export class Living extends Obj {
     return false;
   }
 
+  // 有效屬性：玩家依境界加成（四捨五入），NPC 維持基礎值；attrs 本身永遠是基礎值（存檔相容）
+  attr(k) {
+    const base = this.attrs?.[k] ?? 20;
+    if (!this.isPlayer) return base;
+    const bonus = REALMS[this.realm || 0]?.attrBonus || 0;
+    return Math.round(base * (1 + bonus));
+  }
+
+  // 全部有效屬性（顯示、法提瑪評分共用）
+  effAttrs() {
+    const out = {};
+    for (const k of ['str', 'int', 'con', 'dex', 'luck']) out[k] = this.attr(k);
+    return out;
+  }
+
   get pro() {
     return pronoun(this);
   }
@@ -186,21 +201,21 @@ export class Living extends Obj {
   }
 
   get maxHp() {
-    let v = 60 + this.attrs.con * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
+    let v = 60 + this.attr('con') * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
     if (this.deviation > 0) v = Math.floor(v * 0.8);
     return Math.max(1, v);
   }
 
   get maxJing() {
-    return 50 + this.attrs.int * 3 + REALMS[this.realm].jing + this.bonusJing;
+    return 50 + this.attr('int') * 3 + REALMS[this.realm].jing + this.bonusJing;
   }
 
   get maxFood() {
-    return (this.attrs.str + 10) * 10;
+    return (this.attr('str') + 10) * 10;
   }
 
   get maxWater() {
-    return (this.attrs.str + 10) * 10;
+    return (this.attr('str') + 10) * 10;
   }
 
   get ac() {

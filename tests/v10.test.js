@@ -28,7 +28,8 @@ test('正派高人都可以切磋', () => {
   const w = makeWorld();
   for (const id of ['yiqixing', 'qiluosheng', 'yiliuyi', 'yuan-wuxiang', 'juan-shoutian', 'yibu-lianhua', 'jun-fengtian', 'tianji', 'mu-shaoai', 'yuren-feijing', 'hudie-jun', 'gongsun-yue', 'xiao-night', 'zui-guangyin', 'renjue']) {
     const p = w.protos.get(`w-pili/${id}`);
-    assert.ok(p.flags.includes('spar') && p.flags.includes('nokill'), id);
+    assert.ok(p.flags.includes('spar'), id);
+    assert.ok(!p.flags.includes('nokill'), `${id} 超過 50 級，不再是 nokill（可擊殺、會公告）`);
     assert.ok(p.sparWin && p.sparLose, `${id} 有切磋台詞`);
   }
 });

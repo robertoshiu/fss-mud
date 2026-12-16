@@ -743,7 +743,16 @@ class World {
     this.content = content;
     for (const z of content.zones) {
       this.zones.set(z.id, { id: z.id, name: z.name, reset: z.reset || 600, nextReset: 0, rooms: [], world: z.world || null, story: z.story || null, stories: [z.story, ...(z.stories || [])].filter(Boolean) });
-      for (const [lid, p] of Object.entries(z.npcs || {})) this.protos.set(`${z.id}/${lid}`, { ...p, id: `${z.id}/${lid}`, kind: 'npc', zone: z.id });
+      for (const [lid, p] of Object.entries(z.npcs || {})) {
+        const npc = { ...p, id: `${z.id}/${lid}`, kind: 'npc', zone: z.id };
+        // 師傅與 50 級以上高階對手不吃 nokill：載入時拿掉 nokill，可挑戰、可擊殺、陣亡公告。
+        // 50 級以下的一般 NPC（村民、掌櫃、說書人）仍保留 nokill。原始內容的 nokill 不動，
+        // 讓 items.sourceLevels 仍可把這些 NPC 身上的裝備排除在一般來源之外。
+        if (Array.isArray(npc.flags) && npc.flags.includes('nokill') && ((npc.level || 0) > 50 || npc.master)) {
+          npc.flags = npc.flags.filter((f) => f !== 'nokill');
+        }
+        this.protos.set(`${z.id}/${lid}`, npc);
+      }
       for (const [lid, p] of Object.entries(z.items || {})) {
         if (z.npcs?.[lid]) this.log(`警告：${z.id}/${lid} 同時是 NPC 與物品，物品版本被忽略`);
         else this.protos.set(`${z.id}/${lid}`, { ...p, id: `${z.id}/${lid}`, kind: 'item', zone: z.id });
@@ -935,7 +944,8 @@ class World {
     if (MAIN.some((q) => q.goal.target === protoId)) return 0;
     const f = p.flags || [];
     // 只加不主動攻擊的「怪物」：野獸、機械、非人的東西；師父、會說話的人物、商人、試煉塔的關卡都不加
-    if (['boss', 'elite', 'nokill', 'shopkeeper', 'spar', 'guard', 'tower'].some((x) => f.includes(x))) return 0;
+    if (['boss', 'elite', 'shopkeeper', 'spar', 'guard', 'tower'].some((x) => f.includes(x))) return 0;
+    if (this.d.combat.isProtected(p)) return 0;
     if (p.master || p.shop || p.ask) return 0;
     // 主動攻擊的不加：成群的主動怪多一隻，同等級的玩家就打不過了
     if (f.includes('aggressive')) return 0;
@@ -1180,6 +1190,21 @@ class Living extends Obj {
     return false;
   }
 
+  // 有效屬性：玩家依境界加成（四捨五入），NPC 維持基礎值；attrs 本身永遠是基礎值（存檔相容）
+  attr(k) {
+    const base = this.attrs?.[k] ?? 20;
+    if (!this.isPlayer) return base;
+    const bonus = REALMS[this.realm || 0]?.attrBonus || 0;
+    return Math.round(base * (1 + bonus));
+  }
+
+  // 全部有效屬性（顯示、法提瑪評分共用）
+  effAttrs() {
+    const out = {};
+    for (const k of ['str', 'int', 'con', 'dex', 'luck']) out[k] = this.attr(k);
+    return out;
+  }
+
   get pro() {
     return pronoun(this);
   }
@@ -1189,21 +1214,21 @@ class Living extends Obj {
   }
 
   get maxHp() {
-    let v = 60 + this.attrs.con * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
+    let v = 60 + this.attr('con') * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
     if (this.deviation > 0) v = Math.floor(v * 0.8);
     return Math.max(1, v);
   }
 
   get maxJing() {
-    return 50 + this.attrs.int * 3 + REALMS[this.realm].jing + this.bonusJing;
+    return 50 + this.attr('int') * 3 + REALMS[this.realm].jing + this.bonusJing;
   }
 
   get maxFood() {
-    return (this.attrs.str + 10) * 10;
+    return (this.attr('str') + 10) * 10;
   }
 
   get maxWater() {
-    return (this.attrs.str + 10) * 10;
+    return (this.attr('str') + 10) * 10;
   }
 
   get ac() {
@@ -1514,13 +1539,16 @@ __defs["core/realms.js"] = function (__exports, __require) {
 
 const { SECT_FAMILIES, SECT_SCHOOLS } = __require("core/content/sects.js");
 
+// attrBonus：所有屬性（膂力、悟性、根骨、身法、福緣）的有效值加成；basicBonus：所有基本功的有效等級加成；
+// mult：技能上限的境界倍率（與 basicBonus 相同數字，1 + basicBonus）。
+// 有效屬性只算玩家，NPC 維持原本以 level 為準的平衡；attrs 仍存基礎值，加成由境界即時計算。
 const REALMS = [
-  { id: 'mortal', name: '凡人', exp: 0, neili: 0, hp: 0, jing: 0, mult: 1.0 },
-  { id: 'lianqi', name: '練氣', exp: 1000, neili: 100, hp: 40, jing: 20, mult: 1.05 },
-  { id: 'zhuji', name: '築基', exp: 10000, neili: 300, hp: 120, jing: 60, mult: 1.1, item: 'zhuji' },
-  { id: 'jindan', name: '金丹', exp: 60000, neili: 600, hp: 300, jing: 120, mult: 1.15, item: 'jindan', trial: 'common/thunder-spirit' },
-  { id: 'yuanying', name: '元嬰', exp: 250000, neili: 1200, hp: 600, jing: 250, mult: 1.2, item: 'yuanying', trial: 'common/heart-demon' },
-  { id: 'huashen', name: '化神', exp: 1000000, neili: 2400, hp: 1200, jing: 500, mult: 1.25, item: 'huashen', trial: 'common/star-tribulation' },
+  { id: 'mortal', name: '凡人', exp: 0, neili: 0, hp: 0, jing: 0, mult: 1.0, attrBonus: 0, basicBonus: 0 },
+  { id: 'lianqi', name: '練氣', exp: 1000, neili: 100, hp: 40, jing: 20, mult: 1.1, attrBonus: 0.2, basicBonus: 0.1 },
+  { id: 'zhuji', name: '築基', exp: 10000, neili: 300, hp: 120, jing: 60, mult: 1.15, attrBonus: 0.3, basicBonus: 0.15, item: 'zhuji' },
+  { id: 'jindan', name: '金丹', exp: 60000, neili: 600, hp: 300, jing: 120, mult: 1.25, attrBonus: 0.5, basicBonus: 0.25, item: 'jindan', trial: 'common/thunder-spirit' },
+  { id: 'yuanying', name: '元嬰', exp: 250000, neili: 1200, hp: 600, jing: 250, mult: 1.35, attrBonus: 0.7, basicBonus: 0.35, item: 'yuanying', trial: 'common/heart-demon' },
+  { id: 'huashen', name: '化神', exp: 1000000, neili: 2400, hp: 1200, jing: 500, mult: 1.45, attrBonus: 0.9, basicBonus: 0.45, item: 'huashen', trial: 'common/star-tribulation' },
 ];
 
 const FAMILIES = {
@@ -1649,11 +1677,15 @@ __defs["core/content/sects.js"] = function (__exports, __require) {
 //   SECT_MASTERS   40 位入門師父（29 位既有 NPC＋11 位新 NPC），全部 rank 1、非 public
 //   SECT_LODGES    18 處新休息處
 //   SECT_SCHOOLS   新內功的流派名稱
-//   installSects(zones)  把師父掛到 NPC、新 NPC 放進房間生怪、補 nokill 與 ask['拜師|入門|加入']
+//   installSects(zones)  把師父掛到 NPC、新 NPC 放進房間生怪、補 ask['拜師|入門|加入']（師父不再 nokill）
 // 由 core/content/index.js 在載入內容時呼叫；idempotent，重複呼叫不會重複生怪或重複掛師父。
 
 const skills = __require("core/content/skills.js").default;
 const { SECT_LORE, NEW_NPC_LORE } = __require("core/content/sect-lore.js");
+const { SECT_ARTS, MASTER_ARTS } = __require("core/content/sect-arts.js");
+
+// 新特殊功夫先併進 skills，installSects 與 world 都看得到（既有功夫不覆蓋）。
+for (const [id, def] of Object.entries(SECT_ARTS)) if (!skills[id]) skills[id] = def;
 
 // 40 個新門派。home 是入門師父所在的房間；每個門派 6 個稱號，對應凡人到化神六個境界。
 const SECT_FAMILIES = {
@@ -2106,11 +2138,6 @@ function autoTeaches(spec, family) {
   return { ...t, ...(spec.extraTeaches || {}) };
 }
 
-function ensureNokill(proto) {
-  if (!Array.isArray(proto.flags)) proto.flags = [];
-  if (!proto.flags.includes('nokill')) proto.flags.push('nokill');
-}
-
 function ensureAsk(proto, family, forceName) {
   if (!proto.ask || typeof proto.ask !== 'object') proto.ask = {};
   if (!proto.ask['拜師|入門|加入']) proto.ask['拜師|入門|加入'] = MASTER_ASK(family, forceName);
@@ -2164,7 +2191,7 @@ function installSects(zones) {
           desc: n.desc || `${n.title || ''}${n.name}。`,
           gender: n.gender || 'male',
           level: spec.level,
-          flags: ['nokill'],
+          flags: [],
         };
       }
       // 新 NPC：房間生怪（最多 1 隻）；已經有就不重複加。
@@ -2184,7 +2211,6 @@ function installSects(zones) {
       rank: 1,
       teaches: spec.teaches ? { ...spec.teaches } : autoTeaches(spec, family),
     };
-    ensureNokill(proto);
     ensureAsk(proto, family, forceName);
     // 新 NPC：用原作向描述、對白與問答；既有師父：只補門派問答與新對白，不覆蓋原本內容。
     const npcLore = spec.newNpc ? NEW_NPC_LORE[fullId] : null;
@@ -2199,7 +2225,31 @@ function installSects(zones) {
       mergeChat(proto, lore.chat);
     }
   }
+  // 師父不需要 nokill：所有師父（含舊 13 派與星團四派）都拿掉 nokill；
+  // 高階對手（>50 級）能否動手改由 combat.isProtected 判斷，擊殺照樣公告。
+  for (const zone of Object.values(zones)) {
+    for (const proto of Object.values(zone.npcs || {})) {
+      if (proto.master && Array.isArray(proto.flags)) proto.flags = proto.flags.filter((f) => f !== 'nokill');
+    }
+  }
   return zones;
+}
+
+// 把 53 位師父的特殊功夫寫進 master.teaches（等級用師父等級；重複呼叫 idempotent）。
+function installSectArts(zones) {
+  let count = 0;
+  for (const [npcId, arts] of Object.entries(MASTER_ARTS)) {
+    const zi = npcId.indexOf('/');
+    const proto = zones[npcId.slice(0, zi)]?.npcs?.[npcId.slice(zi + 1)];
+    if (!proto?.master) throw new Error(`installSectArts: 找不到師父 ${npcId}`);
+    for (const art of arts) {
+      if (!skills[art]) throw new Error(`installSectArts: ${npcId} 要教的 ${art} 不存在`);
+      // 既有課程（例如本門內功）保留原本設定的上限，只補上沒教過的特殊功夫。
+      if (!proto.master.teaches[art]) proto.master.teaches[art] = proto.level || 100;
+      count++;
+    }
+  }
+  return count;
 }
 
 Object.defineProperty(__exports, "SECT_FAMILIES", { enumerable: true, get: () => SECT_FAMILIES });
@@ -2208,6 +2258,7 @@ Object.defineProperty(__exports, "SECT_MASTERS", { enumerable: true, get: () => 
 Object.defineProperty(__exports, "SECT_LODGES", { enumerable: true, get: () => SECT_LODGES });
 Object.defineProperty(__exports, "autoTeaches", { enumerable: true, get: () => autoTeaches });
 Object.defineProperty(__exports, "installSects", { enumerable: true, get: () => installSects });
+Object.defineProperty(__exports, "installSectArts", { enumerable: true, get: () => installSectArts });
 };
 __defs["core/content/skills.js"] = function (__exports, __require) {
 // 武功定義。basic = 基本功；special = 特殊功（可 enable 到 cats 裡的類別）。
@@ -3276,6 +3327,3283 @@ Object.defineProperty(__exports, "FAMILY_DESC", { enumerable: true, get: () => F
 Object.defineProperty(__exports, "SECT_LORE", { enumerable: true, get: () => SECT_LORE });
 Object.defineProperty(__exports, "NEW_NPC_LORE", { enumerable: true, get: () => NEW_NPC_LORE });
 };
+__defs["core/content/sect-arts.js"] = function (__exports, __require) {
+// 53 位師門師父的特殊功夫：新功夫定義 + 每位師父教哪些（至少 2 門非 force）。
+// 跨派共用（全真劍法、太極拳/劍、逍遙折梅手/六陽掌、少林一指禪/般若掌/無形氣牆）用 school，
+// 兩個門派的弟子都能學；其餘用 family。由 sects.js 的 installSectArts 併入 skills 與 master.teaches。
+// 新功夫的出招／招架／輕功／絕招文案格式由 tests/v30.test.js 把關。
+
+const SECT_ARTS = {
+  "xianglong-zhang": {
+    "name": "降龍十八掌",
+    "type": "special",
+    "family": "gaibang",
+    "desc": "「降龍十八掌」是丐幫一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「降龍十八掌」的「亢龍有悔」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「降龍十八掌」的「飛龍在天」打向$n的$l。",
+      "$N沉肩坐馬，「降龍十八掌」的「亢龍有悔」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「降龍十八掌」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "亢龍有悔",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「降龍十八掌」的絕招「亢龍有悔」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "飛龍在天",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「降龍十八掌」的絕招「飛龍在天」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "dagou-bang": {
+    "name": "打狗棒法",
+    "type": "special",
+    "family": "gaibang",
+    "desc": "「打狗棒法」是丐幫一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "staff",
+      "parry"
+    ],
+    "actions": [
+      "$N雙手握住$w，一招「打狗棒法」的「棒打雙犬」當頭砸向$n的$l。",
+      "$N一挺$w，直戳$n的$l，正是「打狗棒法」的「天下無狗」。",
+      "$N將$w掄圓了，「打狗棒法」的「棒打雙犬」橫掃$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n將$w一轉，以「打狗棒法」的架勢撥開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "棒打雙犬",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛烈一送，使出「打狗棒法」的絕招「棒打雙犬」，直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "天下無狗",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛烈一送，使出「打狗棒法」的絕招「天下無狗」，直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "yunv-suxin-jian": {
+    "name": "玉女素心劍法",
+    "type": "special",
+    "family": "gumu",
+    "desc": "「玉女素心劍法」是古墓派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「玉女素心劍法」的「素心劍意」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「玉女素心劍法」的「玉女穿梭」。",
+      "$N低喝一聲，$w化作一片寒光，「玉女素心劍法」的「素心劍意」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「玉女素心劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "素心劍意",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「玉女素心劍法」的絕招「素心劍意」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "玉女穿梭",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「玉女素心劍法」的絕招「玉女穿梭」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "yufeng-zhen": {
+    "name": "玉蜂針",
+    "type": "special",
+    "family": "gumu",
+    "desc": "「玉蜂針」是古墓派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「玉蜂針」的「玉蜂針」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「玉蜂針」的「蜂尾針」打向$n的$l。",
+      "$N沉肩坐馬，「玉蜂針」的「玉蜂針」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「玉蜂針」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "玉蜂針",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「玉蜂針」的絕招「玉蜂針」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "蜂尾針",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「蜂尾針」的絕招「玉蜂針」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "tianshan-zhemei": {
+    "name": "天山折梅手",
+    "type": "special",
+    "school": "xiaoyao",
+    "desc": "「天山折梅手」是逍遙派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「天山折梅手」的「折梅手」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「天山折梅手」的「分筋錯骨」打向$n的$l。",
+      "$N沉肩坐馬，「天山折梅手」的「折梅手」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「天山折梅手」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "折梅手",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「天山折梅手」的絕招「折梅手」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "分筋錯骨",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「天山折梅手」的絕招「分筋錯骨」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "tianshan-liuyang": {
+    "name": "天山六陽掌",
+    "type": "special",
+    "school": "xiaoyao",
+    "desc": "「天山六陽掌」是逍遙派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「天山六陽掌」的「六陽掌」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「天山六陽掌」的「陽關三疊」打向$n的$l。",
+      "$N沉肩坐馬，「天山六陽掌」的「六陽掌」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「天山六陽掌」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "六陽掌",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「天山六陽掌」的絕招「六陽掌」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "陽關三疊",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「天山六陽掌」的絕招「陽關三疊」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "shengsi-fu": {
+    "name": "生死符",
+    "type": "special",
+    "family": "lingjiu",
+    "desc": "「生死符」是靈鷲宮一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「生死符」的「生死符」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「生死符」的「寒冰符」打向$n的$l。",
+      "$N沉肩坐馬，「生死符」的「生死符」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「生死符」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "生死符",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「生死符」的絕招「生死符」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "寒冰符",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「寒冰符」的絕招「生死符」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "shenghuo-ling": {
+    "name": "聖火令武功",
+    "type": "special",
+    "family": "mingjiao",
+    "desc": "「聖火令武功」是明教一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「聖火令武功」的「聖火令」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「聖火令武功」的「波斯明教掌」打向$n的$l。",
+      "$N沉肩坐馬，「聖火令武功」的「聖火令」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「聖火令武功」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "聖火令",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「聖火令武功」的絕招「聖火令」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "波斯明教掌",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「聖火令武功」的絕招「波斯明教掌」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "yizhi-chan": {
+    "name": "一指禪",
+    "type": "special",
+    "school": "shaolin",
+    "desc": "「一指禪」是少林派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「一指禪」的「一指禪」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「一指禪」的「金剛指」打向$n的$l。",
+      "$N沉肩坐馬，「一指禪」的「一指禪」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「一指禪」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "一指禪",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「一指禪」的絕招「一指禪」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "金剛指",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「金剛指」的絕招「一指禪」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "banruo-zhang": {
+    "name": "般若掌",
+    "type": "special",
+    "school": "shaolin",
+    "desc": "「般若掌」是少林派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「般若掌」的「般若掌」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「般若掌」的「波羅蜜掌」打向$n的$l。",
+      "$N沉肩坐馬，「般若掌」的「般若掌」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「般若掌」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "般若掌",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「般若掌」的絕招「般若掌」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "波羅蜜掌",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「波羅蜜掌」的絕招「般若掌」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "wuxing-qiqiang": {
+    "name": "無形氣牆",
+    "type": "special",
+    "school": "shaolin",
+    "desc": "「無形氣牆」是少林派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "parry"
+    ],
+    "parryMsgs": [
+      "$n使出「無形氣牆」，穩穩架開$N的來招。",
+      "$n以「無形氣牆」的架勢一帶，將攻勢卸到一旁。"
+    ]
+  },
+  "luoying-zhang": {
+    "name": "落英神劍掌",
+    "type": "special",
+    "family": "taohua",
+    "desc": "「落英神劍掌」是桃花島一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「落英神劍掌」的「落英繽紛」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「落英神劍掌」的「桃花落英」打向$n的$l。",
+      "$N沉肩坐馬，「落英神劍掌」的「落英繽紛」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「落英神劍掌」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "落英繽紛",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「落英神劍掌」的絕招「落英繽紛」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "桃花落英",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「落英神劍掌」的絕招「桃花落英」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "tanzhi-shentong": {
+    "name": "彈指神通",
+    "type": "special",
+    "family": "taohua",
+    "desc": "「彈指神通」是桃花島一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「彈指神通」的「彈指神通」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「彈指神通」的「隔空彈指」打向$n的$l。",
+      "$N沉肩坐馬，「彈指神通」的「彈指神通」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「彈指神通」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "彈指神通",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「彈指神通」的絕招「彈指神通」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "隔空彈指",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「隔空彈指」的絕招「彈指神通」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "yuxiao-jianfa": {
+    "name": "玉簫劍法",
+    "type": "special",
+    "family": "taohua",
+    "desc": "「玉簫劍法」是桃花島一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「玉簫劍法」的「玉簫劍法」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「玉簫劍法」的「碧海潮生」。",
+      "$N低喝一聲，$w化作一片寒光，「玉簫劍法」的「玉簫劍法」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「玉簫劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "玉簫劍法",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「玉簫劍法」的絕招「玉簫劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "碧海潮生",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「碧海潮生」的絕招「玉簫劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "wudu-shenzhang": {
+    "name": "五毒神掌",
+    "type": "special",
+    "family": "wudu",
+    "desc": "「五毒神掌」是五毒教一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「五毒神掌」的「五毒神掌」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「五毒神掌」的「毒蛇吐信」打向$n的$l。",
+      "$N沉肩坐馬，「五毒神掌」的「五毒神掌」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「五毒神掌」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "五毒神掌",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「五毒神掌」的絕招「五毒神掌」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "毒蛇吐信",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「毒蛇吐信」的絕招「五毒神掌」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "xiewei-bianfa": {
+    "name": "蠍尾鞭法",
+    "type": "special",
+    "family": "wudu",
+    "desc": "「蠍尾鞭法」是五毒教一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "whip",
+      "parry"
+    ],
+    "actions": [
+      "$N手腕一抖，$w如靈蛇般竄出，這一招是「蠍尾鞭法」的「蠍尾鞭」，直取$n的$l。",
+      "$N將$w舞成一圈，「蠍尾鞭法」的「毒蠍倒鉤」抽向$n的$l。",
+      "$N一甩$w，鞭梢捲向$n的$l，正是「蠍尾鞭法」的「蠍尾鞭」。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一繞，以「蠍尾鞭法」的鞭勢纏開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "蠍尾鞭",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手腕急抖，$w化作一道寒芒，使出「蠍尾鞭法」的絕招「蠍尾鞭」，抽向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "毒蠍倒鉤",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手腕急抖，$w化作一道寒芒，使出「蠍尾鞭法」的絕招「毒蠍倒鉤」，抽向$n的$l！{NOR}"
+      }
+    }
+  },
+  "ningshi-yijian": {
+    "name": "寧氏一劍",
+    "type": "special",
+    "family": "huashan",
+    "desc": "「寧氏一劍」是華山派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「寧氏一劍」的「寧氏一劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「寧氏一劍」的「一劍無回」。",
+      "$N低喝一聲，$w化作一片寒光，「寧氏一劍」的「寧氏一劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「寧氏一劍」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "寧氏一劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「寧氏一劍」的絕招「寧氏一劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "一劍無回",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「一劍無回」的絕招「寧氏一劍」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "yunv-jian-19": {
+    "name": "玉女劍十九式",
+    "type": "special",
+    "family": "huashan",
+    "desc": "「玉女劍十九式」是華山派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「玉女劍十九式」的「玉女劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「玉女劍十九式」的「十九式」。",
+      "$N低喝一聲，$w化作一片寒光，「玉女劍十九式」的「玉女劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「玉女劍十九式」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "玉女劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「玉女劍十九式」的絕招「玉女劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "十九式",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「玉女劍十九式」的絕招「十九式」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "riyue-jianfa": {
+    "name": "日月劍法",
+    "type": "special",
+    "family": "riyue",
+    "desc": "「日月劍法」是日月神教一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「日月劍法」的「日月同輝」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「日月劍法」的「黑木崖劍」。",
+      "$N低喝一聲，$w化作一片寒光，「日月劍法」的「日月同輝」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「日月劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "日月同輝",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「日月劍法」的絕招「日月同輝」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "黑木崖劍",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「日月劍法」的絕招「黑木崖劍」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "qingxin-pu": {
+    "name": "清心普善咒",
+    "type": "special",
+    "family": "riyue",
+    "desc": "「清心普善咒」是日月神教一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "parry"
+    ],
+    "parryMsgs": [
+      "$n使出「清心普善咒」，穩穩架開$N的來招。",
+      "$n以「清心普善咒」的架勢一帶，將攻勢卸到一旁。"
+    ]
+  },
+  "dayinyang-shou": {
+    "name": "大陰陽手",
+    "type": "special",
+    "family": "songshan",
+    "desc": "「大陰陽手」是嵩山派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「大陰陽手」的「大陰陽手」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「大陰陽手」的「陰陽雙掌」打向$n的$l。",
+      "$N沉肩坐馬，「大陰陽手」的「大陰陽手」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「大陰陽手」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "大陰陽手",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「大陰陽手」的絕招「大陰陽手」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "陰陽雙掌",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「陰陽雙掌」的絕招「大陰陽手」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "songshan-jianfa": {
+    "name": "嵩山劍法",
+    "type": "special",
+    "family": "songshan",
+    "desc": "「嵩山劍法」是嵩山派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「嵩山劍法」的「嵩山劍法」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「嵩山劍法」的「峻極於天」。",
+      "$N低喝一聲，$w化作一片寒光，「嵩山劍法」的「嵩山劍法」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「嵩山劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "嵩山劍法",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「嵩山劍法」的絕招「嵩山劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "峻極於天",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「峻極於天」的絕招「嵩山劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "xiaoxiang-jian": {
+    "name": "瀟湘夜雨劍",
+    "type": "special",
+    "family": "hengshan",
+    "desc": "「瀟湘夜雨劍」是衡山派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「瀟湘夜雨劍」的「瀟湘夜雨」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「瀟湘夜雨劍」的「煙雨濛濛」。",
+      "$N低喝一聲，$w化作一片寒光，「瀟湘夜雨劍」的「瀟湘夜雨」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「瀟湘夜雨劍」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "瀟湘夜雨",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「瀟湘夜雨劍」的絕招「瀟湘夜雨」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "煙雨濛濛",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「瀟湘夜雨劍」的絕招「煙雨濛濛」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "hengshan-wushen-jian": {
+    "name": "衡山五神劍",
+    "type": "special",
+    "family": "hengshan",
+    "desc": "「衡山五神劍」是衡山派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「衡山五神劍」的「五神劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「衡山五神劍」的「衡山飛劍」。",
+      "$N低喝一聲，$w化作一片寒光，「衡山五神劍」的「五神劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「衡山五神劍」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "五神劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「衡山五神劍」的絕招「五神劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "衡山飛劍",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「衡山五神劍」的絕招「衡山飛劍」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "hengshan-jianfa": {
+    "name": "恆山劍法",
+    "type": "special",
+    "family": "hengshan2",
+    "desc": "「恆山劍法」是恆山派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「恆山劍法」的「恆山劍法」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「恆山劍法」的「白雲出岫」。",
+      "$N低喝一聲，$w化作一片寒光，「恆山劍法」的「恆山劍法」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「恆山劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "恆山劍法",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「恆山劍法」的絕招「恆山劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "白雲出岫",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「白雲出岫」的絕招「恆山劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "tianxiang-duanxu": {
+    "name": "天香斷續腳",
+    "type": "special",
+    "family": "hengshan2",
+    "desc": "「天香斷續腳」是恆山派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「天香斷續腳」的「天香斷續腳」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「天香斷續腳」的「飛花點穴」打向$n的$l。",
+      "$N沉肩坐馬，「天香斷續腳」的「天香斷續腳」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「天香斷續腳」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "天香斷續腳",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「天香斷續腳」的絕招「天香斷續腳」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "飛花點穴",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「飛花點穴」的絕招「天香斷續腳」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "taishan-jianfa": {
+    "name": "泰山劍法",
+    "type": "special",
+    "family": "taishan",
+    "desc": "「泰山劍法」是泰山派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「泰山劍法」的「泰山劍法」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「泰山劍法」的「岱宗劍」。",
+      "$N低喝一聲，$w化作一片寒光，「泰山劍法」的「泰山劍法」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「泰山劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "泰山劍法",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「泰山劍法」的絕招「泰山劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "岱宗劍",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「岱宗劍」的絕招「泰山劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "daizong-ruhe": {
+    "name": "岱宗如何",
+    "type": "special",
+    "family": "taishan",
+    "desc": "「岱宗如何」是泰山派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「岱宗如何」的「岱宗如何」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「岱宗如何」的「泰山壓頂」打向$n的$l。",
+      "$N沉肩坐馬，「岱宗如何」的「岱宗如何」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「岱宗如何」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "岱宗如何",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「岱宗如何」的絕招「岱宗如何」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "泰山壓頂",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「泰山壓頂」的絕招「岱宗如何」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "songfeng-jianfa": {
+    "name": "松風劍法",
+    "type": "special",
+    "family": "qingcheng",
+    "desc": "「松風劍法」是青城派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「松風劍法」的「松風劍法」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「松風劍法」的「松濤陣陣」。",
+      "$N低喝一聲，$w化作一片寒光，「松風劍法」的「松風劍法」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「松風劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "松風劍法",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「松風劍法」的絕招「松風劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "松濤陣陣",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「松濤陣陣」的絕招「松風劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "cuixin-zhang": {
+    "name": "摧心掌",
+    "type": "special",
+    "family": "qingcheng",
+    "desc": "「摧心掌」是青城派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「摧心掌」的「摧心掌」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「摧心掌」的「穿心掌力」打向$n的$l。",
+      "$N沉肩坐馬，「摧心掌」的「摧心掌」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「摧心掌」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "摧心掌",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「摧心掌」的絕招「摧心掌」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "穿心掌力",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「穿心掌力」的絕招「摧心掌」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "quanzhen-jianfa": {
+    "name": "全真劍法",
+    "type": "special",
+    "school": "quanzhen",
+    "desc": "「全真劍法」是全真教一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「全真劍法」的「全真劍法」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「全真劍法」的「天罡劍陣」。",
+      "$N低喝一聲，$w化作一片寒光，「全真劍法」的「全真劍法」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「全真劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "全真劍法",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「全真劍法」的絕招「全真劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "天罡劍陣",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「天罡劍陣」的絕招「全真劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "tiangang-beidou": {
+    "name": "天罡北斗陣",
+    "type": "special",
+    "school": "quanzhen",
+    "desc": "「天罡北斗陣」是全真教一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "parry"
+    ],
+    "parryMsgs": [
+      "$n使出「天罡北斗陣」，穩穩架開$N的來招。",
+      "$n以「天罡北斗陣」的架勢一帶，將攻勢卸到一旁。"
+    ]
+  },
+  "taiji-quan": {
+    "name": "太極拳",
+    "type": "special",
+    "school": "wudang",
+    "desc": "「太極拳」是武當派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「太極拳」的「太極拳」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「太極拳」的「攬雀尾」打向$n的$l。",
+      "$N沉肩坐馬，「太極拳」的「太極拳」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「太極拳」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "太極拳",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「太極拳」的絕招「太極拳」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "攬雀尾",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「攬雀尾」的絕招「太極拳」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "taiji-jian": {
+    "name": "太極劍",
+    "type": "special",
+    "school": "wudang",
+    "desc": "「太極劍」是武當派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「太極劍」的「太極劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「太極劍」的「繞指柔劍」。",
+      "$N低喝一聲，$w化作一片寒光，「太極劍」的「太極劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「太極劍」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "太極劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「太極劍」的絕招「太極劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "繞指柔劍",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「繞指柔劍」的絕招「太極劍」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "tianshuang-quan": {
+    "name": "天霜拳",
+    "type": "special",
+    "family": "tianxia",
+    "desc": "「天霜拳」是天下會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「天霜拳」的「天霜拳」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「天霜拳」的「霜寒刺骨」打向$n的$l。",
+      "$N沉肩坐馬，「天霜拳」的「天霜拳」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「天霜拳」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "天霜拳",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「天霜拳」的絕招「天霜拳」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "霜寒刺骨",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「霜寒刺骨」的絕招「天霜拳」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "shuanghan-zhang": {
+    "name": "霜寒掌",
+    "type": "special",
+    "family": "tianxia",
+    "desc": "「霜寒掌」是天下會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「霜寒掌」的「霜寒掌」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「霜寒掌」的「寒霜扑面」打向$n的$l。",
+      "$N沉肩坐馬，「霜寒掌」的「霜寒掌」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「霜寒掌」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "霜寒掌",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「霜寒掌」的絕招「霜寒掌」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "寒霜扑面",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「寒霜扑面」的絕招「霜寒掌」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "wushuang-jianfa": {
+    "name": "無雙劍法",
+    "type": "special",
+    "family": "wushuang",
+    "desc": "「無雙劍法」是無雙城一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「無雙劍法」的「無雙劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「無雙劍法」的「獨步無雙」。",
+      "$N低喝一聲，$w化作一片寒光，「無雙劍法」的「無雙劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「無雙劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "無雙劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「無雙劍法」的絕招「無雙劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "獨步無雙",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「無雙劍法」的絕招「獨步無雙」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "wushuang-step": {
+    "name": "無雙步",
+    "type": "special",
+    "family": "wushuang",
+    "desc": "「無雙步」是無雙城一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "dodge"
+    ],
+    "dodgeMsgs": [
+      "$n腳步一錯，施展「無雙步」，身形已飄開數尺。",
+      "$n身影一晃，以「無雙步」避開$N的攻勢。"
+    ]
+  },
+  "jinshi-zhang": {
+    "name": "金獅掌",
+    "type": "special",
+    "family": "jinshi",
+    "desc": "「金獅掌」是金獅鏢局一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「金獅掌」的「金獅掌」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「金獅掌」的「獅吼功」打向$n的$l。",
+      "$N沉肩坐馬，「金獅掌」的「金獅掌」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「金獅掌」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "金獅掌",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「金獅掌」的絕招「金獅掌」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "獅吼功",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「獅吼功」的絕招「金獅掌」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "jinshi-daofa": {
+    "name": "金獅刀法",
+    "type": "special",
+    "family": "jinshi",
+    "desc": "「金獅刀法」是金獅鏢局一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "blade",
+      "parry"
+    ],
+    "actions": [
+      "$N掄起$w，一招「金獅刀法」的「金獅刀」當頭劈向$n的$l。",
+      "$N沉腰坐馬，$w橫掃而出，「金獅刀法」的「獅王斬」捲向$n的$l。",
+      "$N反手一撩，$w由下而上削向$n的$l，正是「金獅刀法」的「金獅刀」。"
+    ],
+    "parryMsgs": [
+      "$n將$w橫在身前，以「金獅刀法」的刀勢架開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "金獅刀",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「金獅刀法」的絕招「金獅刀」，刀風直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "獅王斬",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「金獅刀法」的絕招「獅王斬」，刀風直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "kuangzhan-jianfa": {
+    "name": "狂戰劍法",
+    "type": "special",
+    "family": "warrior",
+    "desc": "「狂戰劍法」是戰士公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「狂戰劍法」的「狂戰劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「狂戰劍法」的「血戰八方」。",
+      "$N低喝一聲，$w化作一片寒光，「狂戰劍法」的「狂戰劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「狂戰劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "狂戰劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「狂戰劍法」的絕招「狂戰劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "血戰八方",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「狂戰劍法」的絕招「血戰八方」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "xuanfeng-zhan": {
+    "name": "旋風斬",
+    "type": "special",
+    "family": "warrior",
+    "desc": "「旋風斬」是戰士公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "blade",
+      "parry"
+    ],
+    "actions": [
+      "$N掄起$w，一招「旋風斬」的「旋風斬」當頭劈向$n的$l。",
+      "$N沉腰坐馬，$w橫掃而出，「旋風斬」的「狂風掃葉」捲向$n的$l。",
+      "$N反手一撩，$w由下而上削向$n的$l，正是「旋風斬」的「旋風斬」。"
+    ],
+    "parryMsgs": [
+      "$n將$w橫在身前，以「旋風斬」的刀勢架開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "旋風斬",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「旋風斬」的絕招「旋風斬」，刀風直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "狂風掃葉",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「狂風掃葉」的絕招「旋風斬」，刀風直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "star-glow-spell": {
+    "name": "星輝術",
+    "type": "special",
+    "family": "arcane",
+    "desc": "「星輝術」是法師公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "spells",
+      "parry"
+    ],
+    "actions": [
+      "$N掐訣念咒，一道靈光化作「星輝術」的「星輝術」，射向$n的$l。",
+      "$N掌心凝光，使出「星輝術」的「星辰爆」，光華直取$n的$l。",
+      "$N低聲吟誦，「星輝術」的「星輝術」破空擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n身前浮起一層光幕，以「星輝術」擋下這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "星輝術",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N掐訣引氣，指尖光華大盛，使出「星輝術」的絕招「星輝術」，靈光破空射向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "星辰爆",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N掐訣引氣，指尖光華大盛，使出「星辰爆」的絕招「星輝術」，靈光破空射向$n的$l！{NOR}"
+      }
+    }
+  },
+  "arcane-shield": {
+    "name": "奧術護盾",
+    "type": "special",
+    "family": "arcane",
+    "desc": "「奧術護盾」是法師公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "parry"
+    ],
+    "parryMsgs": [
+      "$n使出「奧術護盾」，穩穩架開$N的來招。",
+      "$n以「奧術護盾」的架勢一帶，將攻勢卸到一旁。"
+    ]
+  },
+  "holy-smite": {
+    "name": "聖光術",
+    "type": "special",
+    "family": "priest",
+    "desc": "「聖光術」是牧師公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "staff",
+      "parry"
+    ],
+    "actions": [
+      "$N雙手握住$w，一招「聖光術」的「聖光術」當頭砸向$n的$l。",
+      "$N一挺$w，直戳$n的$l，正是「聖光術」的「神聖震擊」。",
+      "$N將$w掄圓了，「聖光術」的「聖光術」橫掃$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n將$w一轉，以「聖光術」的架勢撥開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "聖光術",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛烈一送，使出「聖光術」的絕招「聖光術」，直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "神聖震擊",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛烈一送，使出「神聖震擊」的絕招「聖光術」，直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "dispel-evil": {
+    "name": "驅邪聖言",
+    "type": "special",
+    "family": "priest",
+    "desc": "「驅邪聖言」是牧師公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "parry"
+    ],
+    "parryMsgs": [
+      "$n使出「驅邪聖言」，穩穩架開$N的來招。",
+      "$n以「驅邪聖言」的架勢一帶，將攻勢卸到一旁。"
+    ]
+  },
+  "night-dagger": {
+    "name": "夜襲匕法",
+    "type": "special",
+    "family": "kok-thieves",
+    "desc": "「夜襲匕法」是盜賊公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "blade",
+      "parry"
+    ],
+    "actions": [
+      "$N掄起$w，一招「夜襲匕法」的「夜襲匕」當頭劈向$n的$l。",
+      "$N沉腰坐馬，$w橫掃而出，「夜襲匕法」的「暗夜刺」捲向$n的$l。",
+      "$N反手一撩，$w由下而上削向$n的$l，正是「夜襲匕法」的「夜襲匕」。"
+    ],
+    "parryMsgs": [
+      "$n將$w橫在身前，以「夜襲匕法」的刀勢架開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "夜襲匕",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「夜襲匕法」的絕招「夜襲匕」，刀風直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "暗夜刺",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「夜襲匕法」的絕招「暗夜刺」，刀風直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "night-step": {
+    "name": "暗影步",
+    "type": "special",
+    "family": "kok-thieves",
+    "desc": "「暗影步」是盜賊公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "dodge"
+    ],
+    "dodgeMsgs": [
+      "$n腳步一錯，施展「暗影步」，身形已飄開數尺。",
+      "$n身影一晃，以「暗影步」避開$N的攻勢。"
+    ]
+  },
+  "holy-strike": {
+    "name": "聖光打擊",
+    "type": "special",
+    "family": "temple",
+    "desc": "「聖光打擊」是光明神殿一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "staff",
+      "parry"
+    ],
+    "actions": [
+      "$N雙手握住$w，一招「聖光打擊」的「聖光打擊」當頭砸向$n的$l。",
+      "$N一挺$w，直戳$n的$l，正是「聖光打擊」的「神聖一擊」。",
+      "$N將$w掄圓了，「聖光打擊」的「聖光打擊」橫掃$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n將$w一轉，以「聖光打擊」的架勢撥開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "聖光打擊",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛烈一送，使出「聖光打擊」的絕招「聖光打擊」，直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "神聖一擊",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛烈一送，使出「神聖一擊」的絕招「聖光打擊」，直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "judgment-hammer": {
+    "name": "審判之錘",
+    "type": "special",
+    "family": "temple",
+    "desc": "「審判之錘」是光明神殿一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "staff",
+      "parry"
+    ],
+    "actions": [
+      "$N雙手握住$w，一招「審判之錘」的「審判之錘」當頭砸向$n的$l。",
+      "$N一挺$w，直戳$n的$l，正是「審判之錘」的「天罰之錘」。",
+      "$N將$w掄圓了，「審判之錘」的「審判之錘」橫掃$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n將$w一轉，以「審判之錘」的架勢撥開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "審判之錘",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛烈一送，使出「審判之錘」的絕招「審判之錘」，直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "天罰之錘",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛烈一送，使出「天罰之錘」的絕招「審判之錘」，直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "shadow-dagger": {
+    "name": "影匕",
+    "type": "special",
+    "family": "thieves",
+    "desc": "「影匕」是盜賊公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "blade",
+      "parry"
+    ],
+    "actions": [
+      "$N掄起$w，一招「影匕」的「影匕」當頭劈向$n的$l。",
+      "$N沉腰坐馬，$w橫掃而出，「影匕」的「無聲刺」捲向$n的$l。",
+      "$N反手一撩，$w由下而上削向$n的$l，正是「影匕」的「影匕」。"
+    ],
+    "parryMsgs": [
+      "$n將$w橫在身前，以「影匕」的刀勢架開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "影匕",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「影匕」的絕招「影匕」，刀風直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "無聲刺",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「無聲刺」的絕招「影匕」，刀風直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "shadow-step": {
+    "name": "影遁",
+    "type": "special",
+    "family": "thieves",
+    "desc": "「影遁」是盜賊公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "dodge"
+    ],
+    "dodgeMsgs": [
+      "$n腳步一錯，施展「影遁」，身形已飄開數尺。",
+      "$n身影一晃，以「影遁」避開$N的攻勢。"
+    ]
+  },
+  "berserker-axe": {
+    "name": "狂戰斧法",
+    "type": "special",
+    "family": "lost-warrior",
+    "desc": "「狂戰斧法」是戰士公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "blade",
+      "parry"
+    ],
+    "actions": [
+      "$N掄起$w，一招「狂戰斧法」的「狂戰斧」當頭劈向$n的$l。",
+      "$N沉腰坐馬，$w橫掃而出，「狂戰斧法」的「斷岳斬」捲向$n的$l。",
+      "$N反手一撩，$w由下而上削向$n的$l，正是「狂戰斧法」的「狂戰斧」。"
+    ],
+    "parryMsgs": [
+      "$n將$w橫在身前，以「狂戰斧法」的刀勢架開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "狂戰斧",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「狂戰斧法」的絕招「狂戰斧」，刀風直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "斷岳斬",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「狂戰斧法」的絕招「斷岳斬」，刀風直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "war-cry": {
+    "name": "戰吼",
+    "type": "special",
+    "family": "lost-warrior",
+    "desc": "「戰吼」是戰士公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "parry"
+    ],
+    "parryMsgs": [
+      "$n使出「戰吼」，穩穩架開$N的來招。",
+      "$n以「戰吼」的架勢一帶，將攻勢卸到一旁。"
+    ]
+  },
+  "holy-knight-sword": {
+    "name": "聖者之劍",
+    "type": "special",
+    "family": "lost-knight",
+    "desc": "「聖者之劍」是騎士公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「聖者之劍」的「聖者之劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「聖者之劍」的「誓約斬」。",
+      "$N低喝一聲，$w化作一片寒光，「聖者之劍」的「聖者之劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「聖者之劍」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "聖者之劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「聖者之劍」的絕招「聖者之劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "誓約斬",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「誓約斬」的絕招「聖者之劍」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "knight-shield-bash": {
+    "name": "騎士盾擊",
+    "type": "special",
+    "family": "lost-knight",
+    "desc": "「騎士盾擊」是騎士公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「騎士盾擊」的「騎士盾擊」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「騎士盾擊」的「聖盾衝撞」打向$n的$l。",
+      "$N沉肩坐馬，「騎士盾擊」的「騎士盾擊」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「騎士盾擊」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "騎士盾擊",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「騎士盾擊」的絕招「騎士盾擊」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "聖盾衝撞",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「聖盾衝撞」的絕招「騎士盾擊」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "lost-spell": {
+    "name": "失落法術",
+    "type": "special",
+    "family": "lost-arcane",
+    "desc": "「失落法術」是法師公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "spells",
+      "parry"
+    ],
+    "actions": [
+      "$N掐訣念咒，一道靈光化作「失落法術」的「失落法術」，射向$n的$l。",
+      "$N掌心凝光，使出「失落法術」的「星界爆」，光華直取$n的$l。",
+      "$N低聲吟誦，「失落法術」的「失落法術」破空擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n身前浮起一層光幕，以「失落法術」擋下這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "失落法術",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N掐訣引氣，指尖光華大盛，使出「失落法術」的絕招「失落法術」，靈光破空射向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "星界爆",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N掐訣引氣，指尖光華大盛，使出「星界爆」的絕招「失落法術」，靈光破空射向$n的$l！{NOR}"
+      }
+    }
+  },
+  "arcane-ward": {
+    "name": "奧術屏障",
+    "type": "special",
+    "family": "lost-arcane",
+    "desc": "「奧術屏障」是法師公會一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "parry"
+    ],
+    "parryMsgs": [
+      "$n使出「奧術屏障」，穩穩架開$N的來招。",
+      "$n以「奧術屏障」的架勢一帶，將攻勢卸到一旁。"
+    ]
+  },
+  "fengshan-jianfa": {
+    "name": "封山劍法",
+    "type": "special",
+    "family": "fengshan",
+    "desc": "「封山劍法」是封山劍派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「封山劍法」的「封山劍法」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「封山劍法」的「玄蘇劍氣」。",
+      "$N低喝一聲，$w化作一片寒光，「封山劍法」的「封山劍法」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「封山劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "封山劍法",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「封山劍法」的絕招「封山劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "玄蘇劍氣",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「玄蘇劍氣」的絕招「封山劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "liujia-quan": {
+    "name": "柳家拳",
+    "type": "special",
+    "family": "fengshan",
+    "desc": "「柳家拳」是封山劍派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「柳家拳」的「柳家拳」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「柳家拳」的「封山拳」打向$n的$l。",
+      "$N沉肩坐馬，「柳家拳」的「柳家拳」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「柳家拳」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "柳家拳",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「柳家拳」的絕招「柳家拳」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "封山拳",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「封山拳」的絕招「柳家拳」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "yufa-talisman": {
+    "name": "御法符籙",
+    "type": "special",
+    "family": "yufa",
+    "desc": "「御法符籙」是御法宗一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "spells",
+      "parry"
+    ],
+    "actions": [
+      "$N掐訣念咒，一道靈光化作「御法符籙」的「御法符」，射向$n的$l。",
+      "$N掌心凝光，使出「御法符籙」的「五雷符」，光華直取$n的$l。",
+      "$N低聲吟誦，「御法符籙」的「御法符」破空擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n身前浮起一層光幕，以「御法符籙」擋下這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "御法符",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N掐訣引氣，指尖光華大盛，使出「御法符籙」的絕招「御法符」，靈光破空射向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "五雷符",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N掐訣引氣，指尖光華大盛，使出「御法符籙」的絕招「五雷符」，靈光破空射向$n的$l！{NOR}"
+      }
+    }
+  },
+  "yufa-jianfa": {
+    "name": "御法劍法",
+    "type": "special",
+    "family": "yufa",
+    "desc": "「御法劍法」是御法宗一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「御法劍法」的「御法劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「御法劍法」的「桃木劍訣」。",
+      "$N低喝一聲，$w化作一片寒光，「御法劍法」的「御法劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「御法劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "御法劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「御法劍法」的絕招「御法劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "桃木劍訣",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「御法劍法」的絕招「桃木劍訣」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "baixiang-zhang": {
+    "name": "白象般若掌",
+    "type": "special",
+    "family": "baixiang",
+    "desc": "「白象般若掌」是白象寺一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「白象般若掌」的「白象掌」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「白象般若掌」的「般若掌」打向$n的$l。",
+      "$N沉肩坐馬，「白象般若掌」的「白象掌」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「白象般若掌」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "白象掌",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「白象般若掌」的絕招「白象掌」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "般若掌",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「白象般若掌」的絕招「般若掌」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "chanzhang-fumo": {
+    "name": "禪杖伏魔",
+    "type": "special",
+    "family": "baixiang",
+    "desc": "「禪杖伏魔」是白象寺一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "staff",
+      "parry"
+    ],
+    "actions": [
+      "$N雙手握住$w，一招「禪杖伏魔」的「禪杖伏魔」當頭砸向$n的$l。",
+      "$N一挺$w，直戳$n的$l，正是「禪杖伏魔」的「金剛杵」。",
+      "$N將$w掄圓了，「禪杖伏魔」的「禪杖伏魔」橫掃$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n將$w一轉，以「禪杖伏魔」的架勢撥開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "禪杖伏魔",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛烈一送，使出「禪杖伏魔」的絕招「禪杖伏魔」，直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "金剛杵",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛烈一送，使出「金剛杵」的絕招「禪杖伏魔」，直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "tianchao-qiang": {
+    "name": "天朝槍法",
+    "type": "special",
+    "family": "tianchao",
+    "desc": "「天朝槍法」是天朝禁衛一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "staff",
+      "parry"
+    ],
+    "actions": [
+      "$N雙手握住$w，一招「天朝槍法」的「天朝槍」當頭砸向$n的$l。",
+      "$N一挺$w，直戳$n的$l，正是「天朝槍法」的「破陣槍」。",
+      "$N將$w掄圓了，「天朝槍法」的「天朝槍」橫掃$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n將$w一轉，以「天朝槍法」的架勢撥開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "天朝槍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛烈一送，使出「天朝槍法」的絕招「天朝槍」，直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "破陣槍",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛烈一送，使出「天朝槍法」的絕招「破陣槍」，直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "tianchao-jian": {
+    "name": "天朝劍法",
+    "type": "special",
+    "family": "tianchao",
+    "desc": "「天朝劍法」是天朝禁衛一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「天朝劍法」的「天朝劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「天朝劍法」的「禁衛劍」。",
+      "$N低喝一聲，$w化作一片寒光，「天朝劍法」的「天朝劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「天朝劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "天朝劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「天朝劍法」的絕招「天朝劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "禁衛劍",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「天朝劍法」的絕招「禁衛劍」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "xueting-daofa": {
+    "name": "雪亭刀法",
+    "type": "special",
+    "family": "xueting",
+    "desc": "「雪亭刀法」是雪亭鏢局一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "blade",
+      "parry"
+    ],
+    "actions": [
+      "$N掄起$w，一招「雪亭刀法」的「雪亭刀」當頭劈向$n的$l。",
+      "$N沉腰坐馬，$w橫掃而出，「雪亭刀法」的「風雪斬」捲向$n的$l。",
+      "$N反手一撩，$w由下而上削向$n的$l，正是「雪亭刀法」的「雪亭刀」。"
+    ],
+    "parryMsgs": [
+      "$n將$w橫在身前，以「雪亭刀法」的刀勢架開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "雪亭刀",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「雪亭刀法」的絕招「雪亭刀」，刀風直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "風雪斬",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「雪亭刀法」的絕招「風雪斬」，刀風直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "xueting-quan": {
+    "name": "雪亭拳",
+    "type": "special",
+    "family": "xueting",
+    "desc": "「雪亭拳」是雪亭鏢局一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「雪亭拳」的「雪亭拳」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「雪亭拳」的「寒梅拳」打向$n的$l。",
+      "$N沉肩坐馬，「雪亭拳」的「雪亭拳」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「雪亭拳」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "雪亭拳",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「雪亭拳」的絕招「雪亭拳」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "寒梅拳",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「寒梅拳」的絕招「雪亭拳」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "tianjian-jianfa": {
+    "name": "天劍劍法",
+    "type": "special",
+    "family": "tianjian",
+    "desc": "「天劍劍法」是天劍派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「天劍劍法」的「天劍劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「天劍劍法」的「天外飛劍」。",
+      "$N低喝一聲，$w化作一片寒光，「天劍劍法」的「天劍劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「天劍劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "天劍劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「天劍劍法」的絕招「天劍劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "天外飛劍",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「天劍劍法」的絕招「天外飛劍」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "tianjian-zhi": {
+    "name": "天劍指",
+    "type": "special",
+    "family": "tianjian",
+    "desc": "「天劍指」是天劍派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「天劍指」的「天劍指」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「天劍指」的「劍氣指」打向$n的$l。",
+      "$N沉肩坐馬，「天劍指」的「天劍指」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「天劍指」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "天劍指",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「天劍指」的絕招「天劍指」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "劍氣指",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「劍氣指」的絕招「天劍指」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "yongchun-quan": {
+    "name": "詠春拳",
+    "type": "special",
+    "family": "jiangjin",
+    "desc": "「詠春拳」是江津武館一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「詠春拳」的「詠春拳」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「詠春拳」的「日字衝拳」打向$n的$l。",
+      "$N沉肩坐馬，「詠春拳」的「詠春拳」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「詠春拳」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "詠春拳",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「詠春拳」的絕招「詠春拳」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "日字衝拳",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「日字衝拳」的絕招「詠春拳」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "muren-zhuang": {
+    "name": "木人樁法",
+    "type": "special",
+    "family": "jiangjin",
+    "desc": "「木人樁法」是江津武館一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「木人樁法」的「木人樁」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「木人樁法」的「連環樁」打向$n的$l。",
+      "$N沉肩坐馬，「木人樁法」的「木人樁」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「木人樁法」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "木人樁",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「木人樁法」的絕招「木人樁」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "連環樁",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「木人樁法」的絕招「連環樁」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "tianmo-qin": {
+    "name": "天魔琴音",
+    "type": "special",
+    "family": "tianmo",
+    "desc": "「天魔琴音」是魔界一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "spells",
+      "parry"
+    ],
+    "actions": [
+      "$N掐訣念咒，一道靈光化作「天魔琴音」的「天魔琴音」，射向$n的$l。",
+      "$N掌心凝光，使出「天魔琴音」的「魔音穿腦」，光華直取$n的$l。",
+      "$N低聲吟誦，「天魔琴音」的「天魔琴音」破空擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n身前浮起一層光幕，以「天魔琴音」擋下這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "天魔琴音",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N掐訣引氣，指尖光華大盛，使出「天魔琴音」的絕招「天魔琴音」，靈光破空射向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "魔音穿腦",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N掐訣引氣，指尖光華大盛，使出「魔音穿腦」的絕招「天魔琴音」，靈光破空射向$n的$l！{NOR}"
+      }
+    }
+  },
+  "baiwugou-zhang": {
+    "name": "白無垢掌",
+    "type": "special",
+    "family": "tianmo",
+    "desc": "「白無垢掌」是魔界一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「白無垢掌」的「白無垢掌」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「白無垢掌」的「素心掌」打向$n的$l。",
+      "$N沉肩坐馬，「白無垢掌」的「白無垢掌」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「白無垢掌」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "白無垢掌",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「白無垢掌」的絕招「白無垢掌」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "素心掌",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「素心掌」的絕招「白無垢掌」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "shenyu-jianfa": {
+    "name": "神諭劍法",
+    "type": "special",
+    "family": "shenzu",
+    "desc": "「神諭劍法」是天外神族一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「神諭劍法」的「神諭劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「神諭劍法」的「天啟劍」。",
+      "$N低喝一聲，$w化作一片寒光，「神諭劍法」的「神諭劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「神諭劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "神諭劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「神諭劍法」的絕招「神諭劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "天啟劍",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「神諭劍法」的絕招「天啟劍」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "jingtian-zhang": {
+    "name": "驚天動地第一掌",
+    "type": "special",
+    "family": "shenzu",
+    "desc": "「驚天動地第一掌」是天外神族一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「驚天動地第一掌」的「驚天掌」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「驚天動地第一掌」的「動地掌」打向$n的$l。",
+      "$N沉肩坐馬，「驚天動地第一掌」的「驚天掌」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「驚天動地第一掌」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "驚天掌",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「驚天動地第一掌」的絕招「驚天掌」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "動地掌",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「驚天動地第一掌」的絕招「動地掌」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "fodu-tianzhi": {
+    "name": "佛渡天指",
+    "type": "special",
+    "family": "fomen",
+    "desc": "「佛渡天指」是佛門一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「佛渡天指」的「佛渡指」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「佛渡天指」的「天指渡厄」打向$n的$l。",
+      "$N沉肩坐馬，「佛渡天指」的「佛渡指」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「佛渡天指」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "佛渡指",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「佛渡天指」的絕招「佛渡指」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "天指渡厄",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「佛渡天指」的絕招「天指渡厄」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "banruo-chan": {
+    "name": "般若懺",
+    "type": "special",
+    "family": "fomen",
+    "desc": "「般若懺」是佛門一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「般若懺」的「般若懺」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「般若懺」的「懺罪掌」打向$n的$l。",
+      "$N沉肩坐馬，「般若懺」的「般若懺」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「般若懺」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "般若懺",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「般若懺」的絕招「般若懺」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "懺罪掌",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「懺罪掌」的絕招「般若懺」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "baihong-jianfa": {
+    "name": "白虹劍法",
+    "type": "special",
+    "family": "xuanzong",
+    "desc": "「白虹劍法」是玄宗一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「白虹劍法」的「白虹劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「白虹劍法」的「白虹貫日」。",
+      "$N低喝一聲，$w化作一片寒光，「白虹劍法」的「白虹劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「白虹劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "白虹劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「白虹劍法」的絕招「白虹劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "白虹貫日",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「白虹劍法」的絕招「白虹貫日」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "tiangang-fushen": {
+    "name": "天罡伏神陣",
+    "type": "special",
+    "family": "xuanzong",
+    "desc": "「天罡伏神陣」是玄宗一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "parry"
+    ],
+    "parryMsgs": [
+      "$n使出「天罡伏神陣」，穩穩架開$N的來招。",
+      "$n以「天罡伏神陣」的架勢一帶，將攻勢卸到一旁。"
+    ]
+  },
+  "duanyue-daofa": {
+    "name": "斷岳刀法",
+    "type": "special",
+    "family": "daozong",
+    "desc": "「斷岳刀法」是刀宗一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "blade",
+      "parry"
+    ],
+    "actions": [
+      "$N掄起$w，一招「斷岳刀法」的「斷岳刀」當頭劈向$n的$l。",
+      "$N沉腰坐馬，$w橫掃而出，「斷岳刀法」的「開山斬」捲向$n的$l。",
+      "$N反手一撩，$w由下而上削向$n的$l，正是「斷岳刀法」的「斷岳刀」。"
+    ],
+    "parryMsgs": [
+      "$n將$w橫在身前，以「斷岳刀法」的刀勢架開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "斷岳刀",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「斷岳刀法」的絕招「斷岳刀」，刀風直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "開山斬",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「斷岳刀法」的絕招「開山斬」，刀風直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "wuxiao-daoyi": {
+    "name": "無鞘刀意",
+    "type": "special",
+    "family": "daozong",
+    "desc": "「無鞘刀意」是刀宗一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "blade",
+      "parry"
+    ],
+    "actions": [
+      "$N掄起$w，一招「無鞘刀意」的「無鞘刀」當頭劈向$n的$l。",
+      "$N沉腰坐馬，$w橫掃而出，「無鞘刀意」的「刀意縱橫」捲向$n的$l。",
+      "$N反手一撩，$w由下而上削向$n的$l，正是「無鞘刀意」的「無鞘刀」。"
+    ],
+    "parryMsgs": [
+      "$n將$w橫在身前，以「無鞘刀意」的刀勢架開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "無鞘刀",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「無鞘刀意」的絕招「無鞘刀」，刀風直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "刀意縱橫",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「無鞘刀意」的絕招「刀意縱橫」，刀風直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "zihua-jianfa": {
+    "name": "紫華劍法",
+    "type": "special",
+    "family": "sanren",
+    "desc": "「紫華劍法」是苦境散人一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「紫華劍法」的「紫華劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「紫華劍法」的「紫氣東來」。",
+      "$N低喝一聲，$w化作一片寒光，「紫華劍法」的「紫華劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「紫華劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "紫華劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「紫華劍法」的絕招「紫華劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "紫氣東來",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「紫華劍法」的絕招「紫氣東來」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "longqi-jian": {
+    "name": "龍氣劍",
+    "type": "special",
+    "family": "sanren",
+    "desc": "「龍氣劍」是苦境散人一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「龍氣劍」的「龍氣劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「龍氣劍」的「龍吟九霄」。",
+      "$N低喝一聲，$w化作一片寒光，「龍氣劍」的「龍氣劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「龍氣劍」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "龍氣劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「龍氣劍」的絕招「龍氣劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "龍吟九霄",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「龍吟九霄」的絕招「龍氣劍」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "zhuhuang-daofa": {
+    "name": "朱皇刀法",
+    "type": "special",
+    "family": "yidu",
+    "desc": "「朱皇刀法」是異度魔界一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "blade",
+      "parry"
+    ],
+    "actions": [
+      "$N掄起$w，一招「朱皇刀法」的「朱皇刀」當頭劈向$n的$l。",
+      "$N沉腰坐馬，$w橫掃而出，「朱皇刀法」的「赤焰斬」捲向$n的$l。",
+      "$N反手一撩，$w由下而上削向$n的$l，正是「朱皇刀法」的「朱皇刀」。"
+    ],
+    "parryMsgs": [
+      "$n將$w橫在身前，以「朱皇刀法」的刀勢架開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "朱皇刀",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「朱皇刀法」的絕招「朱皇刀」，刀風直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "赤焰斬",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「朱皇刀法」的絕招「赤焰斬」，刀風直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "yidu-moyan": {
+    "name": "異度魔焰",
+    "type": "special",
+    "family": "yidu",
+    "desc": "「異度魔焰」是異度魔界一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "spells",
+      "parry"
+    ],
+    "actions": [
+      "$N掐訣念咒，一道靈光化作「異度魔焰」的「魔焰」，射向$n的$l。",
+      "$N掌心凝光，使出「異度魔焰」的「異度焚天」，光華直取$n的$l。",
+      "$N低聲吟誦，「異度魔焰」的「魔焰」破空擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n身前浮起一層光幕，以「異度魔焰」擋下這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "魔焰",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N掐訣引氣，指尖光華大盛，使出「異度魔焰」的絕招「魔焰」，靈光破空射向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "異度焚天",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N掐訣引氣，指尖光華大盛，使出「異度魔焰」的絕招「異度焚天」，靈光破空射向$n的$l！{NOR}"
+      }
+    }
+  },
+  "shushan-yujian": {
+    "name": "蜀山御劍術",
+    "type": "special",
+    "family": "shushan",
+    "desc": "「蜀山御劍術」是蜀山派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「蜀山御劍術」的「御劍術」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「蜀山御劍術」的「萬劍歸宗」。",
+      "$N低喝一聲，$w化作一片寒光，「蜀山御劍術」的「御劍術」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「蜀山御劍術」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "御劍術",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「蜀山御劍術」的絕招「御劍術」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "萬劍歸宗",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「蜀山御劍術」的絕招「萬劍歸宗」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "xianfeng-yunti": {
+    "name": "仙風雲體",
+    "type": "special",
+    "family": "shushan",
+    "desc": "「仙風雲體」是蜀山派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "dodge"
+    ],
+    "dodgeMsgs": [
+      "$n腳步一錯，施展「仙風雲體」，身形已飄開數尺。",
+      "$n身影一晃，以「仙風雲體」避開$N的攻勢。"
+    ]
+  },
+  "penglai-xianjian": {
+    "name": "蓬萊仙劍",
+    "type": "special",
+    "family": "penglai",
+    "desc": "「蓬萊仙劍」是蓬萊仙島一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「蓬萊仙劍」的「蓬萊劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「蓬萊仙劍」的「仙劍飛鴻」。",
+      "$N低喝一聲，$w化作一片寒光，「蓬萊仙劍」的「蓬萊劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「蓬萊仙劍」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "蓬萊劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「蓬萊仙劍」的絕招「蓬萊劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "仙劍飛鴻",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「蓬萊仙劍」的絕招「仙劍飛鴻」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "penglai-step": {
+    "name": "蓬萊仙步",
+    "type": "special",
+    "family": "penglai",
+    "desc": "「蓬萊仙步」是蓬萊仙島一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "dodge"
+    ],
+    "dodgeMsgs": [
+      "$n腳步一錯，施展「蓬萊仙步」，身形已飄開數尺。",
+      "$n身影一晃，以「蓬萊仙步」避開$N的攻勢。"
+    ]
+  },
+  "rujian": {
+    "name": "儒劍",
+    "type": "special",
+    "family": "rumen",
+    "desc": "「儒劍」是儒門一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「儒劍」的「儒劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「儒劍」的「浩然劍氣」。",
+      "$N低喝一聲，$w化作一片寒光，「儒劍」的「儒劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「儒劍」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "儒劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「儒劍」的絕招「儒劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "浩然劍氣",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「浩然劍氣」的絕招「儒劍」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "tianyi-wufeng": {
+    "name": "天衣無縫",
+    "type": "special",
+    "family": "rumen",
+    "desc": "「天衣無縫」是儒門一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "dodge"
+    ],
+    "dodgeMsgs": [
+      "$n腳步一錯，施展「天衣無縫」，身形已飄開數尺。",
+      "$n身影一晃，以「天衣無縫」避開$N的攻勢。"
+    ]
+  },
+  "huangying-step": {
+    "name": "皇影幻步",
+    "type": "special",
+    "family": "huangji",
+    "desc": "「皇影幻步」是皇極門一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "dodge"
+    ],
+    "dodgeMsgs": [
+      "$n腳步一錯，施展「皇影幻步」，身形已飄開數尺。",
+      "$n身影一晃，以「皇影幻步」避開$N的攻勢。"
+    ]
+  },
+  "huangji-daofa": {
+    "name": "皇極刀法",
+    "type": "special",
+    "family": "huangji",
+    "desc": "「皇極刀法」是皇極門一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "blade",
+      "parry"
+    ],
+    "actions": [
+      "$N掄起$w，一招「皇極刀法」的「皇極刀」當頭劈向$n的$l。",
+      "$N沉腰坐馬，$w橫掃而出，「皇極刀法」的「皇極斬」捲向$n的$l。",
+      "$N反手一撩，$w由下而上削向$n的$l，正是「皇極刀法」的「皇極刀」。"
+    ],
+    "parryMsgs": [
+      "$n將$w橫在身前，以「皇極刀法」的刀勢架開攻勢。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "皇極刀",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「皇極刀法」的絕招「皇極刀」，刀風直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "皇極斬",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙手握緊$w，猛地劈落，使出「皇極刀法」的絕招「皇極斬」，刀風直取$n的$l！{NOR}"
+      }
+    }
+  }
+};
+
+const MASTER_ARTS = {
+  "capital/knight-senior": [
+    "starlight-sword",
+    "knight-lance",
+    "knight-step"
+  ],
+  "capital/mage-senior": [
+    "star-thunder",
+    "void-step"
+  ],
+  "mountains/taiyi-senior": [
+    "flying-sword",
+    "taiyi-blade",
+    "shrink-earth"
+  ],
+  "mountains/liuyun-senior": [
+    "liuyun-palm",
+    "cloud-whip",
+    "cloud-step"
+  ],
+  "w-xiake/xiao-longnv": [
+    "yunv-suxin-jian",
+    "yufeng-zhen"
+  ],
+  "w-xiake/wuyazi": [
+    "beiming-shengong",
+    "lingbo-weibu",
+    "tianshan-zhemei",
+    "tianshan-liuyang"
+  ],
+  "w-xiake/zhang-wuji": [
+    "jiuyang-shengong",
+    "qiankun-danuoyi",
+    "shenghuo-ling",
+    "taiji-jian"
+  ],
+  "w-xiake/hong-qigong": [
+    "xianglong-zhang",
+    "dagou-bang"
+  ],
+  "w-xiake/huang-yaoshi": [
+    "luoying-zhang",
+    "tanzhi-shentong",
+    "yuxiao-jianfa"
+  ],
+  "w-xiake/tianshan-tonglao": [
+    "shengsi-fu",
+    "tianshan-zhemei",
+    "tianshan-liuyang"
+  ],
+  "w-xiake/he-tieshou": [
+    "wudu-shenzhang",
+    "xiewei-bianfa"
+  ],
+  "w-xiake/chengguan": [
+    "yizhi-chan",
+    "banruo-zhang"
+  ],
+  "w-xiake/qiu-chuji": [
+    "quanzhen-jianfa",
+    "tiangang-beidou"
+  ],
+  "w-xiuzhen/wang-chongyang": [
+    "quanzhen-jianfa",
+    "tiangang-beidou"
+  ],
+  "w-xiuzhen/zhang-sanfeng": [
+    "taiji-quan",
+    "taiji-jian"
+  ],
+  "w-xiuzhen/sweeping-monk": [
+    "xisui-jing",
+    "wuxing-qiqiang",
+    "yizhi-chan"
+  ],
+  "w-xiuzhen/shushan-master": [
+    "shushan-yujian",
+    "xianfeng-yunti"
+  ],
+  "w-xiuzhen/book-immortal": [
+    "penglai-xianjian",
+    "penglai-step"
+  ],
+  "w-jianghu/ning-zhongze": [
+    "ningshi-yijian",
+    "yunv-jian-19"
+  ],
+  "w-jianghu/renying": [
+    "riyue-jianfa",
+    "qingxin-pu"
+  ],
+  "w-jianghu/mo-da": [
+    "xiaoxiang-jian",
+    "hengshan-wushen-jian"
+  ],
+  "w-jianghu/dingxian": [
+    "hengshan-jianfa",
+    "tianxiang-duanxu"
+  ],
+  "w-jianghu/tianmen": [
+    "taishan-jianfa",
+    "daizong-ruhe"
+  ],
+  "w-jianghu/songshan-master": [
+    "dayinyang-shou",
+    "songshan-jianfa"
+  ],
+  "w-jianghu/qingcheng-master": [
+    "songfeng-jianfa",
+    "cuixin-zhang"
+  ],
+  "w-fengyun/tianxia-senior": [
+    "tianshuang-quan",
+    "shuanghan-zhang"
+  ],
+  "w-fengyun/wushuang-master": [
+    "wushuang-jianfa",
+    "wushuang-step"
+  ],
+  "w-fengyun/porter": [
+    "jinshi-zhang",
+    "jinshi-daofa"
+  ],
+  "w-kok/guts": [
+    "kuangzhan-jianfa",
+    "xuanfeng-zhan"
+  ],
+  "w-kok/arcane-master": [
+    "star-glow-spell",
+    "arcane-shield"
+  ],
+  "w-kok/priest-master": [
+    "holy-smite",
+    "dispel-evil"
+  ],
+  "w-kok/thief-master": [
+    "night-dagger",
+    "night-step"
+  ],
+  "w-lost/bell-ringer": [
+    "holy-strike",
+    "judgment-hammer"
+  ],
+  "w-lost/thief-master": [
+    "shadow-dagger",
+    "shadow-step"
+  ],
+  "w-lost/rotar": [
+    "berserker-axe",
+    "war-cry"
+  ],
+  "w-lost/louie": [
+    "holy-knight-sword",
+    "knight-shield-bash"
+  ],
+  "w-lost/chronicler": [
+    "lost-spell",
+    "arcane-ward"
+  ],
+  "w-eastern/liuh": [
+    "fengshan-jianfa",
+    "liujia-quan"
+  ],
+  "w-dream/craftsman": [
+    "yufa-talisman",
+    "yufa-jianfa"
+  ],
+  "w-eastern/monk": [
+    "baixiang-zhang",
+    "chanzhang-fumo"
+  ],
+  "w-eastern/sage": [
+    "tianchao-qiang",
+    "tianchao-jian"
+  ],
+  "w-eastern/xueting-master": [
+    "xueting-daofa",
+    "xueting-quan"
+  ],
+  "w-dream/maid": [
+    "tianjian-jianfa",
+    "tianjian-zhi"
+  ],
+  "w-dream/huangji-master": [
+    "huangji-fist",
+    "huangying-step",
+    "huangji-daofa"
+  ],
+  "w-dream/cat": [
+    "yongchun-quan",
+    "muren-zhuang"
+  ],
+  "w-pili/cang": [
+    "baihong-jianfa",
+    "tiangang-fushen"
+  ],
+  "w-pili/daozong-master": [
+    "duanyue-daofa",
+    "wuxiao-daoyi"
+  ],
+  "w-pili/su-huanzhen": [
+    "zihua-jianfa",
+    "longqi-jian"
+  ],
+  "w-pili/zhuwen-cangri": [
+    "zhuhuang-daofa",
+    "yidu-moyan"
+  ],
+  "w-pili/bai-wugou": [
+    "tianmo-qin",
+    "baiwugou-zhang"
+  ],
+  "w-pili/tianji": [
+    "shenyu-jianfa",
+    "jingtian-zhang"
+  ],
+  "w-pili/laofo": [
+    "fodu-tianzhi",
+    "banruo-chan"
+  ],
+  "w-pili/yu-lijing": [
+    "rujian",
+    "tianyi-wufeng"
+  ]
+};
+
+Object.defineProperty(__exports, "SECT_ARTS", { enumerable: true, get: () => SECT_ARTS });
+Object.defineProperty(__exports, "MASTER_ARTS", { enumerable: true, get: () => MASTER_ARTS });
+};
 __defs["core/text.js"] = function (__exports, __require) {
 // 文字工具：色碼標記、中文寬度、方向名稱、數字轉中文。核心只產生 {HIR} 這類標記，由外殼轉成 ANSI 或 HTML。
 
@@ -4275,7 +7603,7 @@ const emotes = __require("core/content/emotes.js").default;
 const help = __require("core/content/help.js").default;
 const poems = __require("core/content/poems.js").default;
 const LODGES = __require("core/content/lodges.js").default;
-const { SECT_LODGES, installSects } = __require("core/content/sects.js");
+const { SECT_LODGES, installSects, installSectArts } = __require("core/content/sects.js");
 const { FAMILY_DESC } = __require("core/content/sect-lore.js");
 const { installSectItems } = __require("core/content/sect-items.js");
 const { FAMILIES } = __require("core/realms.js");
@@ -4298,6 +7626,7 @@ const SECT_ZONES = {
   'w-pili': wPili,
 };
 installSects(SECT_ZONES);
+installSectArts(SECT_ZONES);
 installSectItems(SECT_ZONES);
 // 門派簡介（help family 會顯示）；舊 13 派與新 40 派都補。
 for (const [id, desc] of Object.entries(FAMILY_DESC)) if (FAMILIES[id] && desc) FAMILIES[id].desc = desc;
@@ -37873,11 +41202,11 @@ const SIM_SECTS = [
     moves: ['「破陣斬」', '「迴旋劈」', '「盾擊」', '「蠻牛衝撞」'], mem: [['巴洛克', 'm'], ['琳恩', 'f']] },
   { id: 'relic', zone: 'ruins', zones: HOME, levels: [10, 90], name: '遺跡獵人', cat: 'whip', weapon: 'common/leather-whip', wear: ['common/leather-armor', 'common/boots'],
     moves: ['「蛇行鞭」', '「纏索」', '「回身抽擊」', '「捲地鞭」'], mem: [['艾瑞絲', 'f'], ['托比', 'm']] },
-  { id: 'drifter', zone: 'wilds', zones: HOME, levels: [5, 80], name: '星際流浪者', cat: 'unarmed', wear: ['common/cloth', 'common/boots'],
+  { id: 'drifter', zone: 'wilds', zones: HOME, levels: [5, 80], name: '星際流浪者', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/cloth', 'common/boots'],
     moves: ['「流星踢」', '「迴旋肘」', '「無重力拳」', '「彗尾掃」'], mem: [['卡蘭', 'm'], ['諾娃', 'f']] },
   { id: 'royalguard', zone: 'capital', zones: HOME, levels: [15, 100], name: '王國近衛軍', cat: 'staff', weapon: 'common/steel-spear', wear: ['common/knight-armor', 'common/helmet'],
     moves: ['「近衛突刺」', '「槍陣橫掃」', '「守城式」', '「破鋒」'], mem: [['雷歐', 'm'], ['薇拉', 'f']] },
-  { id: 'mhschool', zone: 'hasuha', zones: HOME, levels: [10, 90], name: '機甲學院', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/gloves'],
+  { id: 'mhschool', zone: 'hasuha', zones: HOME, levels: [10, 90], name: '機甲學院', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/leather-armor', 'common/gloves'],
     moves: ['「推進拳」', '「裝甲肘」', '「關節技」', '「噴射踢」'], mem: [['傑特', 'm'], ['蜜拉', 'f']] },
 
   // ---------- 俠客古道：其他金庸門派 ----------
@@ -37886,16 +41215,16 @@ const SIM_SECTS = [
     moves: ['「亢龍有悔」', '「見龍在田」', '「飛龍在天」', '「打狗棒法」'], mem: [['魯大有', 'm'], ['小青', 'f']] },
   { id: 'emei', zone: 'w-xiake', name: '峨嵋派', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/robe'],
     moves: ['「金頂綿掌」', '「峨嵋劍法」', '「佛光普照」', '「截手九式」'], mem: [['靜玄', 'f'], ['丁敏', 'f']] },
-  { id: 'kongtong', zone: 'w-xiake', name: '崆峒派', cat: 'unarmed', wear: ['common/cloth'],
+  { id: 'kongtong', zone: 'w-xiake', name: '崆峒派', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/cloth'],
     moves: ['「七傷拳」', '「崆峒伏虎」', '「金剛拳」', '「傷心拳」'], mem: [['唐文', 'm'], ['宗維', 'm']] },
   { id: 'taohua', zone: 'w-xiake', name: '桃花島', force: 'jiuyin-zhenjing', cat: 'sword', weapon: 'w-xiake/taohua-falling-sword', wear: ['w-xiake/taohua-island-robe'],
     manual: 'w-xiake/taohua-manual', bonusDrops: [{ item: 'w-xiake/taohua-token', chance: 0.15 }],
     moves: ['「落英神劍」', '「玉簫劍法」', '「彈指神通」', '「碧海潮生」'], mem: [['陸冠', 'm'], ['程瑤', 'f']] },
   { id: 'baituo', zone: 'w-xiake', name: '白駝山', force: 'nilian-jiuyin', cat: 'staff', weapon: 'common/quarterstaff', wear: ['common/cloth'],
     manual: 'w-xiake/reversed-jiuyin', moves: ['「蛤蟆功」', '「靈蛇杖法」', '「神駝雪山掌」', '「逆轉經脈」'], mem: [['歐陽克', 'm'], ['白駝女', 'f']] },
-  { id: 'xingxiu', zone: 'w-xiake', name: '星宿派', force: 'huagong-dafa', cat: 'unarmed', wear: ['common/cloth'],
+  { id: 'xingxiu', zone: 'w-xiake', name: '星宿派', force: 'huagong-dafa', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/cloth'],
     manual: 'w-xiake/huagong-manual', moves: ['「抽髓掌」', '「腐屍毒」', '「三陰蜈蚣爪」', '「煉心彈」'], mem: [['摘星子', 'm'], ['阿紫', 'f']] },
-  { id: 'shenlong', zone: 'w-xiake', name: '神龍教', cat: 'unarmed', wear: ['common/cloth'],
+  { id: 'shenlong', zone: 'w-xiake', name: '神龍教', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/cloth'],
     moves: ['「英雄三招」', '「美人三招」', '「神龍擺尾」', '「化骨綿掌」'], mem: [['許雪亭', 'm'], ['方怡', 'f']] },
   { id: 'lingjiu', zone: 'w-xiake', name: '靈鷲宮', force: 'lingjiu-force', cat: 'unarmed', weapon: 'w-xiake/lingjiu-cold-ring', wear: ['w-xiake/lingjiu-palace-robe'],
     manual: 'w-xiake/lingjiu-manual', bonusDrops: [{ item: 'w-xiake/lingjiu-token', chance: 0.15 }],
@@ -37903,7 +41232,7 @@ const SIM_SECTS = [
   { id: 'wudu', zone: 'w-xiake', name: '五毒教', force: 'wudu-force', cat: 'whip', weapon: 'w-xiake/wudu-scorpion-whip', wear: ['w-xiake/wudu-sect-robe'],
     manual: 'w-xiake/wudu-manual', bonusDrops: [{ item: 'w-xiake/wudu-token', chance: 0.15 }],
     moves: ['「千蛛萬毒手」', '「金蛇鞭」', '「蝕骨針」', '「五毒神掌」'], mem: [['藍鳳', 'f'], ['岑其', 'm']] },
-  { id: 'dali', zone: 'w-xiake', name: '大理段氏', cat: 'unarmed', wear: ['common/robe'],
+  { id: 'dali', zone: 'w-xiake', name: '大理段氏', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/robe'],
     moves: ['「一陽指」', '「六脈神劍」', '「少商劍」', '「中衝劍」'], mem: [['段延', 'm'], ['木婉', 'f']] },
   { id: 'xueshan', zone: 'w-xiake', name: '雪山派', cat: 'sword', weapon: 'common/iron-sword', wear: ['common/leather-armor'],
     moves: ['「雪山劍法」', '「老枝橫斜」', '「雪泥鴻爪」', '「梅雪爭春」'], mem: [['白萬', 'm'], ['花萬紫', 'f']] },
@@ -38194,6 +41523,11 @@ __exports.default = {
   內力：絕招、加力、療傷的資源。打坐（dazuo）提升上限（每次提升的量是原本的兩倍），上限 = 內功有效等級 × 20。
 經驗（exp）決定技能上限：∛(exp×10+1000) × 悟性倍率 × 境界倍率。
 潛能（pot）是向師父學武功的貨幣，打怪與任務都會得到。
+境界加成（只算玩家；突破後即時生效）：
+  練氣：所有屬性 +20%、基本功夫 +10%　築基：所有屬性 +30%、基本功夫 +15%
+  金丹：所有屬性 +50%、基本功夫 +25%　元嬰：所有屬性 +70%、基本功夫 +35%　化神：所有屬性 +90%、基本功夫 +45%
+  「所有屬性」是膂力、悟性、根骨、身法、福緣；氣血、精神、攻擊、防禦、閃避、突破率、學習速度與技能上限都會跟著提高。
+  「基本功夫」是基本內功、劍法、刀法、鞭法、杖法、拳腳、輕功、招架、魔導、駕駛、讀書識字；有效等級的基本功部分乘上境界加成（特殊功本身不乘）；技能上限的境界倍率也改為 1.10／1.15／1.25／1.35／1.45。
 `,
   skill: `{HIY}◎ 武功 ◎{NOR}
 基本功：基本內功 force、基本劍法 sword、基本刀法 blade、基本鞭法 whip、基本杖法 staff（杖棍槍戟）、基本拳腳 unarmed、基本輕功 dodge、基本招架 parry、基本魔導 spells、機甲駕駛 pilot、讀書識字 literate。
@@ -38205,7 +41539,7 @@ __exports.default = {
   吸星大法是陽春版的北冥神功：戰鬥中一樣能吸對方內力，但效率只有北冥的 20%～30%（功夫越高越多），也不能拓寬丹田、提升內力上限。
   激發了某門派的內功，同門派的攻擊、招架、輕功成功率提升 30%～45%（內功越高越多，200 級最高）。
 戰鬥中{YEL}兵器{NOR}與{HIM}招式{NOR}用不同顏色標示。
-有效等級 = 基本功 ÷ 2 + 激發的特殊功。
+有效等級 = 基本功（玩家依境界加成）÷ 2 + 激發的特殊功。
 學功夫（learn 向師父學、practice 練習、study 讀秘笈）得到的技能點是原本的三倍。
 戰鬥中自然提升（打中對手、閃開、架開）的技能點是原本的五倍：基本功和這一招實際用到的特殊功夫都會長進（特殊功夫要比基本功低才練得上去）。切磋後的指點也是五倍，基本功、特殊功都一樣。
   learn 〈師父〉 〈技能〉 [次數]   向師父學（耗潛能與精神）
@@ -38242,13 +41576,19 @@ __exports.default = {
 失敗會走火入魔：內力歸零，十分鐘內氣血上限降低兩成。
 金丹以上要先在野外擊敗天劫，才能再次 breakthrough 完成突破。
 金丹以上的高手可以生身與 MH 對抗。
+突破後的境界加成（所有屬性 → 所有基本功夫 → 技能上限倍率）：
+  練氣：+20% → +10% → ×1.10　築基：+30% → +15% → ×1.15　金丹：+50% → +25% → ×1.25
+  元嬰：+70% → +35% → ×1.35　化神：+90% → +45% → ×1.45
+屬性加成是膂力、悟性、根骨、身法、福緣；氣血、精神、攻擊、防禦、閃避、突破率、學習速度與技能上限都跟著提高。
+基本功夫加成作用在有效等級的基本功部分（特殊功不乘）；突破成功後即時生效，score 會顯示目前加成。
 `,
   family: `{HIY}◎ 各地門派 ◎{NOR}
 十個區域、五十三個師門（星團 4、東方故事 4、異想世界 4、再戰江湖 7、俠客古道 9、風雲城 3、坦格拉美亞 4、失落的國度 5、金庸修真錄 5、苦境武林 8）。
 每個區域只能拜一位師父（星團四選一；各異界多選一，俠客古道九大門派、再戰江湖五嶽劍派等）；不同區域可以同時拜師，最多同時保有 10 個區域的師門。
 拜師：到各地門派找收新人的師父（look 看誰是師父；ask 師父 about 拜師 可打聽），bai 〈師父〉 入門。星團四派經驗夠了還可以拜掌門為親傳弟子（rank 2），規則不變。
-入門後可向該區師父 learn 當地內功與基本功；師門任務：ask 〈師父〉 about 任務，完成後回去覆命，得到經驗、潛能與師門貢獻。
+入門後可向該區師父 learn 當地內功、基本功與本派特殊功夫；每位師父至少教 2 門非心法特殊功夫（例如洪七公的降龍十八掌、打狗棒法；小龍女的玉女素心劍、玉蜂針；無崖子的天山折梅手、天山六陽掌；張三豐的太極拳、太極劍），skills 〈師父〉 可看全部可學武功。師門任務：ask 〈師父〉 about 任務，完成後回去覆命，得到經驗、潛能與師門貢獻。
 每個師門都配有自己的武器、防裝、秘笈與信物：師父身上有兵器、防裝與隨身信物，打敗各派模擬玩家（help sim）可取得本派兵器、防裝，並有機會掉出秘笈與信物。ask 師父 about 師門 可聽本門來歷與原作典故，inspect 〈模擬玩家〉 可看完整掉落。
+師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。擊殺 50 級以上高階對手或師門師父會發布【江湖】公告。
 同區換門派：先 betray 〈世界〉 yes（例如 betray 俠客古道 yes）叛出該區師門，再 bai 新師父；betray yes 叛出所有門派。原門派學到的武功與絕招全部保留、照樣能激發與施展；之後可以改投別派或回頭重新拜入。原門派的人不會找你麻煩，你要動手也行。
 
 {HIY}星團（4）{NOR}
@@ -38445,6 +41785,7 @@ top tower 看登塔排行。
   ・全世界常駐：開服就在各世界裡，你不在的地方他們也真的在打怪、升級、陣亡。每個門派最多 2 名，只在自己的世界裡活動（練功路線、城鎮、野外都會走到，不進清靜之地）；在城裡不動手，也不打有名有姓的劇情人物。
   ・等級依那條路線的怪物等級而定，打贏怪物有機會升級；你在那個區域時，最高只會比你高 3 級，沒有下限。
   ・不會主動攻擊你，但你要切磋（fight）或動手（kill）都可以。
+  ・每位模擬玩家都裝備本派兵器與身體防具。你可以 give 〈兵器或防具〉 to 〈模擬玩家〉 贈裝：空著就裝備，比身上好的才替換（先比強度等級 1–5，同級再比實際傷害／護甲），較差或同級的不收；換下的舊裝備收進他的包袱，陣亡時一併掉出。贈裝只影響本次生成，重生後恢復原本門派裝備。
   ・被玩家或怪物殺死都會公告；屍體留在原地，身上的兵器、衣服全部都在，經過的人可以 loot。陣亡 9 分鐘後才重新出現。
   ・屍體上留著本門的兵器與防裝；另有兩成機率掉出本門內功秘笈、一成半機率掉出本門信物，還有傷藥、內力丹與乾糧。例如古墓派的《玉女心經》、日月神教的《吸星大法》。
 {HIY}結盟討伐{NOR}：遇上比你高 5 級以上的敵人，可以找身邊的模擬玩家結盟（最多 4 名，不會拒絕；每人可以指定不同的目標）：
@@ -38466,6 +41807,7 @@ top tower 看登塔排行。
 對方會收斂功力，用與你相當的實力出手；任一方氣血低於一半就停手，不會死、也不會掉東西。
 打完對方會指點你：得到經驗與潛能，攻擊用的武功進步最多，輕功、招架、內功也有長進（只限你已經會的功夫）。
 贏了收穫加倍。同一位高手要隔五分鐘才能再請教；氣血不到六成、或被通緝時，他們不會跟你動手。
+這些人物與師父都超過 50 級，不再是 nokill：可以用 kill 下殺手（陣亡會【江湖】公告），也可以照常 fight 切磋；50 級以下的一般 NPC 仍不可殺。
 `,
   friend: `{HIY}◎ 好友 ◎{NOR}
   friend                 好友名單與上線狀態
@@ -41074,14 +44416,23 @@ __exports.default = {
     return this.defs[id]?.name || id;
   },
 
-  // 有效等級 = 基本功 ÷ 2 + 激發的特殊功（加上暫時的 buff）
-  // NPC 一律用等級換算（0.75 × level），不受內容檔裡技能寫多高影響，難度只看 level 與菁英／首領標記
-  eff(l, cat) {
-    if (!l.isPlayer && l.level) return Math.round(l.level * 0.75) + (l.buffs?.[cat]?.amount || 0);
+  // 基本功的有效等級部分：玩家 = floor(基本 × (1 + 境界 basicBonus) / 2)；
+  // NPC 一律用等級換算（0.75 × level），不受內容檔裡技能寫多高影響，難度只看 level 與菁英／首領標記。
+  // 只算基本功夫，特殊功不乘基本加成；戰鬥的防禦成功率等多門功夫加總時也共用這個底數。
+  basicEff(l, cat) {
+    if (!l.isPlayer && l.level) return Math.round(l.level * 0.75);
     const base = l.skills[cat] || 0;
-    const special = Math.max(0, ...this.list(l, cat).map((sp) => l.skills[sp] || 0));
+    const bonus = l.isPlayer ? (REALMS[l.realm || 0]?.basicBonus || 0) : 0;
+    return Math.floor((base * (1 + bonus)) / 2);
+  },
+
+  // 有效等級 = 基本功的有效部分 + 激發的特殊功（加上暫時的 buff）
+  // 特殊功本身不乘基本加成（使用者只說基本功夫）
+  eff(l, cat) {
     const buff = l.buffs?.[cat]?.amount || 0;
-    return Math.floor(base / 2) + special + buff;
+    if (!l.isPlayer && l.level) return this.basicEff(l, cat) + buff;
+    const special = Math.max(0, ...this.list(l, cat).map((sp) => l.skills[sp] || 0));
+    return this.basicEff(l, cat) + special + buff;
   },
 
   // ---------- 同一類可以同時激發多門特殊功夫（內功也可以） ----------
@@ -41133,10 +44484,12 @@ __exports.default = {
     return [...cats].filter((c) => this.isEnabled(l, c, sp));
   },
 
-  // 技能上限 = ∛(exp×10 + 1000) × 悟性倍率 × 境界倍率
+  // 技能上限 = ∛(exp×10 + 1000) × 悟性倍率（有效悟性）× 境界倍率
+  // 有效悟性：玩家依境界加成；假物件（舊測試）沒有 attr() 時退回 attrs.int
   cap(l) {
-    const wx = 1 + ((l.attrs.int || 20) - 20) * 0.01;
-    return Math.floor(Math.cbrt(l.exp * 10 + 1000) * wx * REALMS[l.realm || 0].mult);
+    const int = (typeof l.attr === 'function' ? l.attr('int') : l.attrs?.int) || 20;
+    const wx = 1 + (int - 20) * 0.01;
+    return Math.floor(Math.cbrt(l.exp * 10 + 1000) * wx * (REALMS[l.realm || 0] || REALMS[0]).mult);
   },
 
   // 從 lv 級升到 lv+1 級要多少技能點：線性的平緩曲線（舊版是 (lv+1)²，高等級時太陡）
@@ -41377,9 +44730,22 @@ const CAP_PER_LEVEL = 0.03;
 const CAP_MIN = 0.05;
 const CAP_MAX = 0.95;
 
+// 有效屬性（玩家依境界加成；NPC 維持基礎值；假物件退回 attrs）
+const attrOf = (l, k) => (typeof l?.attr === 'function' ? l.attr(k) : (l?.attrs?.[k] ?? 20));
+
 __exports.default = {
   init(world) {
     this.world = world;
+  },
+
+  // 師傅與 50 級以上的高階對手不吃 nokill：可以挑戰、擊殺，陣亡照樣公告。
+  // 50 級以下的一般 NPC（村民、掌櫃、說書人等）仍保留 nokill 的保護。
+  isProtected(l) {
+    if (!l) return false;
+    const flagged = typeof l.has === 'function' ? l.has('nokill') : (l.flags || []).includes('nokill');
+    if (!flagged) return false;
+    if (l.master) return false;
+    return (l.level || 0) <= 50;
   },
 
   // 是否可以出手；回傳錯誤訊息或 null
@@ -41390,7 +44756,7 @@ __exports.default = {
     if (t.ghost) return '對方只是一縷魂魄。';
     if (t.room() !== room) return '對方不在這裡。';
     if (room.has('safe')) return '這裡是清靜之地，禁止打鬥。';
-    if (t.has('nokill')) return `${t.name}不是你能動手的對象。`;
+    if (this.isProtected(t)) return `${t.name}不是你能動手的對象。`;
     if (t.isFatima) {
       if (a.isPlayer) {
         a.wanted += 2000;
@@ -41428,7 +44794,7 @@ __exports.default = {
 
   // 玩家現在能不能挑戰這個 NPC；不能的話回傳原因
   challengeBlock(p, t) {
-    if (!p?.isPlayer || !(t instanceof Npc) || !t.protoId || t.has('nokill')) return null;
+    if (!p?.isPlayer || !(t instanceof Npc) || !t.protoId || this.isProtected(t)) return null;
     const until = p.rematch?.[t.protoId] || 0;
     if (until > this.world.pulses) return { kind: 'rematch', rounds: Math.ceil((until - this.world.pulses) / 8) };
     if (p.lostTo?.[t.protoId] && this.tooStrong(p, t)) return { kind: 'strong' };
@@ -41604,7 +44970,7 @@ __exports.default = {
     if (t.dead || !a.env) return;
     this.martialFollow(a, t);
     if (t.dead || !a.env) return;
-    const extra = ((a.attrs.dex || 20) - (t.attrs.dex || 20)) / 100 + (this.world.d.items?.bonus(a, 'extra') || 0) / 100;
+    const extra = (attrOf(a, 'dex') - attrOf(t, 'dex')) / 100 + (this.world.d.items?.bonus(a, 'extra') || 0) / 100;
     if (extra > 0 && this.world.rng.chance(extra) && t.unconscious <= 0 && a.targets.includes(t)) this.attack(a, t);
   },
 
@@ -41630,7 +44996,7 @@ __exports.default = {
     const L = S.list(t, slot);
     const nb = this.neiliBonus(t);
     const extra = slot === 'dodge' ? (w.d.items?.bonus(t, 'dodge') || 0) : 0;
-    const attr = slot === 'dodge' ? t.attrs.dex : t.attrs.str / 2;
+    const attr = slot === 'dodge' ? attrOf(t, 'dex') : attrOf(t, 'str') / 2;
     const guard = slot === 'parry' && t.guard > 0 ? 2 : 1;
     const power = (lv, sp) => (lv + extra) * 2 * (slot === 'dodge' ? (S.def(sp)?.dodgeBonus || 1) : 1) + attr + nb;
     const one = (p, sp) => (DEFENSE * guard * p) / (ap + p) * S.forceBoost(t, sp) / atkBoost;
@@ -41639,7 +45005,7 @@ __exports.default = {
       const sp = L.length > 1 ? S.pick(t, slot) : L[0] || null;
       parts = [{ sp, chance: one(power(S.eff(t, slot), sp), sp) }];
     } else {
-      const base = Math.floor((t.skills[slot] || 0) / 2) + (t.buffs?.[slot]?.amount || 0);
+      const base = S.basicEff(t, slot) + (t.buffs?.[slot]?.amount || 0);
       const top = Math.max(1, ...L.map((sp) => t.skills[sp] || 0));
       parts = L.map((sp) => {
         const lv = t.skills[sp] || 0;
@@ -41704,7 +45070,7 @@ __exports.default = {
   },
 
   attackPower(a, cat) {
-    let ap = this.world.d.skills.eff(a, cat) * 2 + (cat === 'spells' ? a.attrs.int : a.attrs.str) + Math.cbrt(Math.max(0, a.exp)) + this.neiliBonus(a);
+    let ap = this.world.d.skills.eff(a, cat) * 2 + (cat === 'spells' ? attrOf(a, 'int') : attrOf(a, 'str')) + Math.cbrt(Math.max(0, a.exp)) + this.neiliBonus(a);
     if (a.isPlayer && this.world.d.fatima?.present(a)) ap *= 1.1;
     return ap;
   },
@@ -41818,7 +45184,7 @@ __exports.default = {
     const I = this.world.d.items;
     const wps = bare ? [] : a.weapons();
     const weaponDmg = wps.reduce((s, wp) => s + (I ? I.weaponDamage(wp) : wp.weapon.damage), 0) * (a.isPlayer ? 1 : 0.5);
-    const raw = weaponDmg + (cat === 'spells' ? a.attrs.int : a.attrs.str) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
+    const raw = weaponDmg + (cat === 'spells' ? attrOf(a, 'int') : attrOf(a, 'str')) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
     return raw * (a.enraged || 1);
   },
 
@@ -41907,12 +45273,14 @@ __exports.default = {
     if (player?.isFatima) player = player.owner;
     // 結盟中的模擬玩家打倒的，算在盟主（玩家）頭上：經驗、任務、懸賞都算
     if (player?.sim && player.ally?.leader) player = player.ally.leader;
+    let announcedStrong = false;
+    const S = w.d.skills;
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
       // 以弱勝強：擊殺比自己高 10 級以上的對手，江湖公告
-      const S = w.d.skills;
       const gap = S.power(t) - S.power(player);
       if (gap > 10 && !t.summoned) {
+        announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
         w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
       }
@@ -41920,6 +45288,16 @@ __exports.default = {
       w.d.team?.share(player, t);
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
+    }
+    // 高階對手（>50 級或師門師父）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
+    if (t instanceof Npc && !t.sim && !t.summoned && ((t.level || 0) > 50 || !!t.master) && !announcedStrong && killer && killer !== t) {
+      const who = player instanceof Player
+        ? `${player.name}（${S.power(player)} 級）`
+        : killer.sim
+          ? `${killer.name}（模擬玩家，${killer.level || S.power(killer)} 級）`
+          : `${killer.name}（${S.power(killer)} 級）`;
+      const label = t.master ? '師門師父' : '高階高手';
+      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${t.level || S.power(t)} 級）！`, '{HIR}');
     }
     // 模擬玩家結盟的討伐目標倒下：任務完成、解除結盟
     w.d.sim?.onTargetDead(t, killer);
@@ -42051,8 +45429,8 @@ __exports.default = {
       return r && (!me.mech || r.mhAllowed()) && r.zone !== 'ghost' && !(r.floor && r.floor > (me.tower || 0) + 1);
     });
     if (!exits.length) return me.tell('這裡無路可逃！\n');
-    const enemyDex = Math.max(...me.targets.map((x) => x.attrs.dex || 20), 0);
-    const chance = 0.4 + (me.attrs.dex - enemyDex) / 100 + w.d.skills.eff(me, 'dodge') / 300;
+    const enemyDex = Math.max(...me.targets.map((x) => attrOf(x, 'dex')), 0);
+    const chance = 0.4 + (attrOf(me, 'dex') - enemyDex) / 100 + w.d.skills.eff(me, 'dodge') / 300;
     if (!w.rng.chance(Math.max(0.1, Math.min(0.9, chance)))) {
       me.busy = 1;
       return me.act(`${me.name}想要逃跑，卻被攔了回來！\n`, `${auto ? '{YEL}你想趁亂撤退，' : '你想要逃跑，'}卻被攔了回來！{NOR}\n`);
@@ -42066,7 +45444,7 @@ __exports.default = {
   // kill／fight 沒指定對象時，自動挑一個：先挑正在打我的，再挑主動怪，最後挑一般怪（不挑商人、師父、衛兵、法提瑪）
   autoTarget(me) {
     const room = me.room();
-    const npcs = room.livings().filter((l) => l instanceof Npc && !l.has('nokill') && !l.isFatima && l.unconscious <= 0 && !l.ghost && !this.challengeBlock(me, l));
+    const npcs = room.livings().filter((l) => l instanceof Npc && !this.isProtected(l) && !l.isFatima && l.unconscious <= 0 && !l.ghost && !this.challengeBlock(me, l));
     const safeToHit = (l) => !l.shop && !l.master && !l.has('guard') && !l.claimGuard && !l.sim;
     return npcs.find((l) => l.targets.includes(me)) || npcs.find((l) => l.has('aggressive')) || npcs.find(safeToHit) || null;
   },
@@ -42265,7 +45643,7 @@ __exports.default = {
     const starving = l.isPlayer && (l.food <= 0 || l.water <= 0);
     const before = l.hp;
     if (!starving) {
-      l.hp = Math.min(l.maxHp, l.hp + Math.max(1, Math.floor(l.maxHp * 0.02 + l.attrs.con / 10)));
+      l.hp = Math.min(l.maxHp, l.hp + Math.max(1, Math.floor(l.maxHp * 0.02 + l.attr('con') / 10)));
       l.jing = Math.min(l.maxJing, l.jing + Math.max(1, Math.floor(l.maxJing * 0.03)));
     }
     l.neili = Math.min(l.maxNeili, l.neili + 1 + Math.floor(this.world.d.skills.eff(l, 'force') / 20));
@@ -42619,7 +45997,7 @@ __exports.default = {
     const title = l instanceof Player ? w.d.rank.title(l) : l.title;
     if (title) s += `${title} `;
     const name = linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : l.sim ? 'sim' : 'npc') : l.short();
-    const color = viewer && !(l instanceof Player) && !l.has('nokill') && !l.isFatima ? w.d.combat.diffColor(viewer, l) : '';
+    const color = viewer && !(l instanceof Player) && !w.d.combat.isProtected(l) && !l.isFatima ? w.d.combat.diffColor(viewer, l) : '';
     s += color ? `${color}${name}{NOR}` : name;
     // 可以打的 NPC 標出等級；剛輸給他或打不過的另外標記
     if (color && l.level) {
@@ -42668,7 +46046,7 @@ __exports.default = {
         const lv = w.d.skills.power(target);
         const rank = target.rank === 'boss' ? '・首領' : target.rank === 'elite' ? '・菁英' : '';
         out += `{WHT}等級 ${lv}${rank}　氣血 ${target.hp}/${target.maxHp}（${Math.round((target.hp / Math.max(1, target.maxHp)) * 100)}%）{NOR}`;
-        if (!target.has('nokill')) {
+        if (!C.isProtected(target)) {
           out += `　勝算：${C.winText(me, target)}`;
           const block = C.challengeBlock(me, target);
           if (block) out += `\n${C.blockText(me, target, block)}`;
@@ -43443,7 +46821,8 @@ __exports.default = {
     }
 
     const S = w.d.skills;
-    let chance = 0.6 + (me.attrs.con + me.attrs.luck - 40) / 100 - me.realm * 0.05 + (S.forceBest(me, 'breakthrough', 0) * S.forceSynergy(me)) / 100;
+    // 突破成功率吃有效根骨與福緣（玩家依境界加成）
+    let chance = 0.6 + (me.attr('con') + me.attr('luck') - 40) / 100 - me.realm * 0.05 + (S.forceBest(me, 'breakthrough', 0) * S.forceSynergy(me)) / 100;
     chance = Math.max(0.05, Math.min(0.95, chance));
     if (pill) pill.moveTo(null);
     me.trialPassed = null;
@@ -43922,7 +47301,8 @@ __exports.default = {
     const list = [...c.candidates].filter((p) => p.room() === c.room && w.players.has(p.id));
     if (!list.length) return c.room.broadcast(`${t.name}環視空蕩蕩的工房，又閉上了眼睛。\n`);
     const score = (p) => {
-      const a = p.attrs;
+      // 玩家屬性合計吃境界加成（NPC 不會來參加披露會，仍用 effAttrs 相容）
+      const a = p.effAttrs ? p.effAttrs() : p.attrs;
       return a.str + a.int + a.con + a.dex + a.luck + p.realm * 10 + Math.min(50, p.fame / 10) + w.rng.random() * 30;
     };
     const guaranteed = list.filter((p) => w.d.quest.current(p)?.id === 'ceremony');
@@ -44033,7 +47413,7 @@ __exports.default = {
     const tpl = opts.tpl || (a.mech ? rng.pick(a.attackMsgs || MH_ATTACKS) : w.d.skills.attackAction(a, w.d.skills.attackCat(a)));
     const vars = { w: a.weapon()?.name || '雙手', l: w.d.skills.bodyPart() };
     const ap = a.mech ? this.pilot(a) + a.mech.power : C.attackPower(a, w.d.skills.attackCat(a));
-    const dp = t.mech ? this.pilot(t) + t.mech.armor * 2 : w.d.skills.eff(t, 'dodge') * 2 + t.attrs.dex;
+    const dp = t.mech ? this.pilot(t) + t.mech.armor * 2 : w.d.skills.eff(t, 'dodge') * 2 + t.attr('dex');
     if (!opts.noDefense && rng.random() * (ap + dp) < dp * 0.6) {
       C.msg(room, `${tpl}${t.mech ? '但$n的機體側身一閃，避開了攻擊。' : '$n就地一滾，險險避開。'}`, a, t, vars, { minor: true });
       return { result: 'dodge' };
@@ -44073,7 +47453,7 @@ __exports.default = {
     if (!p.mech) return p.tell('破壞發射器只能裝在 MH 上使用。\n');
     if (p.mech.buster <= 0) return p.tell('這台機體沒有剩下任何破壞發射器的彈藥。\n');
     const room = p.room();
-    const victims = room.livings().filter((l) => l !== p && !l.isFatima && !l.has('nokill') && !l.ghost);
+    const victims = room.livings().filter((l) => l !== p && !l.isFatima && !this.world.d.combat.isProtected(l) && !l.ghost);
     p.mech.buster--;
     room.broadcast(`{HIW}${p.name}的${p.mech.name}舉起肩上的長管砲——破壞發射器！整個天地被刺眼的白光吞沒！{NOR}\n`, p);
     p.tell('{HIW}你扣下扳機，破壞發射器的光芒吞沒了前方的一切！{NOR}\n');
@@ -45419,6 +48799,18 @@ __exports.default = {
     return !!(it?.weapon || it?.armor);
   },
 
+  // 裝備比較：先比強度等級（tier 1–5），同級再比實際傷害／護甲（含強化與詞綴）
+  gearScore(it) {
+    if (it?.weapon) return this.tier(it) * 10000 + this.weaponDamage(it);
+    if (it?.armor) return this.tier(it) * 10000 + this.armorAc(it);
+    return 0;
+  },
+
+  // 新裝備是否比身上的好（身上沒有裝備也算好）
+  betterGear(next, cur) {
+    return this.isGear(next) && (!cur || this.gearScore(next) > this.gearScore(cur));
+  },
+
   // 物品強度等級 1–5，決定需求境界與詞綴數值
   tier(it) {
     if (it.weapon) {
@@ -45487,7 +48879,7 @@ __exports.default = {
     for (const z of w.content.zones || []) {
       const zl = this.zoneLevel(z.id);
       for (const n of Object.values(z.npcs || {})) {
-        if (n.level && !(n.flags || []).includes('nokill')) {
+        if (n.level && !(n.flags || []).includes('nokill') && !n.master) {
           note(z.id, n.weapon, n.level);
           for (const ref of n.wear || []) note(z.id, ref, n.level);
           for (const ref of n.carry || []) note(z.id, ref, n.level);
@@ -46253,7 +49645,7 @@ __exports.default = {
       for (const s of room.spawns || []) {
         if (s.kind !== 'npc') continue;
         const p = w.protos.get(s.id);
-        if (!p?.level || !(p.flags || []).includes('aggressive') || (p.flags || []).includes('nokill')) continue;
+        if (!p?.level || !(p.flags || []).includes('aggressive') || w.d.combat.isProtected(p)) continue;
         lv = Math.max(lv, p.level);
       }
       if (lv) map.set(room.id, lv);
@@ -46478,7 +49870,8 @@ __exports.default = {
   trainable(proto) {
     const f = proto?.flags || [];
     if (!proto || proto.kind !== 'npc' || !proto.level) return false;
-    if (['nokill', 'shopkeeper', 'guard', 'tower', 'spar', 'boss'].some((x) => f.includes(x))) return false;
+    if (['shopkeeper', 'guard', 'tower', 'spar', 'boss'].some((x) => f.includes(x))) return false;
+    if (this.world.d.combat.isProtected(proto)) return false;
     if (proto.shop || proto.master) return false;
     // 不主動攻擊的人：有名有姓的人物、或只會聊天不掉東西的平民（老農夫）不算練功對象
     const human = !f.includes('animal') && !f.includes('machine') && proto.gender !== 'none';
@@ -46599,7 +49992,7 @@ __exports.default = {
     };
     // 怪物與人物：掉落、隨身帶的（一定掉）、穿戴的（四分之一機率）
     for (const npc of w.protos.values()) {
-      if (npc.kind !== 'npc' || (npc.flags || []).includes('nokill')) continue;
+      if (npc.kind !== 'npc' || w.d.combat.isProtected(npc)) continue;
       const roomId = nav.spawnRoomOf(npc.id);
       if (!roomId) continue;
       const rank = (npc.flags || []).includes('boss') ? '首領' : (npc.flags || []).includes('elite') ? '菁英' : '';
@@ -46850,7 +50243,7 @@ __exports.default = {
       const room = this.roomOf(npc.id);
       if (!room) continue;
       if ((npc.drops || []).some((d) => ref(d.item) === itemId)) out.push(`打倒${npc.name}（${room.name}）有機會掉落`);
-      if ((npc.carry || []).some((c) => ref(c) === itemId) && !(npc.flags || []).includes('nokill')) out.push(`${npc.name}（${room.name}）身上帶著`);
+      if ((npc.carry || []).some((c) => ref(c) === itemId) && !w.d.combat.isProtected(npc)) out.push(`${npc.name}（${room.name}）身上帶著`);
       if ((npc.shop?.sells || []).some((r) => ref(r) === itemId)) out.push(`${room.name}的${npc.name}有賣`);
     }
     for (const room of w.rooms.values()) if ((room.spawns || []).some((s) => s.kind === 'item' && s.id === itemId)) out.push(`「${room.name}」地上撿得到`);
@@ -47124,7 +50517,8 @@ __exports.default = {
       && l.protoId && !l.master && !l.shop && !l.isFatima
       // 有名有姓、會說話的人物（劇情、任務 NPC）不打，免得壞了玩家的任務
       && !l.proto?.title && !Object.keys(l.ask || {}).length
-      && !['nokill', 'boss', 'shopkeeper', 'spar', 'guard', 'tower'].some((f) => l.has(f))
+      && !['boss', 'shopkeeper', 'spar', 'guard', 'tower'].some((f) => l.has(f))
+      && !this.world.d.combat.isProtected(l)
       && S.power(l) <= npc.level + 2);
     if (!ok.length) return null;
     return ok.reduce((a, b) => (S.power(b) > S.power(a) ? b : a));
@@ -47218,7 +50612,36 @@ __exports.default = {
 
   // 可以討伐的對象（不看等級）
   huntable(l) {
-    return l instanceof Npc && !l.sim && !l.dead && !!l.env && !l.has('nokill') && !l.isFatima && !l.master && !l.shop;
+    return l instanceof Npc && !l.sim && !l.dead && !!l.env && !this.world.d.combat.isProtected(l) && !l.isFatima && !l.master && !l.shop;
+  },
+
+  // 玩家把兵器／防裝交給模擬玩家：空著就裝備；比身上好的才替換，較差或同級的不收。
+  // 換下的舊裝備留在模擬玩家的包袱裡（陣亡時一併掉出）；贈裝只影響本次生成，重生後恢復原本門派裝備。
+  giveGear(player, npc, it) {
+    const w = this.world;
+    const I = w.d.items;
+    if (!I?.isGear(it)) return false;
+    if (npc.isFighting()) {
+      player.tell(`${npc.name}正忙著交手，沒空理你。\n`);
+      return true;
+    }
+    const slot = it.weapon ? 'weapon' : it.armor.slot;
+    const cur = npc.equip[slot] || null;
+    if (cur && !I.betterGear(it, cur)) {
+      player.tell(`${npc.name}看了看${it.short()}，搖了搖頭：「我身上的${cur.name}比較稱手。」\n`);
+      return true;
+    }
+    it.moveTo(npc);
+    if (cur) {
+      cur.equipped = null;
+      delete npc.equip[slot];
+    }
+    npc.equip[slot] = it;
+    it.equipped = slot;
+    const verb = slot === 'weapon' ? '握起' : '穿上';
+    player.tell(`你把${it.short()}交給${npc.name}；${npc.name}${verb}了它${cur ? `，把${cur.name}收進包袱` : ''}。\n`);
+    npc.room()?.broadcast(`${npc.name}接過${it.short()}，${verb}了它${cur ? `，換下${cur.name}` : ''}。\n`, npc, player);
+    return true;
   },
 
   // 夠格結盟討伐：比玩家高 ALLY_GAP 級以上
@@ -47321,7 +50744,7 @@ __exports.default = {
     if (sim.ally && sim.ally.leader !== p) return `${sim.name}已經和${sim.ally.leader.name}結盟了。`;
     if (sim.ally?.leader === p) return `${sim.name}已經是你的盟友了。`;
     if (!target) return '找不到這個討伐目標。';
-    if (target.has('nokill') || target.isFatima || target.master || target.shop) return `${target.name}不是能討伐的對象。`;
+    if (this.world.d.combat.isProtected(target) || target.isFatima || target.master || target.shop) return `${target.name}不是能討伐的對象。`;
     const gap = S.power(target) - S.power(p);
     if (gap < this.ALLY_GAP) return `${target.name}（${S.power(target)} 級）沒有比你（${S.power(p)} 級）高 ${this.ALLY_GAP} 級以上，自己來吧。`;
     if (target.dead || !target.env) return `${target.name}已經不在了，請重新 ally targets 選目標。`;
@@ -47629,7 +51052,7 @@ __exports.default = [
   },
   {
     name: 'give', aliases: ['給'], usage: 'give 〈物品〉 to 〈對象〉  或  give 〈數目〉 gold to 〈對象〉',
-    help: '把東西或星團幣交給別人。交任務物品給 NPC 也用這個指令。',
+    help: '把東西或星團幣交給別人。交任務物品給 NPC 也用這個指令；把兵器或防具給模擬玩家，他們會換上更好的裝備。',
     fn(me, arg, w) {
       const m = arg.match(/^(.+?)\s+to\s+(.+)$/i);
       if (!m) return me.tell('用法：give 〈物品〉 to 〈對象〉\n');
@@ -47649,6 +51072,7 @@ __exports.default = [
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
       if (!(t instanceof Player)) {
+        if (t.sim && w.d.sim.giveGear(me, t, it)) return;
         if (w.d.quest?.onGive(me, t, it)) return;
         if (t.isFatima && t.owner === me) return w.d.fatima.gift(me, it);
         return me.tell(`${t.name}對你搖了搖頭，看來不想要這個東西。\n`);
@@ -47873,7 +51297,9 @@ __exports.default = [
       o += ' ─────────────────────────────────────────\n';
       o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${t.name}{NOR}　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 區）` : ''}`);
       o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
-      o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attrs[k]}{NOR}`).join('　'));
+      // 顯示有效屬性（已含境界加成）；基礎值仍存在 me.attrs
+      o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attr(k)}{NOR}`).join('　'));
+      o += L(`境界加成：${t.attrBonus ? `所有屬性 +${Math.round(t.attrBonus * 100)}%、基本功夫 +${Math.round(t.basicBonus * 100)}%` : '無（凡人）'}`);
       o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
       o += L(`等級：{HIY}${w.d.skills.power(me)}{NOR}（依武功與內力綜合計算，區域與劇情的建議等級都以這個為準）`);
       o += L(`經驗：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
@@ -48252,14 +51678,14 @@ __exports.default = [
           me.tell('你的潛能用完了，多去歷練一番吧。\n');
           break;
         }
-        const cost = Math.max(5, 15 - Math.floor(me.attrs.int / 3));
+        const cost = Math.max(5, 15 - Math.floor(me.attr('int') / 3));
         if (me.jing < cost) {
           me.tell('你精神不濟，學不進去了。休息一下或用 tuna 恢復精神。\n');
           break;
         }
         me.pot--;
         me.jing -= cost;
-        S.improve(me, skill, (me.attrs.int + w.rng.int(me.attrs.int) + 1) * S.LEARN_MULT);
+        S.improve(me, skill, (me.attr('int') + w.rng.int(me.attr('int')) + 1) * S.LEARN_MULT);
         done++;
       }
       if (done) {
@@ -48304,7 +51730,7 @@ __exports.default = [
         }
         me.hp -= hpCost;
         if (me.neili >= 5) me.neili -= 5;
-        S.improve(me, sp, (Math.floor((me.attrs.con + me.attrs.dex) / 4) + w.rng.int(10) + 1) * S.LEARN_MULT);
+        S.improve(me, sp, (Math.floor((me.attr('con') + me.attr('dex')) / 4) + w.rng.int(10) + 1) * S.LEARN_MULT);
         done++;
       }
       if (done) me.act(`${me.name}一招一式地演練起${S.name(sp)}。\n`, `你反覆演練了 ${done} 遍${S.name(sp)}。\n`);
@@ -48342,7 +51768,7 @@ __exports.default = [
           break;
         }
         me.jing -= 15;
-        S.improve(me, skill, (Math.floor(me.attrs.int / 2) + w.rng.int(Math.floor(me.attrs.int / 2) + 1) + 1) * S.LEARN_MULT);
+        S.improve(me, skill, (Math.floor(me.attr('int') / 2) + w.rng.int(Math.floor(me.attr('int') / 2) + 1) + 1) * S.LEARN_MULT);
         done++;
       }
       if (done) me.act(`${me.name}捧著${it.name}讀得津津有味。\n`, `你研讀了 ${done} 遍${it.name}。\n`);
@@ -48458,7 +51884,7 @@ __exports.default = [
         C.msg(room, pf.msg, me, t, wv);
         // 同門派的內功加成這一招的成功率
         const ap = C.attackPower(me, pf.cat) * S.forceBoost(me, pf.skill);
-        const dp = S.eff(t, 'dodge') * 2 + t.attrs.dex;
+        const dp = S.eff(t, 'dodge') * 2 + t.attr('dex');
         if (w.rng.random() * (ap + dp) < ap) {
           t.busy += pf.rounds;
           C.msg(room, '{HIY}結果$n被制住，一時之間動彈不得！{NOR}', me, t);

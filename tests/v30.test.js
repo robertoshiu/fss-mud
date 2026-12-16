@@ -60,6 +60,8 @@ test('所有特殊功夫的戰鬥敘述（實際戰鬥）：出招、每一招�
 const w = makeWorld();
 const S = w.d.skills, C = w.d.combat;
 const c = await newChar(w); const p = c.player;
+// 這項測試會在極短時間內逐一施展所有特殊功夫的絕招；關掉指令節流，避免被「指令太快」干擾。
+c.s.rateLimited = () => false;
 p.exp = 5000000;
 goto(w, p, 'village/woods');
 for (const o of p.room().livings()) if (o !== p) w.removeLiving(o);

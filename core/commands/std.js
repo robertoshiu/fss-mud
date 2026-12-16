@@ -129,7 +129,7 @@ export default [
   },
   {
     name: 'give', aliases: ['給'], usage: 'give 〈物品〉 to 〈對象〉  或  give 〈數目〉 gold to 〈對象〉',
-    help: '把東西或星團幣交給別人。交任務物品給 NPC 也用這個指令。',
+    help: '把東西或星團幣交給別人。交任務物品給 NPC 也用這個指令；把兵器或防具給模擬玩家，他們會換上更好的裝備。',
     fn(me, arg, w) {
       const m = arg.match(/^(.+?)\s+to\s+(.+)$/i);
       if (!m) return me.tell('用法：give 〈物品〉 to 〈對象〉\n');
@@ -149,6 +149,7 @@ export default [
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
       if (!(t instanceof Player)) {
+        if (t.sim && w.d.sim.giveGear(me, t, it)) return;
         if (w.d.quest?.onGive(me, t, it)) return;
         if (t.isFatima && t.owner === me) return w.d.fatima.gift(me, it);
         return me.tell(`${t.name}對你搖了搖頭，看來不想要這個東西。\n`);

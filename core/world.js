@@ -51,7 +51,16 @@ export class World {
     this.content = content;
     for (const z of content.zones) {
       this.zones.set(z.id, { id: z.id, name: z.name, reset: z.reset || 600, nextReset: 0, rooms: [], world: z.world || null, story: z.story || null, stories: [z.story, ...(z.stories || [])].filter(Boolean) });
-      for (const [lid, p] of Object.entries(z.npcs || {})) this.protos.set(`${z.id}/${lid}`, { ...p, id: `${z.id}/${lid}`, kind: 'npc', zone: z.id });
+      for (const [lid, p] of Object.entries(z.npcs || {})) {
+        const npc = { ...p, id: `${z.id}/${lid}`, kind: 'npc', zone: z.id };
+        // 師傅與 50 級以上高階對手不吃 nokill：載入時拿掉 nokill，可挑戰、可擊殺、陣亡公告。
+        // 50 級以下的一般 NPC（村民、掌櫃、說書人）仍保留 nokill。原始內容的 nokill 不動，
+        // 讓 items.sourceLevels 仍可把這些 NPC 身上的裝備排除在一般來源之外。
+        if (Array.isArray(npc.flags) && npc.flags.includes('nokill') && ((npc.level || 0) > 50 || npc.master)) {
+          npc.flags = npc.flags.filter((f) => f !== 'nokill');
+        }
+        this.protos.set(`${z.id}/${lid}`, npc);
+      }
       for (const [lid, p] of Object.entries(z.items || {})) {
         if (z.npcs?.[lid]) this.log(`警告：${z.id}/${lid} 同時是 NPC 與物品，物品版本被忽略`);
         else this.protos.set(`${z.id}/${lid}`, { ...p, id: `${z.id}/${lid}`, kind: 'item', zone: z.id });
@@ -243,7 +252,8 @@ export class World {
     if (MAIN.some((q) => q.goal.target === protoId)) return 0;
     const f = p.flags || [];
     // 只加不主動攻擊的「怪物」：野獸、機械、非人的東西；師父、會說話的人物、商人、試煉塔的關卡都不加
-    if (['boss', 'elite', 'nokill', 'shopkeeper', 'spar', 'guard', 'tower'].some((x) => f.includes(x))) return 0;
+    if (['boss', 'elite', 'shopkeeper', 'spar', 'guard', 'tower'].some((x) => f.includes(x))) return 0;
+    if (this.d.combat.isProtected(p)) return 0;
     if (p.master || p.shop || p.ask) return 0;
     // 主動攻擊的不加：成群的主動怪多一隻，同等級的玩家就打不過了
     if (f.includes('aggressive')) return 0;

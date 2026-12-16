@@ -68,7 +68,7 @@ export default {
       const room = this.roomOf(npc.id);
       if (!room) continue;
       if ((npc.drops || []).some((d) => ref(d.item) === itemId)) out.push(`打倒${npc.name}（${room.name}）有機會掉落`);
-      if ((npc.carry || []).some((c) => ref(c) === itemId) && !(npc.flags || []).includes('nokill')) out.push(`${npc.name}（${room.name}）身上帶著`);
+      if ((npc.carry || []).some((c) => ref(c) === itemId) && !w.d.combat.isProtected(npc)) out.push(`${npc.name}（${room.name}）身上帶著`);
       if ((npc.shop?.sells || []).some((r) => ref(r) === itemId)) out.push(`${room.name}的${npc.name}有賣`);
     }
     for (const room of w.rooms.values()) if ((room.spawns || []).some((s) => s.kind === 'item' && s.id === itemId)) out.push(`「${room.name}」地上撿得到`);

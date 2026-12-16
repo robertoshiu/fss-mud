@@ -162,7 +162,7 @@ export default {
     const title = l instanceof Player ? w.d.rank.title(l) : l.title;
     if (title) s += `${title} `;
     const name = linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : l.sim ? 'sim' : 'npc') : l.short();
-    const color = viewer && !(l instanceof Player) && !l.has('nokill') && !l.isFatima ? w.d.combat.diffColor(viewer, l) : '';
+    const color = viewer && !(l instanceof Player) && !w.d.combat.isProtected(l) && !l.isFatima ? w.d.combat.diffColor(viewer, l) : '';
     s += color ? `${color}${name}{NOR}` : name;
     // 可以打的 NPC 標出等級；剛輸給他或打不過的另外標記
     if (color && l.level) {
@@ -211,7 +211,7 @@ export default {
         const lv = w.d.skills.power(target);
         const rank = target.rank === 'boss' ? '・首領' : target.rank === 'elite' ? '・菁英' : '';
         out += `{WHT}等級 ${lv}${rank}　氣血 ${target.hp}/${target.maxHp}（${Math.round((target.hp / Math.max(1, target.maxHp)) * 100)}%）{NOR}`;
-        if (!target.has('nokill')) {
+        if (!C.isProtected(target)) {
           out += `　勝算：${C.winText(me, target)}`;
           const block = C.challengeBlock(me, target);
           if (block) out += `\n${C.blockText(me, target, block)}`;

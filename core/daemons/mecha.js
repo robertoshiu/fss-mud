@@ -77,7 +77,7 @@ export default {
     const tpl = opts.tpl || (a.mech ? rng.pick(a.attackMsgs || MH_ATTACKS) : w.d.skills.attackAction(a, w.d.skills.attackCat(a)));
     const vars = { w: a.weapon()?.name || '雙手', l: w.d.skills.bodyPart() };
     const ap = a.mech ? this.pilot(a) + a.mech.power : C.attackPower(a, w.d.skills.attackCat(a));
-    const dp = t.mech ? this.pilot(t) + t.mech.armor * 2 : w.d.skills.eff(t, 'dodge') * 2 + t.attrs.dex;
+    const dp = t.mech ? this.pilot(t) + t.mech.armor * 2 : w.d.skills.eff(t, 'dodge') * 2 + t.attr('dex');
     if (!opts.noDefense && rng.random() * (ap + dp) < dp * 0.6) {
       C.msg(room, `${tpl}${t.mech ? '但$n的機體側身一閃，避開了攻擊。' : '$n就地一滾，險險避開。'}`, a, t, vars, { minor: true });
       return { result: 'dodge' };
@@ -117,7 +117,7 @@ export default {
     if (!p.mech) return p.tell('破壞發射器只能裝在 MH 上使用。\n');
     if (p.mech.buster <= 0) return p.tell('這台機體沒有剩下任何破壞發射器的彈藥。\n');
     const room = p.room();
-    const victims = room.livings().filter((l) => l !== p && !l.isFatima && !l.has('nokill') && !l.ghost);
+    const victims = room.livings().filter((l) => l !== p && !l.isFatima && !this.world.d.combat.isProtected(l) && !l.ghost);
     p.mech.buster--;
     room.broadcast(`{HIW}${p.name}的${p.mech.name}舉起肩上的長管砲——破壞發射器！整個天地被刺眼的白光吞沒！{NOR}\n`, p);
     p.tell('{HIW}你扣下扳機，破壞發射器的光芒吞沒了前方的一切！{NOR}\n');

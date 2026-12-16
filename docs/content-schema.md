@@ -79,7 +79,7 @@ export default {
 
 - `aggressive`：看到玩家就攻擊。
 - `wander`：在本區域內隨機走動，不會走出 `city`／`safe` 的界線之外。
-- `nokill`：不能攻擊，例如天照、拉克西絲、商人。
+- `nokill`：不能攻擊的保護標記。載入時只對 **50 級以下且非師父** 的一般 NPC 生效（村民、低階商人、說書人）；**師父與 50 級以上高階對手** 的 `nokill` 會被拿掉，可挑戰、可擊殺，陣亡會【江湖】公告。戰鬥判定統一走 `combat.isProtected`（動態克隆的高級 NPC 也適用）。原始內容的 `nokill` 保留給 `items.sourceLevels` 排除裝備來源用。
 - `guard`：會攻擊被通緝的玩家。
 - `shopkeeper`：商人，搭配 `shop` 欄位。
 - `banker`：錢莊。
@@ -109,13 +109,14 @@ master: {
 
 玩家可同時拜不同區域的門派（存檔 `families[區域] = { family, master, contrib }`，最多 10 個區域）；同一區域只能有一位師父。`FAMILIES[id].world` 是該門派所屬的區域名（`星團`、`東方故事`、`異想世界`、`再戰江湖`、`俠客古道`、`風雲城`、`坦格拉美亞`、`失落的國度`、`金庸修真錄`、`苦境武林`），`home` 是入門師父所在地。
 
-新增的 40 個異界門派集中在 `core/content/sects.js`：`SECT_FAMILIES`（門派與六個稱號）、`SECT_MASTERS`（29 位既有 NPC＋11 位新 NPC 的入門師父）、`SECT_LODGES`（18 處房間休息點）；`core/content/index.js` 於載入時把休息點併入 `LODGES` 並呼叫 `installSects(zones)` 掛上 `master`、補 `nokill` 與拜師問答。`tests/v36.test.js` 會檢查 53 派的數量、師父、內功與休息處。
+新增的 40 個異界門派集中在 `core/content/sects.js`：`SECT_FAMILIES`（門派與六個稱號）、`SECT_MASTERS`（29 位既有 NPC＋11 位新 NPC 的入門師父）、`SECT_LODGES`（18 處房間休息點）；`core/content/index.js` 於載入時把休息點併入 `LODGES` 並呼叫 `installSects(zones)` 掛上 `master` 與拜師問答，再呼叫 `installSectArts(zones)` 補上每位師父的特殊功夫。`installSects` 會把 53 位師父的 `nokill` 拿掉；`world.load` 也會把 50 級以上 NPC 的 `nokill` 拿掉（50 級以下的一般 NPC 仍保留），見 `combat.isProtected` 與 `tests/v43.test.js`。`tests/v36.test.js` 會檢查 53 派的數量、師父、內功與休息處。
 
-師門的擴充資料分成三個模組：
+師門的擴充資料分成四個模組：
 
 - `core/content/sect-lore.js`：`FAMILY_DESC`（53 派門派簡介）、`SECT_LORE`（40 派師門問答與對白）、`NEW_NPC_LORE`（11 位新師父的描述／對白／問答）；`installSects` 會把 desc、chat、ask 補進師父，既有內容只補缺不覆蓋，`FAMILIES[id].desc` 由 `index.js` 寫入。
 - `core/content/sect-items.js`：`SECT_ITEMS`（40 個新門派各 4 件：兵器／法器、防裝、內功秘笈、信物，另補舊 13 派 30 件招牌裝備、秘笈與信物，共 190 件）與 `MASTER_GEAR`（53 位入門師父的兵器、防裝、隨身物；既有 canonical 裝備只補缺不覆蓋）；`installSectItems(zones)` 注入物品與裝備，可重複呼叫。`tests/v38.test.js` 會檢查物品、師父裝備與掉落。
-- `core/content/sims.js`：65 個模擬玩家門派、130 名；53 個可拜師門派都有一對一的模擬玩家。新門派的模擬玩家穿門派兵器和防裝，掉落本派秘笈（20%）與信物（15%）＋本派兵器／防裝（屍體可撿）；新補的 11 個門派（封山、白象寺、江津武館、俠客全真、金獅鏢局、牧師公會、坦格拉美亞盜賊公會、失落戰士／騎士／法師公會、金庸少林）也在其中。`tests/v27.test.js`、`tests/v33.test.js`、`tests/v38.test.js` 會檢查。
+- `core/content/sect-arts.js`：`SECT_ARTS`（各派新特殊功夫的定義，格式同 `skills.js` 的 `type:'special'`；有 `performs`、`actions`、`parryMsgs`／`dodgeMsgs` 等）與 `MASTER_ARTS`（53 位師父各教哪些特殊功夫，至少 2 門非 force；`installSectArts` 把它們併入 `skills` 並以師父等級寫入 `master.teaches`）。跨派共用的功夫（全真劍法、太極拳／劍、逍遙折梅手／六陽掌）用 `school` 而非 `family`，兩個門派的弟子都能學。`tests/v39.test.js` 與 `tests/v40.test.js` 會檢查每位師父至少 2 門非 force 特殊功夫、洪七公的降龍十八掌／打狗棒法，以及新功夫格式。
+- `core/content/sims.js`：65 個模擬玩家門派、130 名；53 個可拜師門派都有一對一的模擬玩家。**全部 65 團都裝備兵器與身體防具**；新門派的模擬玩家穿門派兵器和防裝，掉落本派秘笈（20%）與信物（15%）＋本派兵器／防裝（屍體可撿）；新補的 11 個門派（封山、白象寺、江津武館、俠客全真、金獅鏢局、牧師公會、坦格拉美亞盜賊公會、失落戰士／騎士／法師公會、金庸少林）也在其中。玩家可用 `give 〈兵器／防具〉 to 〈模擬玩家〉` 贈裝：`sim.giveGear` 只在空槽或新裝備較好時替換（`items.gearScore`：先比 tier 1–5，同級再比實際傷害／護甲），舊裝備收進模擬玩家包袱。`tests/v27.test.js`、`tests/v33.test.js`、`tests/v38.test.js`、`tests/v41.test.js` 會檢查。
 
 **敵方 MH**：`mh: { name: '盜賊 MH「鐵鴉」', power: 40, armor: 10, hp: 600 }`。有這個欄位的 NPC 一出生就在機甲裡，flags 加 `machine`。
 
@@ -129,7 +130,22 @@ master: {
 | 35–50 | 遺跡怪、首領 |
 | 60–100 | 師兄 |
 | 150–200 | 掌門 |
-| 300 | 原作人物，nokill |
+| 300 | 原作人物；50 級以上不再 nokill（可挑戰、可擊殺，陣亡會【江湖】公告） |
+
+## 修真境界加成
+
+`core/realms.js` 的 `REALMS` 每階有 `attrBonus`、`basicBonus`、`mult`：
+
+| 境界 | attrBonus（所有屬性） | basicBonus（基本功夫） | mult（技能上限倍率） |
+| --- | --- | --- | --- |
+| 凡人 | 0 | 0 | 1.00 |
+| 練氣 | +20% | +10% | 1.10 |
+| 築基 | +30% | +15% | 1.15 |
+| 金丹 | +50% | +25% | 1.25 |
+| 元嬰 | +70% | +35% | 1.35 |
+| 化神 | +90% | +45% | 1.45 |
+
+只套玩家（NPC 維持以等級為準的平衡）；`attrs` 仍存基礎值，`Living.attr(k)`／`effAttrs()` 即時換算有效屬性，`score` 會顯示加成。基本功夫加成作用在 `skills.basicEff`（有效等級的基本功部分），特殊功夫不乘；`cap()` 用有效悟性與 `mult`。`tests/v42.test.js` 會檢查。
 
 ## 物品
 

@@ -20,14 +20,23 @@ export default {
     return this.defs[id]?.name || id;
   },
 
-  // 有效等級 = 基本功 ÷ 2 + 激發的特殊功（加上暫時的 buff）
-  // NPC 一律用等級換算（0.75 × level），不受內容檔裡技能寫多高影響，難度只看 level 與菁英／首領標記
-  eff(l, cat) {
-    if (!l.isPlayer && l.level) return Math.round(l.level * 0.75) + (l.buffs?.[cat]?.amount || 0);
+  // 基本功的有效等級部分：玩家 = floor(基本 × (1 + 境界 basicBonus) / 2)；
+  // NPC 一律用等級換算（0.75 × level），不受內容檔裡技能寫多高影響，難度只看 level 與菁英／首領標記。
+  // 只算基本功夫，特殊功不乘基本加成；戰鬥的防禦成功率等多門功夫加總時也共用這個底數。
+  basicEff(l, cat) {
+    if (!l.isPlayer && l.level) return Math.round(l.level * 0.75);
     const base = l.skills[cat] || 0;
-    const special = Math.max(0, ...this.list(l, cat).map((sp) => l.skills[sp] || 0));
+    const bonus = l.isPlayer ? (REALMS[l.realm || 0]?.basicBonus || 0) : 0;
+    return Math.floor((base * (1 + bonus)) / 2);
+  },
+
+  // 有效等級 = 基本功的有效部分 + 激發的特殊功（加上暫時的 buff）
+  // 特殊功本身不乘基本加成（使用者只說基本功夫）
+  eff(l, cat) {
     const buff = l.buffs?.[cat]?.amount || 0;
-    return Math.floor(base / 2) + special + buff;
+    if (!l.isPlayer && l.level) return this.basicEff(l, cat) + buff;
+    const special = Math.max(0, ...this.list(l, cat).map((sp) => l.skills[sp] || 0));
+    return this.basicEff(l, cat) + special + buff;
   },
 
   // ---------- 同一類可以同時激發多門特殊功夫（內功也可以） ----------
@@ -79,10 +88,12 @@ export default {
     return [...cats].filter((c) => this.isEnabled(l, c, sp));
   },
 
-  // 技能上限 = ∛(exp×10 + 1000) × 悟性倍率 × 境界倍率
+  // 技能上限 = ∛(exp×10 + 1000) × 悟性倍率（有效悟性）× 境界倍率
+  // 有效悟性：玩家依境界加成；假物件（舊測試）沒有 attr() 時退回 attrs.int
   cap(l) {
-    const wx = 1 + ((l.attrs.int || 20) - 20) * 0.01;
-    return Math.floor(Math.cbrt(l.exp * 10 + 1000) * wx * REALMS[l.realm || 0].mult);
+    const int = (typeof l.attr === 'function' ? l.attr('int') : l.attrs?.int) || 20;
+    const wx = 1 + (int - 20) * 0.01;
+    return Math.floor(Math.cbrt(l.exp * 10 + 1000) * wx * (REALMS[l.realm || 0] || REALMS[0]).mult);
   },
 
   // 從 lv 級升到 lv+1 級要多少技能點：線性的平緩曲線（舊版是 (lv+1)²，高等級時太陡）

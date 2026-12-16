@@ -12,9 +12,22 @@ const CAP_PER_LEVEL = 0.03;
 const CAP_MIN = 0.05;
 const CAP_MAX = 0.95;
 
+// 有效屬性（玩家依境界加成；NPC 維持基礎值；假物件退回 attrs）
+const attrOf = (l, k) => (typeof l?.attr === 'function' ? l.attr(k) : (l?.attrs?.[k] ?? 20));
+
 export default {
   init(world) {
     this.world = world;
+  },
+
+  // 師傅與 50 級以上的高階對手不吃 nokill：可以挑戰、擊殺，陣亡照樣公告。
+  // 50 級以下的一般 NPC（村民、掌櫃、說書人等）仍保留 nokill 的保護。
+  isProtected(l) {
+    if (!l) return false;
+    const flagged = typeof l.has === 'function' ? l.has('nokill') : (l.flags || []).includes('nokill');
+    if (!flagged) return false;
+    if (l.master) return false;
+    return (l.level || 0) <= 50;
   },
 
   // 是否可以出手；回傳錯誤訊息或 null
@@ -25,7 +38,7 @@ export default {
     if (t.ghost) return '對方只是一縷魂魄。';
     if (t.room() !== room) return '對方不在這裡。';
     if (room.has('safe')) return '這裡是清靜之地，禁止打鬥。';
-    if (t.has('nokill')) return `${t.name}不是你能動手的對象。`;
+    if (this.isProtected(t)) return `${t.name}不是你能動手的對象。`;
     if (t.isFatima) {
       if (a.isPlayer) {
         a.wanted += 2000;
@@ -63,7 +76,7 @@ export default {
 
   // 玩家現在能不能挑戰這個 NPC；不能的話回傳原因
   challengeBlock(p, t) {
-    if (!p?.isPlayer || !(t instanceof Npc) || !t.protoId || t.has('nokill')) return null;
+    if (!p?.isPlayer || !(t instanceof Npc) || !t.protoId || this.isProtected(t)) return null;
     const until = p.rematch?.[t.protoId] || 0;
     if (until > this.world.pulses) return { kind: 'rematch', rounds: Math.ceil((until - this.world.pulses) / 8) };
     if (p.lostTo?.[t.protoId] && this.tooStrong(p, t)) return { kind: 'strong' };
@@ -239,7 +252,7 @@ export default {
     if (t.dead || !a.env) return;
     this.martialFollow(a, t);
     if (t.dead || !a.env) return;
-    const extra = ((a.attrs.dex || 20) - (t.attrs.dex || 20)) / 100 + (this.world.d.items?.bonus(a, 'extra') || 0) / 100;
+    const extra = (attrOf(a, 'dex') - attrOf(t, 'dex')) / 100 + (this.world.d.items?.bonus(a, 'extra') || 0) / 100;
     if (extra > 0 && this.world.rng.chance(extra) && t.unconscious <= 0 && a.targets.includes(t)) this.attack(a, t);
   },
 
@@ -265,7 +278,7 @@ export default {
     const L = S.list(t, slot);
     const nb = this.neiliBonus(t);
     const extra = slot === 'dodge' ? (w.d.items?.bonus(t, 'dodge') || 0) : 0;
-    const attr = slot === 'dodge' ? t.attrs.dex : t.attrs.str / 2;
+    const attr = slot === 'dodge' ? attrOf(t, 'dex') : attrOf(t, 'str') / 2;
     const guard = slot === 'parry' && t.guard > 0 ? 2 : 1;
     const power = (lv, sp) => (lv + extra) * 2 * (slot === 'dodge' ? (S.def(sp)?.dodgeBonus || 1) : 1) + attr + nb;
     const one = (p, sp) => (DEFENSE * guard * p) / (ap + p) * S.forceBoost(t, sp) / atkBoost;
@@ -274,7 +287,7 @@ export default {
       const sp = L.length > 1 ? S.pick(t, slot) : L[0] || null;
       parts = [{ sp, chance: one(power(S.eff(t, slot), sp), sp) }];
     } else {
-      const base = Math.floor((t.skills[slot] || 0) / 2) + (t.buffs?.[slot]?.amount || 0);
+      const base = S.basicEff(t, slot) + (t.buffs?.[slot]?.amount || 0);
       const top = Math.max(1, ...L.map((sp) => t.skills[sp] || 0));
       parts = L.map((sp) => {
         const lv = t.skills[sp] || 0;
@@ -339,7 +352,7 @@ export default {
   },
 
   attackPower(a, cat) {
-    let ap = this.world.d.skills.eff(a, cat) * 2 + (cat === 'spells' ? a.attrs.int : a.attrs.str) + Math.cbrt(Math.max(0, a.exp)) + this.neiliBonus(a);
+    let ap = this.world.d.skills.eff(a, cat) * 2 + (cat === 'spells' ? attrOf(a, 'int') : attrOf(a, 'str')) + Math.cbrt(Math.max(0, a.exp)) + this.neiliBonus(a);
     if (a.isPlayer && this.world.d.fatima?.present(a)) ap *= 1.1;
     return ap;
   },
@@ -453,7 +466,7 @@ export default {
     const I = this.world.d.items;
     const wps = bare ? [] : a.weapons();
     const weaponDmg = wps.reduce((s, wp) => s + (I ? I.weaponDamage(wp) : wp.weapon.damage), 0) * (a.isPlayer ? 1 : 0.5);
-    const raw = weaponDmg + (cat === 'spells' ? a.attrs.int : a.attrs.str) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
+    const raw = weaponDmg + (cat === 'spells' ? attrOf(a, 'int') : attrOf(a, 'str')) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
     return raw * (a.enraged || 1);
   },
 
@@ -542,12 +555,14 @@ export default {
     if (player?.isFatima) player = player.owner;
     // 結盟中的模擬玩家打倒的，算在盟主（玩家）頭上：經驗、任務、懸賞都算
     if (player?.sim && player.ally?.leader) player = player.ally.leader;
+    let announcedStrong = false;
+    const S = w.d.skills;
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
       // 以弱勝強：擊殺比自己高 10 級以上的對手，江湖公告
-      const S = w.d.skills;
       const gap = S.power(t) - S.power(player);
       if (gap > 10 && !t.summoned) {
+        announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
         w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
       }
@@ -555,6 +570,16 @@ export default {
       w.d.team?.share(player, t);
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
+    }
+    // 高階對手（>50 級或師門師父）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
+    if (t instanceof Npc && !t.sim && !t.summoned && ((t.level || 0) > 50 || !!t.master) && !announcedStrong && killer && killer !== t) {
+      const who = player instanceof Player
+        ? `${player.name}（${S.power(player)} 級）`
+        : killer.sim
+          ? `${killer.name}（模擬玩家，${killer.level || S.power(killer)} 級）`
+          : `${killer.name}（${S.power(killer)} 級）`;
+      const label = t.master ? '師門師父' : '高階高手';
+      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${t.level || S.power(t)} 級）！`, '{HIR}');
     }
     // 模擬玩家結盟的討伐目標倒下：任務完成、解除結盟
     w.d.sim?.onTargetDead(t, killer);
@@ -686,8 +711,8 @@ export default {
       return r && (!me.mech || r.mhAllowed()) && r.zone !== 'ghost' && !(r.floor && r.floor > (me.tower || 0) + 1);
     });
     if (!exits.length) return me.tell('這裡無路可逃！\n');
-    const enemyDex = Math.max(...me.targets.map((x) => x.attrs.dex || 20), 0);
-    const chance = 0.4 + (me.attrs.dex - enemyDex) / 100 + w.d.skills.eff(me, 'dodge') / 300;
+    const enemyDex = Math.max(...me.targets.map((x) => attrOf(x, 'dex')), 0);
+    const chance = 0.4 + (attrOf(me, 'dex') - enemyDex) / 100 + w.d.skills.eff(me, 'dodge') / 300;
     if (!w.rng.chance(Math.max(0.1, Math.min(0.9, chance)))) {
       me.busy = 1;
       return me.act(`${me.name}想要逃跑，卻被攔了回來！\n`, `${auto ? '{YEL}你想趁亂撤退，' : '你想要逃跑，'}卻被攔了回來！{NOR}\n`);
@@ -701,7 +726,7 @@ export default {
   // kill／fight 沒指定對象時，自動挑一個：先挑正在打我的，再挑主動怪，最後挑一般怪（不挑商人、師父、衛兵、法提瑪）
   autoTarget(me) {
     const room = me.room();
-    const npcs = room.livings().filter((l) => l instanceof Npc && !l.has('nokill') && !l.isFatima && l.unconscious <= 0 && !l.ghost && !this.challengeBlock(me, l));
+    const npcs = room.livings().filter((l) => l instanceof Npc && !this.isProtected(l) && !l.isFatima && l.unconscious <= 0 && !l.ghost && !this.challengeBlock(me, l));
     const safeToHit = (l) => !l.shop && !l.master && !l.has('guard') && !l.claimGuard && !l.sim;
     return npcs.find((l) => l.targets.includes(me)) || npcs.find((l) => l.has('aggressive')) || npcs.find(safeToHit) || null;
   },

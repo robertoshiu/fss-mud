@@ -77,7 +77,7 @@ export default {
     const starving = l.isPlayer && (l.food <= 0 || l.water <= 0);
     const before = l.hp;
     if (!starving) {
-      l.hp = Math.min(l.maxHp, l.hp + Math.max(1, Math.floor(l.maxHp * 0.02 + l.attrs.con / 10)));
+      l.hp = Math.min(l.maxHp, l.hp + Math.max(1, Math.floor(l.maxHp * 0.02 + l.attr('con') / 10)));
       l.jing = Math.min(l.maxJing, l.jing + Math.max(1, Math.floor(l.maxJing * 0.03)));
     }
     l.neili = Math.min(l.maxNeili, l.neili + 1 + Math.floor(this.world.d.skills.eff(l, 'force') / 20));

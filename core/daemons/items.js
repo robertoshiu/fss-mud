@@ -36,6 +36,18 @@ export default {
     return !!(it?.weapon || it?.armor);
   },
 
+  // 裝備比較：先比強度等級（tier 1–5），同級再比實際傷害／護甲（含強化與詞綴）
+  gearScore(it) {
+    if (it?.weapon) return this.tier(it) * 10000 + this.weaponDamage(it);
+    if (it?.armor) return this.tier(it) * 10000 + this.armorAc(it);
+    return 0;
+  },
+
+  // 新裝備是否比身上的好（身上沒有裝備也算好）
+  betterGear(next, cur) {
+    return this.isGear(next) && (!cur || this.gearScore(next) > this.gearScore(cur));
+  },
+
   // 物品強度等級 1–5，決定需求境界與詞綴數值
   tier(it) {
     if (it.weapon) {
@@ -104,7 +116,7 @@ export default {
     for (const z of w.content.zones || []) {
       const zl = this.zoneLevel(z.id);
       for (const n of Object.values(z.npcs || {})) {
-        if (n.level && !(n.flags || []).includes('nokill')) {
+        if (n.level && !(n.flags || []).includes('nokill') && !n.master) {
           note(z.id, n.weapon, n.level);
           for (const ref of n.wear || []) note(z.id, ref, n.level);
           for (const ref of n.carry || []) note(z.id, ref, n.level);

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { makeWorld, newChar, goto } from './helpers.js';
 import { FAMILIES, SCHOOLS } from '../core/realms.js';
 import { SECT_FAMILIES, SECT_MASTERS, SECT_LODGES, SECT_SCHOOLS, installSects } from '../core/content/sects.js';
+import { MASTER_ARTS } from '../core/content/sect-arts.js';
 import LODGES from '../core/content/lodges.js';
 import skills from '../core/content/skills.js';
 import wEastern from '../core/content/zones/w-eastern.js';
@@ -174,8 +175,8 @@ test('每個師門：home、六個稱號、內功與 rank 1 師父；world.valid
     assert.ok(rank1.length >= 1, `${id} 至少有一位 rank 1 入門師父`);
     for (const m of rank1) {
       assert.equal(m.master.family, id, `${m.id} 的 master.family`);
-      // 新門派與舊異界 9 派的師父都要有 nokill；星團四派沿用原設定，不在這裡改動。
-      if (SECT_FAMILIES[id] || OLD_MASTERS[m.id]) assert.ok((m.flags || []).includes('nokill'), `${m.id} 有 nokill（不能殺師父）`);
+      // 師父不需要 nokill：53 位師父全部可以挑戰、擊殺（擊殺會公告）；不再有 nokill。
+      assert.ok(!(m.flags || []).includes('nokill'), `${m.id} 沒有 nokill（師父可以擊殺）`);
       assert.ok(w.d.nav.spawnRoomOf(m.id), `${m.id} 有生成房間`);
       assert.equal(m.master.teaches[f.force], m.master.teaches.force, `${m.id} 教本門內功`);
     }
@@ -219,7 +220,7 @@ test('每個師門：home、六個稱號、內功與 rank 1 師父；world.valid
     assert.equal(proto.master?.family, spec.family, `${npcId} 屬於 ${spec.family}`);
     assert.equal(proto.master.rank, 1, `${npcId} 是 rank 1 入門師父`);
     assert.ok(!proto.master.public, `${npcId} 不是 public 師父`);
-    assert.ok(proto.flags.includes('nokill'), `${npcId} 有 nokill`);
+    assert.ok(!proto.flags.includes('nokill'), `${npcId} 沒有 nokill（師父可以擊殺）`);
     assert.equal(w.d.nav.spawnRoomOf(npcId), spec.room, `${npcId} 生成在 ${spec.room}`);
     assert.ok(restWithin(w, spec.room), `${spec.room} 兩步內有休息處`);
     // master.teaches 由 spec 自動組出：內功、主修基本功、招架、輕功、讀書識字、本門內功。
@@ -261,14 +262,16 @@ test('每個師門：home、六個稱號、內功與 rank 1 師父；world.valid
     assert.equal(m.master?.family, family, `${id} 的門派不變`);
     assert.equal(m.master.rank, 1);
     assert.ok(!m.master.public);
-    assert.deepEqual(m.master.teaches, teaches, `${id} 的舊師父設定沒有被改動`);
+    const expected = { ...teaches };
+    for (const art of MASTER_ARTS[id] || []) if (!(art in expected)) expected[art] = m.level;
+    assert.deepEqual(m.master.teaches, expected, `${id} 的舊設定保留，只多教特殊功夫`);
     assert.equal(w.d.nav.spawnRoomOf(id), FAMILIES[family].home, `${id} 還在原本的門派大本營`);
   }
   for (const id of ['capital/knight-senior', 'capital/mage-senior', 'mountains/taiyi-senior', 'mountains/liuyun-senior']) {
     assert.equal(w.protos.get(id).master?.rank, 1, `${id} 是星團的 rank 1 師父`);
   }
-  // 王重陽原本沒有 flags，掛上師父後補了 nokill；既有 ask 條目也都還在。
-  assert.ok(w.protos.get('w-xiuzhen/wang-chongyang').flags.includes('nokill'));
+  // 王重陽掛上師父後不補 nokill；既有 ask 條目也都還在。
+  assert.ok(!w.protos.get('w-xiuzhen/wang-chongyang').flags.includes('nokill'));
   assert.ok(w.protos.get('w-eastern/monk').ask['白象寺|佛門'], '無念大師的既有 ask 保留');
   assert.ok(w.protos.get('w-pili/su-huanzhen').ask['棄天帝'], '素還真的既有 ask 保留');
   assert.ok(w.protos.get('w-xiake/chengguan').ask['武學|武功|拳法'], '澄觀的既有 ask 保留');

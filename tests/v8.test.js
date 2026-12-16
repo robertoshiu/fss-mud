@@ -58,8 +58,12 @@ test('切磋練功：逃跑沒有指點，對方恢復原狀', async () => {
   assert.equal(p.exp, exp0);
 });
 
-test('切磋練功：一般人物還是不能在清靜之地動手', async () => {
+test('切磋練功：50 級以下的一般人物不能動手；清靜之地對誰都不能動手', async () => {
   const { w, c, p } = await setup();
-  goto(w, p, 'w-xiake/tavern');
-  assert.match(await c.cmd('fight 百曉生'), /清靜之地|不是你能動手/);
+  goto(w, p, 'village/woods');
+  const elder = w.clone('village/elder');
+  elder.moveTo(p.room());
+  assert.match(await c.cmd(`fight ${elder.name}`), /不是你能動手/);
+  goto(w, p, 'w-xiake/teahouse');
+  assert.match(await c.cmd('fight 紅豆'), /清靜之地/);
 });

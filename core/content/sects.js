@@ -4,11 +4,15 @@
 //   SECT_MASTERS   40 位入門師父（29 位既有 NPC＋11 位新 NPC），全部 rank 1、非 public
 //   SECT_LODGES    18 處新休息處
 //   SECT_SCHOOLS   新內功的流派名稱
-//   installSects(zones)  把師父掛到 NPC、新 NPC 放進房間生怪、補 nokill 與 ask['拜師|入門|加入']
+//   installSects(zones)  把師父掛到 NPC、新 NPC 放進房間生怪、補 ask['拜師|入門|加入']（師父不再 nokill）
 // 由 core/content/index.js 在載入內容時呼叫；idempotent，重複呼叫不會重複生怪或重複掛師父。
 
 import skills from './skills.js';
 import { SECT_LORE, NEW_NPC_LORE } from './sect-lore.js';
+import { SECT_ARTS, MASTER_ARTS } from './sect-arts.js';
+
+// 新特殊功夫先併進 skills，installSects 與 world 都看得到（既有功夫不覆蓋）。
+for (const [id, def] of Object.entries(SECT_ARTS)) if (!skills[id]) skills[id] = def;
 
 // 40 個新門派。home 是入門師父所在的房間；每個門派 6 個稱號，對應凡人到化神六個境界。
 export const SECT_FAMILIES = {
@@ -461,11 +465,6 @@ export function autoTeaches(spec, family) {
   return { ...t, ...(spec.extraTeaches || {}) };
 }
 
-function ensureNokill(proto) {
-  if (!Array.isArray(proto.flags)) proto.flags = [];
-  if (!proto.flags.includes('nokill')) proto.flags.push('nokill');
-}
-
 function ensureAsk(proto, family, forceName) {
   if (!proto.ask || typeof proto.ask !== 'object') proto.ask = {};
   if (!proto.ask['拜師|入門|加入']) proto.ask['拜師|入門|加入'] = MASTER_ASK(family, forceName);
@@ -519,7 +518,7 @@ export function installSects(zones) {
           desc: n.desc || `${n.title || ''}${n.name}。`,
           gender: n.gender || 'male',
           level: spec.level,
-          flags: ['nokill'],
+          flags: [],
         };
       }
       // 新 NPC：房間生怪（最多 1 隻）；已經有就不重複加。
@@ -539,7 +538,6 @@ export function installSects(zones) {
       rank: 1,
       teaches: spec.teaches ? { ...spec.teaches } : autoTeaches(spec, family),
     };
-    ensureNokill(proto);
     ensureAsk(proto, family, forceName);
     // 新 NPC：用原作向描述、對白與問答；既有師父：只補門派問答與新對白，不覆蓋原本內容。
     const npcLore = spec.newNpc ? NEW_NPC_LORE[fullId] : null;
@@ -554,5 +552,29 @@ export function installSects(zones) {
       mergeChat(proto, lore.chat);
     }
   }
+  // 師父不需要 nokill：所有師父（含舊 13 派與星團四派）都拿掉 nokill；
+  // 高階對手（>50 級）能否動手改由 combat.isProtected 判斷，擊殺照樣公告。
+  for (const zone of Object.values(zones)) {
+    for (const proto of Object.values(zone.npcs || {})) {
+      if (proto.master && Array.isArray(proto.flags)) proto.flags = proto.flags.filter((f) => f !== 'nokill');
+    }
+  }
   return zones;
+}
+
+// 把 53 位師父的特殊功夫寫進 master.teaches（等級用師父等級；重複呼叫 idempotent）。
+export function installSectArts(zones) {
+  let count = 0;
+  for (const [npcId, arts] of Object.entries(MASTER_ARTS)) {
+    const zi = npcId.indexOf('/');
+    const proto = zones[npcId.slice(0, zi)]?.npcs?.[npcId.slice(zi + 1)];
+    if (!proto?.master) throw new Error(`installSectArts: 找不到師父 ${npcId}`);
+    for (const art of arts) {
+      if (!skills[art]) throw new Error(`installSectArts: ${npcId} 要教的 ${art} 不存在`);
+      // 既有課程（例如本門內功）保留原本設定的上限，只補上沒教過的特殊功夫。
+      if (!proto.master.teaches[art]) proto.master.teaches[art] = proto.level || 100;
+      count++;
+    }
+  }
+  return count;
 }

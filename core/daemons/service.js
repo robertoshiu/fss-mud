@@ -26,7 +26,7 @@ export default {
       for (const s of room.spawns || []) {
         if (s.kind !== 'npc') continue;
         const p = w.protos.get(s.id);
-        if (!p?.level || !(p.flags || []).includes('aggressive') || (p.flags || []).includes('nokill')) continue;
+        if (!p?.level || !(p.flags || []).includes('aggressive') || w.d.combat.isProtected(p)) continue;
         lv = Math.max(lv, p.level);
       }
       if (lv) map.set(room.id, lv);
@@ -251,7 +251,8 @@ export default {
   trainable(proto) {
     const f = proto?.flags || [];
     if (!proto || proto.kind !== 'npc' || !proto.level) return false;
-    if (['nokill', 'shopkeeper', 'guard', 'tower', 'spar', 'boss'].some((x) => f.includes(x))) return false;
+    if (['shopkeeper', 'guard', 'tower', 'spar', 'boss'].some((x) => f.includes(x))) return false;
+    if (this.world.d.combat.isProtected(proto)) return false;
     if (proto.shop || proto.master) return false;
     // 不主動攻擊的人：有名有姓的人物、或只會聊天不掉東西的平民（老農夫）不算練功對象
     const human = !f.includes('animal') && !f.includes('machine') && proto.gender !== 'none';
@@ -372,7 +373,7 @@ export default {
     };
     // 怪物與人物：掉落、隨身帶的（一定掉）、穿戴的（四分之一機率）
     for (const npc of w.protos.values()) {
-      if (npc.kind !== 'npc' || (npc.flags || []).includes('nokill')) continue;
+      if (npc.kind !== 'npc' || w.d.combat.isProtected(npc)) continue;
       const roomId = nav.spawnRoomOf(npc.id);
       if (!roomId) continue;
       const rank = (npc.flags || []).includes('boss') ? '首領' : (npc.flags || []).includes('elite') ? '菁英' : '';

@@ -108,14 +108,14 @@ export default [
           me.tell('你的潛能用完了，多去歷練一番吧。\n');
           break;
         }
-        const cost = Math.max(5, 15 - Math.floor(me.attrs.int / 3));
+        const cost = Math.max(5, 15 - Math.floor(me.attr('int') / 3));
         if (me.jing < cost) {
           me.tell('你精神不濟，學不進去了。休息一下或用 tuna 恢復精神。\n');
           break;
         }
         me.pot--;
         me.jing -= cost;
-        S.improve(me, skill, (me.attrs.int + w.rng.int(me.attrs.int) + 1) * S.LEARN_MULT);
+        S.improve(me, skill, (me.attr('int') + w.rng.int(me.attr('int')) + 1) * S.LEARN_MULT);
         done++;
       }
       if (done) {
@@ -160,7 +160,7 @@ export default [
         }
         me.hp -= hpCost;
         if (me.neili >= 5) me.neili -= 5;
-        S.improve(me, sp, (Math.floor((me.attrs.con + me.attrs.dex) / 4) + w.rng.int(10) + 1) * S.LEARN_MULT);
+        S.improve(me, sp, (Math.floor((me.attr('con') + me.attr('dex')) / 4) + w.rng.int(10) + 1) * S.LEARN_MULT);
         done++;
       }
       if (done) me.act(`${me.name}一招一式地演練起${S.name(sp)}。\n`, `你反覆演練了 ${done} 遍${S.name(sp)}。\n`);
@@ -198,7 +198,7 @@ export default [
           break;
         }
         me.jing -= 15;
-        S.improve(me, skill, (Math.floor(me.attrs.int / 2) + w.rng.int(Math.floor(me.attrs.int / 2) + 1) + 1) * S.LEARN_MULT);
+        S.improve(me, skill, (Math.floor(me.attr('int') / 2) + w.rng.int(Math.floor(me.attr('int') / 2) + 1) + 1) * S.LEARN_MULT);
         done++;
       }
       if (done) me.act(`${me.name}捧著${it.name}讀得津津有味。\n`, `你研讀了 ${done} 遍${it.name}。\n`);
@@ -314,7 +314,7 @@ export default [
         C.msg(room, pf.msg, me, t, wv);
         // 同門派的內功加成這一招的成功率
         const ap = C.attackPower(me, pf.cat) * S.forceBoost(me, pf.skill);
-        const dp = S.eff(t, 'dodge') * 2 + t.attrs.dex;
+        const dp = S.eff(t, 'dodge') * 2 + t.attr('dex');
         if (w.rng.random() * (ap + dp) < ap) {
           t.busy += pf.rounds;
           C.msg(room, '{HIY}結果$n被制住，一時之間動彈不得！{NOR}', me, t);

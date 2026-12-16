@@ -20,7 +20,8 @@ test('苦境武林第四批：三途判、西丘三君、青陽子、魔魁、�
   assert.ok(w.room('w-pili/qianxie-cave').livings().some((l) => l.name === '業途靈'), '業途靈在千邪洞');
   for (const id of ['yetuling', 'qingyangzi', 'banchijian']) {
     const proto = w.protos.get(`w-pili/${id}`);
-    assert.ok(proto.flags.includes('spar') && proto.flags.includes('nokill'), `${id} 可以切磋、不能殺`);
+    assert.ok(proto.flags.includes('spar'), `${id} 可以切磋`);
+    assert.ok(!proto.flags.includes('nokill'), `${id} 超過 50 級，不再是 nokill（可擊殺、會公告）`);
   }
   for (const id of ['guiwangguan', 'shantao-jun', 'mokui']) assert.ok(w.protos.get(`w-pili/${id}`).flags.includes('boss'), `${id} 是首領`);
   assert.ok(!w.protos.get('w-pili/yunxiu-jun').flags.includes('aggressive'), '雲岫君不主動攻擊');

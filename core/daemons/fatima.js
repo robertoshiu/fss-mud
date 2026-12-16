@@ -181,7 +181,8 @@ export default {
     const list = [...c.candidates].filter((p) => p.room() === c.room && w.players.has(p.id));
     if (!list.length) return c.room.broadcast(`${t.name}環視空蕩蕩的工房，又閉上了眼睛。\n`);
     const score = (p) => {
-      const a = p.attrs;
+      // 玩家屬性合計吃境界加成（NPC 不會來參加披露會，仍用 effAttrs 相容）
+      const a = p.effAttrs ? p.effAttrs() : p.attrs;
       return a.str + a.int + a.con + a.dex + a.luck + p.realm * 10 + Math.min(50, p.fame / 10) + w.rng.random() * 30;
     };
     const guaranteed = list.filter((p) => w.d.quest.current(p)?.id === 'ceremony');

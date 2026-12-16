@@ -195,7 +195,8 @@ export default {
       && l.protoId && !l.master && !l.shop && !l.isFatima
       // 有名有姓、會說話的人物（劇情、任務 NPC）不打，免得壞了玩家的任務
       && !l.proto?.title && !Object.keys(l.ask || {}).length
-      && !['nokill', 'boss', 'shopkeeper', 'spar', 'guard', 'tower'].some((f) => l.has(f))
+      && !['boss', 'shopkeeper', 'spar', 'guard', 'tower'].some((f) => l.has(f))
+      && !this.world.d.combat.isProtected(l)
       && S.power(l) <= npc.level + 2);
     if (!ok.length) return null;
     return ok.reduce((a, b) => (S.power(b) > S.power(a) ? b : a));
@@ -289,7 +290,36 @@ export default {
 
   // 可以討伐的對象（不看等級）
   huntable(l) {
-    return l instanceof Npc && !l.sim && !l.dead && !!l.env && !l.has('nokill') && !l.isFatima && !l.master && !l.shop;
+    return l instanceof Npc && !l.sim && !l.dead && !!l.env && !this.world.d.combat.isProtected(l) && !l.isFatima && !l.master && !l.shop;
+  },
+
+  // 玩家把兵器／防裝交給模擬玩家：空著就裝備；比身上好的才替換，較差或同級的不收。
+  // 換下的舊裝備留在模擬玩家的包袱裡（陣亡時一併掉出）；贈裝只影響本次生成，重生後恢復原本門派裝備。
+  giveGear(player, npc, it) {
+    const w = this.world;
+    const I = w.d.items;
+    if (!I?.isGear(it)) return false;
+    if (npc.isFighting()) {
+      player.tell(`${npc.name}正忙著交手，沒空理你。\n`);
+      return true;
+    }
+    const slot = it.weapon ? 'weapon' : it.armor.slot;
+    const cur = npc.equip[slot] || null;
+    if (cur && !I.betterGear(it, cur)) {
+      player.tell(`${npc.name}看了看${it.short()}，搖了搖頭：「我身上的${cur.name}比較稱手。」\n`);
+      return true;
+    }
+    it.moveTo(npc);
+    if (cur) {
+      cur.equipped = null;
+      delete npc.equip[slot];
+    }
+    npc.equip[slot] = it;
+    it.equipped = slot;
+    const verb = slot === 'weapon' ? '握起' : '穿上';
+    player.tell(`你把${it.short()}交給${npc.name}；${npc.name}${verb}了它${cur ? `，把${cur.name}收進包袱` : ''}。\n`);
+    npc.room()?.broadcast(`${npc.name}接過${it.short()}，${verb}了它${cur ? `，換下${cur.name}` : ''}。\n`, npc, player);
+    return true;
   },
 
   // 夠格結盟討伐：比玩家高 ALLY_GAP 級以上
@@ -392,7 +422,7 @@ export default {
     if (sim.ally && sim.ally.leader !== p) return `${sim.name}已經和${sim.ally.leader.name}結盟了。`;
     if (sim.ally?.leader === p) return `${sim.name}已經是你的盟友了。`;
     if (!target) return '找不到這個討伐目標。';
-    if (target.has('nokill') || target.isFatima || target.master || target.shop) return `${target.name}不是能討伐的對象。`;
+    if (this.world.d.combat.isProtected(target) || target.isFatima || target.master || target.shop) return `${target.name}不是能討伐的對象。`;
     const gap = S.power(target) - S.power(p);
     if (gap < this.ALLY_GAP) return `${target.name}（${S.power(target)} 級）沒有比你（${S.power(p)} 級）高 ${this.ALLY_GAP} 級以上，自己來吧。`;
     if (target.dead || !target.env) return `${target.name}已經不在了，請重新 ally targets 選目標。`;
