@@ -4,6 +4,7 @@ import { Item, Npc, Player } from '../entity.js';
 import { findIn, findLiving } from '../parser.js';
 import { pad } from '../text.js';
 import { FAMILIES } from '../realms.js';
+import { NPC_ARTS } from '../content/related-arts.js';
 
 function primaryCat(def, id) {
   return def?.cats ? def.cats[0] : id;
@@ -46,17 +47,22 @@ function skillList(me, l, w) {
 
 export default [
   {
-    name: 'skills', aliases: ['sk', '武功'], free: true, usage: 'skills [師父]', help: '查看自己的武功，或在師父面前查看他能教什麼。',
+    name: 'skills', aliases: ['sk', '武功'], free: true, usage: 'skills [師父或相關人士]', help: '查看自己的武功，在師父面前查看他能教什麼，或查看相關人士會哪些武功。',
     fn(me, arg, w) {
       if (!arg) return me.tell(skillList(me, me, w));
       const t = findLiving(me, arg);
       if (!t) return me.tell('這裡沒有這個人。\n');
-      if (t instanceof Npc && t.master) {
-        const S = w.d.skills;
-        let o = `${t.name}可以傳授的武功${t.master.public ? '' : `（${FAMILIES[t.master.family]?.name}）`}：\n`;
-        for (const [k, lim] of Object.entries(t.master.teaches)) o += `  ${pad(S.name(k), 12)}${pad(`(${k})`, 18)}最高 ${lim} 級\n`;
-        o += canLearnFrom(me, t) ? '{HIG}你可以向他學習。（learn 〈師父〉 〈技能〉 [次數]）{NOR}\n' : '你目前沒辦法向他學習，要先拜師（bai）。\n';
-        return me.tell(o);
+      if (t instanceof Npc) {
+        if (t.master) {
+          const S = w.d.skills;
+          let o = `${t.name}可以傳授的武功${t.master.public ? '' : `（${FAMILIES[t.master.family]?.name}）`}：\n`;
+          for (const [k, lim] of Object.entries(t.master.teaches)) o += `  ${pad(S.name(k), 12)}${pad(`(${k})`, 18)}最高 ${lim} 級\n`;
+          o += canLearnFrom(me, t) ? '{HIG}你可以向他學習。（learn 〈師父〉 〈技能〉 [次數]）{NOR}\n' : '你目前沒辦法向他學習，要先拜師（bai）。\n';
+          return me.tell(o);
+        }
+        // 相關人士（不是入門師父、但依原作設定會本派／家傳武功）可以查看他會哪些武功。
+        if (Object.prototype.hasOwnProperty.call(NPC_ARTS, t.protoId)) return me.tell(skillList(me, t, w));
+        return me.tell('你看不出對方的武功底細。\n');
       }
       if (t instanceof Player && (me.wiz >= 2 || me.sworn.some((s) => s.id === t.id) || me.spouse?.id === t.id)) return me.tell(skillList(me, t, w));
       me.tell('你看不出對方的武功底細。\n');

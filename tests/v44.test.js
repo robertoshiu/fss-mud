@@ -108,6 +108,8 @@ test('黃蓉會打狗棒法與黃藥師武功，實戰真的使出；郭靖降�
   assert.equal(huang.enable.staff, 'dagou-bang');
   assert.equal(huang.enable.unarmed, 'luoying-zhang');
   goto(w, p, 'w-xiake/tavern');
+  const skOut = strip(await c.cmd('skills 黃蓉'));
+  for (const art of ['打狗棒法', '落英神劍掌', '彈指神通', '玉簫劍法']) assert.ok(skOut.includes(art), `skills 黃蓉 看得到 ${art}`);
   await c.cmd('fight 黃蓉');
   p.hp = 99999;
   c.clear();

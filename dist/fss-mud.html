@@ -42628,7 +42628,7 @@ __exports.default = {
 十個區域、五十三個師門（星團 4、東方故事 4、異想世界 4、再戰江湖 7、俠客古道 9、風雲城 3、坦格拉美亞 4、失落的國度 5、金庸修真錄 5、苦境武林 8）。
 每個區域只能拜一位師父（星團四選一；各異界多選一，俠客古道九大門派、再戰江湖五嶽劍派等）；不同區域可以同時拜師，最多同時保有 10 個區域的師門。
 拜師：到各地門派找收新人的師父（look 看誰是師父；ask 師父 about 拜師 可打聽），bai 〈師父〉 入門。星團四派經驗夠了還可以拜掌門為親傳弟子（rank 2），規則不變。
-入門後可向該區師父 learn 當地內功、基本功與本派特殊功夫；每位師父至少教 2 門非心法特殊功夫（例如洪七公的降龍十八掌、打狗棒法；小龍女的玉女素心劍、玉蜂針；無崖子的天山折梅手、天山六陽掌；張三豐的太極拳、太極劍），skills 〈師父〉 可看全部可學武功。除了師父，相關的既有 NPC 也會本派／家傳武功：黃蓉會打狗棒法與黃藥師的落英神劍掌、彈指神通、玉簫劍法；郭靖會降龍十八掌；楊過會玉女素心劍與黯然銷魂掌；令狐沖會獨孤九劍與華山劍法；師父本人與相關人士在切磋、戰鬥中都會真的使出來。師門任務：ask 〈師父〉 about 任務，完成後回去覆命，得到經驗、潛能與師門貢獻。
+入門後可向該區師父 learn 當地內功、基本功與本派特殊功夫；每位師父至少教 2 門非心法特殊功夫（例如洪七公的降龍十八掌、打狗棒法；小龍女的玉女素心劍、玉蜂針；無崖子的天山折梅手、天山六陽掌；張三豐的太極拳、太極劍），skills 〈師父〉 可看全部可學武功。除了師父，相關的既有 NPC 也會本派／家傳武功：黃蓉會打狗棒法與黃藥師的落英神劍掌、彈指神通、玉簫劍法；郭靖會降龍十八掌；楊過會玉女素心劍與黯然銷魂掌；令狐沖會獨孤九劍與華山劍法；師父本人與相關人士在切磋、戰鬥中都會真的使出來，在他們面前用 skills 〈名字〉 可看他們會的武功（例：skills 黃蓉）。師門任務：ask 〈師父〉 about 任務，完成後回去覆命，得到經驗、潛能與師門貢獻。
 每個師門都配有自己的武器、防裝、秘笈與信物：師父身上有兵器、防裝與隨身信物，打敗各派模擬玩家（help sim）可取得本派兵器、防裝，並有機會掉出秘笈與信物。ask 師父 about 師門 可聽本門來歷與原作典故，inspect 〈模擬玩家〉 可看完整掉落。
 師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。擊殺 50 級以上高階對手或師門師父會發布【江湖】公告。模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商人）；可以挑戰師傅，但只在模擬玩家等級低於師傅時。
 同區換門派：先 betray 〈世界〉 yes（例如 betray 俠客古道 yes）叛出該區師門，再 bai 新師父；betray yes 叛出所有門派。原門派學到的武功與絕招全部保留、照樣能激發與施展；之後可以改投別派或回頭重新拜入。原門派的人不會找你麻煩，你要動手也行。
@@ -52601,6 +52601,7 @@ const { Item, Npc, Player } = __require("core/entity.js");
 const { findIn, findLiving } = __require("core/parser.js");
 const { pad } = __require("core/text.js");
 const { FAMILIES } = __require("core/realms.js");
+const { NPC_ARTS } = __require("core/content/related-arts.js");
 
 function primaryCat(def, id) {
   return def?.cats ? def.cats[0] : id;
@@ -52643,17 +52644,22 @@ function skillList(me, l, w) {
 
 __exports.default = [
   {
-    name: 'skills', aliases: ['sk', '武功'], free: true, usage: 'skills [師父]', help: '查看自己的武功，或在師父面前查看他能教什麼。',
+    name: 'skills', aliases: ['sk', '武功'], free: true, usage: 'skills [師父或相關人士]', help: '查看自己的武功，在師父面前查看他能教什麼，或查看相關人士會哪些武功。',
     fn(me, arg, w) {
       if (!arg) return me.tell(skillList(me, me, w));
       const t = findLiving(me, arg);
       if (!t) return me.tell('這裡沒有這個人。\n');
-      if (t instanceof Npc && t.master) {
-        const S = w.d.skills;
-        let o = `${t.name}可以傳授的武功${t.master.public ? '' : `（${FAMILIES[t.master.family]?.name}）`}：\n`;
-        for (const [k, lim] of Object.entries(t.master.teaches)) o += `  ${pad(S.name(k), 12)}${pad(`(${k})`, 18)}最高 ${lim} 級\n`;
-        o += canLearnFrom(me, t) ? '{HIG}你可以向他學習。（learn 〈師父〉 〈技能〉 [次數]）{NOR}\n' : '你目前沒辦法向他學習，要先拜師（bai）。\n';
-        return me.tell(o);
+      if (t instanceof Npc) {
+        if (t.master) {
+          const S = w.d.skills;
+          let o = `${t.name}可以傳授的武功${t.master.public ? '' : `（${FAMILIES[t.master.family]?.name}）`}：\n`;
+          for (const [k, lim] of Object.entries(t.master.teaches)) o += `  ${pad(S.name(k), 12)}${pad(`(${k})`, 18)}最高 ${lim} 級\n`;
+          o += canLearnFrom(me, t) ? '{HIG}你可以向他學習。（learn 〈師父〉 〈技能〉 [次數]）{NOR}\n' : '你目前沒辦法向他學習，要先拜師（bai）。\n';
+          return me.tell(o);
+        }
+        // 相關人士（不是入門師父、但依原作設定會本派／家傳武功）可以查看他會哪些武功。
+        if (Object.prototype.hasOwnProperty.call(NPC_ARTS, t.protoId)) return me.tell(skillList(me, t, w));
+        return me.tell('你看不出對方的武功底細。\n');
       }
       if (t instanceof Player && (me.wiz >= 2 || me.sworn.some((s) => s.id === t.id) || me.spouse?.id === t.id)) return me.tell(skillList(me, t, w));
       me.tell('你看不出對方的武功底細。\n');
