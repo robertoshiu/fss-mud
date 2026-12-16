@@ -83,25 +83,25 @@ test('再戰江湖地圖：泰山十八盤北接恆山、西接嵩山峻極禪�
   }
 });
 
-test('80 級是分水嶺：90 級以上高階對手一律公告；80–89 一般對手只有高於玩家 10 級以上（弱勝強）才公告；80 級以下不公告', async () => {
+test('公告：複數型對手只有高於玩家 10 級以上（弱勝強）才公告；非複數型與 80 級以上一律公告；80 級以下不公告', async () => {
   const w = makeWorld();
   const { c, p } = await hero(w, 150);
   const S = w.d.skills;
   goto(w, p, 'village/woods');
 
-  // 90 級以上野獸（洪荒古獸 158 級）：公告（以弱勝強或高階野獸皆可）
+  // 洪荒古獸（158 級）是複數型野獸；玩家 55 級比牠低 53 級 → 以弱勝強公告。
   const beast = w.clone('w-pili/primal-beast');
   beast.moveTo(p.room());
   c.clear();
   w.d.combat.die(beast, p);
-  assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階野獸).*洪荒古獸/, '90 級以上野獸被擊殺要公告');
+  assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階野獸).*洪荒古獸/, '複數型野獸被弱勝強擊殺要公告');
 
-  // 80–89 級的一般對手（88 級雪嶺白羆）：不是高階對手，但比玩家（55 級）高 33 級 → 以弱勝強公告。
+  // 複數型的一般野獸（88 級雪嶺白羆）：比玩家（55 級）高 33 級 → 以弱勝強公告。
   const lowBeast = w.clone('w-xiake/tr-ridge-bear');
   lowBeast.moveTo(p.room());
   c.clear();
   w.d.combat.die(lowBeast, p);
-  assert.match(strip(c.text()), /【江湖】測試者（55 級）擊敗了比自己高 33 級的雪嶺白羆（88 級）/, '80–89 級一般對手比玩家高 10 級以上 → 以弱勝強公告');
+  assert.match(strip(c.text()), /【江湖】測試者（55 級）擊敗了比自己高 33 級的雪嶺白羆（88 級）/, '複數型一般對手比玩家高 10 級以上 → 以弱勝強公告');
 
   // 未達 80 級（79 級野獸）：即使比玩家高 10 級以上也不公告（80 是分水嶺）。
   const floorBeast = w.clone('w-xiake/tr-ridge-bear');
@@ -125,13 +125,13 @@ test('80 級是分水嶺：90 級以上高階對手一律公告；80–89 一般
   w.d.combat.die(lowBoss, p);
   assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '未達 80 級的非人物 Boss 不公告');
 
-  // 100 級非人物 Boss（劍聖幻影）：90 級以上高階對手，公告
+  // 100 級非人物 Boss（劍聖幻影）：非複數型，80 級以上一律公告
   const boss = w.clone('tower/g15');
   assert.equal(boss.rank, 'boss');
   boss.moveTo(p.room());
   c.clear();
   w.d.combat.die(boss, p);
-  assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階高手).*劍聖幻影/, '100 級非人物 Boss 仍是高階對手');
+  assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階高手).*劍聖幻影/, '100 級非人物 Boss 是非複數型，要公告');
 
   // 180 級天劫（星劫，非人物 Boss）也仍公告
   const tribulation = w.clone('common/star-tribulation');
@@ -140,7 +140,7 @@ test('80 級是分水嶺：90 級以上高階對手一律公告；80–89 一般
   w.d.combat.die(tribulation, p);
   assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階高手).*星劫/, '180 級天劫 Boss 仍公告');
 
-  // 80 級人物（令狐沖）：80–89 一般對手，比玩家 55 級高 25 級 → 以弱勝強公告
+  // 80 級切磋人物（令狐沖，spar）：非複數型，80 級以上一律公告；這裡比玩家 55 級高 25 級 → 以弱勝強公告
   const human = w.clone('w-jianghu/linghu');
   human.moveTo(p.room());
   human.level = 80;

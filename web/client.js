@@ -262,8 +262,44 @@
     if (d.gold !== oldGold && S.shop) paint('shop');
   }
 
-  // 戰鬥中：顯示敵人血條，快捷列換成戰鬥指令與可用的絕招
+  // 戰鬥中：顯示敵人血條，快捷列換成戰鬥指令與可用的絕招。
+  // 門派絕招太多時，依「招式類別」分頁：戰鬥快捷列與武功面板都用同一組類別頁籤。
+  const PERF_CAT_ORDER = ['sword', 'blade', 'whip', 'staff', 'spells', 'unarmed', 'force', 'dodge', 'parry'];
+  const PERF_CAT_NAMES = { sword: '劍法', blade: '刀法', whip: '鞭法', staff: '杖法', spells: '魔導', unarmed: '拳腳', force: '內功', dodge: '輕功', parry: '招架', pilot: '駕駛', literate: '讀書' };
+  const perfCatLabel = (c) => PERF_CAT_NAMES[c] || String(c);
+  const perfCatOf = (p) => p?.cat || String(p?.key || '').split('.')[0] || 'other';
+  const perfCategories = (performs) => {
+    const cats = [];
+    for (const p of arr(performs)) {
+      const c = perfCatOf(p);
+      if (!cats.includes(c)) cats.push(c);
+    }
+    return cats.sort((a, b) => {
+      const ia = PERF_CAT_ORDER.indexOf(a);
+      const ib = PERF_CAT_ORDER.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+  };
   let lastPerforms = '';
+  let lastPerformData = [];
+  let performCat = '';
+  let skillPerfCat = '';
+
+  function renderCombatPerforms() {
+    const performs = lastPerformData;
+    const cats = perfCategories(performs);
+    if (!cats.includes(performCat)) performCat = cats[0] || '';
+    const key = `${performCat}|${JSON.stringify(performs)}`;
+    if (key === lastPerforms) return;
+    lastPerforms = key;
+    $('#perform-tabs').innerHTML = cats.map((c) => {
+      const n = performs.filter((p) => perfCatOf(p) === c).length;
+      return `<button type="button" role="tab" aria-selected="${c === performCat}" data-pcat="${esc(c)}" class="${c === performCat ? 'on' : ''}">${esc(perfCatLabel(c))} <span class="cnt">${n}</span></button>`;
+    }).join('');
+    $('#perform-chips').innerHTML = performs.filter((p) => perfCatOf(p) === performCat).map((p) =>
+      `<button type="button" data-pf="${esc(p.key)}" class="${p.wait || !p.ok ? 'cd' : ''}">${esc(p.name)}${p.wait ? ` ${p.wait}s` : ''}</button>`).join('');
+  }
+
   function onFoe(d) {
     const t = d.target;
     $('#foe').hidden = !t;
@@ -282,13 +318,21 @@
     const fighting = !!d.fighting;
     $('#combat-chips').hidden = !fighting;
     $('#chips').hidden = fighting;
-    if (!fighting) return;
-    const key = JSON.stringify(d.performs || []);
-    if (key === lastPerforms) return;
-    lastPerforms = key;
-    $('#perform-chips').innerHTML = (d.performs || []).map((p) =>
-      `<button type="button" data-pf="${esc(p.key)}" class="${p.wait || !p.ok ? 'cd' : ''}">${esc(p.name)}${p.wait ? ` ${p.wait}s` : ''}</button>`).join('');
+    if (!fighting) {
+      lastPerforms = '';
+      lastPerformData = [];
+      return;
+    }
+    lastPerformData = arr(d.performs);
+    renderCombatPerforms();
   }
+  $('#perform-tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-pcat]');
+    if (!b) return;
+    performCat = b.dataset.pcat;
+    lastPerforms = '';
+    renderCombatPerforms();
+  });
   $('#perform-chips').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-pf]');
     if (b) send(`perform ${b.dataset.pf}`);
@@ -683,8 +727,8 @@
   const QUALITY = { common: '普通', fine: '精良', rare: '稀有', legend: '傳說' };
   const qual = (q) => (QUALITY[q] ? q : 'common');
   const qualSr = (q) => (qual(q) !== 'common' ? h('span', { class: 'sr-only' }, `（${QUALITY[q]}）`) : null);
-  const SLOT_ORDER = ['weapon', 'offhand', 'head', 'body', 'hands', 'feet', 'accessory'];
-  const SLOT_NAMES = { weapon: '右手', offhand: '左手', head: '頭部', body: '身體', hands: '手部', feet: '腳部', accessory: '飾品' };
+  const SLOT_ORDER = ['weapon', 'offhand', 'head', 'body', 'hands', 'feet', 'accessory', 'accessory2'];
+  const SLOT_NAMES = { weapon: '右手', offhand: '左手', head: '頭部', body: '身體', hands: '手部', feet: '腳部', accessory: '飾品一', accessory2: '飾品二' };
   const TYPE_NAMES = { weapon: '兵器', armor: '防具', food: '食物', drink: '飲品', book: '書籍', pill: '丹藥', misc: '雜物', corpse: '屍體' };
 
   // 背包分類頁籤
@@ -897,7 +941,16 @@
     const performs = arr(d.performs);
     if (performs.length) {
       nodes.push(h('h2', { class: 'sec-title' }, `絕招（${performs.length}）`));
-      nodes.push(h('ul', { class: 'list' }, performs.map((p) => {
+      const pCats = perfCategories(performs);
+      if (!pCats.includes(skillPerfCat)) skillPerfCat = pCats[0] || '';
+      nodes.push(h('div', { class: 'inv-tabs', role: 'tablist', 'aria-label': '絕招類別' }, pCats.map((cat) => {
+        const n = performs.filter((p) => perfCatOf(p) === cat).length;
+        return h('button', {
+          type: 'button', role: 'tab', 'aria-selected': String(cat === skillPerfCat), class: cat === skillPerfCat ? 'on' : '', 'data-fk': `spcat:${cat}`,
+          onclick: () => { skillPerfCat = cat; paint('skills'); },
+        }, `${perfCatLabel(cat)} ${n}`);
+      })));
+      nodes.push(h('ul', { class: 'list' }, performs.filter((p) => perfCatOf(p) === skillPerfCat).map((p) => {
         const wait = Number(p.wait) || 0;
         const blocked = wait > 0 || p.ok === false;
         const state = wait > 0 ? `冷卻 ${wait} 秒` : p.ok === false ? '條件不符' : '可以施展';

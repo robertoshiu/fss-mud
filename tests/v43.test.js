@@ -30,19 +30,18 @@ test('53 位師父都沒有 nokill；可以動手、可以擊殺', async () => {
   assert.ok(p.targets.includes(hong), '可以對洪七公發起死鬥');
 });
 
-test('高階人物被擊殺會公告：90 級以上高階對手（含師門師父、一般人物）一律公告；80 級以下不公告見 v50/v53', async () => {
+test('非複數型的師門師父與人物 80 級以上一律公告；80 級以下不公告見 v50/v53', async () => {
   const w = makeWorld();
   const { c, p } = await hero(w, 240);
   const S = w.d.skills;
   goto(w, p, 'village/woods');
 
-  // 師父：讓等級接近玩家（差 5 級，不會觸發「以弱勝強」公告），走新的高階擊殺公告。
-  const master = w.clone('w-xiake/hong-qigong');
+  // 師父：秦霜 90 級（非複數型），比玩家 85 級高 5 級（不會觸發「以弱勝強」公告），走一般高階公告。
+  const master = w.clone('w-fengyun/tianxia-senior');
   master.moveTo(p.room());
-  master.level = S.power(p) + 5;
   c.clear();
   w.d.combat.die(master, p);
-  assert.match(strip(c.text()), new RegExp(`【江湖】${p.name}（${S.power(p)} 級）在「[^」]+」擊殺了師門師父洪七公（${master.level} 級）！`));
+  assert.match(strip(c.text()), new RegExp(`【江湖】${p.name}（${S.power(p)} 級）在「[^」]+」擊殺了師門師父秦霜（${master.level} 級）！`));
 
   // 一般高階對手（80 級以上），也走同一則公告。
   const foe = w.clone('w-jianghu/linghu');

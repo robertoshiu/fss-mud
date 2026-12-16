@@ -323,5 +323,5 @@ export default {
   },
 };
 
-export const SLOT_NAMES = { weapon: '右手', offhand: '左手', head: '頭上', body: '身上', hands: '手上', feet: '腳上', accessory: '身上配飾' };
+export const SLOT_NAMES = { weapon: '右手', offhand: '左手', head: '頭上', body: '身上', hands: '手上', feet: '腳上', accessory: '飾品一', accessory2: '飾品二' };
 export { Npc };

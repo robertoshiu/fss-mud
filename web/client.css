@@ -123,6 +123,10 @@ button:disabled { opacity: 0.28; cursor: default; }
 .perform-chips { display: contents; }
 .perform-chips button { color: var(--gold); }
 .perform-chips button.cd { color: var(--dim); }
+.perform-tabs { display: inline-flex; flex: none; align-items: center; gap: 4px; }
+.perform-tabs button { flex: none; padding: 4px 10px; font-size: 12px; color: var(--dim); border-color: #4a2030; }
+.perform-tabs button.on { color: var(--gold); border-color: var(--gold2); background: rgba(230, 195, 106, 0.08); font-weight: 600; }
+.perform-tabs button .cnt { opacity: 0.65; font-size: 11px; }
 
 /* 側欄 */
 .side { overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 12px; background: rgba(17, 24, 41, 0.6); }

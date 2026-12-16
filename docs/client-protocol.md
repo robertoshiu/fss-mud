@@ -23,7 +23,7 @@
     name: '+2 鋒利的鐵劍',                     // 已含強化等級與詞綴
     quality: 'fine',                           // common | fine | rare | legend（顏色：白、綠、藍、金）
     type: 'weapon',                            // weapon armor food drink book pill misc corpse
-    slot: 'weapon',                            // weapon | head | body | hands | feet | accessory | null
+    slot: 'weapon',                            // weapon | offhand | head | body | hands | feet | accessory | accessory2 | null（飾品可同時裝備 accessory 與 accessory2）
     equipped: true,
     count: 1,                                  // 同種疊在一起時的數量（key 指向第一個）
     value: 80,
@@ -74,7 +74,7 @@ actions 與對應指令（客戶端照這張表組指令）：
     key: '@88', name: '卡蜜拉',
     teaches: [{ id: 'sword', name: '基本劍法', max: 80, level: 25, canLearn: true }],
   }],
-  performs: [{ key: 'sword.duanxing', name: '斷星斬', cost: 60, wait: 0, ok: true }],
+  performs: [{ key: 'sword.duanxing', cat: 'sword', name: '斷星斬', cost: 60, wait: 0, ok: true }],
 }
 ```
 

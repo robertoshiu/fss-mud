@@ -218,7 +218,7 @@ export default [
     },
   },
   {
-    name: 'wear', aliases: ['穿', '戴'], usage: 'wear 〈防具〉|all', help: '穿上防具。強力的護具需要一定的修真境界。',
+    name: 'wear', aliases: ['穿', '戴'], usage: 'wear 〈防具〉|all', help: '穿上防具。強力的護具需要一定的修真境界；飾品有兩格（飾品一、飾品二），可同時戴兩件。',
     fn(me, arg, w) {
       const list = arg === 'all' ? me.inv.filter((o) => o instanceof Item && o.armor && !o.equipped) : [findIn(me.inv, arg, (o) => o instanceof Item)];
       if (!list[0]) return me.tell(arg === 'all' ? '你沒有可以穿的東西。\n' : '你身上沒有這樣東西。\n');
@@ -233,7 +233,15 @@ export default [
           me.tell(why + '\n');
           continue;
         }
-        const slot = it.armor.slot;
+        let slot = it.armor.slot;
+        if (slot === 'accessory') {
+          // 飾品有兩格：先填飾品一，再填飾品二；兩格都滿就拒絕第三件。
+          slot = !me.equip.accessory ? 'accessory' : !me.equip.accessory2 ? 'accessory2' : null;
+          if (!slot) {
+            me.tell(`你已經戴著${me.equip.accessory.name}和${me.equip.accessory2.name}兩件飾品了；先用 remove 卸下一件。\n`);
+            continue;
+          }
+        }
         if (me.equip[slot]) {
           me.tell(`你已經穿著${me.equip[slot].name}了。\n`);
           continue;
