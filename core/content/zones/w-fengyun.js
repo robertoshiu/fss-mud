@@ -7,7 +7,7 @@ export default {
   rooms: {
     'entry': {
       name: '風雲城・南城門',
-      desc: '星門的光芒褪去，你立身在一座氣勢磅礴的天下第一大城門前，城樓巨匾龍飛鳳舞地題著「風雲城」三字。古龍筆下的江湖氣息撲面而來：馬蹄踏過青石板，披風獵獵的浪子與豪俠絡繹不絕。城門旁，天下會天霜堂堂主秦霜負手而立，正打量著來往的年輕俠客。北面通往風雲西街，東邊是熱鬧的千金樓兵器肆，西側朱門便是天下會總壇「風雲堂」。用 portal home 可回萬界星門。',
+      desc: '星門的光芒褪去，你立身在一座氣勢磅礴的天下第一大城門前，城樓巨匾龍飛鳳舞地題著「風雲城」三字。古龍筆下的江湖氣息撲面而來：馬蹄踏過青石板，披風獵獵的浪子與豪俠絡繹不絕。城門旁，天下會天霜堂堂主秦霜負手而立，正打量著來往的年輕俠客。北面通往城西長街，東邊是熱鬧的金獅鏢局・千金肆，西側朱門便是天下會總壇「風雲堂」。用 portal home 可回萬界星門。',
       exits: { north: 'cloud-ladder', east: 'tea-pavilion', west: 'tianxia-hall' },
       flags: ['portal', 'safe', 'outdoor'],
       spawns: [{ npc: 'tianxia-senior', max: 1 }],
@@ -71,8 +71,8 @@ export default {
 
     'gate-plaza': {
       name: '風雲城・中心廣場',
-      desc: '風雲城心一片開闊的白石廣場，正北高築「探花詩台」，東側朱門高懸「天機閣」匾額，西側則是名滿天下的「風雲閣」。幾名受金錢幫收買的江湖亡命之徒在廣場邊緣虎視眈眈。往下回城西長街。',
-      exits: { down: 'cloud-ladder', north: 'arena', east: 'rite-hall', west: 'stands' },
+      desc: '風雲城心一片開闊的白石廣場，正北高築「探花詩台」，東側朱門高懸「天機閣」匾額，西側則是名滿天下的「風雲閣」；西北邊林間小路通往城外的興雲莊。幾名受金錢幫收買的江湖亡命之徒在廣場邊緣虎視眈眈。往下回城西長街。',
+      exits: { down: 'cloud-ladder', north: 'arena', east: 'rite-hall', west: 'stands', northwest: 'sutra-pavilion' },
       flags: ['outdoor'],
       spawns: [{ npc: 'lost-challenger', max: 2 }],
       details: {
@@ -93,8 +93,8 @@ export default {
 
     'stands': {
       name: '風雲閣',
-      desc: '朱漆大門兩側懸著一副響徹江湖的對聯：「一門七進士，父子三探花」。閣內酒香清冽，面容清癯、手中削著木像的「小李飛刀 李尋歡」與留著四條眉毛、眼神機靈的「陸小鳳」正對飲深談。東邊回中心廣場，北邊通往城外興雲莊，西邊則通往無雙城劍聖殿。',
-      exits: { east: 'gate-plaza', north: 'sutra-pavilion', west: 'wushuang-hall' },
+      desc: '朱漆大門兩側懸著一副響徹江湖的對聯：「一門七進士，父子三探花」。閣內酒香清冽，面容清癯、手中削著木像的「小李飛刀 李尋歡」與留著四條眉毛、眼神機靈的「陸小鳳」正對飲深談。東邊回中心廣場，西邊則通往無雙城劍聖殿。',
+      exits: { east: 'gate-plaza', west: 'wushuang-hall' },
       flags: ['outdoor', 'safe'],
       spawns: [{ npc: 'ling-suqiu', max: 1 }, { npc: 'duan', max: 1 }],
       details: {
@@ -104,7 +104,7 @@ export default {
 
     'arena': {
       name: '探花詩台',
-      desc: '風雲城英雄豪傑比武題詩的圓形石台，石壁刻著「今日有酒今朝醉，哪管它日劍割頭」。自詩台向外延伸出三條決戰之路：西入金錢幫黃衣室，東往寒梅如雪的萬梅山莊，正北九十九級金階則直上金錢幫「黃金塔」。南邊回中心廣場。',
+      desc: '風雲城英雄豪傑比武題詩的圓形石台，石壁刻著「今日有酒今朝醉，哪管它日劍割頭」。自詩台向外延伸出三條決戰之路：西入金錢幫黃衣室，東往寒梅如雪的萬梅山莊，往上（up）九十九級金階則直上金錢幫「黃金塔」。南邊回中心廣場。',
       exits: { south: 'gate-plaza', west: 'ring-earth', east: 'ring-man', up: 'ring-heaven' },
       flags: ['outdoor'],
       spawns: [{ npc: 'lost-challenger', max: 2 }],
@@ -153,7 +153,7 @@ export default {
 
     'ring-heaven': {
       name: '金錢幫・黃金塔',
-      desc: '九十九級石階之巔，一座金碧輝煌的高塔遙望紫禁皇城——正是金錢幫幫主總壇「黃金塔」。塔心負手而立的黃袍霸主眼神如鷹，雙掌隱現龍鳳雙環寒光——兵器譜排名第二的「上官金虹」。塔後飛索可通皇城太和殿階，往下回探花詩台。',
+      desc: '九十九級石階之巔，一座金碧輝煌的高塔遙望紫禁皇城——正是金錢幫幫主總壇「黃金塔」。塔心負手而立的黃袍霸主眼神如鷹，雙掌隱現龍鳳雙環寒光——兵器譜排名第二的「上官金虹」。塔後飛索往上（up）可通皇城太和殿階，往下回探花詩台。',
       exits: { down: 'arena', up: 'wind-eye' },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'heaven-champ', max: 1 }],
@@ -164,8 +164,8 @@ export default {
 
     'sutra-pavilion': {
       name: '興雲莊・梅園書閣',
-      desc: '風雲城外梅林環繞的古雅莊園，原為李尋歡故居李園，後更名興雲莊。書閣架上擺滿武林秘籍，角落還靜靜躺著一冊《無劍心法》殘卷。幾具機關暗衛守在樓梯前，樓上暗道竟通往海外「蝙蝠島」暗室。南邊回風雲閣。',
-      exits: { south: 'stands', up: 'puppet-hall', east: 'zhonghua-pavilion' },
+      desc: '風雲城外梅林環繞的古雅莊園，原為李尋歡故居李園，後更名興雲莊。書閣架上擺滿武林秘籍，角落還靜靜躺著一冊《無劍心法》殘卷。幾具機關暗衛守在樓梯前，樓上（up）暗道竟通往海外「蝙蝠島」暗室。東南邊回中心廣場，東邊臨水小徑通往中華閣。',
+      exits: { southeast: 'gate-plaza', up: 'puppet-hall', east: 'zhonghua-pavilion' },
       flags: [],
       spawns: [{ npc: 'storm-puppet', max: 1 }, { item: 'cloud-step-manual', max: 1 }],
       details: {
@@ -191,7 +191,7 @@ export default {
 
     'puppet-hall': {
       name: '蝙蝠島・暗室',
-      desc: '漆黑無光的秘道盡頭是一座詭譎石室，牆上雕著張翼蝙蝠——海外鬼蜮「蝙蝠島」在風雲城的秘密分舵！幾名訓練有素的蝙蝠島機關死士隱伏黑暗之中，頭頂海風呼嘯，木梯通往東海「白雲島碼頭」。往下回興雲莊。',
+      desc: '漆黑無光的秘道盡頭是一座詭譎石室，牆上雕著張翼蝙蝠——海外鬼蜮「蝙蝠島」在風雲城的秘密分舵！幾名訓練有素的蝙蝠島機關死士隱伏黑暗之中，頭頂海風呼嘯，沿木梯往上（up）通往海外「白雲島碼頭」。往下回興雲莊。',
       exits: { down: 'sutra-pavilion', up: 'thunder-pool' },
       flags: [],
       spawns: [{ npc: 'storm-puppet', max: 2 }],
@@ -202,8 +202,8 @@ export default {
 
     'thunder-pool': {
       name: '白雲島・東海碼頭',
-      desc: '白浪拍岸，海霧翻湧，一座雲煙繚繞的東海仙島浮現眼前——「白雲城」所在。碼頭邊巡邏著身法詭異的白雲精銳衛士，據說他們身上藏著葉孤城進出皇城的「紫禁腰牌」。西邊海道直達紫禁皇城外階，往下回蝙蝠暗室。',
-      exits: { down: 'puppet-hall', west: 'wind-eye', east: 'wushen-palace' },
+      desc: '白浪拍岸，海霧翻湧，一座雲煙繚繞的東海仙島浮現眼前——「白雲城」所在。碼頭邊巡邏著身法詭異的白雲精銳衛士，據說他們身上藏著葉孤城進出皇城的「紫禁腰牌」。東邊海道直達紫禁皇城外階，往下回蝙蝠暗室。',
+      exits: { down: 'puppet-hall', east: 'wind-eye' },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'thunder-toad', max: 2 }],
       details: {
@@ -213,8 +213,8 @@ export default {
 
     'wushen-palace': {
       name: '無神絕宮・絕神殿',
-      desc: '東海孤島深處，一座以黑鐵與赤銅鑄成的陰沉宮殿，殿門上嵌著一張猙獰的鬼面。無神絕宮之主絕無神端坐殿中，身形魁梧、周身泛著暗金微光；其子絕心垂手立於階下，眼神陰冷。西邊回白雲島碼頭。',
-      exits: { west: 'thunder-pool' },
+      desc: '東海孤島深處，一座以黑鐵與赤銅鑄成的陰沉宮殿，殿門上嵌著一張猙獰的鬼面。無神絕宮之主絕無神端坐殿中，身形魁梧、周身泛著暗金微光；其子絕心垂手立於階下，眼神陰冷。西邊回紫禁皇城太和殿階。',
+      exits: { west: 'wind-eye' },
       flags: [],
       spawns: [
         { npc: 'jue-wushen', max: 1 },
@@ -228,8 +228,8 @@ export default {
 
     'wind-eye': {
       name: '紫禁皇城・太和殿階',
-      desc: '巍峨莊嚴的紫禁皇城太和殿前，月華如銀，殺氣卻冰冷刺骨。數名被收買的黑衣魔教刺客潛伏於漢白玉欄杆之間，阻攔任何欲上金鑾殿頂之人。東邊通往白雲島秘道，往下回黃金塔，沿飛簷石階往上（up）便是萬眾矚目的「紫禁之巔」！',
-      exits: { down: 'ring-heaven', east: 'thunder-pool', up: 'summit', north: 'tianmen' },
+      desc: '巍峨莊嚴的紫禁皇城太和殿前，月華如銀，殺氣卻冰冷刺骨。數名被收買的黑衣魔教刺客潛伏於漢白玉欄杆之間，阻攔任何欲上金鑾殿頂之人。西邊海道通往白雲島碼頭，東邊通往無神絕宮，北邊通往皇城北苑的天門地宮，往下回黃金塔，沿飛簷石階往上（up）便是萬眾矚目的「紫禁之巔」！',
+      exits: { down: 'ring-heaven', west: 'thunder-pool', east: 'wushen-palace', up: 'summit', north: 'tianmen' },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'gale-fiend', max: 2 }],
       details: {
@@ -239,7 +239,7 @@ export default {
 
     'tianmen': {
       name: '天門・天極殿',
-      desc: '紫禁皇城地底深處，竟藏著一座以白玉與星鐵砌成的神殿，穹頂鑲著一整幅旋轉的星圖。天門之主帝釋天白衣如雪，負手立於星圖之下；破軍抱劍守在殿門旁，劍意如虹。南邊回太和殿階。',
+      desc: '紫禁皇城北苑深處，竟藏著一座以白玉與星鐵砌成的地下神殿，穹頂鑲著一整幅旋轉的星圖。天門之主帝釋天白衣如雪，負手立於星圖之下；破軍抱劍守在殿門旁，劍意如虹。南邊回太和殿階。',
       exits: { south: 'wind-eye' },
       flags: [],
       spawns: [
@@ -1833,12 +1833,12 @@ export default {
         title: '風雲閣破局',
         desc: '回到中心廣場往西進入風雲閣，將「金錢密令」交給四條眉毛「陸小鳳」（give 密令 to 陸小鳳）。',
         goal: { type: 'give', npc: 'duan', item: 'evil-talisman' },
-        done: '陸小鳳拆信一看，雙眉緊蹙：「好一個葉孤城！他借紫禁決戰調虎離山，暗中派人偷運『紫禁腰牌』入宮，企圖謀奪皇位！腰牌正藏在東海白雲島碼頭，從北邊興雲莊穿過蝙蝠島暗室即可直達！」',
+        done: '陸小鳳拆信一看，雙眉緊蹙：「好一個葉孤城！他借紫禁決戰調虎離山，暗中派人偷運『紫禁腰牌』入宮，企圖謀奪皇位！腰牌正藏在東海白雲島碼頭，從城外西北的興雲莊穿過蝙蝠島暗室即可直達！」',
         reward: { exp: 9000, pot: 3400, gold: 2250 },
       },
       {
         title: '白雲奪腰牌',
-        desc: '從風雲閣往北進入興雲莊・梅園書閣，往上經蝙蝠島・暗室，再往上抵達白雲島・東海碼頭，擊敗白雲城衛士取得一枚「紫禁腰牌」。',
+        desc: '從中心廣場往西北進入興雲莊・梅園書閣，往上經蝙蝠島・暗室，再往上抵達白雲島・東海碼頭，擊敗白雲城衛士取得一枚「紫禁腰牌」。',
         goal: { type: 'collect', item: 'thunder-pearl', count: 1 },
         done: '一枚刻著金龍與白雲暗記的「紫禁腰牌」落入手中！葉孤城果然早已安排人手滲入皇城，快回去交給李尋歡商議破敵之策！',
         reward: { exp: 12200, pot: 4600, gold: 3050 },

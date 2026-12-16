@@ -79,7 +79,7 @@ export default {
 
 - `aggressive`：看到玩家就攻擊。
 - `wander`：在本區域內隨機走動，不會走出 `city`／`safe` 的界線之外。
-- `nokill`：不能攻擊的保護標記。載入時只對 **50 級以下且非師父** 的一般 NPC 生效（村民、低階商人、說書人）；**師父與 50 級以上高階對手** 的 `nokill` 會被拿掉，可挑戰、可擊殺。**擊殺公告對象**由 `combat.isAnnounceTarget` 判斷：`isHumanoid`（性別 male／female 且非 `animal`／`machine`）且 **等級 ≥80 或本身是師門師父**；或 **`isBoss` 且等級 >80**（含非人物 Boss）；或 **`isBeast`（`animal`）且等級 ≥90**。另外 `combat.isLowerLevelKill(t, killer)` 會擋掉 **比擊殺者等級低的一般擊殺**：非 Boss、非師門師父的公告對象，若目標等級低於擊殺者（玩家以 `S.power` 顯示等級為準）就不公告；Boss 與師門師父例外。只有公告對象被擊殺（以及以弱勝強，高 10 級以上，且不是低於擊殺者的一般擊殺）才發【江湖】公告；80 級以下的一般人物（例如 56 級金錢幫死士）、90 級以下野獸、一般怪物、機械、幻影（非 Boss）不公告。超過 80 級的非人物 Boss（天劫、心魔、影魔塔主、機械 Boss 等）仍公告。戰鬥判定統一走 `combat.isProtected`（動態克隆的高級 NPC 也適用）。**清靜之地（`safe` 房間）**只對低階與玩家維持禁止打鬥；`combat.isUnlockedInSafe` 會解鎖 **等級 >50 的 NPC 與師傅**（`canAttack` 據此放行 `kill`／`hit`／`fight`），50 級以下一般 NPC 仍受安全區保護。原始內容的 `nokill` 保留給 `items.sourceLevels` 排除裝備來源用。**模擬玩家**另有更嚴的限制：不挑戰 50 級以上非師傅（含高階劇情人物、商人）；師傅可挑戰，但只在模擬玩家等級低於師傅時（見 `sim.pickPrey`／`sim.huntable`／`sim.allyCheck`）。
+- `nokill`：不能攻擊的保護標記。載入時只對 **50 級以下且非師父** 的一般 NPC 生效（村民、低階商人、說書人）；**師父與 50 級以上高階對手** 的 `nokill` 會被拿掉，可挑戰、可擊殺。**擊殺公告以 80 級為分水嶺**：`combat.isAnnounceTarget` = 目標等級 ≥80（不再分人物／野獸／Boss／師父）；`combat.isHighTierTarget` = 目標等級 ≥90。**80–89 級**的一般對手只有**比玩家高 10 級以上（以弱勝強，`S.power` 差距 >10）**被擊殺才公告；**90 級以上高階對手全部一律公告**（人物、野獸、Boss、師門師父、非野獸怪物、機械皆同，即使比玩家低也公告）；**80 級以下完全不公告**（即使以弱勝強或目標是師父／Boss）。因此 56 級金錢幫死士、60 級洪七公、79 級對手、低於玩家的 81 級 Boss 都不公告；90 級以上高階對手（含低於玩家的 90 級人物／野獸、100 級 Boss、142 級嗔怒）都公告。公告標籤：師父→「師門師父」、野獸→「高階野獸」、其餘（人物、Boss、非野獸怪物）→「高階高手」；弱勝強公告寫「擊敗了比自己高 N 級」。戰鬥判定統一走 `combat.isProtected`（動態克隆的高級 NPC 也適用）。**清靜之地（`safe` 房間）**只對低階與玩家維持禁止打鬥；`combat.isUnlockedInSafe` 會解鎖 **等級 >50 的 NPC 與師傅**（`canAttack` 據此放行 `kill`／`hit`／`fight`），50 級以下一般 NPC 仍受安全區保護。原始內容的 `nokill` 保留給 `items.sourceLevels` 排除裝備來源用。**模擬玩家**另有更嚴的限制：不挑戰 50 級以上非師傅（含高階劇情人物、商人）；師傅可挑戰，但只在模擬玩家等級低於師傅時（見 `sim.pickPrey`／`sim.huntable`／`sim.allyCheck`）。
 - `guard`：會攻擊被通緝的玩家。
 - `shopkeeper`：商人，搭配 `shop` 欄位。
 - `banker`：錢莊。
@@ -125,7 +125,7 @@ master: {
 
 全地圖方向：`tests/v52.test.js` 逐一走訪 22 區 599 房，檢查同區出口互逆與同層出口的 `ui.zoneMap` 排版方向。異想世界修正：御法宗外門鎮在江津武館**東北**（原誤為正東；`plaza.northeast`↔`clock-town.southwest`），相關描述與任務提示同步改為東北／西南；其餘影魔塔下、劍心堂、龍泉湖、封印之地方位不變。深淵（abyss）`tomb-gallery`↔`reactor-ring` 是 z 相差 1 的跨樓層 3D 通道，依原文保留東／西向。
 
-風雲主要正反派：`w-fengyun` 新增四個房間與 10 名角色；天下會「風雲堂」有雄霸（160 級 Boss，三分歸元氣、排雲掌、天霜拳、風神腿；天下會主袍、雄霸拳套）、聶風（120 級，風神腿、傲寒六訣、冰心訣；雪飲刀、風神靴）、步驚雲（120 級，排雲掌、霍家劍法、麒麟臂；絕世好劍、麒麟臂甲）、斷浪（120 級，蝕日劍法；火麟劍）、孔慈（100）、幽若（110）；秦霜為天霜堂堂主（90）。無雙城・劍聖殿：劍聖（120 級 Boss，聖靈劍法、劍二十三；聖靈劍、劍聖戰袍）、第二夢（100 級）、獨孤鳴（100 級）。中華閣・無名居：無名（200 級，萬劍歸宗、莫名劍法；英雄劍、無名劍袍）、劍晨（110 級）、懷空（110 級）。無神絕宮・絕神殿：絕無神（180 級 Boss，無神絕功、不滅金身；無神拳套、無神戰甲）、絕心（120 級）。天門・天極殿：帝釋天（220 級 Boss，聖心訣、天極劍法；天極劍、天門帝袍）、破軍（120 級，破軍劍法；破軍劍）。新武功 `paiyun-zhang`／`fengshen-tui`／`bingxin-jue`／`aohan-liujue`／`huojia-jianfa`／`qilin-bi`／`shiri-jianfa`／`wanjian-guizong`／`moming-jianfa`／`shengling-jianfa`／`wushen-juegong`／`bumie-jinshen`／`shengxin-jue`／`tianji-jianfa`／`pojun-jianfa` 與秘笈、裝備定義在 `skills.js`、`w-fengyun.js`；`tests/v53.test.js` 檢查公告門檻與相對等級、`tests/v54.test.js` 與 `v55.test.js` 檢查角色／招式／裝備／掉落／秘笈／實戰。主要角色（`main`）與 Boss 穿戴裝備必掉、菁英 50%、一般 25%（`combat.makeCorpse`）；模擬玩家「獨孤鳴」改名「獨孤鳴兒」。
+風雲主要正反派：`w-fengyun` 新增四個房間與 10 名角色；天下會「風雲堂」有雄霸（160 級 Boss，三分歸元氣、排雲掌、天霜拳、風神腿；天下會主袍、雄霸拳套）、聶風（120 級，風神腿、傲寒六訣、冰心訣；雪飲刀、風神靴）、步驚雲（120 級，排雲掌、霍家劍法、麒麟臂；絕世好劍、麒麟臂甲）、斷浪（120 級，蝕日劍法；火麟劍）、孔慈（100）、幽若（110）；秦霜為天霜堂堂主（90）。無雙城・劍聖殿：劍聖（120 級 Boss，聖靈劍法、劍二十三；聖靈劍、劍聖戰袍）、第二夢（100 級）、獨孤鳴（100 級）。中華閣・無名居：無名（200 級，萬劍歸宗、莫名劍法；英雄劍、無名劍袍）、劍晨（110 級）、懷空（110 級）。無神絕宮・絕神殿：絕無神（180 級 Boss，無神絕功、不滅金身；無神拳套、無神戰甲）、絕心（120 級）。天門・天極殿：帝釋天（220 級 Boss，聖心訣、天極劍法；天極劍、天門帝袍）、破軍（120 級，破軍劍法；破軍劍）。新武功 `paiyun-zhang`／`fengshen-tui`／`bingxin-jue`／`aohan-liujue`／`huojia-jianfa`／`qilin-bi`／`shiri-jianfa`／`wanjian-guizong`／`moming-jianfa`／`shengling-jianfa`／`wushen-juegong`／`bumie-jinshen`／`shengxin-jue`／`tianji-jianfa`／`pojun-jianfa` 與秘笈、裝備定義在 `skills.js`、`w-fengyun.js`；`tests/v53.test.js` 檢查公告門檻、`tests/v54.test.js` 與 `v55.test.js` 檢查角色／招式／裝備／掉落／秘笈／實戰。主要角色（`main`）與 Boss 穿戴裝備必掉、菁英 50%、一般 25%（`combat.makeCorpse`）。模擬玩家撞名全面修正：天霸（原雄霸天）、慈心（原孔慈兒）、鳴風（原獨孤鳴兒），另修既有岫雲（原雲岫）、段慶（原段延）、青葉（原葉青）；`tests/v45.test.js` 檢查模擬玩家與 NPC 名字不得互為包含。風雲城連接：興雲莊・梅園書閣由中心廣場往西北進出，風雲閣不再直通興雲莊；白雲島往東回紫禁皇城、紫禁皇城往東通無神絕宮、往北通天門；`tests/v56.test.js` 覆蓋全 22 區 599 房的出口存在、互逆、可達性與風雲城描述方向一致性。
 
 北冥神功／吸星大法：`skills.js` 的北冥 `absorb: 5.4, absorbMax: 8.1, grow: true, absorbGrow: 1.8, absorbGrowMax: 2.7`；吸星 `absorb: 1.8, absorbMax: 2.7`。`cultivate.absorbRate` 算戰鬥吸取效率（北冥是吸星的 3 倍：540%～810%；吸星 180%～270%）；`growRate` 算拓寬丹田效率（北冥＝吸星 180%～270%）。`absorb` 以 `growTake = take × growRate / rate` 計拓寬量，所以北冥總吸取是 3 倍，但提升內力上限只算「吸星效率」那部分；多出的只補內力、溢出散掉。`tests/v51.test.js` 檢查。
 
@@ -141,7 +141,7 @@ master: {
 | 35–50 | 遺跡怪、首領 |
 | 60–100 | 師兄 |
 | 150–200 | 掌門 |
-| 160–300 | 原作人物（如雄霸 160、無名 200、帝釋天 220）；50 級以上不再 nokill（可挑戰、可擊殺；公告對象見 `isAnnounceTarget`：80+ 人物／師門師父／90+ 野獸／>80 Boss；比擊殺者低的一般擊殺不公告，Boss／師父例外）；清靜之地也解鎖 |
+| 160–300 | 原作人物（如雄霸 160、無名 200、帝釋天 220）；50 級以上不再 nokill（可挑戰、可擊殺）；擊殺公告以 80 級為分水嶺：80–89 只在高於玩家 10 級以上時以弱勝強公告，90 級以上一律公告，80 級以下不公告（`isAnnounceTarget` ≥80、`isHighTierTarget` ≥90）；清靜之地也解鎖 |
 
 ## 修真境界加成
 

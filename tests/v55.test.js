@@ -156,12 +156,19 @@ test('風雲正反派擴充：無名200、雄霸160、聶風／步驚雲／劍�
 
   // 四個新房間與出口。
   const exits = (id) => w.room(`w-fengyun/${id}`).exits;
+  // 興雲莊不再與風雲閣相連：改由中心廣場往西北進出；風雲閣北邊不再通往興雲莊。
+  assert.equal(exits('gate-plaza').northwest, 'w-fengyun/sutra-pavilion');
+  assert.equal(exits('sutra-pavilion').southeast, 'w-fengyun/gate-plaza');
+  assert.equal(exits('stands').north, undefined);
+  assert.equal(exits('sutra-pavilion').south, undefined);
   assert.equal(exits('stands').west, 'w-fengyun/wushuang-hall');
   assert.equal(exits('wushuang-hall').east, 'w-fengyun/stands');
   assert.equal(exits('sutra-pavilion').east, 'w-fengyun/zhonghua-pavilion');
   assert.equal(exits('zhonghua-pavilion').west, 'w-fengyun/sutra-pavilion');
-  assert.equal(exits('thunder-pool').east, 'w-fengyun/wushen-palace');
-  assert.equal(exits('wushen-palace').west, 'w-fengyun/thunder-pool');
+  assert.equal(exits('thunder-pool').east, 'w-fengyun/wind-eye');
+  assert.equal(exits('wind-eye').west, 'w-fengyun/thunder-pool');
+  assert.equal(exits('wind-eye').east, 'w-fengyun/wushen-palace');
+  assert.equal(exits('wushen-palace').west, 'w-fengyun/wind-eye');
   assert.equal(exits('wind-eye').north, 'w-fengyun/tianmen');
   assert.equal(exits('tianmen').south, 'w-fengyun/wind-eye');
   for (const [room, npcs] of Object.entries({
@@ -174,10 +181,12 @@ test('風雲正反派擴充：無名200、雄霸160、聶風／步驚雲／劍�
     for (const id of npcs) assert.ok(ids.includes(id), `${room} 刷 ${id}`);
   }
 
-  // 模擬玩家「獨孤鳴」已改名為「獨孤鳴兒」，不與新 NPC 撞名。
+  // 模擬玩家不與新 NPC 撞名：原本的「獨孤鳴」改名「鳴風」，不能再含「獨孤鳴」字樣。
   const simNames = w.d.sim.all().map((s) => s.name);
-  assert.ok(!simNames.includes('獨孤鳴'), '模擬玩家不與 NPC 獨孤鳴撞名');
-  assert.ok(simNames.includes('獨孤鳴兒'));
+  assert.ok(!simNames.some((n) => n.includes('獨孤鳴')), '模擬玩家不與 NPC 獨孤鳴撞名（含包含關係）');
+  assert.ok(simNames.includes('鳴風'));
+  assert.ok(!simNames.some((n) => n.includes('雄霸')), '模擬玩家不與 NPC 雄霸撞名（含包含關係）');
+  assert.ok(simNames.includes('天霸'));
   for (const [id, [name]] of Object.entries(ROSTER)) assert.ok(Array.isArray(w.protos.get(`w-fengyun/${id}`).poem), `${name} 有詩號`);
 });
 

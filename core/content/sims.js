@@ -42,7 +42,7 @@ export const SIM_SECTS = [
     id: 'liuyun', zone: 'mountains', zones: HOME, levels: [5, 100], name: '流雲門', force: 'liuyun-force', cat: 'unarmed', weapon: 'mountains/liuyun-focus', wear: ['common/cloth', 'common/boots'],
     manual: 'mountains/liuyun-manual', bonusDrops: [{ item: 'mountains/liuyun-token', chance: 0.15 }],
     extra: { unarmed: 'liuyun-palm', parry: 'liuyun-palm', dodge: 'cloud-step' },
-    members: [{ key: 'xiaofeng', name: '曉風', eng: 'Xiaofeng', gender: 'male' }, { key: 'yunxiu', name: '雲岫', eng: 'Yunxiu', gender: 'female' }],
+    members: [{ key: 'xiaofeng', name: '曉風', eng: 'Xiaofeng', gender: 'male' }, { key: 'yunxiu', name: '岫雲', eng: 'Xiuyun', gender: 'female' }],
   },
 
   // ---------- 俠客古道 ----------
@@ -96,7 +96,7 @@ export const SIM_SECTS = [
     id: 'sanren', zone: 'w-pili', name: '苦境散人', force: 'nazhen-shenjue', cat: 'sword', weapon: 'w-pili/sanren-sword', wear: ['w-pili/sanren-robe'],
     manual: 'w-pili/sanren-manual', bonusDrops: [{ item: 'w-pili/sanren-token', chance: 0.15 }],
     moves: ['「一劍封禪」', '「氣雙流」', '「歸元式」', '「雲遊劍」'],
-    members: [{ key: 'qiuyu', name: '秋雨', eng: 'Qiuyu', gender: 'male' }, { key: 'yeqing', name: '葉青', eng: 'Yeqing', gender: 'female' }],
+    members: [{ key: 'qiuyu', name: '秋雨', eng: 'Qiuyu', gender: 'male' }, { key: 'yeqing', name: '青葉', eng: 'Qingye', gender: 'female' }],
   },
   {
     id: 'yidu', zone: 'w-pili', name: '異度魔界', force: 'zhuhuang-baodian', cat: 'blade', weapon: 'w-pili/yidu-blade', wear: ['w-pili/yidu-robe'],
@@ -142,7 +142,7 @@ export const SIM_SECTS = [
     id: 'tianxia', zone: 'w-fengyun', name: '天下會', force: 'sanfen-guiyuan', cat: 'unarmed', weapon: 'w-fengyun/tianxia-gauntlets', wear: ['w-fengyun/tianxia-robe'],
     manual: 'sim/sanfen-manual', bonusDrops: [{ item: 'w-fengyun/tianxia-token', chance: 0.15 }],
     moves: ['「三分歸元氣」', '「排雲掌」', '「風神腿」', '「天霜拳」'],
-    members: [{ key: 'xiongba', name: '雄霸天', eng: 'Xiongbatian', gender: 'male' }, { key: 'kongci', name: '孔慈兒', eng: 'Kongcier', gender: 'female' }],
+    members: [{ key: 'xiongba', name: '天霸', eng: 'Tianba', gender: 'male' }, { key: 'kongci', name: '慈心', eng: 'Cixin', gender: 'female' }],
   },
 
   // ---------- 萬王之王（坦格拉美亞） ----------
@@ -209,7 +209,7 @@ export const SIM_SECTS = [
     manual: 'w-xiake/wudu-manual', bonusDrops: [{ item: 'w-xiake/wudu-token', chance: 0.15 }],
     moves: ['「千蛛萬毒手」', '「金蛇鞭」', '「蝕骨針」', '「五毒神掌」'], mem: [['藍鳳', 'f'], ['岑其', 'm']] },
   { id: 'dali', zone: 'w-xiake', name: '大理段氏', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/robe'],
-    moves: ['「一陽指」', '「六脈神劍」', '「少商劍」', '「中衝劍」'], mem: [['段延', 'm'], ['木婉', 'f']] },
+    moves: ['「一陽指」', '「六脈神劍」', '「少商劍」', '「中衝劍」'], mem: [['段慶', 'm'], ['木婉', 'f']] },
   { id: 'xueshan', zone: 'w-xiake', name: '雪山派', cat: 'sword', weapon: 'common/iron-sword', wear: ['common/leather-armor'],
     moves: ['「雪山劍法」', '「老枝橫斜」', '「雪泥鴻爪」', '「梅雪爭春」'], mem: [['白萬', 'm'], ['花萬紫', 'f']] },
 
@@ -249,7 +249,7 @@ export const SIM_SECTS = [
   // ---------- 風雲城 ----------
   { id: 'wushuang', zone: 'w-fengyun', name: '無雙城', force: 'wushuang-force', cat: 'sword', weapon: 'w-fengyun/wushuang-sword', wear: ['w-fengyun/wushuang-battle-robe'],
     manual: 'w-fengyun/wushuang-manual', bonusDrops: [{ item: 'w-fengyun/wushuang-token', chance: 0.15 }],
-    moves: ['「無雙劍法」', '「傾城之戀」', '「劍二十三」', '「無雙無對」'], mem: [['獨孤鳴兒', 'm'], ['明月', 'f']] },
+    moves: ['「無雙劍法」', '「傾城之戀」', '「劍二十三」', '「無雙無對」'], mem: [['鳴風', 'm'], ['明月', 'f']] },
 
   // ---------- 異想世界 ----------
   { id: 'tianjian', zone: 'w-dream', name: '天劍派', force: 'tianjian-force', cat: 'sword', weapon: 'w-dream/tianjian-sword', wear: ['w-dream/tianjian-robe'],

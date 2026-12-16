@@ -6,9 +6,9 @@ const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 
 let seq = 0;
 
-// 建立指定總實力的玩家（S.power：skills 220→78、250→88、300→105；新角色技能低 → 5）。
+// 建立指定總實力的玩家（S.power：skills 150→55、220→78、230→82、240→85、300→105；新角色技能低 → 5）。
 async function fighter(w, lv = 300) {
-  const ch = String.fromCharCode(0x7532 + seq); // 甲、乙、丙……
+  const ch = String.fromCharCode(0x7532 + seq);
   const c = await newChar(w, `fighter${String.fromCharCode(97 + seq)}`, `測試者${ch}`);
   seq++;
   const p = c.player;
@@ -19,187 +19,172 @@ async function fighter(w, lv = 300) {
   return { c, p };
 }
 
-function spawn(w, p, id) {
+function spawn(w, p, id, level) {
   const l = w.clone(id);
   l.moveTo(p.room());
+  if (level !== undefined) l.level = level;
   return l;
 }
 
-test('擊殺公告：只發給高階存在，且「比玩家等級低的一般擊殺」不公告（Boss／師門師父例外）', async () => {
+test('擊殺公告：80 級是分水嶺；80–89 一般對手只有高於玩家 10 級以上（弱勝強）才公告；90 級以上高階對手一律公告', async () => {
   const w = makeWorld();
   const C = w.d.combat;
 
-  // 使用者舉例：約 61 級玩家擊殺 56 級金錢幫死士 → 不公告。
+  // 56 級金錢幫死士只是例子：任何低於 80 級的一般擊殺都不公告，即使比玩家低很多或高很多。
   {
     const { c, p } = await fighter(w, 170); // 約 62 級
     goto(w, p, 'w-fengyun/gate-plaza');
     for (const o of p.room().livings()) if (o !== p) w.removeLiving(o);
-    const foe = w.clone('w-fengyun/lost-challenger');
-    assert.equal(foe.name, '金錢幫死士');
+    const foe = spawn(w, p, 'w-fengyun/lost-challenger');
     assert.equal(foe.level, 56);
-    foe.moveTo(p.room());
     c.clear();
     C.die(foe, p);
     assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '56 級一般人物被擊殺不公告');
   }
 
-  // 80 級門檻：79 不公告；80、81 公告（玩家總實力 78，目標不是「比玩家低」的一般擊殺）。
+  // 80 級以下：即使目標比玩家高 10 級以上（弱勝強），也不公告；師門師父、Boss 也一樣。
   {
-    const { c, p } = await fighter(w, 220); // S.power 78
-    const h79 = spawn(w, p, 'w-jianghu/linghu');
-    h79.level = 79;
-    c.clear();
-    C.die(h79, p);
-    assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '79 級人物不公告');
-
-    for (const lv of [80, 81]) {
-      const h = spawn(w, p, 'w-jianghu/linghu');
-      h.level = lv;
+    const { c, p } = await fighter(w, 150); // S.power 55
+    for (const [id, lv, what] of [
+      ['w-jianghu/linghu', 79, '79 級人物'],
+      ['w-xiake/tr-ridge-bear', 79, '79 級野獸'],
+      ['tower/g10', 79, '79 級 Boss'],
+    ]) {
+      const foe = spawn(w, p, id, lv);
       c.clear();
-      C.die(h, p);
-      assert.match(strip(c.text()), new RegExp(`【江湖】.*擊殺了高階高手令狐沖（${lv} 級）`), `${lv} 級人物要公告`);
+      C.die(foe, p);
+      assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, `${what} 未達 80 級，以弱勝強也不公告`);
     }
   }
+  {
+    const { c, p } = await fighter(w, 300); // S.power 105
+    const master = spawn(w, p, 'w-xiake/hong-qigong', 60);
+    c.clear();
+    C.die(master, p);
+    assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '60 級師門師父未達 80 級，不公告（不再有師父例外）');
+  }
 
-  // 比玩家等級低的一般擊殺：80 級人物、90 級野獸、100 級人物，即使達到門檻也不公告。
+  // 80–89 級一般對手：只有比玩家高 10 級以上（弱勝強）才公告；目標低於或差距不到 10 級不公告。
+  {
+    const { c, p } = await fighter(w, 150); // S.power 55
+    for (const [id, lv, name, gap] of [
+      ['w-jianghu/linghu', 80, '令狐沖', 25],
+      ['w-jianghu/linghu', 81, '令狐沖', 26],
+      ['w-xiake/tr-ridge-bear', 88, '雪嶺白羆', 33],
+      ['tower/g10', 85, '蒼星虎', 30],
+    ]) {
+      const foe = spawn(w, p, id, lv);
+      c.clear();
+      C.die(foe, p);
+      assert.match(strip(c.text()), new RegExp(`【江湖】測試者.*擊敗了比自己高 ${gap} 級的${name}（${lv} 級）`), `${lv} 級${name} 比玩家高 ${gap} 級，以弱勝強要公告`);
+    }
+  }
+  {
+    const { c, p } = await fighter(w, 220); // S.power 78
+    for (const [id, lv, what] of [
+      ['w-jianghu/linghu', 80, '80 級人物（差 2 級）'],
+      ['w-xiake/tr-ridge-bear', 85, '85 級野獸（差 7 級）'],
+      ['w-xiake/tr-ridge-bear', 88, '88 級野獸（剛好差 10 級）'],
+      ['tower/g10', 85, '85 級 Boss（差 7 級）'],
+    ]) {
+      const foe = spawn(w, p, id, lv);
+      c.clear();
+      C.die(foe, p);
+      assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, `${what} 未高於玩家 10 級，不公告`);
+    }
+    // 差 11 級 → 以弱勝強公告（89 級仍在 80–89 一般對手範圍）。
+    const b89 = spawn(w, p, 'w-xiake/tr-ridge-bear', 89);
+    c.clear();
+    C.die(b89, p);
+    assert.match(strip(c.text()), /【江湖】測試者.*擊敗了比自己高 11 級的雪嶺白羆（89 級）/);
+  }
+  {
+    const { c, p } = await fighter(w, 0); // 剛出生，S.power 約 5
+    const h80 = spawn(w, p, 'w-jianghu/linghu', 80);
+    c.clear();
+    C.die(h80, p);
+    assert.match(strip(c.text()), /【江湖】測試者.*擊敗了比自己高 75 級的令狐沖（80 級）/);
+    const low = spawn(w, p, 'w-jianghu/linghu', 79);
+    c.clear();
+    C.die(low, p);
+    assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '79 級仍不公告（80 是分水嶺）');
+    const b90 = spawn(w, p, 'w-xiake/tr-ridge-bear', 90);
+    c.clear();
+    C.die(b90, p);
+    assert.match(strip(c.text()), /【江湖】測試者.*擊敗了比自己高 85 級的雪嶺白羆（90 級）/);
+  }
+
+  // 80–89 級對手：低於玩家的擊殺不公告（Boss、師父亦同）；90 級以上高階對手不論高低都公告。
   {
     const { c, p } = await fighter(w, 300); // S.power 105
     for (const [id, lv, what] of [
-      ['w-jianghu/linghu', 80, '80 級人物'],
-      ['w-jianghu/linghu', 100, '100 級人物'],
-      ['w-xiake/tr-ridge-bear', 90, '90 級野獸'],
+      ['w-jianghu/linghu', 85, '85 級人物'],
+      ['w-xiake/tr-ridge-bear', 85, '85 級野獸'],
+      ['tower/g10', 85, '85 級 Boss'],
+      ['tower/g10', 81, '81 級 Boss'],
     ]) {
-      const foe = spawn(w, p, id);
-      foe.level = lv;
+      const foe = spawn(w, p, id, lv);
       c.clear();
       C.die(foe, p);
-      assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, `${what} 比玩家（105 級）低，不公告`);
+      assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, `${what} 低於玩家且未達 90 級，不公告`);
     }
 
-    // 同等級（不低於玩家）的 105 級人物與野獸 → 公告。
-    for (const [id, re] of [
-      ['w-jianghu/linghu', /擊殺了高階高手令狐沖（105 級）/],
-      ['w-xiake/tr-ridge-bear', /擊殺了高階野獸雪嶺白羆（105 級）/],
+    // 90 級以上：人物、野獸、Boss、師父、非野獸怪物，即使比玩家低也一律公告。
+    for (const [id, lv, name, re] of [
+      ['w-jianghu/linghu', 90, '令狐沖', /擊殺了高階高手令狐沖（90 級）/],
+      ['w-xiake/tr-ridge-bear', 90, '雪嶺白羆', /擊殺了高階野獸雪嶺白羆（90 級）/],
+      ['w-jianghu/linghu', 100, '令狐沖', /擊殺了高階高手令狐沖（100 級）/],
+      ['tower/g15', 100, '劍聖幻影', /擊殺了高階高手劍聖幻影（100 級）/],
+      ['tower/g22', 95, '嗔怒', /擊殺了高階高手嗔怒（95 級）/],
+      ['w-xiake/hong-qigong', 93, '洪七公', /擊殺了師門師父洪七公（93 級）/],
     ]) {
-      const foe = spawn(w, p, id);
-      foe.level = 105;
+      const foe = spawn(w, p, id, lv);
       c.clear();
       C.die(foe, p);
-      assert.match(strip(c.text()), re, '同等級人物／野獸要公告');
+      assert.match(strip(c.text()), re, `${name}（${lv} 級）是 90 級以上高階對手，即使比玩家低也要公告`);
     }
   }
 
-  // 90 級野獸門檻：89 不公告；90、91 公告（玩家 88 級，目標比玩家高）。
+  // 90 級以上：玩家比目標低時，差距 >10 走「弱勝強」；差距 ≤10 或同級走「高階對手」公告。
   {
-    const { c, p } = await fighter(w, 250); // S.power 88
-    const b89 = spawn(w, p, 'w-xiake/tr-ridge-bear');
-    b89.level = 89;
+    const { c, p } = await fighter(w, 220); // S.power 78
+    const h90 = spawn(w, p, 'w-jianghu/linghu', 90);
     c.clear();
-    C.die(b89, p);
-    assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '89 級野獸不公告');
-
-    for (const lv of [90, 91]) {
-      const b = spawn(w, p, 'w-xiake/tr-ridge-bear');
-      b.level = lv;
-      c.clear();
-      C.die(b, p);
-      assert.match(strip(c.text()), new RegExp(`【江湖】.*擊殺了高階野獸雪嶺白羆（${lv} 級）`), `${lv} 級野獸要公告`);
-    }
+    C.die(h90, p);
+    assert.match(strip(c.text()), /【江湖】測試者.*擊敗了比自己高 12 級的令狐沖（90 級）/, '90 級且高 12 級 → 以弱勝強公告');
+    const b90 = spawn(w, p, 'w-xiake/tr-ridge-bear', 90);
+    c.clear();
+    C.die(b90, p);
+    assert.match(strip(c.text()), /【江湖】測試者.*擊敗了比自己高 12 級的雪嶺白羆（90 級）/);
+  }
+  {
+    const { c, p } = await fighter(w, 240); // S.power 85
+    const h90 = spawn(w, p, 'w-jianghu/linghu', 90);
+    c.clear();
+    C.die(h90, p);
+    assert.match(strip(c.text()), /【江湖】.*擊殺了高階高手令狐沖（90 級）/, '90 級且高 5 級 → 高階對手公告');
+    const b90 = spawn(w, p, 'w-xiake/tr-ridge-bear', 90);
+    c.clear();
+    C.die(b90, p);
+    assert.match(strip(c.text()), /【江湖】.*擊殺了高階野獸雪嶺白羆（90 級）/);
   }
 
-  // 低階玩家以弱勝強：80 級以上人物、90 級以上野獸要公告；56 級一般人物不公告。
-  {
-    const { c, p } = await fighter(w, 0); // 剛出生，S.power 約 5
-    const human80 = spawn(w, p, 'w-jianghu/linghu');
-    human80.level = 80;
-    c.clear();
-    C.die(human80, p);
-    assert.match(strip(c.text()), /【江湖】.*擊敗了比自己高.*令狐沖/, '以弱勝強打 80 級以上人物要公告');
-
-    const beast = spawn(w, p, 'w-pili/primal-beast');
-    c.clear();
-    C.die(beast, p);
-    assert.match(strip(c.text()), /【江湖】.*擊敗了比自己高.*洪荒古獸/, '以弱勝強打 90 級以上野獸要公告');
-
-    const low = spawn(w, p, 'w-fengyun/lost-challenger');
-    low.level = 56;
-    c.clear();
-    C.die(low, p);
-    assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '以弱勝強打 56 級一般人物也不公告');
-  }
-
-  // Boss 例外：非人物 Boss 超過 80 級仍公告，即使比玩家低；80 級整不公告。
-  {
-    const { c, p } = await fighter(w, 300); // S.power 105
-    const b80 = spawn(w, p, 'tower/g10');
-    b80.level = 80;
-    c.clear();
-    C.die(b80, p);
-    assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '80 級整的非人物 Boss 不公告');
-
-    const b81 = spawn(w, p, 'tower/g10');
-    b81.level = 81;
-    c.clear();
-    C.die(b81, p);
-    assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階高手).*蒼星虎/, '81 級 Boss 即使比玩家低也公告');
-
-    const b100 = spawn(w, p, 'tower/g15');
-    c.clear();
-    C.die(b100, p);
-    assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階高手).*劍聖幻影/, '100 級 Boss 低於玩家也公告');
-
-    const tribulation = spawn(w, p, 'common/star-tribulation');
-    c.clear();
-    C.die(tribulation, p);
-    assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階高手).*星劫/, '180 級天劫 Boss 要公告');
-  }
-
-  // 師門師父例外：低於玩家的 60 級洪七公仍公告（沿用先前規則）。
-  {
-    const { c, p } = await fighter(w, 300);
-    const master = spawn(w, p, 'w-xiake/hong-qigong');
-    master.level = 60;
-    c.clear();
-    C.die(master, p);
-    assert.match(strip(c.text()), /【江湖】.*擊殺了師門師父洪七公（60 級）/, '師門師父低於玩家仍公告');
-  }
-
-  // 非野獸、非人物、非 Boss 的高階怪物（例如塔裡 142 級嗔怒）不公告。
-  {
-    const { c, p } = await fighter(w, 300);
-    const monster = spawn(w, p, 'tower/g22');
-    c.clear();
-    C.die(monster, p);
-    assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '非 Boss 的高階怪物不公告');
-  }
-
-  // 直接檢查目標門檻（isAnnounceTarget）與相對等級判斷（isLowerLevelKill）。
-  for (const [id, lv, expected] of [
-    ['w-fengyun/lost-challenger', 56, false],
-    ['w-jianghu/linghu', 79, false],
-    ['w-jianghu/linghu', 80, true],
-    ['w-xiake/tr-ridge-bear', 89, false],
-    ['w-xiake/tr-ridge-bear', 90, true],
-    ['tower/g10', 80, false],
-    ['tower/g10', 81, true],
-    ['w-xiake/hong-qigong', 60, true],
+  // 直接檢查分水嶺與高階門檻。
+  for (const [id, lv, target, high] of [
+    ['w-fengyun/lost-challenger', 56, false, false],
+    ['w-jianghu/linghu', 79, false, false],
+    ['w-jianghu/linghu', 80, true, false],
+    ['w-xiake/tr-ridge-bear', 89, true, false],
+    ['w-xiake/tr-ridge-bear', 90, true, true],
+    ['tower/g10', 81, true, false],
+    ['tower/g10', 90, true, true],
+    ['w-xiake/hong-qigong', 60, false, false],
+    ['w-xiake/hong-qigong', 93, true, true],
+    ['tower/g22', 142, true, true],
   ]) {
     const l = w.clone(id);
     l.level = lv;
-    assert.equal(C.isAnnounceTarget(l), expected, `${id} Lv${lv} 公告對象`);
-  }
-  {
-    const { p } = await fighter(w, 300); // 105
-    const lower = w.clone('w-jianghu/linghu');
-    lower.level = 80;
-    assert.equal(C.isLowerLevelKill(lower, p), true, '80 級人物低於 105 級玩家');
-    const equal = w.clone('w-jianghu/linghu');
-    equal.level = 105;
-    assert.equal(C.isLowerLevelKill(equal, p), false, '同等級不算低');
-    const boss = w.clone('tower/g15');
-    assert.equal(C.isLowerLevelKill(boss, p), false, 'Boss 不受相對等級限制');
-    const master = w.clone('w-xiake/hong-qigong');
-    master.level = 60;
-    assert.equal(C.isLowerLevelKill(master, p), false, '師門師父不受相對等級限制');
+    assert.equal(C.isAnnounceTarget(l), target, `${id} Lv${lv} 是否過 80 分水嶺`);
+    assert.equal(C.isHighTierTarget(l), high, `${id} Lv${lv} 是否 90 級以上高階對手`);
   }
 });

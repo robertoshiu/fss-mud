@@ -148,10 +148,10 @@ test('天下會主要角色：雄霸、聶風、步驚雲等加入風雲城，�
     assert.ok(w.d.combat.isAnnounceTarget(w.clone(id)), `${p.name} 是擊殺公告對象（人物 80+）`);
   }
 
-  // 模擬玩家仍不與新角色撞名（孔慈改名為孔慈兒）。
+  // 模擬玩家不與新角色撞名：原本的模擬玩家「孔慈」改名「慈心」，不能再含「孔慈」字樣。
   const simNames = w.d.sim.all().map((s) => s.name);
-  assert.ok(!simNames.includes('孔慈'), '模擬玩家不與新 NPC 孔慈撞名');
-  assert.ok(simNames.includes('孔慈兒'));
+  assert.ok(!simNames.some((n) => n.includes('孔慈')), '模擬玩家不與新 NPC 孔慈撞名（含包含關係）');
+  assert.ok(simNames.includes('慈心'));
 });
 
 test('天下會新角色實戰：招式會施展、屍體有專屬裝備、秘笈可研讀', async () => {

@@ -38056,7 +38056,7 @@ __exports.default = {
   rooms: {
     'entry': {
       name: '風雲城・南城門',
-      desc: '星門的光芒褪去，你立身在一座氣勢磅礴的天下第一大城門前，城樓巨匾龍飛鳳舞地題著「風雲城」三字。古龍筆下的江湖氣息撲面而來：馬蹄踏過青石板，披風獵獵的浪子與豪俠絡繹不絕。城門旁，天下會天霜堂堂主秦霜負手而立，正打量著來往的年輕俠客。北面通往風雲西街，東邊是熱鬧的千金樓兵器肆，西側朱門便是天下會總壇「風雲堂」。用 portal home 可回萬界星門。',
+      desc: '星門的光芒褪去，你立身在一座氣勢磅礴的天下第一大城門前，城樓巨匾龍飛鳳舞地題著「風雲城」三字。古龍筆下的江湖氣息撲面而來：馬蹄踏過青石板，披風獵獵的浪子與豪俠絡繹不絕。城門旁，天下會天霜堂堂主秦霜負手而立，正打量著來往的年輕俠客。北面通往城西長街，東邊是熱鬧的金獅鏢局・千金肆，西側朱門便是天下會總壇「風雲堂」。用 portal home 可回萬界星門。',
       exits: { north: 'cloud-ladder', east: 'tea-pavilion', west: 'tianxia-hall' },
       flags: ['portal', 'safe', 'outdoor'],
       spawns: [{ npc: 'tianxia-senior', max: 1 }],
@@ -38120,8 +38120,8 @@ __exports.default = {
 
     'gate-plaza': {
       name: '風雲城・中心廣場',
-      desc: '風雲城心一片開闊的白石廣場，正北高築「探花詩台」，東側朱門高懸「天機閣」匾額，西側則是名滿天下的「風雲閣」。幾名受金錢幫收買的江湖亡命之徒在廣場邊緣虎視眈眈。往下回城西長街。',
-      exits: { down: 'cloud-ladder', north: 'arena', east: 'rite-hall', west: 'stands' },
+      desc: '風雲城心一片開闊的白石廣場，正北高築「探花詩台」，東側朱門高懸「天機閣」匾額，西側則是名滿天下的「風雲閣」；西北邊林間小路通往城外的興雲莊。幾名受金錢幫收買的江湖亡命之徒在廣場邊緣虎視眈眈。往下回城西長街。',
+      exits: { down: 'cloud-ladder', north: 'arena', east: 'rite-hall', west: 'stands', northwest: 'sutra-pavilion' },
       flags: ['outdoor'],
       spawns: [{ npc: 'lost-challenger', max: 2 }],
       details: {
@@ -38142,8 +38142,8 @@ __exports.default = {
 
     'stands': {
       name: '風雲閣',
-      desc: '朱漆大門兩側懸著一副響徹江湖的對聯：「一門七進士，父子三探花」。閣內酒香清冽，面容清癯、手中削著木像的「小李飛刀 李尋歡」與留著四條眉毛、眼神機靈的「陸小鳳」正對飲深談。東邊回中心廣場，北邊通往城外興雲莊，西邊則通往無雙城劍聖殿。',
-      exits: { east: 'gate-plaza', north: 'sutra-pavilion', west: 'wushuang-hall' },
+      desc: '朱漆大門兩側懸著一副響徹江湖的對聯：「一門七進士，父子三探花」。閣內酒香清冽，面容清癯、手中削著木像的「小李飛刀 李尋歡」與留著四條眉毛、眼神機靈的「陸小鳳」正對飲深談。東邊回中心廣場，西邊則通往無雙城劍聖殿。',
+      exits: { east: 'gate-plaza', west: 'wushuang-hall' },
       flags: ['outdoor', 'safe'],
       spawns: [{ npc: 'ling-suqiu', max: 1 }, { npc: 'duan', max: 1 }],
       details: {
@@ -38153,7 +38153,7 @@ __exports.default = {
 
     'arena': {
       name: '探花詩台',
-      desc: '風雲城英雄豪傑比武題詩的圓形石台，石壁刻著「今日有酒今朝醉，哪管它日劍割頭」。自詩台向外延伸出三條決戰之路：西入金錢幫黃衣室，東往寒梅如雪的萬梅山莊，正北九十九級金階則直上金錢幫「黃金塔」。南邊回中心廣場。',
+      desc: '風雲城英雄豪傑比武題詩的圓形石台，石壁刻著「今日有酒今朝醉，哪管它日劍割頭」。自詩台向外延伸出三條決戰之路：西入金錢幫黃衣室，東往寒梅如雪的萬梅山莊，往上（up）九十九級金階則直上金錢幫「黃金塔」。南邊回中心廣場。',
       exits: { south: 'gate-plaza', west: 'ring-earth', east: 'ring-man', up: 'ring-heaven' },
       flags: ['outdoor'],
       spawns: [{ npc: 'lost-challenger', max: 2 }],
@@ -38202,7 +38202,7 @@ __exports.default = {
 
     'ring-heaven': {
       name: '金錢幫・黃金塔',
-      desc: '九十九級石階之巔，一座金碧輝煌的高塔遙望紫禁皇城——正是金錢幫幫主總壇「黃金塔」。塔心負手而立的黃袍霸主眼神如鷹，雙掌隱現龍鳳雙環寒光——兵器譜排名第二的「上官金虹」。塔後飛索可通皇城太和殿階，往下回探花詩台。',
+      desc: '九十九級石階之巔，一座金碧輝煌的高塔遙望紫禁皇城——正是金錢幫幫主總壇「黃金塔」。塔心負手而立的黃袍霸主眼神如鷹，雙掌隱現龍鳳雙環寒光——兵器譜排名第二的「上官金虹」。塔後飛索往上（up）可通皇城太和殿階，往下回探花詩台。',
       exits: { down: 'arena', up: 'wind-eye' },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'heaven-champ', max: 1 }],
@@ -38213,8 +38213,8 @@ __exports.default = {
 
     'sutra-pavilion': {
       name: '興雲莊・梅園書閣',
-      desc: '風雲城外梅林環繞的古雅莊園，原為李尋歡故居李園，後更名興雲莊。書閣架上擺滿武林秘籍，角落還靜靜躺著一冊《無劍心法》殘卷。幾具機關暗衛守在樓梯前，樓上暗道竟通往海外「蝙蝠島」暗室。南邊回風雲閣。',
-      exits: { south: 'stands', up: 'puppet-hall', east: 'zhonghua-pavilion' },
+      desc: '風雲城外梅林環繞的古雅莊園，原為李尋歡故居李園，後更名興雲莊。書閣架上擺滿武林秘籍，角落還靜靜躺著一冊《無劍心法》殘卷。幾具機關暗衛守在樓梯前，樓上（up）暗道竟通往海外「蝙蝠島」暗室。東南邊回中心廣場，東邊臨水小徑通往中華閣。',
+      exits: { southeast: 'gate-plaza', up: 'puppet-hall', east: 'zhonghua-pavilion' },
       flags: [],
       spawns: [{ npc: 'storm-puppet', max: 1 }, { item: 'cloud-step-manual', max: 1 }],
       details: {
@@ -38240,7 +38240,7 @@ __exports.default = {
 
     'puppet-hall': {
       name: '蝙蝠島・暗室',
-      desc: '漆黑無光的秘道盡頭是一座詭譎石室，牆上雕著張翼蝙蝠——海外鬼蜮「蝙蝠島」在風雲城的秘密分舵！幾名訓練有素的蝙蝠島機關死士隱伏黑暗之中，頭頂海風呼嘯，木梯通往東海「白雲島碼頭」。往下回興雲莊。',
+      desc: '漆黑無光的秘道盡頭是一座詭譎石室，牆上雕著張翼蝙蝠——海外鬼蜮「蝙蝠島」在風雲城的秘密分舵！幾名訓練有素的蝙蝠島機關死士隱伏黑暗之中，頭頂海風呼嘯，沿木梯往上（up）通往海外「白雲島碼頭」。往下回興雲莊。',
       exits: { down: 'sutra-pavilion', up: 'thunder-pool' },
       flags: [],
       spawns: [{ npc: 'storm-puppet', max: 2 }],
@@ -38251,8 +38251,8 @@ __exports.default = {
 
     'thunder-pool': {
       name: '白雲島・東海碼頭',
-      desc: '白浪拍岸，海霧翻湧，一座雲煙繚繞的東海仙島浮現眼前——「白雲城」所在。碼頭邊巡邏著身法詭異的白雲精銳衛士，據說他們身上藏著葉孤城進出皇城的「紫禁腰牌」。西邊海道直達紫禁皇城外階，往下回蝙蝠暗室。',
-      exits: { down: 'puppet-hall', west: 'wind-eye', east: 'wushen-palace' },
+      desc: '白浪拍岸，海霧翻湧，一座雲煙繚繞的東海仙島浮現眼前——「白雲城」所在。碼頭邊巡邏著身法詭異的白雲精銳衛士，據說他們身上藏著葉孤城進出皇城的「紫禁腰牌」。東邊海道直達紫禁皇城外階，往下回蝙蝠暗室。',
+      exits: { down: 'puppet-hall', east: 'wind-eye' },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'thunder-toad', max: 2 }],
       details: {
@@ -38262,8 +38262,8 @@ __exports.default = {
 
     'wushen-palace': {
       name: '無神絕宮・絕神殿',
-      desc: '東海孤島深處，一座以黑鐵與赤銅鑄成的陰沉宮殿，殿門上嵌著一張猙獰的鬼面。無神絕宮之主絕無神端坐殿中，身形魁梧、周身泛著暗金微光；其子絕心垂手立於階下，眼神陰冷。西邊回白雲島碼頭。',
-      exits: { west: 'thunder-pool' },
+      desc: '東海孤島深處，一座以黑鐵與赤銅鑄成的陰沉宮殿，殿門上嵌著一張猙獰的鬼面。無神絕宮之主絕無神端坐殿中，身形魁梧、周身泛著暗金微光；其子絕心垂手立於階下，眼神陰冷。西邊回紫禁皇城太和殿階。',
+      exits: { west: 'wind-eye' },
       flags: [],
       spawns: [
         { npc: 'jue-wushen', max: 1 },
@@ -38277,8 +38277,8 @@ __exports.default = {
 
     'wind-eye': {
       name: '紫禁皇城・太和殿階',
-      desc: '巍峨莊嚴的紫禁皇城太和殿前，月華如銀，殺氣卻冰冷刺骨。數名被收買的黑衣魔教刺客潛伏於漢白玉欄杆之間，阻攔任何欲上金鑾殿頂之人。東邊通往白雲島秘道，往下回黃金塔，沿飛簷石階往上（up）便是萬眾矚目的「紫禁之巔」！',
-      exits: { down: 'ring-heaven', east: 'thunder-pool', up: 'summit', north: 'tianmen' },
+      desc: '巍峨莊嚴的紫禁皇城太和殿前，月華如銀，殺氣卻冰冷刺骨。數名被收買的黑衣魔教刺客潛伏於漢白玉欄杆之間，阻攔任何欲上金鑾殿頂之人。西邊海道通往白雲島碼頭，東邊通往無神絕宮，北邊通往皇城北苑的天門地宮，往下回黃金塔，沿飛簷石階往上（up）便是萬眾矚目的「紫禁之巔」！',
+      exits: { down: 'ring-heaven', west: 'thunder-pool', east: 'wushen-palace', up: 'summit', north: 'tianmen' },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'gale-fiend', max: 2 }],
       details: {
@@ -38288,7 +38288,7 @@ __exports.default = {
 
     'tianmen': {
       name: '天門・天極殿',
-      desc: '紫禁皇城地底深處，竟藏著一座以白玉與星鐵砌成的神殿，穹頂鑲著一整幅旋轉的星圖。天門之主帝釋天白衣如雪，負手立於星圖之下；破軍抱劍守在殿門旁，劍意如虹。南邊回太和殿階。',
+      desc: '紫禁皇城北苑深處，竟藏著一座以白玉與星鐵砌成的地下神殿，穹頂鑲著一整幅旋轉的星圖。天門之主帝釋天白衣如雪，負手立於星圖之下；破軍抱劍守在殿門旁，劍意如虹。南邊回太和殿階。',
       exits: { south: 'wind-eye' },
       flags: [],
       spawns: [
@@ -39882,12 +39882,12 @@ __exports.default = {
         title: '風雲閣破局',
         desc: '回到中心廣場往西進入風雲閣，將「金錢密令」交給四條眉毛「陸小鳳」（give 密令 to 陸小鳳）。',
         goal: { type: 'give', npc: 'duan', item: 'evil-talisman' },
-        done: '陸小鳳拆信一看，雙眉緊蹙：「好一個葉孤城！他借紫禁決戰調虎離山，暗中派人偷運『紫禁腰牌』入宮，企圖謀奪皇位！腰牌正藏在東海白雲島碼頭，從北邊興雲莊穿過蝙蝠島暗室即可直達！」',
+        done: '陸小鳳拆信一看，雙眉緊蹙：「好一個葉孤城！他借紫禁決戰調虎離山，暗中派人偷運『紫禁腰牌』入宮，企圖謀奪皇位！腰牌正藏在東海白雲島碼頭，從城外西北的興雲莊穿過蝙蝠島暗室即可直達！」',
         reward: { exp: 9000, pot: 3400, gold: 2250 },
       },
       {
         title: '白雲奪腰牌',
-        desc: '從風雲閣往北進入興雲莊・梅園書閣，往上經蝙蝠島・暗室，再往上抵達白雲島・東海碼頭，擊敗白雲城衛士取得一枚「紫禁腰牌」。',
+        desc: '從中心廣場往西北進入興雲莊・梅園書閣，往上經蝙蝠島・暗室，再往上抵達白雲島・東海碼頭，擊敗白雲城衛士取得一枚「紫禁腰牌」。',
         goal: { type: 'collect', item: 'thunder-pearl', count: 1 },
         done: '一枚刻著金龍與白雲暗記的「紫禁腰牌」落入手中！葉孤城果然早已安排人手滲入皇城，快回去交給李尋歡商議破敵之策！',
         reward: { exp: 12200, pot: 4600, gold: 3050 },
@@ -43310,7 +43310,7 @@ const SIM_SECTS = [
     id: 'liuyun', zone: 'mountains', zones: HOME, levels: [5, 100], name: '流雲門', force: 'liuyun-force', cat: 'unarmed', weapon: 'mountains/liuyun-focus', wear: ['common/cloth', 'common/boots'],
     manual: 'mountains/liuyun-manual', bonusDrops: [{ item: 'mountains/liuyun-token', chance: 0.15 }],
     extra: { unarmed: 'liuyun-palm', parry: 'liuyun-palm', dodge: 'cloud-step' },
-    members: [{ key: 'xiaofeng', name: '曉風', eng: 'Xiaofeng', gender: 'male' }, { key: 'yunxiu', name: '雲岫', eng: 'Yunxiu', gender: 'female' }],
+    members: [{ key: 'xiaofeng', name: '曉風', eng: 'Xiaofeng', gender: 'male' }, { key: 'yunxiu', name: '岫雲', eng: 'Xiuyun', gender: 'female' }],
   },
 
   // ---------- 俠客古道 ----------
@@ -43364,7 +43364,7 @@ const SIM_SECTS = [
     id: 'sanren', zone: 'w-pili', name: '苦境散人', force: 'nazhen-shenjue', cat: 'sword', weapon: 'w-pili/sanren-sword', wear: ['w-pili/sanren-robe'],
     manual: 'w-pili/sanren-manual', bonusDrops: [{ item: 'w-pili/sanren-token', chance: 0.15 }],
     moves: ['「一劍封禪」', '「氣雙流」', '「歸元式」', '「雲遊劍」'],
-    members: [{ key: 'qiuyu', name: '秋雨', eng: 'Qiuyu', gender: 'male' }, { key: 'yeqing', name: '葉青', eng: 'Yeqing', gender: 'female' }],
+    members: [{ key: 'qiuyu', name: '秋雨', eng: 'Qiuyu', gender: 'male' }, { key: 'yeqing', name: '青葉', eng: 'Qingye', gender: 'female' }],
   },
   {
     id: 'yidu', zone: 'w-pili', name: '異度魔界', force: 'zhuhuang-baodian', cat: 'blade', weapon: 'w-pili/yidu-blade', wear: ['w-pili/yidu-robe'],
@@ -43410,7 +43410,7 @@ const SIM_SECTS = [
     id: 'tianxia', zone: 'w-fengyun', name: '天下會', force: 'sanfen-guiyuan', cat: 'unarmed', weapon: 'w-fengyun/tianxia-gauntlets', wear: ['w-fengyun/tianxia-robe'],
     manual: 'sim/sanfen-manual', bonusDrops: [{ item: 'w-fengyun/tianxia-token', chance: 0.15 }],
     moves: ['「三分歸元氣」', '「排雲掌」', '「風神腿」', '「天霜拳」'],
-    members: [{ key: 'xiongba', name: '雄霸天', eng: 'Xiongbatian', gender: 'male' }, { key: 'kongci', name: '孔慈兒', eng: 'Kongcier', gender: 'female' }],
+    members: [{ key: 'xiongba', name: '天霸', eng: 'Tianba', gender: 'male' }, { key: 'kongci', name: '慈心', eng: 'Cixin', gender: 'female' }],
   },
 
   // ---------- 萬王之王（坦格拉美亞） ----------
@@ -43477,7 +43477,7 @@ const SIM_SECTS = [
     manual: 'w-xiake/wudu-manual', bonusDrops: [{ item: 'w-xiake/wudu-token', chance: 0.15 }],
     moves: ['「千蛛萬毒手」', '「金蛇鞭」', '「蝕骨針」', '「五毒神掌」'], mem: [['藍鳳', 'f'], ['岑其', 'm']] },
   { id: 'dali', zone: 'w-xiake', name: '大理段氏', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/robe'],
-    moves: ['「一陽指」', '「六脈神劍」', '「少商劍」', '「中衝劍」'], mem: [['段延', 'm'], ['木婉', 'f']] },
+    moves: ['「一陽指」', '「六脈神劍」', '「少商劍」', '「中衝劍」'], mem: [['段慶', 'm'], ['木婉', 'f']] },
   { id: 'xueshan', zone: 'w-xiake', name: '雪山派', cat: 'sword', weapon: 'common/iron-sword', wear: ['common/leather-armor'],
     moves: ['「雪山劍法」', '「老枝橫斜」', '「雪泥鴻爪」', '「梅雪爭春」'], mem: [['白萬', 'm'], ['花萬紫', 'f']] },
 
@@ -43517,7 +43517,7 @@ const SIM_SECTS = [
   // ---------- 風雲城 ----------
   { id: 'wushuang', zone: 'w-fengyun', name: '無雙城', force: 'wushuang-force', cat: 'sword', weapon: 'w-fengyun/wushuang-sword', wear: ['w-fengyun/wushuang-battle-robe'],
     manual: 'w-fengyun/wushuang-manual', bonusDrops: [{ item: 'w-fengyun/wushuang-token', chance: 0.15 }],
-    moves: ['「無雙劍法」', '「傾城之戀」', '「劍二十三」', '「無雙無對」'], mem: [['獨孤鳴兒', 'm'], ['明月', 'f']] },
+    moves: ['「無雙劍法」', '「傾城之戀」', '「劍二十三」', '「無雙無對」'], mem: [['鳴風', 'm'], ['明月', 'f']] },
 
   // ---------- 異想世界 ----------
   { id: 'tianjian', zone: 'w-dream', name: '天劍派', force: 'tianjian-force', cat: 'sword', weapon: 'w-dream/tianjian-sword', wear: ['w-dream/tianjian-robe'],
@@ -51147,7 +51147,7 @@ __exports.default = {
 拜師：到各地門派找收新人的師父（look 看誰是師父；ask 師父 about 拜師 可打聽），bai 〈師父〉 入門。星團四派經驗夠了還可以拜掌門為親傳弟子（rank 2），規則不變。
 入門後可向該區師父 learn 當地內功、基本功與本派特殊功夫；每位師父至少教 2 門非心法特殊功夫（例如洪七公的降龍十八掌、打狗棒法；小龍女的玉女素心劍、玉蜂針；無崖子的天山折梅手、天山六陽掌；張三豐的太極拳、太極劍），skills 〈師父〉 可看全部可學武功。除了師父，相關的既有 NPC 也會本派／家傳武功：黃蓉會打狗棒法與黃藥師的落英神劍掌、彈指神通、玉簫劍法；郭靖會降龍十八掌；楊過會玉女素心劍與黯然銷魂掌；令狐沖會獨孤九劍與華山劍法；師父本人與相關人士在切磋、戰鬥中都會真的使出來，在他們面前用 skills 〈名字〉 可看他們會的武功（例：skills 黃蓉）。師門任務：ask 〈師父〉 about 任務，完成後回去覆命，得到經驗、潛能與師門貢獻。
 每個師門都配有自己的武器、防裝、秘笈與信物：師父身上有兵器、防裝與隨身信物，打敗各派模擬玩家（help sim）可取得本派兵器、防裝、手套、靴子與配飾，並有機會掉出秘笈與信物。ask 師父 about 師門 可聽本門來歷與原作典故，inspect 〈模擬玩家〉 可看完整掉落。
-師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。**清靜之地（禁止打鬥的房間）只解鎖 50 級以上高階對手與師傅**，低階一般 NPC 仍不能在清靜之地動手。**擊殺公告對象**：80 級以上人物角色、師門師父、90 級以上野獸、或超過 80 級 Boss（含非人物 Boss，如天劫、心魔、影魔塔主、機械 Boss）；但**比擊殺者等級低的一般擊殺不公告**（例如 61 級玩家殺 56 級金錢幫死士，或 105 級玩家殺 80 級人物／90 級野獸）；Boss 與師門師父例外。80 級以下的一般人物、90 級以下野獸與一般怪物、機械、幻影被擊殺不公告，以弱勝強公告也套用同一對象。模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商人）；可以挑戰師傅，但只在模擬玩家等級低於師傅時。所有可擊殺角色（含野獸、NPC、師父與模擬玩家）的掉落依敵人等級分配：新防具、既有兵器／防具與消耗品／材料都會出現在他們的掉落裡；高等級野獸不再只掉獸皮。低階 nokill 居民不列入掉落分配。
+師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。**清靜之地（禁止打鬥的房間）只解鎖 50 級以上高階對手與師傅**，低階一般 NPC 仍不能在清靜之地動手。**擊殺公告以 80 級為分水嶺**：80–89 級的一般對手只有**比玩家高 10 級以上（以弱勝強）**被擊殺才公告；**90 級以上高階對手（人物、野獸、Boss、師門師父、非野獸怪物皆同）一律公告**，即使比玩家低；**80 級以下不公告**（即使以弱勝強，例如 60 級洪七公、79 級對手、56 級金錢幫死士）。所以 105 級玩家殺 90 級人物／90 級野獸、100 級 Boss、142 級嗔怒都會公告；81 級 Boss 低於玩家則不公告。模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商人）；可以挑戰師傅，但只在模擬玩家等級低於師傅時。所有可擊殺角色（含野獸、NPC、師父與模擬玩家）的掉落依敵人等級分配：新防具、既有兵器／防具與消耗品／材料都會出現在他們的掉落裡；高等級野獸不再只掉獸皮。低階 nokill 居民不列入掉落分配。
 同區換門派：先 betray 〈世界〉 yes（例如 betray 俠客古道 yes）叛出該區師門，再 bai 新師父；betray yes 叛出所有門派。原門派學到的武功與絕招全部保留、照樣能激發與施展；之後可以改投別派或回頭重新拜入。原門派的人不會找你麻煩，你要動手也行。
 
 {HIY}星團（4）{NOR}
@@ -51193,7 +51193,7 @@ __exports.default = {
   無雙城（獨孤一方，無雙城城主，w-fengyun/wushuang-master）— 風雲城無雙城，城主獨孤一方以無雙心法與無雙劍法名震江湖，與天下會雄霸先盟後裂、分庭抗禮。
   金獅鏢局（查猛，w-fengyun/porter）— 風雲城金獅鏢局，總鏢頭查猛以雄渾掌力與金獅心法走鏢護貨，千金肆中兵器、軟甲、丹藥齊備。
 
-  風雲正反派（不在入門師門內，但可挑戰、可擊殺）：無名（w-fengyun/wu-ming，200 級，萬劍歸宗／莫名劍法；英雄劍、無名劍袍，中華閣・無名居）與弟子劍晨、懷空；劍聖獨孤劍（w-fengyun/jian-sheng，120 級，聖靈劍法／劍二十三；聖靈劍、劍聖戰袍，無雙城・劍聖殿）與第二夢、獨孤鳴；絕無神（w-fengyun/jue-wushen，180 級，無神絕功／不滅金身；無神拳套、無神戰甲）與絕心（無神絕宮・絕神殿）；帝釋天（w-fengyun/di-shitian，220 級，聖心訣／天極劍法；天極劍、天門帝袍）與破軍（天門・天極殿）。他們的秘笈（《萬劍歸宗》《莫名劍法》《聖靈劍法》《無神絕功》《不滅金身》《聖心訣》《天極劍法》《破軍劍法》）可從身上取得研讀。
+  風雲正反派（不在入門師門內，但可挑戰、可擊殺）：無名（w-fengyun/wu-ming，200 級，萬劍歸宗／莫名劍法；英雄劍、無名劍袍，中華閣・無名居）與弟子劍晨、懷空；劍聖獨孤劍（w-fengyun/jian-sheng，120 級，聖靈劍法／劍二十三；聖靈劍、劍聖戰袍，無雙城・劍聖殿）與第二夢、獨孤鳴；絕無神（w-fengyun/jue-wushen，180 級，無神絕功／不滅金身；無神拳套、無神戰甲）與絕心（無神絕宮・絕神殿）；帝釋天（w-fengyun/di-shitian，220 級，聖心訣／天極劍法；天極劍、天門帝袍）與破軍（天門・天極殿）。他們的秘笈（《萬劍歸宗》《莫名劍法》《聖靈劍法》《無神絕功》《不滅金身》《聖心訣》《天極劍法》《破軍劍法》）可從身上取得研讀。興雲莊・梅園書閣由中心廣場往西北進出（風雲閣不再直通興雲莊）；中華閣在興雲莊東邊，無雙城在風雲閣西邊，無神絕宮在紫禁皇城東邊，天門在紫禁皇城北邊。
 
 {HIY}坦格拉美亞（4）{NOR}
   戰士公會（蓋茲，w-kok/guts）— 坦格拉美亞戰士公會，超魔劍王蓋茲以戰士鬥氣與重劍長兵行走無門塔，是新手戰士的起點。
@@ -51368,7 +51368,7 @@ top tower 看登塔排行。
 對方會收斂功力，用與你相當的實力出手；任一方氣血低於一半就停手，不會死、也不會掉東西。
 打完對方會指點你：得到經驗與潛能，攻擊用的武功進步最多，輕功、招架、內功也有長進（只限你已經會的功夫）。
 贏了收穫加倍。同一位高手要隔五分鐘才能再請教；氣血不到六成、或被通緝時，他們不會跟你動手。
-這些人物與師父都超過 50 級，不再是 nokill：可以用 kill 下殺手（80 級以上人物、師門師父、90 級以上野獸與超過 80 級 Boss 陣亡會【江湖】公告，但比擊殺者等級低的一般擊殺不公告，Boss 與師父例外；其他人物、野獸、怪物、機械、幻影不公告），也可以照常 fight 切磋；50 級以下的一般 NPC 仍不可殺。
+這些人物與師父都超過 50 級，不再是 nokill：可以用 kill 下殺手（80 級是公告分水嶺：80–89 級只有比玩家高 10 級以上（弱勝強）才公告；90 級以上高階對手一律公告；80 級以下不公告），也可以照常 fight 切磋；50 級以下的一般 NPC 仍不可殺。
 `,
   friend: `{HIY}◎ 好友 ◎{NOR}
   friend                 好友名單與上線狀態
@@ -54544,22 +54544,14 @@ __exports.default = {
   // - 野獸：90 級以上（不到 90 級不公告，也不發以弱勝強）
   // - Boss：超過 80 級（含非人物 Boss，如天劫、心魔、影魔塔主、機械 Boss）
   // 一般怪物、機械、幻影（非 Boss）不公告。
+  // 公告分水嶺：80 級起才列入公告。80–89 級的一般對手只有「以弱勝強」（比玩家高 10 級以上）才公告；
+  // 90 級以上的高階對手不分人物、野獸、Boss、師父或怪物，一律公告；80 級以下不公告。
   isAnnounceTarget(l) {
-    const level = l?.level || 0;
-    if (this.isHumanoid(l)) return level >= 80 || !!l.master;
-    if (this.isBoss(l)) return level > 80;
-    if (this.isBeast(l)) return level >= 90;
-    return false;
+    return (l?.level || 0) >= 80;
   },
 
-  // 比擊殺者等級低的一般擊殺不公告：Boss 與師門師父屬於特殊擊殺，不受此限；
-  // 其餘公告對象（80+ 人物、90+ 野獸）需目標等級 ≥ 擊殺者等級（玩家以 S.power 顯示等級為準）。
-  isLowerLevelKill(t, killer) {
-    if (!t || !killer) return false;
-    if (this.isBoss(t) || t.master) return false;
-    const S = this.world.d.skills;
-    const killerLevel = killer instanceof Player ? S.power(killer) : (killer.level || S.power(killer));
-    return (t.level || 0) < killerLevel;
+  isHighTierTarget(l) {
+    return (l?.level || 0) >= 90;
   },
 
   // 是否可以出手；回傳錯誤訊息或 null
@@ -55089,13 +55081,12 @@ __exports.default = {
     if (player?.sim && player.ally?.leader) player = player.ally.leader;
     let announcedStrong = false;
     const S = w.d.skills;
-    const announceTarget = this.isAnnounceTarget(t);
-    const lowerLevelKill = this.isLowerLevelKill(t, player instanceof Player ? player : killer);
+    const targetLevel = t.level || S.power(t);
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
-      // 以弱勝強：擊殺比自己高 10 級以上、且符合公告對象（80+ 人物／師門師父／90+ 野獸／>80 Boss）的對手才公告
+      // 以弱勝強：對手 80 級起、且比玩家高 10 級以上才公告（80–89 的一般對手只有這種情況會公告）。
       const gap = S.power(t) - S.power(player);
-      if (gap > 10 && !t.summoned && announceTarget && !lowerLevelKill) {
+      if (gap > 10 && targetLevel >= 80 && !t.summoned) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
         w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
@@ -55105,16 +55096,15 @@ __exports.default = {
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
-    // 公告對象（80+ 人物、90+ 野獸、>80 Boss）被擊殺，且不是「比擊殺者等級低的一般擊殺」才公告；
-    // 已由「以弱勝強」公告者不重複；Boss 與師門師父不受相對等級限制。
-    if (t instanceof Npc && !t.sim && !t.summoned && announceTarget && !lowerLevelKill && !announcedStrong && killer && killer !== t) {
+    // 90 級以上高階對手一律公告（包含比玩家低、Boss、師門師父與非野獸怪物）；已由「以弱勝強」公告者不重複。
+    if (t instanceof Npc && !t.sim && !t.summoned && targetLevel >= 90 && !announcedStrong && killer && killer !== t) {
       const who = player instanceof Player
         ? `${player.name}（${S.power(player)} 級）`
         : killer.sim
           ? `${killer.name}（模擬玩家，${killer.level || S.power(killer)} 級）`
           : `${killer.name}（${S.power(killer)} 級）`;
-      const label = t.master ? '師門師父' : this.isHumanoid(t) || this.isBoss(t) ? '高階高手' : '高階野獸';
-      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${t.level || S.power(t)} 級）！`, '{HIR}');
+      const label = t.master ? '師門師父' : this.isBeast(t) ? '高階野獸' : '高階高手';
+      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${targetLevel} 級）！`, '{HIR}');
     }
     // 模擬玩家結盟的討伐目標倒下：任務完成、解除結盟
     w.d.sim?.onTargetDead(t, killer);

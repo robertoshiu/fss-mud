@@ -30,7 +30,7 @@ test('53 位師父都沒有 nokill；可以動手、可以擊殺', async () => {
   assert.ok(p.targets.includes(hong), '可以對洪七公發起死鬥');
 });
 
-test('高階人物被擊殺會公告：師門師父、80 級以上人類高手都一樣（野獸怪物不公告見 v50）', async () => {
+test('高階人物被擊殺會公告：90 級以上高階對手（含師門師父、一般人物）一律公告；80 級以下不公告見 v50/v53', async () => {
   const w = makeWorld();
   const { c, p } = await hero(w, 240);
   const S = w.d.skills;

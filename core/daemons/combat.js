@@ -62,22 +62,14 @@ export default {
   // - 野獸：90 級以上（不到 90 級不公告，也不發以弱勝強）
   // - Boss：超過 80 級（含非人物 Boss，如天劫、心魔、影魔塔主、機械 Boss）
   // 一般怪物、機械、幻影（非 Boss）不公告。
+  // 公告分水嶺：80 級起才列入公告。80–89 級的一般對手只有「以弱勝強」（比玩家高 10 級以上）才公告；
+  // 90 級以上的高階對手不分人物、野獸、Boss、師父或怪物，一律公告；80 級以下不公告。
   isAnnounceTarget(l) {
-    const level = l?.level || 0;
-    if (this.isHumanoid(l)) return level >= 80 || !!l.master;
-    if (this.isBoss(l)) return level > 80;
-    if (this.isBeast(l)) return level >= 90;
-    return false;
+    return (l?.level || 0) >= 80;
   },
 
-  // 比擊殺者等級低的一般擊殺不公告：Boss 與師門師父屬於特殊擊殺，不受此限；
-  // 其餘公告對象（80+ 人物、90+ 野獸）需目標等級 ≥ 擊殺者等級（玩家以 S.power 顯示等級為準）。
-  isLowerLevelKill(t, killer) {
-    if (!t || !killer) return false;
-    if (this.isBoss(t) || t.master) return false;
-    const S = this.world.d.skills;
-    const killerLevel = killer instanceof Player ? S.power(killer) : (killer.level || S.power(killer));
-    return (t.level || 0) < killerLevel;
+  isHighTierTarget(l) {
+    return (l?.level || 0) >= 90;
   },
 
   // 是否可以出手；回傳錯誤訊息或 null
@@ -607,13 +599,12 @@ export default {
     if (player?.sim && player.ally?.leader) player = player.ally.leader;
     let announcedStrong = false;
     const S = w.d.skills;
-    const announceTarget = this.isAnnounceTarget(t);
-    const lowerLevelKill = this.isLowerLevelKill(t, player instanceof Player ? player : killer);
+    const targetLevel = t.level || S.power(t);
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
-      // 以弱勝強：擊殺比自己高 10 級以上、且符合公告對象（80+ 人物／師門師父／90+ 野獸／>80 Boss）的對手才公告
+      // 以弱勝強：對手 80 級起、且比玩家高 10 級以上才公告（80–89 的一般對手只有這種情況會公告）。
       const gap = S.power(t) - S.power(player);
-      if (gap > 10 && !t.summoned && announceTarget && !lowerLevelKill) {
+      if (gap > 10 && targetLevel >= 80 && !t.summoned) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
         w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
@@ -623,16 +614,15 @@ export default {
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
-    // 公告對象（80+ 人物、90+ 野獸、>80 Boss）被擊殺，且不是「比擊殺者等級低的一般擊殺」才公告；
-    // 已由「以弱勝強」公告者不重複；Boss 與師門師父不受相對等級限制。
-    if (t instanceof Npc && !t.sim && !t.summoned && announceTarget && !lowerLevelKill && !announcedStrong && killer && killer !== t) {
+    // 90 級以上高階對手一律公告（包含比玩家低、Boss、師門師父與非野獸怪物）；已由「以弱勝強」公告者不重複。
+    if (t instanceof Npc && !t.sim && !t.summoned && targetLevel >= 90 && !announcedStrong && killer && killer !== t) {
       const who = player instanceof Player
         ? `${player.name}（${S.power(player)} 級）`
         : killer.sim
           ? `${killer.name}（模擬玩家，${killer.level || S.power(killer)} 級）`
           : `${killer.name}（${S.power(killer)} 級）`;
-      const label = t.master ? '師門師父' : this.isHumanoid(t) || this.isBoss(t) ? '高階高手' : '高階野獸';
-      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${t.level || S.power(t)} 級）！`, '{HIR}');
+      const label = t.master ? '師門師父' : this.isBeast(t) ? '高階野獸' : '高階高手';
+      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${targetLevel} 級）！`, '{HIR}');
     }
     // 模擬玩家結盟的討伐目標倒下：任務完成、解除結盟
     w.d.sim?.onTargetDead(t, killer);

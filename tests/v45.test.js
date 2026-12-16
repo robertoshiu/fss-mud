@@ -34,6 +34,10 @@ test('模擬玩家改名：130 個名字彼此不重複、不與任何非模擬 
   const npcNames = new Set([...w.protos.values()].filter((p) => p.kind === 'npc' && !p.sim && p.zone !== 'sim').map((p) => p.name));
   const clashes = names.filter((n) => npcNames.has(n));
   assert.deepEqual(clashes, [], `模擬玩家不可與現有角色同名：${clashes.join('、')}`);
+  // 名字互為包含也算撞名（例：模擬玩家「孔慈兒」對 NPC「孔慈」、模擬玩家「天霸」對 NPC「天霸」）；全部 NPC（含野獸）都要檢查。
+  const contained = [];
+  for (const n of names) for (const m of npcNames) if (m !== n && (m.includes(n) || n.includes(m))) contained.push(`${n}／${m}`);
+  assert.deepEqual(contained, [], `模擬玩家不可與 NPC 名字互為包含：${contained.join('、')}`);
   for (const n of ['傑諾', '歐陽燁', '方綺', '梅霜']) assert.ok(names.includes(n), `新名字 ${n} 在模擬玩家中`);
   for (const n of ['傑特', '歐陽克', '方怡', '梅劍']) assert.ok(!names.includes(n), `舊撞名 ${n} 已改掉`);
   // 原本的既有角色還在
