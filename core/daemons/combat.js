@@ -51,11 +51,23 @@ export default {
     return l.rank === 'boss' || has('boss');
   },
 
-  // 擊殺公告對象：人物角色，或超過 80 級的 Boss（含非人物 Boss，如天劫、心魔、影魔塔主、機械 Boss）。
-  // 一般高階野獸、怪物、機械、幻影（非 Boss）不公告。
+  isBeast(l) {
+    if (!l) return false;
+    const has = (f) => (typeof l.has === 'function' ? l.has(f) : (l.flags || l.proto?.flags || []).includes(f));
+    return has('animal');
+  },
+
+  // 擊殺公告對象：
+  // - 人物角色：80 級以上，或師門師父（80 級以下的一般人物如 56 級金錢幫死士不公告）
+  // - 野獸：90 級以上（不到 90 級不公告，也不發以弱勝強）
+  // - Boss：超過 80 級（含非人物 Boss，如天劫、心魔、影魔塔主、機械 Boss）
+  // 一般怪物、機械、幻影（非 Boss）不公告。
   isAnnounceTarget(l) {
-    if (this.isHumanoid(l)) return true;
-    return this.isBoss(l) && (l.level || 0) > 80;
+    const level = l?.level || 0;
+    if (this.isHumanoid(l)) return level >= 80 || !!l.master;
+    if (this.isBoss(l)) return level > 80;
+    if (this.isBeast(l)) return level >= 90;
+    return false;
   },
 
   // 是否可以出手；回傳錯誤訊息或 null
@@ -588,7 +600,7 @@ export default {
     const announceTarget = this.isAnnounceTarget(t);
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
-      // 以弱勝強：擊殺比自己高 10 級以上的人物或 80 級以上 Boss，江湖公告（一般野獸／怪物不公告）
+      // 以弱勝強：擊殺比自己高 10 級以上、且符合公告對象（80+ 人物／師門師父／90+ 野獸／>80 Boss）的對手才公告
       const gap = S.power(t) - S.power(player);
       if (gap > 10 && !t.summoned && announceTarget) {
         announcedStrong = true;
@@ -600,15 +612,15 @@ export default {
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
-    // 高階公告對象（人物角色或超過 80 級的 Boss，>50 級或師門師父）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
-    // 一般高階野獸、怪物、機械、幻影等非人物非 Boss 角色被擊殺不公告。
-    if (t instanceof Npc && !t.sim && !t.summoned && announceTarget && ((t.level || 0) > 50 || !!t.master) && !announcedStrong && killer && killer !== t) {
+    // 公告對象（80+ 人物、90+ 野獸、>80 Boss）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
+    // 80 級以下人物、90 級以下野獸與一般怪物、機械、幻影不公告。
+    if (t instanceof Npc && !t.sim && !t.summoned && announceTarget && !announcedStrong && killer && killer !== t) {
       const who = player instanceof Player
         ? `${player.name}（${S.power(player)} 級）`
         : killer.sim
           ? `${killer.name}（模擬玩家，${killer.level || S.power(killer)} 級）`
           : `${killer.name}（${S.power(killer)} 級）`;
-      const label = t.master ? '師門師父' : '高階高手';
+      const label = t.master ? '師門師父' : this.isHumanoid(t) || this.isBoss(t) ? '高階高手' : '高階野獸';
       w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${t.level || S.power(t)} 級）！`, '{HIR}');
     }
     // 模擬玩家結盟的討伐目標倒下：任務完成、解除結盟
@@ -768,12 +780,13 @@ export default {
     c.unit = '具';
     c.weight = 50;
     c.flags.add('noget');
-    // 身上帶的東西一定掉；穿戴中的武器防具只有四分之一機率掉（避免每殺一隻就掉一把好劍），drops 另外計算
+    // 身上帶的東西一定掉；穿戴中的武器防具：Boss 必掉、菁英一半機率、一般四分之一（避免每殺一隻就掉一把好劍），drops 另外計算
+    const wornChance = t.rank === 'boss' ? 1 : t.rank === 'elite' ? 0.5 : 0.25;
     for (const it of [...t.inv]) {
       const worn = !!it.equipped;
       it.equipped = null;
       // 模擬玩家身上的東西全部留在屍體裡
-      if (!worn || t.sim || w.rng.chance(0.25)) it.moveTo(c);
+      if (!worn || t.sim || w.rng.chance(wornChance)) it.moveTo(c);
       else it.moveTo(null);
     }
     const rank = t.rank || null;

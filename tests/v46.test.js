@@ -14,8 +14,8 @@ test('防具數量：手套、靴子、配飾都超過衣服（body）的三成'
     const slot = p.weapon ? 'weapon' : p.armor ? p.armor.slot : 'other';
     counts[slot] = (counts[slot] || 0) + 1;
   }
-  // 目前 body 310 件，三成 = 93；手套、靴子、配飾都要嚴格超過 93。
-  assert.equal(counts.body, 310, '衣服 310 件');
+  // 目前 body 311 件（含雄霸主袍），三成 = 93.3；手套、靴子、配飾都要嚴格超過 93.3。
+  assert.equal(counts.body, 311, '衣服 311 件');
   assert.ok(counts.hands > counts.body * 0.3, `手套 ${counts.hands} 要超過衣服三成（${counts.body * 0.3}）`);
   assert.ok(counts.feet > counts.body * 0.3, `靴子 ${counts.feet} 要超過衣服三成（${counts.body * 0.3}）`);
   assert.ok(counts.accessory > counts.body * 0.3, `配飾 ${counts.accessory} 要超過衣服三成（${counts.body * 0.3}）`);

@@ -49,7 +49,8 @@ test('江湖公告：完成懸賞令、師門任務、主線任務', async () =>
 
 test('江湖公告：擊殺比自己高 10 級以上的對手；差不到 10 級不公告', async () => {
   const w = makeWorld();
-  const { c, p } = await hero(w, 60);
+  // 公告對象需為 80 級以上人物（或師門師父、90 級以上野獸、80 級以上 Boss）；用強玩家把目標等級拉上 80+。
+  const { c, p } = await hero(w, 240);
   const S = w.d.skills;
   goto(w, p, 'village/woods');
   const foe = w.clone('w-xiake/shenlong-follower');

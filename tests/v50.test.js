@@ -83,26 +83,25 @@ test('再戰江湖地圖：泰山十八盤北接恆山、西接嵩山峻極禪�
   }
 });
 
-test('高階野獸／怪物／非人物角色被擊殺不發公告；高階人物與超過 80 級 Boss 仍公告（含以弱勝強）', async () => {
+test('90 級以上野獸、80 級以上人物與超過 80 級 Boss 被擊殺會公告；低階野獸／怪物／機械不公告', async () => {
   const w = makeWorld();
   const { c, p } = await hero(w, 150);
   const S = w.d.skills;
   goto(w, p, 'village/woods');
 
-  // 一般高階野獸（洪荒古獸 158 級；玩家 150 級，等級差不到 10）：不公告
+  // 90 級以上野獸（洪荒古獸 158 級）：公告（以弱勝強或高階野獸皆可）
   const beast = w.clone('w-pili/primal-beast');
   beast.moveTo(p.room());
   c.clear();
   w.d.combat.die(beast, p);
-  assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '高階野獸被擊殺不公告');
+  assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階野獸).*洪荒古獸/, '90 級以上野獸被擊殺要公告');
 
-  // 以弱勝強（野獸高玩家 20 級以上）：也不公告
-  const strongBeast = w.clone('w-xiake/tr-ridge-bear');
-  strongBeast.moveTo(p.room());
-  strongBeast.level = S.power(p) + 20;
+  // 未滿 90 級的野獸（88 級雪嶺白羆）：不公告，即使以弱勝強也不公告
+  const lowBeast = w.clone('w-xiake/tr-ridge-bear');
+  lowBeast.moveTo(p.room());
   c.clear();
-  w.d.combat.die(strongBeast, p);
-  assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '以弱勝強打野獸也不公告');
+  w.d.combat.die(lowBeast, p);
+  assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '90 級以下野獸不公告');
 
   // 機械／無性別怪物也不公告
   const machine = w.clone('abyss/siege-golem');
@@ -133,20 +132,21 @@ test('高階野獸／怪物／非人物角色被擊殺不發公告；高階人�
   w.d.combat.die(tribulation, p);
   assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階高手).*星劫/, '180 級天劫 Boss 仍公告');
 
-  // 高階人物（令狐沖，人類）仍發高階擊殺公告（等級調到與玩家相近，不走以弱勝強）
+  // 80 級以上人物（令狐沖，人類）仍會公告（以弱勝強或高階高手皆可）
   const human = w.clone('w-jianghu/linghu');
   human.moveTo(p.room());
-  human.level = S.power(p) + 5;
+  human.level = 80;
   c.clear();
   w.d.combat.die(human, p);
-  assert.match(strip(c.text()), /【江湖】.*擊殺了高階高手令狐沖/, '高階人物被擊殺仍公告');
+  assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階高手).*令狐沖/, '80 級以上人物被擊殺仍公告');
 
-  // 人類低階玩家以弱勝強打高階人物：仍公告
-  const weak = await newChar(w);
+  // 人類低階玩家以弱勝強打 80 級以上人物：仍公告
+  const weak = await newChar(w, 'weakv', '弱者');
+  for (const k of ['force', 'sword', 'dodge', 'parry', 'unarmed']) weak.player.skills[k] = 1;
   goto(w, weak.player, 'village/woods');
   const human2 = w.clone('w-xiake/huangrong');
   human2.moveTo(weak.player.room());
-  human2.level = S.power(weak.player) + 20;
+  human2.level = 100;
   weak.clear();
   w.d.combat.die(human2, weak.player);
   assert.match(strip(weak.text()), /【江湖】.*擊敗了比自己高/, '人類對手仍發以弱勝強公告');

@@ -263,6 +263,12 @@ export default {
   "w-fengyun/tianxia-senior": ["天霜凝拳，一腔忠義；", "天下會深，半世惜緣。"],
   "w-fengyun/wushuang-master": ["無雙城上，一劍寒月；", "獨孤一方，傲視風雲。"],
   "w-fengyun/porter": ["金獅旗展，走鏢萬里憑一諾；", "掌力雄渾，護得商旅過千山。"],
+  "w-fengyun/xiongba": ["金麟豈是池中物，", "一遇風雲便化龍。"],
+  "w-fengyun/nie-feng": ["風過無痕，仁心未改；", "麒麟血冷，冰心長在。"],
+  "w-fengyun/bu-jingyun": ["不哭死神，孤劍問天；", "麒麟臂起，驚雲裂淵。"],
+  "w-fengyun/kongci": ["一盞清茶，半生溫柔；", "身在風雲，心向自由。"],
+  "w-fengyun/duanlang": ["火麟噬日，壯志難藏；", "南麟之子，不甘人後。"],
+  "w-fengyun/youruo": ["幽谷若蘭，偏生風裡；", "情深一往，不問歸期。"],
   // 坦格拉美亞（萬王之王；夜梟為本作原創人物）
   "w-kok/arcane-master": ["星輝落卷，奧術無涯；", "一杖引光，萬法歸心。"],
   "w-kok/priest-master": ["聖光垂野，長夜將明；", "一禱一心，護此行人。"],

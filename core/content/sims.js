@@ -142,7 +142,7 @@ export const SIM_SECTS = [
     id: 'tianxia', zone: 'w-fengyun', name: '天下會', force: 'sanfen-guiyuan', cat: 'unarmed', weapon: 'w-fengyun/tianxia-gauntlets', wear: ['w-fengyun/tianxia-robe'],
     manual: 'sim/sanfen-manual', bonusDrops: [{ item: 'w-fengyun/tianxia-token', chance: 0.15 }],
     moves: ['「三分歸元氣」', '「排雲掌」', '「風神腿」', '「天霜拳」'],
-    members: [{ key: 'xiongba', name: '雄霸天', eng: 'Xiongbatian', gender: 'male' }, { key: 'kongci', name: '孔慈', eng: 'Kongci', gender: 'female' }],
+    members: [{ key: 'xiongba', name: '雄霸天', eng: 'Xiongbatian', gender: 'male' }, { key: 'kongci', name: '孔慈兒', eng: 'Kongcier', gender: 'female' }],
   },
 
   // ---------- 萬王之王（坦格拉美亞） ----------

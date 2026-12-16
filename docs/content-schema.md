@@ -79,7 +79,7 @@ export default {
 
 - `aggressive`：看到玩家就攻擊。
 - `wander`：在本區域內隨機走動，不會走出 `city`／`safe` 的界線之外。
-- `nokill`：不能攻擊的保護標記。載入時只對 **50 級以下且非師父** 的一般 NPC 生效（村民、低階商人、說書人）；**師父與 50 級以上高階對手** 的 `nokill` 會被拿掉，可挑戰、可擊殺。**擊殺公告對象**由 `combat.isAnnounceTarget` 判斷：`isHumanoid`（性別 male／female 且非 `animal`／`machine`）的人物角色，或 **`isBoss` 且等級 >80 的 Boss（含非人物 Boss）**；高階人物（>50 級或師傅）與以弱勝強（高 10 級以上）才發【江湖】公告。一般高階野獸、怪物、機械、幻影等非人物非 Boss 角色被擊殺不公告；超過 80 級的非人物 Boss（天劫、心魔、影魔塔主、機械 Boss 等）仍公告。戰鬥判定統一走 `combat.isProtected`（動態克隆的高級 NPC 也適用）。**清靜之地（`safe` 房間）**只對低階與玩家維持禁止打鬥；`combat.isUnlockedInSafe` 會解鎖 **等級 >50 的 NPC 與師傅**（`canAttack` 據此放行 `kill`／`hit`／`fight`），50 級以下一般 NPC 仍受安全區保護。原始內容的 `nokill` 保留給 `items.sourceLevels` 排除裝備來源用。**模擬玩家**另有更嚴的限制：不挑戰 50 級以上非師傅（含高階劇情人物、商人）；師傅可挑戰，但只在模擬玩家等級低於師傅時（見 `sim.pickPrey`／`sim.huntable`／`sim.allyCheck`）。
+- `nokill`：不能攻擊的保護標記。載入時只對 **50 級以下且非師父** 的一般 NPC 生效（村民、低階商人、說書人）；**師父與 50 級以上高階對手** 的 `nokill` 會被拿掉，可挑戰、可擊殺。**擊殺公告對象**由 `combat.isAnnounceTarget` 判斷：`isHumanoid`（性別 male／female 且非 `animal`／`machine`）且 **等級 ≥80 或本身是師門師父**；或 **`isBoss` 且等級 >80**（含非人物 Boss）；或 **`isBeast`（`animal`）且等級 ≥90**。只有公告對象被擊殺（以及以弱勝強，高 10 級以上）才發【江湖】公告；80 級以下的一般人物（例如 56 級金錢幫死士）、90 級以下野獸、一般怪物、機械、幻影（非 Boss）不公告。超過 80 級的非人物 Boss（天劫、心魔、影魔塔主、機械 Boss 等）仍公告。戰鬥判定統一走 `combat.isProtected`（動態克隆的高級 NPC 也適用）。**清靜之地（`safe` 房間）**只對低階與玩家維持禁止打鬥；`combat.isUnlockedInSafe` 會解鎖 **等級 >50 的 NPC 與師傅**（`canAttack` 據此放行 `kill`／`hit`／`fight`），50 級以下一般 NPC 仍受安全區保護。原始內容的 `nokill` 保留給 `items.sourceLevels` 排除裝備來源用。**模擬玩家**另有更嚴的限制：不挑戰 50 級以上非師傅（含高階劇情人物、商人）；師傅可挑戰，但只在模擬玩家等級低於師傅時（見 `sim.pickPrey`／`sim.huntable`／`sim.allyCheck`）。
 - `guard`：會攻擊被通緝的玩家。
 - `shopkeeper`：商人，搭配 `shop` 欄位。
 - `banker`：錢莊。
@@ -115,7 +115,7 @@ master: {
 
 - `core/content/sect-lore.js`：`FAMILY_DESC`（53 派門派簡介）、`SECT_LORE`（40 派師門問答與對白）、`NEW_NPC_LORE`（11 位新師父的描述／對白／問答）；`installSects` 會把 desc、chat、ask 補進師父，既有內容只補缺不覆蓋，`FAMILIES[id].desc` 由 `index.js` 寫入。
 - `core/content/sect-items.js`：`SECT_ITEMS`（40 個新門派各 4 件：兵器／法器、防裝、內功秘笈、信物，另補舊 13 派 30 件招牌裝備、秘笈與信物，再加 `sect-gear.js` 的 325 件手套／靴子／配飾，共 515 件）與 `MASTER_GEAR`（53 位入門師父的兵器、防裝、隨身物；既有 canonical 裝備只補缺不覆蓋）；`installSectItems(zones)` 注入物品與裝備，可重複呼叫。`tests/v38.test.js` 會檢查物品、師父裝備與掉落。
-- `core/content/sect-gear.js`：`SECT_GEAR`（325 件防具：65 個模擬玩家團體 × 2 雙護手／2 雙靴／1 件配飾；每件有 `dropLevel` 供掉落分級）與 `SIM_GEAR`（每團配甲／乙兩套護手、靴子與共用配飾）；`sect-items.js` 把 `SECT_GEAR` 併入 `SECT_ITEMS`，`sims.js` 依 `SIM_GEAR` 配給兩名模擬玩家（`wear`／`wear2`），陣亡時全部留在屍體可撿。防具總數：衣服 310、手套 152、靴子 155、配飾 186，三者都嚴格超過衣服的三成（93）。`tests/v46.test.js` 會檢查比例、65 團 130 名裝備與屍體掉落。
+- `core/content/sect-gear.js`：`SECT_GEAR`（325 件防具：65 個模擬玩家團體 × 2 雙護手／2 雙靴／1 件配飾；每件有 `dropLevel` 供掉落分級）與 `SIM_GEAR`（每團配甲／乙兩套護手、靴子與共用配飾）；`sect-items.js` 把 `SECT_GEAR` 併入 `SECT_ITEMS`，`sims.js` 依 `SIM_GEAR` 配給兩名模擬玩家（`wear`／`wear2`），陣亡時全部留在屍體可撿。防具總數：衣服 311（含雄霸天下會主袍）、手套 153、靴子 156、配飾 186，三者都嚴格超過衣服的三成（93.3）。`tests/v46.test.js` 會檢查比例、65 團 130 名裝備與屍體掉落。
 - `core/content/sect-arts.js`：`SECT_ARTS`（各派新特殊功夫的定義，格式同 `skills.js` 的 `type:'special'`；有 `performs`、`actions`、`parryMsgs`／`dodgeMsgs` 等）與 `MASTER_ARTS`（53 位師父各教哪些特殊功夫，至少 2 門非 force；`installSectArts` 把它們併入 `skills` 並以師父等級寫入 `master.teaches`，同時把功夫寫進師父自己的 `skills`／`enable`，切磋時真的使出）。跨派共用的功夫（全真劍法、太極拳／劍、逍遙折梅手／六陽掌）用 `school` 而非 `family`，兩個門派的弟子都能學。`tests/v39.test.js` 與 `tests/v40.test.js` 會檢查每位師父至少 2 門非 force 特殊功夫、洪七公的降龍十八掌／打狗棒法，以及新功夫格式。
 - `core/content/related-arts.js`：`RELATED_ARTS`（18 門相關人士／跨派新功夫：獨孤九劍、辟邪劍法、黯然銷魂掌、一陽指、六脈神劍、蛤蟆功、冰魄銀針、葵花身法、繡花針、天外飛仙、小李飛刀、靈犀一指、鐵掌功、峨嵋劍法、金頂綿掌、空明拳、華山劍法、七傷拳）與 `NPC_ARTS`（78 位非師父既有 NPC 各會哪些功夫，含既有功夫）；`installRelatedArts` 把功夫寫進他們的 `skills`／`enable`（既有 skills／enable 保留，但 mapping 指定的類別優先成為主招式）。例如黃蓉會打狗棒法＋落英神劍掌／彈指神通／玉簫劍法、郭靖降龍十八掌＋九陰真經、楊過玉女素心劍＋黯然銷魂掌、令狐沖獨孤九劍＋華山劍法；`skills 〈相關人士〉` 可直接查看他們會的武功。`tests/v44.test.js` 會檢查全部 mapping、師父自身技能與黃蓉／郭靖／洪七公的實戰敘述。
 - `core/content/sims.js`：65 個模擬玩家門派、130 名；53 個可拜師門派都有一對一的模擬玩家。**全部 65 團都裝備兵器、身體防具、手套、靴子與配飾**（同團兩人穿甲／乙兩套護手與靴子，配飾共用）；新門派的模擬玩家穿門派兵器和防裝，掉落本派秘笈（20%）與信物（15%）＋本派兵器／防裝／手套／靴子／配飾（屍體可撿）；新補的 11 個門派（封山、白象寺、江津武館、俠客全真、金獅鏢局、牧師公會、坦格拉美亞盜賊公會、失落戰士／騎士／法師公會、金庸少林）也在其中。玩家可用 `give 〈兵器／防具〉 to 〈模擬玩家〉` 贈裝：`sim.giveGear` 只在空槽或新裝備較好時替換（`items.gearScore`：先比 tier 1–5，同級再比實際傷害／護甲），舊裝備收進模擬玩家包袱。**模擬玩家等級限制已放開**（生成依路線等級、打怪可升級，不再因玩家在場壓到玩家 +3 以內）；**不挑戰 50 級以上非師傅（含高階劇情人物、商人）**；可挑戰師傅但只在模擬玩家等級低於師傅時。**130 名名字彼此不重複且不與任何現有 NPC 同名**（撞名的傑特→傑諾、歐陽克→歐陽燁、方怡→方綺、梅劍→梅霜）。`tests/v27.test.js`、`tests/v28.test.js`、`tests/v33.test.js`、`tests/v38.test.js`、`tests/v41.test.js`、`tests/v45.test.js`、`tests/v46.test.js` 會檢查。
@@ -123,7 +123,9 @@ master: {
 
 再戰江湖：`w-jianghu/huashan-traitor`（岳不群）為 170 級（原 52），`related-arts.js` 依其等級把華山劍法、紫霞神功、辟邪劍法設為 170。地圖方向：泰山十八盤北接恆山（`north`↔`south`）、西接嵩山少林山門（`west`↔`east`）；少林山門東南回長江北渡口、西到峻極禪院；長江北渡口西北赴少林山門、西赴華山、北通泰山；華山往東回長江北渡口。`tests/v50.test.js` 會檢查岳不群等級、雙向出口與擊殺公告過濾。
 
-全地圖方向：`tests/v52.test.js` 逐一走訪 22 區 594 房，檢查同區出口互逆與同層出口的 `ui.zoneMap` 排版方向。異想世界修正：御法宗外門鎮在江津武館**東北**（原誤為正東；`plaza.northeast`↔`clock-town.southwest`），相關描述與任務提示同步改為東北／西南；其餘影魔塔下、劍心堂、龍泉湖、封印之地方位不變。深淵（abyss）`tomb-gallery`↔`reactor-ring` 是 z 相差 1 的跨樓層 3D 通道，依原文保留東／西向。
+全地圖方向：`tests/v52.test.js` 逐一走訪 22 區 595 房，檢查同區出口互逆與同層出口的 `ui.zoneMap` 排版方向。異想世界修正：御法宗外門鎮在江津武館**東北**（原誤為正東；`plaza.northeast`↔`clock-town.southwest`），相關描述與任務提示同步改為東北／西南；其餘影魔塔下、劍心堂、龍泉湖、封印之地方位不變。深淵（abyss）`tomb-gallery`↔`reactor-ring` 是 z 相差 1 的跨樓層 3D 通道，依原文保留東／西向。
+
+天下會主要角色：`w-fengyun/tianxia-hall`（南城門西側）加入雄霸（300 級 Boss，三分歸元氣、排雲掌、天霜拳、風神腿；天下會主袍、雄霸拳套）、聶風（240 級 Boss，風神腿、傲寒六訣、冰心訣；雪飲刀、風神靴）、步驚雲（240 級 Boss，排雲掌、霍家劍法、麒麟臂；絕世好劍、麒麟臂甲）、孔慈、斷浪（200 級 Boss，蝕日劍法；火麟劍）、幽若；秦霜為天霜堂堂主。新武功 `paiyun-zhang`／`fengshen-tui`／`bingxin-jue`／`aohan-liujue`／`huojia-jianfa`／`qilin-bi`／`shiri-jianfa` 與七本秘笈、七件裝備定義在 `skills.js`、`w-fengyun.js`；`tests/v53.test.js` 檢查公告門檻、`tests/v54.test.js` 檢查角色／招式／裝備／掉落／秘笈。Boss 穿戴裝備必掉、菁英 50%、一般 25%（`combat.makeCorpse`）。
 
 北冥神功／吸星大法：`skills.js` 的北冥 `absorb: 5.4, absorbMax: 8.1, grow: true, absorbGrow: 1.8, absorbGrowMax: 2.7`；吸星 `absorb: 1.8, absorbMax: 2.7`。`cultivate.absorbRate` 算戰鬥吸取效率（北冥是吸星的 3 倍：540%～810%；吸星 180%～270%）；`growRate` 算拓寬丹田效率（北冥＝吸星 180%～270%）。`absorb` 以 `growTake = take × growRate / rate` 計拓寬量，所以北冥總吸取是 3 倍，但提升內力上限只算「吸星效率」那部分；多出的只補內力、溢出散掉。`tests/v51.test.js` 檢查。
 
@@ -139,7 +141,7 @@ master: {
 | 35–50 | 遺跡怪、首領 |
 | 60–100 | 師兄 |
 | 150–200 | 掌門 |
-| 300 | 原作人物；50 級以上不再 nokill（可挑戰、可擊殺；人物陣亡會【江湖】公告，一般野獸／怪物不公告）；清靜之地也解鎖 |
+| 300 | 原作人物（如雄霸）；50 級以上不再 nokill（可挑戰、可擊殺；公告對象見 `isAnnounceTarget`：80+ 人物／師門師父／90+ 野獸／>80 Boss）；清靜之地也解鎖 |
 
 ## 修真境界加成
 

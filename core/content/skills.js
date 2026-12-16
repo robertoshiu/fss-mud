@@ -275,6 +275,100 @@ const skills = {
     name: '三分歸元氣', type: 'special', cats: ['force'], school: 'tianxia', dazuo: 1.25, breakthrough: 13,
     desc: '天下會幫主雄霸的成名內功，天、地、人三氣歸元，凝於一掌便能開山裂石（突破境界成功率 +13%）。',
   },
+  'paiyun-zhang': {
+    name: '排雲掌', type: 'special', cats: ['unarmed', 'parry'], school: 'tianxia',
+    desc: '天下會雄霸三絕之一，步驚雲賴以成名的掌法：掌勢如排山倒海，一掌既出，雲層為之翻湧。',
+    actions: [
+      '$N雙掌一翻，使出「排雲掌」的「排雲掌」，掌風如雲海翻湧拍向$n的$l。',
+      '$N步踏中宮，雙掌連環推出，使出「排雲掌」的「雲海翻騰」罩向$n的$l。',
+      '$N沉肩墜肘，一掌自下而上，使出「排雲掌」的「排山倒海」擊向$n的$l。',
+    ],
+    parryMsgs: ['$n雙掌一錯，以「排雲掌」的柔勁化開來招。'],
+    performs: {
+      paiyun: { name: '排雲掌', kind: 'damage', mult: 2.8, cost: 65, minLevel: 40, msg: '{HIY}$N雙掌一翻，使出「排雲掌」的絕招「排雲掌」，掌風如怒濤般拍向$n的$l！{NOR}' },
+      yunhai: { name: '雲海翻騰', kind: 'multi', hits: 3, cost: 90, minLevel: 70, msg: '{HIY}$N雙掌連環拍出，使出「排雲掌」的絕招「雲海翻騰」，重重掌影如雲海壓向$n的$l！{NOR}' },
+      paishan: { name: '排山倒海', kind: 'aoe', mult: 1.8, cost: 100, minLevel: 90, msg: '{HIY}$N雙掌平推，使出「排雲掌」的絕招「排山倒海」，掌風如狂潮掃向四週！{NOR}' },
+    },
+  },
+  'fengshen-tui': {
+    name: '風神腿', type: 'special', cats: ['unarmed', 'dodge'], school: 'tianxia',
+    desc: '天下會雄霸三絕之一，聶風的成名腿法：身隨風起，腿如疾風，迅捷飄忽、一發難收。',
+    actions: [
+      '$N身形一拔，使出「風神腿」的「風神腿」，腿影如風連環踢向$n的$l。',
+      '$N腰身一擰，使出「風神腿」的「神風動」，一記橫掃踢向$n的$l。',
+      '$N借風旋身，使出「風神腿」的「風捲殘雲」，腿風逼向$n的$l。',
+    ],
+    dodgeMsgs: ['$n足尖一點，身形隨風飄開，這一招落了個空。'],
+    performs: {
+      fengshen: { name: '風神腿', kind: 'damage', mult: 2.7, cost: 60, minLevel: 40, msg: '{HIC}$N身形一拔，使出「風神腿」的絕招「風神腿」，腿影如疾風掃向$n的$l！{NOR}' },
+      shenfeng: { name: '神風動', kind: 'multi', hits: 3, cost: 85, minLevel: 70, msg: '{HIC}$N腰身一擰，使出「風神腿」的絕招「神風動」，連環三腿踢向$n的$l！{NOR}' },
+      fengjuan: { name: '風捲殘雲', kind: 'aoe', mult: 1.7, cost: 100, minLevel: 90, msg: '{HIC}$N旋身而起，使出「風神腿」的絕招「風捲殘雲」，腿風如旋風掃向四週！{NOR}' },
+    },
+  },
+  'bingxin-jue': {
+    name: '冰心訣', type: 'special', cats: ['force'], school: 'tianxia', dazuo: 1.2, breakthrough: 20,
+    desc: '聶風平定麒麟血與入魔之心的家傳心訣，心若冰清、天塌不驚；練之可穩固內息、明心見性（突破境界成功率 +20%）。',
+  },
+  'aohan-liujue': {
+    name: '傲寒六訣', type: 'special', cats: ['blade', 'parry'], school: 'tianxia',
+    desc: '聶家祖傳刀法，以雪飲刀使出的六訣寒刀：冰封三尺、雪窖冰天、寒梅傲雪，刀勢冷冽如北地霜雪。',
+    actions: [
+      '$N手中$w一揮，使出「傲寒六訣」的「冰封三尺」，寒氣凝刃直劈$n的$l。',
+      '$N手中$w一轉，使出「傲寒六訣」的「雪窖冰天」，一片寒芒罩向$n的$l。',
+      '$N手中$w一收一放，使出「傲寒六訣」的「寒梅傲雪」，刀光削向$n的$l。',
+    ],
+    parryMsgs: ['$n刀背一沉，以「傲寒六訣」的寒勁盪開來招。'],
+    performs: {
+      bingfeng: { name: '冰封三尺', kind: 'damage', mult: 2.8, cost: 65, minLevel: 40, msg: '{HIC}$N手中$w一揮，使出「傲寒六訣」的絕招「冰封三尺」，凜冽刀氣直劈$n的$l！{NOR}' },
+      xuejiao: { name: '雪窖冰天', kind: 'aoe', mult: 1.8, cost: 100, minLevel: 70, msg: '{HIC}$N刀勢一展，使出「傲寒六訣」的絕招「雪窖冰天」，寒芒如暴雪掃向四週！{NOR}' },
+      hanmei: { name: '寒梅傲雪', kind: 'multi', hits: 3, cost: 85, minLevel: 90, msg: '{HIC}$N手中$w連揮，使出「傲寒六訣」的絕招「寒梅傲雪」，三點寒星分取$n的$l！{NOR}' },
+    },
+  },
+  'huojia-jianfa': {
+    name: '霍家劍法', type: 'special', cats: ['sword', 'parry'], school: 'tianxia',
+    desc: '步驚雲承自霍家的劍法，劍勢沉雄、後發先至；霍家滅門之恨盡化劍上寒光。',
+    actions: [
+      '$N手中$w一抖，使出「霍家劍法」的「霍家劍法」，劍光直取$n的$l。',
+      '$N手中$w一抖，使出「霍家劍法」的「劍留痕」，一劍點向$n的$l。',
+      '$N手中$w一回，使出「霍家劍法」的「霍氏劍氣」，劍氣逼向$n的$l。',
+    ],
+    parryMsgs: ['$n長劍斜挑，以「霍家劍法」的劍勢化開來招。'],
+    performs: {
+      huojia: { name: '霍家劍法', kind: 'damage', mult: 2.6, cost: 60, minLevel: 40, msg: '{HIY}$N手中$w一抖，使出「霍家劍法」的絕招「霍家劍法」，劍光如電直取$n的$l！{NOR}' },
+      jianqi: { name: '霍氏劍氣', kind: 'multi', hits: 3, cost: 85, minLevel: 70, msg: '{HIY}$N手中$w連揮，使出「霍家劍法」的絕招「霍氏劍氣」，三道劍氣交錯射向$n的$l！{NOR}' },
+      jingyun: { name: '驚雲一劍', kind: 'damage', mult: 3.1, cost: 100, minLevel: 90, msg: '{HIY}$N手中$w高舉，使出「霍家劍法」的絕招「驚雲一劍」，一劍劈落如驚雷破雲！{NOR}' },
+    },
+  },
+  'qilin-bi': {
+    name: '麒麟臂', type: 'special', cats: ['unarmed', 'parry'], school: 'tianxia',
+    desc: '步驚雲的麒麟臂：火麒麟之血與臂骨相融，臂上鱗紋泛赤，一拳轟出如烈火崩山。',
+    actions: [
+      '$N左臂泛起赤紅火光，使出「麒麟臂」的「麒麟臂」，一拳轟向$n的$l。',
+      '$N臂上鱗紋一亮，使出「麒麟臂」的「麒麟烈焰」，灼熱拳風撲向$n的$l。',
+      '$N吐氣開聲，使出「麒麟臂」的「火麟崩山」，重拳砸向$n的$l。',
+    ],
+    parryMsgs: ['$n臂上鱗光一閃，以「麒麟臂」硬撼來招。'],
+    performs: {
+      qilin: { name: '麒麟臂', kind: 'damage', mult: 3.0, cost: 70, minLevel: 40, msg: '{HIR}$N左臂泛起赤紅火光，使出「麒麟臂」的絕招「麒麟臂」，一拳轟向$n的$l！{NOR}' },
+      qilinyan: { name: '麒麟烈焰', kind: 'aoe', mult: 1.9, cost: 100, minLevel: 70, msg: '{HIR}$N臂上鱗紋大亮，使出「麒麟臂」的絕招「麒麟烈焰」，烈焰拳風掃向四週！{NOR}' },
+      bengshan: { name: '火麟崩山', kind: 'damage', mult: 3.4, cost: 110, minLevel: 90, msg: '{HIR}$N吐氣開聲，使出「麒麟臂」的絕招「火麟崩山」，重拳如山崩砸向$n的$l！{NOR}' },
+    },
+  },
+  'shiri-jianfa': {
+    name: '蝕日劍法', type: 'special', cats: ['sword', 'parry'], school: 'tianxia',
+    desc: '斷浪的成名劍法，劍勢如烈日蝕空、焚風撲面，與火麟劍相輔相成。',
+    actions: [
+      '$N手中$w一橫，使出「蝕日劍法」的「蝕日劍法」，劍氣如烈日掃向$n的$l。',
+      '$N手中$w一挑，使出「蝕日劍法」的「烈日焚天」，灼熱劍芒刺向$n的$l。',
+      '$N手中$w一旋，使出「蝕日劍法」的「火麟噬日」，劍光吞向$n的$l。',
+    ],
+    parryMsgs: ['$n長劍一橫，以「蝕日劍法」的劍勢架開來招。'],
+    performs: {
+      shiri: { name: '蝕日劍法', kind: 'damage', mult: 2.7, cost: 65, minLevel: 40, msg: '{HIY}$N手中$w一橫，使出「蝕日劍法」的絕招「蝕日劍法」，劍氣如烈日掃向$n的$l！{NOR}' },
+      lien: { name: '烈日焚天', kind: 'aoe', mult: 1.8, cost: 100, minLevel: 70, msg: '{HIR}$N劍尖一挑，使出「蝕日劍法」的絕招「烈日焚天」，灼熱劍芒如日輪炸向四週！{NOR}' },
+      huolin: { name: '火麟噬日', kind: 'damage', mult: 3.2, cost: 105, minLevel: 90, msg: '{HIR}$N旋身出劍，使出「蝕日劍法」的絕招「火麟噬日」，劍光如火麟吞日直取$n的$l！{NOR}' },
+    },
+  },
   'fengshan-force': {
     name: '封山心法', type: 'special', cats: ['force'], school: 'fengshan', dazuo: 1.2, breakthrough: 12,
     desc: '封山劍派歷代劍廬弟子吐納山嵐寒氣所成的內功，劍意清冷、內息沉穩（突破境界成功率 +12%）。',

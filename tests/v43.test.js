@@ -30,9 +30,9 @@ test('53 位師父都沒有 nokill；可以動手、可以擊殺', async () => {
   assert.ok(p.targets.includes(hong), '可以對洪七公發起死鬥');
 });
 
-test('高階人物被擊殺會公告：師門師父、51 級以上人類高手都一樣（野獸怪物不公告見 v50）', async () => {
+test('高階人物被擊殺會公告：師門師父、80 級以上人類高手都一樣（野獸怪物不公告見 v50）', async () => {
   const w = makeWorld();
-  const { c, p } = await hero(w, 150);
+  const { c, p } = await hero(w, 240);
   const S = w.d.skills;
   goto(w, p, 'village/woods');
 
@@ -44,7 +44,7 @@ test('高階人物被擊殺會公告：師門師父、51 級以上人類高手�
   w.d.combat.die(master, p);
   assert.match(strip(c.text()), new RegExp(`【江湖】${p.name}（${S.power(p)} 級）在「[^」]+」擊殺了師門師父洪七公（${master.level} 級）！`));
 
-  // 一般高階對手（>50 級），也走同一則公告。
+  // 一般高階對手（80 級以上），也走同一則公告。
   const foe = w.clone('w-jianghu/linghu');
   assert.ok(foe.level > 50);
   assert.ok(!foe.has('nokill'), '50 級以上對手載入後就沒有 nokill');

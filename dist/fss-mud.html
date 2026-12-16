@@ -2643,6 +2643,100 @@ const skills = {
     name: '三分歸元氣', type: 'special', cats: ['force'], school: 'tianxia', dazuo: 1.25, breakthrough: 13,
     desc: '天下會幫主雄霸的成名內功，天、地、人三氣歸元，凝於一掌便能開山裂石（突破境界成功率 +13%）。',
   },
+  'paiyun-zhang': {
+    name: '排雲掌', type: 'special', cats: ['unarmed', 'parry'], school: 'tianxia',
+    desc: '天下會雄霸三絕之一，步驚雲賴以成名的掌法：掌勢如排山倒海，一掌既出，雲層為之翻湧。',
+    actions: [
+      '$N雙掌一翻，使出「排雲掌」的「排雲掌」，掌風如雲海翻湧拍向$n的$l。',
+      '$N步踏中宮，雙掌連環推出，使出「排雲掌」的「雲海翻騰」罩向$n的$l。',
+      '$N沉肩墜肘，一掌自下而上，使出「排雲掌」的「排山倒海」擊向$n的$l。',
+    ],
+    parryMsgs: ['$n雙掌一錯，以「排雲掌」的柔勁化開來招。'],
+    performs: {
+      paiyun: { name: '排雲掌', kind: 'damage', mult: 2.8, cost: 65, minLevel: 40, msg: '{HIY}$N雙掌一翻，使出「排雲掌」的絕招「排雲掌」，掌風如怒濤般拍向$n的$l！{NOR}' },
+      yunhai: { name: '雲海翻騰', kind: 'multi', hits: 3, cost: 90, minLevel: 70, msg: '{HIY}$N雙掌連環拍出，使出「排雲掌」的絕招「雲海翻騰」，重重掌影如雲海壓向$n的$l！{NOR}' },
+      paishan: { name: '排山倒海', kind: 'aoe', mult: 1.8, cost: 100, minLevel: 90, msg: '{HIY}$N雙掌平推，使出「排雲掌」的絕招「排山倒海」，掌風如狂潮掃向四週！{NOR}' },
+    },
+  },
+  'fengshen-tui': {
+    name: '風神腿', type: 'special', cats: ['unarmed', 'dodge'], school: 'tianxia',
+    desc: '天下會雄霸三絕之一，聶風的成名腿法：身隨風起，腿如疾風，迅捷飄忽、一發難收。',
+    actions: [
+      '$N身形一拔，使出「風神腿」的「風神腿」，腿影如風連環踢向$n的$l。',
+      '$N腰身一擰，使出「風神腿」的「神風動」，一記橫掃踢向$n的$l。',
+      '$N借風旋身，使出「風神腿」的「風捲殘雲」，腿風逼向$n的$l。',
+    ],
+    dodgeMsgs: ['$n足尖一點，身形隨風飄開，這一招落了個空。'],
+    performs: {
+      fengshen: { name: '風神腿', kind: 'damage', mult: 2.7, cost: 60, minLevel: 40, msg: '{HIC}$N身形一拔，使出「風神腿」的絕招「風神腿」，腿影如疾風掃向$n的$l！{NOR}' },
+      shenfeng: { name: '神風動', kind: 'multi', hits: 3, cost: 85, minLevel: 70, msg: '{HIC}$N腰身一擰，使出「風神腿」的絕招「神風動」，連環三腿踢向$n的$l！{NOR}' },
+      fengjuan: { name: '風捲殘雲', kind: 'aoe', mult: 1.7, cost: 100, minLevel: 90, msg: '{HIC}$N旋身而起，使出「風神腿」的絕招「風捲殘雲」，腿風如旋風掃向四週！{NOR}' },
+    },
+  },
+  'bingxin-jue': {
+    name: '冰心訣', type: 'special', cats: ['force'], school: 'tianxia', dazuo: 1.2, breakthrough: 20,
+    desc: '聶風平定麒麟血與入魔之心的家傳心訣，心若冰清、天塌不驚；練之可穩固內息、明心見性（突破境界成功率 +20%）。',
+  },
+  'aohan-liujue': {
+    name: '傲寒六訣', type: 'special', cats: ['blade', 'parry'], school: 'tianxia',
+    desc: '聶家祖傳刀法，以雪飲刀使出的六訣寒刀：冰封三尺、雪窖冰天、寒梅傲雪，刀勢冷冽如北地霜雪。',
+    actions: [
+      '$N手中$w一揮，使出「傲寒六訣」的「冰封三尺」，寒氣凝刃直劈$n的$l。',
+      '$N手中$w一轉，使出「傲寒六訣」的「雪窖冰天」，一片寒芒罩向$n的$l。',
+      '$N手中$w一收一放，使出「傲寒六訣」的「寒梅傲雪」，刀光削向$n的$l。',
+    ],
+    parryMsgs: ['$n刀背一沉，以「傲寒六訣」的寒勁盪開來招。'],
+    performs: {
+      bingfeng: { name: '冰封三尺', kind: 'damage', mult: 2.8, cost: 65, minLevel: 40, msg: '{HIC}$N手中$w一揮，使出「傲寒六訣」的絕招「冰封三尺」，凜冽刀氣直劈$n的$l！{NOR}' },
+      xuejiao: { name: '雪窖冰天', kind: 'aoe', mult: 1.8, cost: 100, minLevel: 70, msg: '{HIC}$N刀勢一展，使出「傲寒六訣」的絕招「雪窖冰天」，寒芒如暴雪掃向四週！{NOR}' },
+      hanmei: { name: '寒梅傲雪', kind: 'multi', hits: 3, cost: 85, minLevel: 90, msg: '{HIC}$N手中$w連揮，使出「傲寒六訣」的絕招「寒梅傲雪」，三點寒星分取$n的$l！{NOR}' },
+    },
+  },
+  'huojia-jianfa': {
+    name: '霍家劍法', type: 'special', cats: ['sword', 'parry'], school: 'tianxia',
+    desc: '步驚雲承自霍家的劍法，劍勢沉雄、後發先至；霍家滅門之恨盡化劍上寒光。',
+    actions: [
+      '$N手中$w一抖，使出「霍家劍法」的「霍家劍法」，劍光直取$n的$l。',
+      '$N手中$w一抖，使出「霍家劍法」的「劍留痕」，一劍點向$n的$l。',
+      '$N手中$w一回，使出「霍家劍法」的「霍氏劍氣」，劍氣逼向$n的$l。',
+    ],
+    parryMsgs: ['$n長劍斜挑，以「霍家劍法」的劍勢化開來招。'],
+    performs: {
+      huojia: { name: '霍家劍法', kind: 'damage', mult: 2.6, cost: 60, minLevel: 40, msg: '{HIY}$N手中$w一抖，使出「霍家劍法」的絕招「霍家劍法」，劍光如電直取$n的$l！{NOR}' },
+      jianqi: { name: '霍氏劍氣', kind: 'multi', hits: 3, cost: 85, minLevel: 70, msg: '{HIY}$N手中$w連揮，使出「霍家劍法」的絕招「霍氏劍氣」，三道劍氣交錯射向$n的$l！{NOR}' },
+      jingyun: { name: '驚雲一劍', kind: 'damage', mult: 3.1, cost: 100, minLevel: 90, msg: '{HIY}$N手中$w高舉，使出「霍家劍法」的絕招「驚雲一劍」，一劍劈落如驚雷破雲！{NOR}' },
+    },
+  },
+  'qilin-bi': {
+    name: '麒麟臂', type: 'special', cats: ['unarmed', 'parry'], school: 'tianxia',
+    desc: '步驚雲的麒麟臂：火麒麟之血與臂骨相融，臂上鱗紋泛赤，一拳轟出如烈火崩山。',
+    actions: [
+      '$N左臂泛起赤紅火光，使出「麒麟臂」的「麒麟臂」，一拳轟向$n的$l。',
+      '$N臂上鱗紋一亮，使出「麒麟臂」的「麒麟烈焰」，灼熱拳風撲向$n的$l。',
+      '$N吐氣開聲，使出「麒麟臂」的「火麟崩山」，重拳砸向$n的$l。',
+    ],
+    parryMsgs: ['$n臂上鱗光一閃，以「麒麟臂」硬撼來招。'],
+    performs: {
+      qilin: { name: '麒麟臂', kind: 'damage', mult: 3.0, cost: 70, minLevel: 40, msg: '{HIR}$N左臂泛起赤紅火光，使出「麒麟臂」的絕招「麒麟臂」，一拳轟向$n的$l！{NOR}' },
+      qilinyan: { name: '麒麟烈焰', kind: 'aoe', mult: 1.9, cost: 100, minLevel: 70, msg: '{HIR}$N臂上鱗紋大亮，使出「麒麟臂」的絕招「麒麟烈焰」，烈焰拳風掃向四週！{NOR}' },
+      bengshan: { name: '火麟崩山', kind: 'damage', mult: 3.4, cost: 110, minLevel: 90, msg: '{HIR}$N吐氣開聲，使出「麒麟臂」的絕招「火麟崩山」，重拳如山崩砸向$n的$l！{NOR}' },
+    },
+  },
+  'shiri-jianfa': {
+    name: '蝕日劍法', type: 'special', cats: ['sword', 'parry'], school: 'tianxia',
+    desc: '斷浪的成名劍法，劍勢如烈日蝕空、焚風撲面，與火麟劍相輔相成。',
+    actions: [
+      '$N手中$w一橫，使出「蝕日劍法」的「蝕日劍法」，劍氣如烈日掃向$n的$l。',
+      '$N手中$w一挑，使出「蝕日劍法」的「烈日焚天」，灼熱劍芒刺向$n的$l。',
+      '$N手中$w一旋，使出「蝕日劍法」的「火麟噬日」，劍光吞向$n的$l。',
+    ],
+    parryMsgs: ['$n長劍一橫，以「蝕日劍法」的劍勢架開來招。'],
+    performs: {
+      shiri: { name: '蝕日劍法', kind: 'damage', mult: 2.7, cost: 65, minLevel: 40, msg: '{HIY}$N手中$w一橫，使出「蝕日劍法」的絕招「蝕日劍法」，劍氣如烈日掃向$n的$l！{NOR}' },
+      lien: { name: '烈日焚天', kind: 'aoe', mult: 1.8, cost: 100, minLevel: 70, msg: '{HIR}$N劍尖一挑，使出「蝕日劍法」的絕招「烈日焚天」，灼熱劍芒如日輪炸向四週！{NOR}' },
+      huolin: { name: '火麟噬日', kind: 'damage', mult: 3.2, cost: 105, minLevel: 90, msg: '{HIR}$N旋身出劍，使出「蝕日劍法」的絕招「火麟噬日」，劍光如火麟吞日直取$n的$l！{NOR}' },
+    },
+  },
   'fengshan-force': {
     name: '封山心法', type: 'special', cats: ['force'], school: 'fengshan', dazuo: 1.2, breakthrough: 12,
     desc: '封山劍派歷代劍廬弟子吐納山嵐寒氣所成的內功，劍意清冷、內息沉穩（突破境界成功率 +12%）。',
@@ -2852,7 +2946,7 @@ const FAMILY_DESC = {
   'xiake-quanzhen': '全真教由中神通王重陽開創，先天功與天罡北斗陣名動天下，全真七子以丘處機性子最烈、嫉惡如仇。',
 
   // ---------- 風雲城（3，含舊有天下會） ----------
-  tianxia: '風雲城天下會，幫主雄霸以三分歸元氣與天霜拳、排雲掌、風神腿威震江湖，秦霜為其大弟子、天霜堂堂主。',
+  tianxia: '風雲城天下會，幫主雄霸以三分歸元氣與天霜拳、排雲掌、風神腿威震江湖；大弟子秦霜、二弟子步驚雲、三弟子聶風分掌天霜、飛雲、風神三堂。',
   wushuang: '風雲城無雙城，城主獨孤一方以無雙心法與無雙劍法名震江湖，與天下會雄霸先盟後裂、分庭抗禮。',
   jinshi: '風雲城金獅鏢局，總鏢頭查猛以雄渾掌力與金獅心法走鏢護貨，千金肆中兵器、軟甲、丹藥齊備。',
 
@@ -37864,12 +37958,32 @@ __exports.default = {
   rooms: {
     'entry': {
       name: '風雲城・南城門',
-      desc: '星門的光芒褪去，你立身在一座氣勢磅礴的天下第一大城門前，城樓巨匾龍飛鳳舞地題著「風雲城」三字。古龍筆下的江湖氣息撲面而來：馬蹄踏過青石板，披風獵獵的浪子與豪俠絡繹不絕。城門旁，天下會香主秦霜負手而立，正打量著來往的年輕俠客。北面通往風雲西街，東邊是熱鬧的千金樓兵器肆。用 portal home 可回萬界星門。',
-      exits: { north: 'cloud-ladder', east: 'tea-pavilion' },
+      desc: '星門的光芒褪去，你立身在一座氣勢磅礴的天下第一大城門前，城樓巨匾龍飛鳳舞地題著「風雲城」三字。古龍筆下的江湖氣息撲面而來：馬蹄踏過青石板，披風獵獵的浪子與豪俠絡繹不絕。城門旁，天下會天霜堂堂主秦霜負手而立，正打量著來往的年輕俠客。北面通往風雲西街，東邊是熱鬧的千金樓兵器肆，西側朱門便是天下會總壇「風雲堂」。用 portal home 可回萬界星門。',
+      exits: { north: 'cloud-ladder', east: 'tea-pavilion', west: 'tianxia-hall' },
       flags: ['portal', 'safe', 'outdoor'],
       spawns: [{ npc: 'tianxia-senior', max: 1 }],
       details: {
         '牌坊|巨匾|風雲城': '風雲城乃天下武林中樞，天機閣、風雲閣、金錢幫總壇與紫禁皇城皆聚於此。',
+        '天下會|風雲堂': '南城門西側的朱門之後便是天下會總壇；幫主雄霸與聶風、步驚雲等天下會高手都在堂中。',
+      },
+    },
+
+    'tianxia-hall': {
+      name: '天下會・風雲堂',
+      desc: '朱門之後是一座氣派森嚴的總壇大殿，紅毯直鋪階前，壁上懸著「雄霸天下」四個鎏金大字。幫主雄霸端坐主位，目光如鷹；二弟子步驚雲抱劍立於左首，三弟子聶風負手站在右側，義女孔慈與雄霸之女幽若在旁侍立，南麟劍首之子斷浪則斜倚門柱，神色陰晴不定。東邊回到南城門。',
+      exits: { east: 'entry' },
+      flags: [],
+      spawns: [
+        { npc: 'xiongba', max: 1 },
+        { npc: 'nie-feng', max: 1 },
+        { npc: 'bu-jingyun', max: 1 },
+        { npc: 'kongci', max: 1 },
+        { npc: 'duanlang', max: 1 },
+        { npc: 'youruo', max: 1 },
+      ],
+      details: {
+        '雄霸天下|主位|牌匾': '「金麟豈是池中物，一遇風雲便化龍」——雄霸相信，天下終將盡入他手。',
+        '風雲堂|議事': '天下會三堂（天霜堂、飛雲堂、風神堂）與幫主議事之處；秦霜在城門接引，聶風、步驚雲則常駐堂中。',
       },
     },
 
@@ -38407,9 +38521,9 @@ __exports.default = {
 
     'tianxia-senior': {
       name: '秦霜',
-      title: '天下會香主',
-      ids: ['qin shuang', 'qinshuang', '秦霜', '香主', '天下會'],
-      desc: '一名神情沉穩、身穿天下會青緞勁裝的青年，腰間懸著一柄樸素長劍，奉幫主之命在南城門收攬有志於江湖的年輕俠客。',
+      title: '天霜堂堂主',
+      ids: ['qin shuang', 'qinshuang', '秦霜', '天霜堂堂主', '香主', '天下會'],
+      desc: '一名神情沉穩、身穿天下會青緞勁裝的青年，腰間懸著一柄樸素長劍；他是幫主雄霸的大弟子、天霜堂堂主，奉幫主之命在南城門收攬有志於江湖的年輕俠客。',
       gender: 'male',
       level: 90,
       skills: { force: 90, unarmed: 90, parry: 90, dodge: 80, literate: 70, 'sanfen-guiyuan': 90 },
@@ -38422,7 +38536,206 @@ __exports.default = {
       },
       ask: {
         '拜師|入門|加入': '天下會廣納江湖豪傑，不看出身，只看膽識與義氣。想學本會《三分歸元氣》與拳腳、防身功夫，向我拜師（bai）就行；入門後先從基本內功與拳腳練起。',
-        '天下會|風雲城': '風雲城乃天下武林中樞。天下會在南城門設有接引香主，無論你想行俠仗義或揚名立萬，這裡都是起點。',
+        '天下會|風雲城': '風雲城乃天下武林中樞。天下會總壇「風雲堂」就在南城門西側，幫主雄霸與二弟子步驚雲、三弟子聶風都在堂中；無論你想行俠仗義或揚名立萬，這裡都是起點。',
+      },
+    },
+
+    // ---------- 天下會主要角色：雄霸、聶風、步驚雲、孔慈、斷浪、幽若 ----------
+    'xiongba': {
+      name: '雄霸',
+      title: '天下會幫主・雄霸天下',
+      ids: ['xiongba', 'xiong ba', '雄霸', '幫主', '天下會幫主'],
+      desc: '天下會幫主，霸氣深沉、目光如鷹。他以「三分歸元氣」為本，融匯排雲掌、天霜拳、風神腿三絕，一手創立天下會，立志將天下盡握掌中。相傳他信奉「金麟豈是池中物，一遇風雲便化龍」，卻不知自己終將被風雲所噬。',
+      gender: 'male',
+      level: 300,
+      skills: {
+        force: 300, unarmed: 300, parry: 290, dodge: 280, literate: 160,
+        'sanfen-guiyuan': 300, 'paiyun-zhang': 300, 'tianshuang-quan': 300, 'fengshen-tui': 300,
+      },
+      enable: { force: 'sanfen-guiyuan', unarmed: 'paiyun-zhang', parry: 'tianshuang-quan', dodge: 'fengshen-tui' },
+      weapon: 'xiongba-gauntlets',
+      wear: ['xiongba-robe'],
+      carry: ['tianxia-token'],
+      abilities: [
+        { name: '排雲掌', kind: 'damage', mult: 2.7, chance: 0.22, msg: '$N右掌一翻，掌風如怒濤般拍向$n的$l！' },
+        { name: '天霜拳', kind: 'damage', mult: 2.6, chance: 0.22, msg: '$N拳上凝起一層寒霜，一拳擊向$n的$l！' },
+        { name: '風神腿', kind: 'damage', mult: 2.5, chance: 0.2, msg: '$N身形一拔，腿影如風掃向$n的$l！' },
+        {
+          name: '三分歸元氣', kind: 'aoe', mult: 2.4, chance: 0.25, below: 0.5, once: true, charge: true,
+          warn: '$N雙掌一合，天、地、人三氣歸元，四周空氣為之一沉……',
+          msg: '$N雙掌平推，三分歸元氣如狂濤般掃向四週！',
+        },
+      ],
+      drops: [
+        { item: 'paiyun-manual', chance: 0.35 },
+        { item: 'fengshen-manual', chance: 0.25 },
+        { item: 'tianxia-token', chance: 0.5 },
+        { item: 'common/jindan-pill', chance: 0.2 },
+      ],
+      gold: [8000, 12000],
+      flags: ['boss'],
+      chat: { chance: 0.04, lines: ['*端坐主位，指尖輕敲扶手，目光似乎已越過風雲城，看向更遠的地方。', '「金麟豈是池中物，一遇風雲便化龍。」'] },
+      ask: {
+        '天下會|幫主|風雲': '天下會是我一手創立。秦霜沉穩、步驚雲剛烈、聶風仁厚——三人各有所長，卻都還需磨練。',
+        '三分歸元氣|武功': '天、地、人三氣歸元，凝於一掌可開山裂石。想學？先看看自己有沒有那份根骨。',
+        '排雲掌|風神腿|天霜拳': '排雲掌、天霜拳、風神腿合稱三絕；步驚雲的排雲掌已得其形，聶風的風神腿更見神韻。',
+        '聶風|步驚雲': '步驚雲是我二弟子，性情孤冷，出手卻從不留情；聶風是我三弟子，宅心仁厚，偏偏身負麒麟血。',
+      },
+    },
+
+    'nie-feng': {
+      name: '聶風',
+      title: '風神堂堂主・風中之神',
+      ids: ['nie feng', 'niefeng', '聶風', '風師弟', '風神堂堂主'],
+      desc: '天下會三弟子、風神堂堂主，面容俊朗、神情溫厚。他身負聶家麒麟血，以風神腿與傲寒六訣名動江湖，平日卻以冰心訣壓制體內魔性；一頭長髮隨風輕揚，正如其名。',
+      gender: 'male',
+      level: 240,
+      skills: {
+        force: 240, unarmed: 240, blade: 240, parry: 230, dodge: 250, literate: 100,
+        'bingxin-jue': 240, 'sanfen-guiyuan': 220, 'fengshen-tui': 240, 'aohan-liujue': 240,
+      },
+      enable: { force: 'bingxin-jue', unarmed: 'fengshen-tui', blade: 'aohan-liujue', parry: 'aohan-liujue', dodge: 'fengshen-tui' },
+      weapon: 'xueyin-blade',
+      wear: ['fengshen-boots', 'tianxia-robe'],
+      carry: ['tianxia-token'],
+      abilities: [
+        { name: '風神腿', kind: 'damage', mult: 2.6, chance: 0.22, msg: '$N身隨風起，腿影如疾風連環踢向$n的$l！' },
+        { name: '傲寒六訣', kind: 'damage', mult: 2.9, chance: 0.2, msg: '$N手中$w一揮，寒氣凝刃直劈$n的$l！' },
+        { name: '風捲殘雲', kind: 'aoe', mult: 1.9, chance: 0.18, below: 0.6, msg: '$N旋身而起，腿風如旋風掃向四週！' },
+        { name: '冰心訣', kind: 'heal', amount: 0.12, below: 0.65, chance: 0.18, msg: '$N閉目凝神，冰心訣流轉，沸騰的麒麟血漸漸平復。' },
+      ],
+      drops: [
+        { item: 'fengshen-manual', chance: 0.3 },
+        { item: 'aohan-manual', chance: 0.3 },
+        { item: 'bingxin-manual', chance: 0.25 },
+        { item: 'common/jindan-pill', chance: 0.2 },
+      ],
+      gold: [6000, 9000],
+      flags: ['boss'],
+      chat: { chance: 0.04, lines: ['*望向堂外的天空，長髮被風輕輕吹起。', '「風，是自由的；可人一旦背負了什麼，就再也飛不起來了。」'] },
+      ask: {
+        '風神腿|武功': '風神腿講究借風使力、身隨意動；若只憑蠻力，便失了我的本意。',
+        '傲寒六訣|雪飲刀': '傲寒六訣是聶家祖傳刀法，需以雪飲刀施展；刀冷，心卻不能冷。',
+        '冰心訣|麒麟血': '麒麟血一旦沸騰，便會令人入魔；冰心訣能暫壓魔性，卻壓不住一輩子。',
+        '雄霸|幫主|步驚雲': '師父待我不薄，只是他的野心太大；雲師兄外冷內熱，很多事他都一個人扛著。',
+      },
+    },
+
+    'bu-jingyun': {
+      name: '步驚雲',
+      title: '飛雲堂堂主・不哭死神',
+      ids: ['bu jingyun', 'bujingyun', '步驚雲', '雲師兄', '飛雲堂堂主'],
+      desc: '天下會二弟子、飛雲堂堂主，一身黑衣、神情冷峻，左臂麒麟鱗紋隱隱泛紅。他繼承霍家劍法，又以排雲掌與麒麟臂名震江湖；寡言少語，出手卻如驚雲破空，從不留半分餘地。',
+      gender: 'male',
+      level: 240,
+      skills: {
+        force: 240, unarmed: 240, sword: 240, parry: 240, dodge: 220, literate: 100,
+        'sanfen-guiyuan': 230, 'paiyun-zhang': 240, 'huojia-jianfa': 240, 'qilin-bi': 240,
+      },
+      enable: { force: 'sanfen-guiyuan', unarmed: 'paiyun-zhang', sword: 'huojia-jianfa', parry: 'qilin-bi' },
+      weapon: 'jueshi-sword',
+      wear: ['qilin-armguard', 'tianxia-robe'],
+      carry: ['tianxia-token'],
+      abilities: [
+        { name: '排雲掌', kind: 'damage', mult: 2.7, chance: 0.22, msg: '$N右掌一翻，掌風如排山倒海拍向$n的$l！' },
+        { name: '霍家劍法', kind: 'damage', mult: 2.8, chance: 0.22, msg: '$N手中$w一抖，劍光直取$n的$l！' },
+        { name: '麒麟臂', kind: 'damage', mult: 3.0, chance: 0.2, msg: '$N左臂泛起赤紅火光，一拳轟向$n的$l！' },
+        { name: '麒麟烈焰', kind: 'aoe', mult: 1.9, chance: 0.18, below: 0.55, msg: '$N臂上鱗紋大亮，烈焰拳風掃向四週！' },
+      ],
+      drops: [
+        { item: 'paiyun-manual', chance: 0.3 },
+        { item: 'huojia-manual', chance: 0.3 },
+        { item: 'qilin-manual', chance: 0.25 },
+        { item: 'common/jindan-pill', chance: 0.2 },
+      ],
+      gold: [6000, 9000],
+      flags: ['boss'],
+      chat: { chance: 0.03, lines: ['*抱劍而立，目光冷冷掃過堂外。', '「我步驚雲要殺的人，從來沒有活著離開的。」'] },
+      ask: {
+        '排雲掌|武功': '排雲掌是師父所授；掌勢要如雲海翻湧，不能只靠手臂的力。',
+        '霍家劍法|霍家': '霍家劍法是我義父所傳；霍家滿門的血債，我遲早要討回來。',
+        '麒麟臂|麒麟血': '麒麟臂是火麒麟之血融於臂骨；力量雖強，卻也要以內力鎮住它的躁動。',
+        '聶風|風師弟|雄霸': '師弟心軟，卻比誰都倔；師父的野心，總有一天會把天下會拖進深淵。',
+      },
+    },
+
+    'kongci': {
+      name: '孔慈',
+      title: '天下會義女',
+      ids: ['kong ci', 'kongci', '孔慈', '義女'],
+      desc: '雄霸收養的義女，性情溫柔嫻靜，常伴在幫主身側奉茶研墨；她雖不精武藝，卻能於刀光劍影之間，看見旁人看不見的真心。',
+      gender: 'female',
+      level: 100,
+      skills: { force: 100, unarmed: 90, parry: 85, dodge: 95, literate: 80, 'sanfen-guiyuan': 100 },
+      enable: { force: 'sanfen-guiyuan' },
+      wear: ['tianxia-robe'],
+      drops: [
+        { item: 'common/salve', chance: 0.5 },
+        { item: 'common/neili-pill', chance: 0.25 },
+      ],
+      gold: [1000, 2000],
+      flags: [],
+      chat: { chance: 0.04, lines: ['*低頭替雄霸添了一杯熱茶，眉眼間帶著幾分憂色。', '「幫主、雲師兄、風師兄……大家都把心事藏得太深了。」'] },
+      ask: {
+        '雄霸|幫主': '幫主收養了我，待我如親女；只是他近來越發沉默，常常一個人望著那四個字出神。',
+        '聶風|步驚雲|天下會': '風師兄溫和、雲師兄寡言；他們都很好，卻都不是會把心事說出口的人。',
+      },
+    },
+
+    'duanlang': {
+      name: '斷浪',
+      title: '南麟劍首之子',
+      ids: ['duan lang', 'duanlang', '斷浪', '南麟劍首之子'],
+      desc: '南麟劍首斷帥之子，天資卓絕、心高氣傲。他自小在天下會長大，卻始終覺得自己活在雄霸與聶風、步驚雲的陰影之下；一柄火麟劍、一套蝕日劍法，藏著他不甘屈居人下的野心。',
+      gender: 'male',
+      level: 200,
+      skills: { force: 200, sword: 200, parry: 190, dodge: 180, literate: 80, 'shiri-jianfa': 200 },
+      enable: { sword: 'shiri-jianfa', parry: 'shiri-jianfa' },
+      weapon: 'huolin-sword',
+      wear: ['tianxia-robe'],
+      carry: ['tianxia-token'],
+      abilities: [
+        { name: '蝕日劍法', kind: 'damage', mult: 2.7, chance: 0.22, msg: '$N手中$w一橫，劍氣如烈日掃向$n的$l！' },
+        { name: '烈日焚天', kind: 'aoe', mult: 1.9, chance: 0.2, below: 0.6, msg: '$N劍尖一挑，灼熱劍芒如日輪炸向四週！' },
+      ],
+      drops: [
+        { item: 'shiri-manual', chance: 0.3 },
+        { item: 'common/jindan-pill', chance: 0.12 },
+      ],
+      gold: [3000, 5000],
+      flags: ['boss'],
+      chat: { chance: 0.04, lines: ['*倚著門柱擦拭火麟劍，眼神陰晴不定。', '「總有一天，我要讓天下人記住的是斷浪，而不是誰的兒子。」'] },
+      ask: {
+        '火麟劍|蝕日劍法': '火麟劍與蝕日劍法本是一體；劍如火，法如日，日能蝕空，劍能焚心。',
+        '雄霸|天下會': '幫主把我留在天下會，是看重我斷家的名聲，還是想讓我替他賣命？這筆帳，我自會算清楚。',
+        '聶風|步驚雲': '他們一個是風神堂堂主，一個是飛雲堂堂主；我斷浪哪裡比他們差了？',
+      },
+    },
+
+    'youruo': {
+      name: '幽若',
+      title: '雄霸之女',
+      ids: ['you ruo', 'youruo', '幽若', '雄霸之女'],
+      desc: '雄霸的獨生女，容色清麗、性子卻剛烈倔強。她自幼在天下會長大，見慣江湖算計，唯有一次遇見聶風，才把一顆心悄悄繫在了風裡。',
+      gender: 'female',
+      level: 110,
+      skills: { force: 110, unarmed: 100, sword: 95, parry: 100, dodge: 110, literate: 90, 'sanfen-guiyuan': 110, 'paiyun-zhang': 100 },
+      enable: { force: 'sanfen-guiyuan', unarmed: 'paiyun-zhang' },
+      weapon: 'gale-sword',
+      wear: ['tianxia-robe'],
+      abilities: [
+        { name: '排雲掌', kind: 'damage', mult: 2.2, chance: 0.15, msg: '$N雙掌一翻，掌風拍向$n的$l！' },
+      ],
+      drops: [
+        { item: 'common/jing-pill', chance: 0.4 },
+        { item: 'common/salve', chance: 0.3 },
+      ],
+      gold: [1500, 2500],
+      flags: [],
+      chat: { chance: 0.04, lines: ['*悄悄看向聶風的方向，又很快移開視線。', '「爹爹總說我任性，可這天下會裡，誰又真的問過我想要什麼？」'] },
+      ask: {
+        '雄霸|爹爹|幫主': '爹爹心裡只有天下；他總說等他一統江湖，便會多陪陪我，可這句話我已經聽了很多年。',
+        '聶風|風師兄': '風師兄待誰都好，可他心裡裝著天下蒼生，未必裝得下我一個人。',
       },
     },
 
@@ -38686,6 +38999,155 @@ __exports.default = {
       type: 'book',
       book: { skill: 'dodge', max: 120 },
       value: 5000,
+      weight: 1,
+    },
+
+    // ---------- 天下會主要角色：雄霸、聶風、步驚雲、斷浪的裝備與武功秘笈 ----------
+    'xiongba-robe': {
+      name: '天下會主袍',
+      ids: ['xiongba robe', 'tianxia master robe', '天下會主袍', '主袍'],
+      unit: '件',
+      desc: '雄霸親穿的玄黑金紋主袍，肩繡雲龍、襟鑲赤金，袍角繡著「天下」二字；尋常刀劍難透。',
+      type: 'armor',
+      armor: { slot: 'body', ac: 18 },
+      req: { realm: 'jindan' },
+      value: 36000,
+      weight: 4,
+    },
+    'xiongba-gauntlets': {
+      name: '雄霸拳套',
+      ids: ['xiongba gauntlets', 'paiyun gauntlets', '雄霸拳套', '排雲手套'],
+      unit: '對',
+      desc: '雄霸施展排雲掌與天霜拳時所戴的烏金拳套，拳面刻著三分歸元的雲紋，出拳時沉猛無匹。',
+      type: 'weapon',
+      weapon: { skill: 'unarmed', damage: 44 },
+      req: { realm: 'yuanying' },
+      value: 30000,
+      weight: 3,
+    },
+    'xueyin-blade': {
+      name: '雪飲刀',
+      ids: ['xueyin blade', 'snow drink blade', '雪飲刀', '雪飲'],
+      unit: '柄',
+      desc: '聶家世代相傳的神兵，刀身如萬年寒冰，通體泛著冷冽白光；刀名「雪飲」，飲雪而生寒。',
+      type: 'weapon',
+      weapon: { skill: 'blade', damage: 50 },
+      req: { realm: 'jindan' },
+      value: 32000,
+      weight: 4,
+    },
+    'fengshen-boots': {
+      name: '風神靴',
+      ids: ['fengshen boots', 'wind god boots', '風神靴', '風神戰靴'],
+      unit: '雙',
+      desc: '聶風踏風而行時所穿的輕軟快靴，靴底納著一層細密風紋，起落無聲，縱躍如風。',
+      type: 'armor',
+      armor: { slot: 'feet', ac: 9 },
+      req: { realm: 'jindan' },
+      value: 14000,
+      weight: 2,
+    },
+    'jueshi-sword': {
+      name: '絕世好劍',
+      ids: ['jueshi sword', 'peerless sword', '絕世好劍', '絕世劍'],
+      unit: '柄',
+      desc: '步驚雲的貼身名劍，通體烏黑如墨，劍脊隱泛赤光；傳說是師門以麒麟血淬鍊而成，沉雄絕世。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 52 },
+      req: { realm: 'jindan' },
+      value: 36000,
+      weight: 4,
+    },
+    'qilin-armguard': {
+      name: '麒麟臂甲',
+      ids: ['qilin armguard', 'kylin armguard', '麒麟臂甲', '麒麟臂'],
+      unit: '件',
+      desc: '步驚雲套在麒麟臂外的赤鱗臂甲，甲面隱隱透出火紅紋路，能承受麒麟血氣奔湧時的灼熱。',
+      type: 'armor',
+      armor: { slot: 'hands', ac: 10 },
+      req: { realm: 'jindan' },
+      value: 16000,
+      weight: 3,
+    },
+    'huolin-sword': {
+      name: '火麟劍',
+      ids: ['huolin sword', 'fire kylin sword', '火麟劍', '火麟'],
+      unit: '柄',
+      desc: '斷浪所佩的赤紅名劍，劍身似有火焰流轉，出鞘時熱浪逼人；與蝕日劍法相得益彰。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 44 },
+      req: { realm: 'jindan' },
+      value: 22000,
+      weight: 3,
+    },
+    'paiyun-manual': {
+      name: '《排雲掌》秘笈',
+      ids: ['paiyun manual', 'paiyun-zhang manual', '排雲掌秘笈', '排雲掌'],
+      unit: '冊',
+      desc: '雄霸與步驚雲一脈相承的掌法秘笈，詳載排雲掌的運勁竅門與「排山倒海」「雲海翻騰」諸訣。',
+      type: 'book',
+      book: { skill: 'paiyun-zhang', max: 200 },
+      value: 18000,
+      weight: 1,
+    },
+    'fengshen-manual': {
+      name: '《風神腿》秘笈',
+      ids: ['fengshen manual', 'fengshen-tui manual', '風神腿秘笈', '風神腿'],
+      unit: '冊',
+      desc: '聶風的成名腿法秘笈，記載風神腿的起落步法與「神風動」「風捲殘雲」的發勁之道。',
+      type: 'book',
+      book: { skill: 'fengshen-tui', max: 200 },
+      value: 18000,
+      weight: 1,
+    },
+    'aohan-manual': {
+      name: '《傲寒六訣》秘笈',
+      ids: ['aohan manual', 'aohan-liujue manual', '傲寒六訣秘笈', '傲寒六訣'],
+      unit: '冊',
+      desc: '聶家祖傳的寒刀秘笈，以雪飲刀施展「冰封三尺」「雪窖冰天」「寒梅傲雪」等六訣。',
+      type: 'book',
+      book: { skill: 'aohan-liujue', max: 200 },
+      value: 20000,
+      weight: 1,
+    },
+    'bingxin-manual': {
+      name: '《冰心訣》秘笈',
+      ids: ['bingxin manual', 'bingxin-jue manual', '冰心訣秘笈', '冰心訣'],
+      unit: '冊',
+      desc: '聶風平定麒麟血與入魔之心的家傳心訣抄本；心若冰清，天塌不驚。',
+      type: 'book',
+      book: { skill: 'bingxin-jue', max: 200 },
+      value: 16000,
+      weight: 1,
+    },
+    'huojia-manual': {
+      name: '《霍家劍法》秘笈',
+      ids: ['huojia manual', 'huojia-jianfa manual', '霍家劍法秘笈', '霍家劍法'],
+      unit: '冊',
+      desc: '霍家世代相傳的劍譜，步驚雲憑此劍法行走江湖；劍勢沉雄，後發先至。',
+      type: 'book',
+      book: { skill: 'huojia-jianfa', max: 200 },
+      value: 18000,
+      weight: 1,
+    },
+    'qilin-manual': {
+      name: '《麒麟臂》秘笈',
+      ids: ['qilin manual', 'qilin-bi manual', '麒麟臂秘笈', '麒麟臂'],
+      unit: '冊',
+      desc: '記載麒麟臂運勁法門的殘卷，繪著火麒麟鱗紋與「麒麟烈焰」「火麟崩山」的拳路。',
+      type: 'book',
+      book: { skill: 'qilin-bi', max: 200 },
+      value: 20000,
+      weight: 1,
+    },
+    'shiri-manual': {
+      name: '《蝕日劍法》秘笈',
+      ids: ['shiri manual', 'shiri-jianfa manual', '蝕日劍法秘笈', '蝕日劍法'],
+      unit: '冊',
+      desc: '斷浪的成名劍譜，劍勢如烈日蝕空、焚風撲面，與火麟劍相輔相成。',
+      type: 'book',
+      book: { skill: 'shiri-jianfa', max: 200 },
+      value: 18000,
       weight: 1,
     },
 
@@ -42262,7 +42724,7 @@ const SIM_SECTS = [
     id: 'tianxia', zone: 'w-fengyun', name: '天下會', force: 'sanfen-guiyuan', cat: 'unarmed', weapon: 'w-fengyun/tianxia-gauntlets', wear: ['w-fengyun/tianxia-robe'],
     manual: 'sim/sanfen-manual', bonusDrops: [{ item: 'w-fengyun/tianxia-token', chance: 0.15 }],
     moves: ['「三分歸元氣」', '「排雲掌」', '「風神腿」', '「天霜拳」'],
-    members: [{ key: 'xiongba', name: '雄霸天', eng: 'Xiongbatian', gender: 'male' }, { key: 'kongci', name: '孔慈', eng: 'Kongci', gender: 'female' }],
+    members: [{ key: 'xiongba', name: '雄霸天', eng: 'Xiongbatian', gender: 'male' }, { key: 'kongci', name: '孔慈兒', eng: 'Kongcier', gender: 'female' }],
   },
 
   // ---------- 萬王之王（坦格拉美亞） ----------
@@ -49999,7 +50461,7 @@ __exports.default = {
 拜師：到各地門派找收新人的師父（look 看誰是師父；ask 師父 about 拜師 可打聽），bai 〈師父〉 入門。星團四派經驗夠了還可以拜掌門為親傳弟子（rank 2），規則不變。
 入門後可向該區師父 learn 當地內功、基本功與本派特殊功夫；每位師父至少教 2 門非心法特殊功夫（例如洪七公的降龍十八掌、打狗棒法；小龍女的玉女素心劍、玉蜂針；無崖子的天山折梅手、天山六陽掌；張三豐的太極拳、太極劍），skills 〈師父〉 可看全部可學武功。除了師父，相關的既有 NPC 也會本派／家傳武功：黃蓉會打狗棒法與黃藥師的落英神劍掌、彈指神通、玉簫劍法；郭靖會降龍十八掌；楊過會玉女素心劍與黯然銷魂掌；令狐沖會獨孤九劍與華山劍法；師父本人與相關人士在切磋、戰鬥中都會真的使出來，在他們面前用 skills 〈名字〉 可看他們會的武功（例：skills 黃蓉）。師門任務：ask 〈師父〉 about 任務，完成後回去覆命，得到經驗、潛能與師門貢獻。
 每個師門都配有自己的武器、防裝、秘笈與信物：師父身上有兵器、防裝與隨身信物，打敗各派模擬玩家（help sim）可取得本派兵器、防裝、手套、靴子與配飾，並有機會掉出秘笈與信物。ask 師父 about 師門 可聽本門來歷與原作典故，inspect 〈模擬玩家〉 可看完整掉落。
-師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。**清靜之地（禁止打鬥的房間）只解鎖 50 級以上高階對手與師傅**，低階一般 NPC 仍不能在清靜之地動手。擊殺 50 級以上高階**人物**對手或師門師父會發布【江湖】公告；一般高階野獸、怪物、機械、幻影等非人物角色被擊殺不公告，但**超過 80 級的非人物 Boss（天劫、心魔、影魔塔主、機械 Boss 等）仍會公告**。模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商人）；可以挑戰師傅，但只在模擬玩家等級低於師傅時。所有可擊殺角色（含野獸、NPC、師父與模擬玩家）的掉落依敵人等級分配：新防具、既有兵器／防具與消耗品／材料都會出現在他們的掉落裡；高等級野獸不再只掉獸皮。低階 nokill 居民不列入掉落分配。
+師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。**清靜之地（禁止打鬥的房間）只解鎖 50 級以上高階對手與師傅**，低階一般 NPC 仍不能在清靜之地動手。**擊殺公告對象**：80 級以上人物角色、師門師父、90 級以上野獸、或超過 80 級 Boss（含非人物 Boss，如天劫、心魔、影魔塔主、機械 Boss）；80 級以下的一般人物（例如 56 級金錢幫死士）、90 級以下野獸與一般怪物、機械、幻影被擊殺不公告，以弱勝強公告也套用同一對象。模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商人）；可以挑戰師傅，但只在模擬玩家等級低於師傅時。所有可擊殺角色（含野獸、NPC、師父與模擬玩家）的掉落依敵人等級分配：新防具、既有兵器／防具與消耗品／材料都會出現在他們的掉落裡；高等級野獸不再只掉獸皮。低階 nokill 居民不列入掉落分配。
 同區換門派：先 betray 〈世界〉 yes（例如 betray 俠客古道 yes）叛出該區師門，再 bai 新師父；betray yes 叛出所有門派。原門派學到的武功與絕招全部保留、照樣能激發與施展；之後可以改投別派或回頭重新拜入。原門派的人不會找你麻煩，你要動手也行。
 
 {HIY}星團（4）{NOR}
@@ -50041,7 +50503,7 @@ __exports.default = {
   全真教（丘處機，w-xiake/qiu-chuji）— 全真教由中神通王重陽開創，先天功與天罡北斗陣名動天下，全真七子以丘處機性子最烈、嫉惡如仇。
 
 {HIY}風雲城（3）{NOR}
-  天下會（秦霜，w-fengyun/tianxia-senior）— 風雲城天下會，幫主雄霸以三分歸元氣與天霜拳、排雲掌、風神腿威震江湖，秦霜為其大弟子、天霜堂堂主。
+  天下會（秦霜，w-fengyun/tianxia-senior）— 風雲城天下會，幫主雄霸以三分歸元氣與天霜拳、排雲掌、風神腿威震江湖；大弟子秦霜、二弟子步驚雲、三弟子聶風分掌天霜、飛雲、風神三堂。雄霸（w-fengyun/xiongba，300 級）與步驚雲（排雲掌、霍家劍法、麒麟臂）、聶風（風神腿、傲寒六訣、冰心訣）、秦霜、孔慈、斷浪、幽若都在南城門西側的「天下會・風雲堂」；眾人的秘笈（《排雲掌》《風神腿》《傲寒六訣》《冰心訣》《霍家劍法》《麒麟臂》《蝕日劍法》）與裝備（天下會主袍、雄霸拳套、雪飲刀、風神靴、絕世好劍、麒麟臂甲、火麟劍）可從他們身上取得。
   無雙城（獨孤一方，無雙城城主，w-fengyun/wushuang-master）— 風雲城無雙城，城主獨孤一方以無雙心法與無雙劍法名震江湖，與天下會雄霸先盟後裂、分庭抗禮。
   金獅鏢局（查猛，w-fengyun/porter）— 風雲城金獅鏢局，總鏢頭查猛以雄渾掌力與金獅心法走鏢護貨，千金肆中兵器、軟甲、丹藥齊備。
 
@@ -50218,7 +50680,7 @@ top tower 看登塔排行。
 對方會收斂功力，用與你相當的實力出手；任一方氣血低於一半就停手，不會死、也不會掉東西。
 打完對方會指點你：得到經驗與潛能，攻擊用的武功進步最多，輕功、招架、內功也有長進（只限你已經會的功夫）。
 贏了收穫加倍。同一位高手要隔五分鐘才能再請教；氣血不到六成、或被通緝時，他們不會跟你動手。
-這些人物與師父都超過 50 級，不再是 nokill：可以用 kill 下殺手（人物角色陣亡會【江湖】公告；一般野獸、怪物、機械、幻影等非人物角色不公告，但超過 80 級的非人物 Boss 仍公告），也可以照常 fight 切磋；50 級以下的一般 NPC 仍不可殺。
+這些人物與師父都超過 50 級，不再是 nokill：可以用 kill 下殺手（80 級以上人物、師門師父、90 級以上野獸與超過 80 級 Boss 陣亡會【江湖】公告；其他人物、野獸、怪物、機械、幻影不公告），也可以照常 fight 切磋；50 級以下的一般 NPC 仍不可殺。
 `,
   friend: `{HIY}◎ 好友 ◎{NOR}
   friend                 好友名單與上線狀態
@@ -50518,6 +50980,12 @@ __exports.default = {
   "w-fengyun/tianxia-senior": ["天霜凝拳，一腔忠義；", "天下會深，半世惜緣。"],
   "w-fengyun/wushuang-master": ["無雙城上，一劍寒月；", "獨孤一方，傲視風雲。"],
   "w-fengyun/porter": ["金獅旗展，走鏢萬里憑一諾；", "掌力雄渾，護得商旅過千山。"],
+  "w-fengyun/xiongba": ["金麟豈是池中物，", "一遇風雲便化龍。"],
+  "w-fengyun/nie-feng": ["風過無痕，仁心未改；", "麒麟血冷，冰心長在。"],
+  "w-fengyun/bu-jingyun": ["不哭死神，孤劍問天；", "麒麟臂起，驚雲裂淵。"],
+  "w-fengyun/kongci": ["一盞清茶，半生溫柔；", "身在風雲，心向自由。"],
+  "w-fengyun/duanlang": ["火麟噬日，壯志難藏；", "南麟之子，不甘人後。"],
+  "w-fengyun/youruo": ["幽谷若蘭，偏生風裡；", "情深一往，不問歸期。"],
   // 坦格拉美亞（萬王之王；夜梟為本作原創人物）
   "w-kok/arcane-master": ["星輝落卷，奧術無涯；", "一杖引光，萬法歸心。"],
   "w-kok/priest-master": ["聖光垂野，長夜將明；", "一禱一心，護此行人。"],
@@ -53367,11 +53835,23 @@ __exports.default = {
     return l.rank === 'boss' || has('boss');
   },
 
-  // 擊殺公告對象：人物角色，或超過 80 級的 Boss（含非人物 Boss，如天劫、心魔、影魔塔主、機械 Boss）。
-  // 一般高階野獸、怪物、機械、幻影（非 Boss）不公告。
+  isBeast(l) {
+    if (!l) return false;
+    const has = (f) => (typeof l.has === 'function' ? l.has(f) : (l.flags || l.proto?.flags || []).includes(f));
+    return has('animal');
+  },
+
+  // 擊殺公告對象：
+  // - 人物角色：80 級以上，或師門師父（80 級以下的一般人物如 56 級金錢幫死士不公告）
+  // - 野獸：90 級以上（不到 90 級不公告，也不發以弱勝強）
+  // - Boss：超過 80 級（含非人物 Boss，如天劫、心魔、影魔塔主、機械 Boss）
+  // 一般怪物、機械、幻影（非 Boss）不公告。
   isAnnounceTarget(l) {
-    if (this.isHumanoid(l)) return true;
-    return this.isBoss(l) && (l.level || 0) > 80;
+    const level = l?.level || 0;
+    if (this.isHumanoid(l)) return level >= 80 || !!l.master;
+    if (this.isBoss(l)) return level > 80;
+    if (this.isBeast(l)) return level >= 90;
+    return false;
   },
 
   // 是否可以出手；回傳錯誤訊息或 null
@@ -53904,7 +54384,7 @@ __exports.default = {
     const announceTarget = this.isAnnounceTarget(t);
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
-      // 以弱勝強：擊殺比自己高 10 級以上的人物或 80 級以上 Boss，江湖公告（一般野獸／怪物不公告）
+      // 以弱勝強：擊殺比自己高 10 級以上、且符合公告對象（80+ 人物／師門師父／90+ 野獸／>80 Boss）的對手才公告
       const gap = S.power(t) - S.power(player);
       if (gap > 10 && !t.summoned && announceTarget) {
         announcedStrong = true;
@@ -53916,15 +54396,15 @@ __exports.default = {
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
-    // 高階公告對象（人物角色或超過 80 級的 Boss，>50 級或師門師父）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
-    // 一般高階野獸、怪物、機械、幻影等非人物非 Boss 角色被擊殺不公告。
-    if (t instanceof Npc && !t.sim && !t.summoned && announceTarget && ((t.level || 0) > 50 || !!t.master) && !announcedStrong && killer && killer !== t) {
+    // 公告對象（80+ 人物、90+ 野獸、>80 Boss）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
+    // 80 級以下人物、90 級以下野獸與一般怪物、機械、幻影不公告。
+    if (t instanceof Npc && !t.sim && !t.summoned && announceTarget && !announcedStrong && killer && killer !== t) {
       const who = player instanceof Player
         ? `${player.name}（${S.power(player)} 級）`
         : killer.sim
           ? `${killer.name}（模擬玩家，${killer.level || S.power(killer)} 級）`
           : `${killer.name}（${S.power(killer)} 級）`;
-      const label = t.master ? '師門師父' : '高階高手';
+      const label = t.master ? '師門師父' : this.isHumanoid(t) || this.isBoss(t) ? '高階高手' : '高階野獸';
       w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${t.level || S.power(t)} 級）！`, '{HIR}');
     }
     // 模擬玩家結盟的討伐目標倒下：任務完成、解除結盟
@@ -54084,12 +54564,13 @@ __exports.default = {
     c.unit = '具';
     c.weight = 50;
     c.flags.add('noget');
-    // 身上帶的東西一定掉；穿戴中的武器防具只有四分之一機率掉（避免每殺一隻就掉一把好劍），drops 另外計算
+    // 身上帶的東西一定掉；穿戴中的武器防具：Boss 必掉、菁英一半機率、一般四分之一（避免每殺一隻就掉一把好劍），drops 另外計算
+    const wornChance = t.rank === 'boss' ? 1 : t.rank === 'elite' ? 0.5 : 0.25;
     for (const it of [...t.inv]) {
       const worn = !!it.equipped;
       it.equipped = null;
       // 模擬玩家身上的東西全部留在屍體裡
-      if (!worn || t.sim || w.rng.chance(0.25)) it.moveTo(c);
+      if (!worn || t.sim || w.rng.chance(wornChance)) it.moveTo(c);
       else it.moveTo(null);
     }
     const rank = t.rank || null;
