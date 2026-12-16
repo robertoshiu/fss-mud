@@ -79,7 +79,7 @@ export default {
 
 - `aggressive`：看到玩家就攻擊。
 - `wander`：在本區域內隨機走動，不會走出 `city`／`safe` 的界線之外。
-- `nokill`：不能攻擊的保護標記。載入時只對 **50 級以下且非師父** 的一般 NPC 生效（村民、低階商人、說書人）；**師父與 50 級以上高階對手** 的 `nokill` 會被拿掉，可挑戰、可擊殺。**擊殺公告只發給人物角色**：`combat.isHumanoid` 以性別（male／female）且非 `animal`／`machine` 判斷；高階人物（>50 級或師傅）與以弱勝強（高 10 級以上）才發【江湖】公告，一般高階野獸、怪物、機械、幻影等非人物角色被擊殺不公告。戰鬥判定統一走 `combat.isProtected`（動態克隆的高級 NPC 也適用）。**清靜之地（`safe` 房間）**只對低階與玩家維持禁止打鬥；`combat.isUnlockedInSafe` 會解鎖 **等級 >50 的 NPC 與師傅**（`canAttack` 據此放行 `kill`／`hit`／`fight`），50 級以下一般 NPC 仍受安全區保護。原始內容的 `nokill` 保留給 `items.sourceLevels` 排除裝備來源用。**模擬玩家**另有更嚴的限制：不挑戰 50 級以上非師傅（含高階劇情人物、商人）；師傅可挑戰，但只在模擬玩家等級低於師傅時（見 `sim.pickPrey`／`sim.huntable`／`sim.allyCheck`）。
+- `nokill`：不能攻擊的保護標記。載入時只對 **50 級以下且非師父** 的一般 NPC 生效（村民、低階商人、說書人）；**師父與 50 級以上高階對手** 的 `nokill` 會被拿掉，可挑戰、可擊殺。**擊殺公告對象**由 `combat.isAnnounceTarget` 判斷：`isHumanoid`（性別 male／female 且非 `animal`／`machine`）的人物角色，或 **`isBoss` 且等級 >80 的 Boss（含非人物 Boss）**；高階人物（>50 級或師傅）與以弱勝強（高 10 級以上）才發【江湖】公告。一般高階野獸、怪物、機械、幻影等非人物非 Boss 角色被擊殺不公告；超過 80 級的非人物 Boss（天劫、心魔、影魔塔主、機械 Boss 等）仍公告。戰鬥判定統一走 `combat.isProtected`（動態克隆的高級 NPC 也適用）。**清靜之地（`safe` 房間）**只對低階與玩家維持禁止打鬥；`combat.isUnlockedInSafe` 會解鎖 **等級 >50 的 NPC 與師傅**（`canAttack` 據此放行 `kill`／`hit`／`fight`），50 級以下一般 NPC 仍受安全區保護。原始內容的 `nokill` 保留給 `items.sourceLevels` 排除裝備來源用。**模擬玩家**另有更嚴的限制：不挑戰 50 級以上非師傅（含高階劇情人物、商人）；師傅可挑戰，但只在模擬玩家等級低於師傅時（見 `sim.pickPrey`／`sim.huntable`／`sim.allyCheck`）。
 - `guard`：會攻擊被通緝的玩家。
 - `shopkeeper`：商人，搭配 `shop` 欄位。
 - `banker`：錢莊。
@@ -122,6 +122,10 @@ master: {
 - `core/content/level-loot.js`：依敵人等級分配掉落：`isKillable` 篩出所有可擊殺角色（非 nokill 低階居民；含野獸、NPC、師父、高階劇情人物與商人、130 名模擬玩家），`bandOf` 分成 <40／40–79／80–119／120–159／160+ 五個等級帶；`gearLevel` 依 `dropLevel`／`req.realm`／兵器傷害／護甲換算裝備等級。`installLevelLoot` 為每個可擊殺角色追加：新防具（`SECT_GEAR`，325 件在等級帶內輪替平均分配，全部都有可擊殺來源）、既有兵器／防具（全部既有裝備也都有來源）、該帶的消耗品／材料；原本的 `drops` 保留，低階 `nokill` 居民不列入。`tests/v48.test.js` 會檢查全體覆蓋、等級帶、高階野獸不再只掉獸皮與實際屍體掉落。
 
 再戰江湖：`w-jianghu/huashan-traitor`（岳不群）為 170 級（原 52），`related-arts.js` 依其等級把華山劍法、紫霞神功、辟邪劍法設為 170。地圖方向：泰山十八盤北接恆山（`north`↔`south`）、西接嵩山少林山門（`west`↔`east`）；少林山門東南回長江北渡口、西到峻極禪院；長江北渡口西北赴少林山門、西赴華山、北通泰山；華山往東回長江北渡口。`tests/v50.test.js` 會檢查岳不群等級、雙向出口與擊殺公告過濾。
+
+全地圖方向：`tests/v52.test.js` 逐一走訪 22 區 594 房，檢查同區出口互逆與同層出口的 `ui.zoneMap` 排版方向。異想世界修正：御法宗外門鎮在江津武館**東北**（原誤為正東；`plaza.northeast`↔`clock-town.southwest`），相關描述與任務提示同步改為東北／西南；其餘影魔塔下、劍心堂、龍泉湖、封印之地方位不變。深淵（abyss）`tomb-gallery`↔`reactor-ring` 是 z 相差 1 的跨樓層 3D 通道，依原文保留東／西向。
+
+北冥神功／吸星大法：`skills.js` 的北冥 `absorb: 5.4, absorbMax: 8.1, grow: true, absorbGrow: 1.8, absorbGrowMax: 2.7`；吸星 `absorb: 1.8, absorbMax: 2.7`。`cultivate.absorbRate` 算戰鬥吸取效率（北冥是吸星的 3 倍：540%～810%；吸星 180%～270%）；`growRate` 算拓寬丹田效率（北冥＝吸星 180%～270%）。`absorb` 以 `growTake = take × growRate / rate` 計拓寬量，所以北冥總吸取是 3 倍，但提升內力上限只算「吸星效率」那部分；多出的只補內力、溢出散掉。`tests/v51.test.js` 檢查。
 
 **敵方 MH**：`mh: { name: '盜賊 MH「鐵鴉」', power: 40, armor: 10, hp: 600 }`。有這個欄位的 NPC 一出生就在機甲裡，flags 加 `machine`。
 

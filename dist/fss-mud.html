@@ -2536,8 +2536,9 @@ const skills = {
 
   // ---------- 逍遙派秘笈（琅嬛福地的帛卷，不限門派，study 學會） ----------
   'beiming-shengong': {
-    name: '北冥神功', type: 'special', cats: ['force'], school: 'xiaoyao', dazuo: 1.3, absorb: true, capBonus: 1.5, breakthrough: 45,
-    desc: '逍遙派的無上內功：每回合打中敵人時（發動機率 30%～50%）吸取對方內力化為己用（雙方等級相近每回合一成，你高出 5 級以上三成，最多吸到對方只剩一成），內力滿溢時拓寬丹田、提升內力上限（上限比一般內功高五成），百川歸海的真氣讓突破境界成功率 +45%。',
+    name: '北冥神功', type: 'special', cats: ['force'], school: 'xiaoyao', dazuo: 1.3,
+    absorb: 5.4, absorbMax: 8.1, grow: true, absorbGrow: 1.8, absorbGrowMax: 2.7, capBonus: 1.5, breakthrough: 45,
+    desc: '逍遙派的無上內功：每回合打中敵人時（發動機率 30%～50%）吸取對方內力化為己用，戰鬥吸取效率是吸星大法的 3 倍（0 級 540%、200 級 810%；雙方等級差在 5 級以內每回合一成、你高出 5 級以上三成、對方高出 5 級以上半成，最多吸到對方只剩一成）；內力滿溢時拓寬丹田、提升內力上限（拓寬的吸取效率等同吸星大法，即 180%～270%），上限比一般內功高五成，突破境界成功率 +45%。',
   },
   'qiankun-danuoyi': {
     name: '乾坤大挪移', type: 'special', cats: ['parry'], school: 'mingjiao',
@@ -2616,7 +2617,7 @@ const skills = {
   'xixing-dafa': {
     name: '吸星大法', type: 'special', cats: ['force'], school: 'riyue', dazuo: 1.0, breakthrough: 5,
     absorb: 1.8, absorbMax: 2.7,
-    desc: '日月神教任我行的獨門內功，由北冥神功殘篇化出的吸功心法：戰鬥中打中敵人時（發動機率 30%～50%）吸取對方內力補充自身內力；吸取效率是北冥神功的 9 倍（180%～270%，功夫越高越多），但不能拓寬丹田、提升內力上限。吸來的異種真氣積在體內，衝關時常生反噬（突破境界成功率 +5%）。',
+    desc: '日月神教任我行的獨門內功，由北冥神功殘篇化出的吸功心法：戰鬥中打中敵人時（發動機率 30%～50%）吸取對方內力補充自身內力；吸取效率為 180%～270%（功夫越高越多），是北冥神功戰鬥吸取效率的三分之一，但不能拓寬丹田、提升內力上限。吸來的異種真氣積在體內，衝關時常生反噬（突破境界成功率 +5%）。',
   },
   'nazhen-shenjue': {
     name: '納真神訣', type: 'special', cats: ['force'], school: 'sanren', dazuo: 1.3, breakthrough: 16,
@@ -26024,8 +26025,8 @@ __exports.default = {
 
     'plaza': {
       name: '江津武館前院',
-      desc: '寬敞的武館院落立著一排練功紙人，江津武館師父「江雲」正坐鎮院心指點新手配點與武學；一旁藥舖與雜貨攤擺滿補精補氣良藥與精鐵細劍。西邊出村是迷藏森林，東邊為御法宗外門鎮，北邊山道則通往山林重建的天劍派。南邊回新手村靈門。',
-      exits: { south: 'entry', west: 'candy-forest', east: 'clock-town', north: 'castle-gate' },
+      desc: '寬敞的武館院落立著一排練功紙人，江津武館師父「江雲」正坐鎮院心指點新手配點與武學；一旁藥舖與雜貨攤擺滿補精補氣良藥與精鐵細劍。西邊出村是迷藏森林，東北邊為御法宗外門鎮，北邊山道則通往山林重建的天劍派。南邊回新手村靈門。',
+      exits: { south: 'entry', west: 'candy-forest', northeast: 'clock-town', north: 'castle-gate' },
       flags: ['inn', 'outdoor', 'safe'],
       spawns: [{ npc: 'cat', max: 1 }, { npc: 'merchant', max: 1 }],
       details: {
@@ -26099,8 +26100,8 @@ __exports.default = {
 
     'clock-town': {
       name: '御法宗・外門鎮',
-      desc: '武館東邊是一座香火與符紙氣息濃厚的小鎮，街頭掛滿茅山八卦銅鏡，正是十六年前為抗衡魔界妖魔而成立的術士大派「御法宗」外圍。失控的絕刀盟衛士與妖傀在此橫行。往上（up）登上御法宗總壇，南邊通往皇極藏書閣，北邊前往影魔塔下，西回江津武館。',
-      exits: { west: 'plaza', up: 'clock-tower', north: 'star-desert', south: 'library-gate' },
+      desc: '武館東北邊是一座香火與符紙氣息濃厚的小鎮，街頭掛滿茅山八卦銅鏡，正是十六年前為抗衡魔界妖魔而成立的術士大派「御法宗」外圍。失控的絕刀盟衛士與妖傀在此橫行。往上（up）登上御法宗總壇，南邊通往皇極藏書閣，北邊前往影魔塔下，西南回江津武館。',
+      exits: { southwest: 'plaza', up: 'clock-tower', north: 'star-desert', south: 'library-gate' },
       flags: ['outdoor'],
       spawns: [{ npc: 'clockwork-soldier', max: 2 }],
       details: {
@@ -26274,7 +26275,7 @@ __exports.default = {
       ask: {
         '異想世界|這裡|武功': '這裡中西合璧，武館起步，門派以御法宗、皇極門、天劍派最負盛名。領悟詠春拳奧義「春寒殘雪」可是許多高手的夢想。',
         '雲天翔|天劍派|任務': '北邊就是天劍派山門，上劍心堂二樓找「劍心自在」雲天翔掌門，問他「魔門」或「天劍劫」便知原委。',
-        '影魔塔|御法宗': '東邊外門鎮上是御法宗總壇，張天師坐鎮；再往北的影魔塔魔氣甚重，絕刀盟的厲劍擎正盤踞其上。',
+        '影魔塔|御法宗': '東北邊外門鎮上是御法宗總壇，張天師坐鎮；再往北的影魔塔魔氣甚重，絕刀盟的厲劍擎正盤踞其上。',
       },
     },
 
@@ -26826,7 +26827,7 @@ __exports.default = {
       steps: [
         {
           title: '魔門問刀',
-          desc: '從江津武館前院往東經外門鎮往北到影魔塔下，再往西北到封印之地・魔界之門，向「晴明」打聽厲劍擎的刀（ask 晴明 about 妖刀）。',
+          desc: '從江津武館前院往東北經外門鎮往北到影魔塔下，再往西北到封印之地・魔界之門，向「晴明」打聽厲劍擎的刀（ask 晴明 about 妖刀）。',
           goal: { type: 'ask', npc: 'w-dream/qingming', topic: '妖刀|斷義妖刀' },
           done: '晴明指尖結印，望向東南：「那把刀的刀背開了一道劍脊，所以一刀兩勁。往東南回影魔塔下，再往東上絕刀殿。他舉刀凝氣時立刻防禦；打到一半他會吸塔裡的魔氣回傷，要一鼓作氣。」',
           reward: { exp: 4160, pot: 1300, gold: 1300 },
@@ -26840,7 +26841,7 @@ __exports.default = {
         },
         {
           title: '藥舖回報',
-          desc: '從影魔塔下往南到御法宗・外門鎮，再往西回到江津武館前院，向「藥舖掌櫃」回報（ask 藥舖掌櫃 about 回報）。',
+          desc: '從影魔塔下往南到御法宗・外門鎮，再往西南回到江津武館前院，向「藥舖掌櫃」回報（ask 藥舖掌櫃 about 回報）。',
           goal: { type: 'ask', npc: 'w-dream/merchant', topic: '覆命|消息|回報' },
           done: '藥舖掌櫃繞著刀看了三圈，硬是沒敢伸手：「這刀小店不收也不賣，你自己帶著最好。只是記得，它斬過同門，可別讓它再斬第二回。」',
           reward: { exp: 4160, pot: 1300, gold: 1300 },
@@ -26894,7 +26895,7 @@ __exports.default = {
       steps: [
         {
           title: '總壇問拳',
-          desc: '從江津武館前院往東到御法宗・外門鎮，往上（up）登上御法宗總壇，向「張天師」打聽龍青天的拳譜（ask 張天師 about 拳譜）。',
+          desc: '從江津武館前院往東北到御法宗・外門鎮，往上（up）登上御法宗總壇，向「張天師」打聽龍青天的拳譜（ask 張天師 about 拳譜）。',
           goal: { type: 'ask', npc: 'w-dream/craftsman', topic: '拳譜|驚蟄拳譜' },
           done: '張天師撫鬚道：「那孩子一拳下來，龍氣像春雷滾地，我的桃木劍斷了兩柄。拳譜他貼身收著。從外門鎮往南進皇極藏書閣，再往下便是禁地。他龍氣一壓，人會動彈不得，先穩住心神。」',
           reward: { exp: 3680, pot: 1150, gold: 1150 },
@@ -26908,7 +26909,7 @@ __exports.default = {
         },
         {
           title: '武館回報',
-          desc: '從皇極藏書閣往北到御法宗・外門鎮，再往西回到江津武館前院，向「江雲」回報（ask 江雲 about 回報）。',
+          desc: '從皇極藏書閣往北到御法宗・外門鎮，再往西南回到江津武館前院，向「江雲」回報（ask 江雲 about 回報）。',
           goal: { type: 'ask', npc: 'w-dream/cat', topic: '覆命|消息|回報' },
           done: '江雲翻開拳譜看了半晌，嘆道：「十七歲就想得出這些變化，可惜心太急。你練的時候記住，拳勁要等氣到了才發，別學他硬催。」',
           reward: { exp: 3680, pot: 1150, gold: 1150 },
@@ -49945,7 +49946,8 @@ __exports.default = {
   每層成功率上限：對上同等級的對手 85%，對手每高你 1 級少 3%、每低你 1 級多 3%（最低 5%、最高 95%）。
   內功激發多門：內力上限、打坐、突破的加成以最好的那門為主，再乘上次高兩門的加乘（B 的等級是主內功的 80% → ×1.8；再加 C 是 30% → ×1.8×1.3＝×2.34）。北冥神功只要有激發就會吸內力。
   內功的突破加成（breakthrough 突破修真境界的成功率）：北冥神功 45%、易筋經／洗髓經 37%、太一玄功 35%、先天功 27%、九陽神功 26%、九陰真經 25%、小無相功 24%、太極心法 23%、逆練九陰真經 22%、龍象般若功 21%、昊天神功 20%、玉女心經 19%、紫霞神功 18%、羅漢伏魔神功 17%、納真神訣 16%、流雲心經 15%、朱皇寶典 14%、寒冰真氣 9%、天魔心法 8%、九邪御神訣 6%、吸星大法 5%、化功大法 3%、三分歸元氣 13%、封山心法 12%、御法心法 15%；其餘新門派內功各有 3%～27% 不等的突破加成（進門後 skills 〈師父〉 看得到）；騎士心法、魔導心法，以及西洋世界的戰士鬥氣、奧術冥想、聖光禱言、暗影吐納、聖光祝禱、騎士誓約沒有。武俠內功的秘笈散落在各異界（study 研讀），洗髓經在嵩山少林藏經閣，太極心法在武當凌霄宮，九陽真經在崑崙山道，九陰真經抄本在梅超風身上；玉女心經、羅漢伏魔神功、吸星大法、納真神訣、昊天神功、天魔心法、九邪御神訣的秘笈由該門派的模擬玩家掉落（help sim）。
-  吸星大法由北冥神功殘篇化出：戰鬥中打中敵人時（發動機率 30%～50%）吸取對方內力補充自身內力，效率是北冥神功的 9 倍（180%～270%，功夫越高越多）；但不能拓寬丹田、提升內力上限，吸來的內力超過自身上限的部分會散掉。同時激發北冥與吸星時，取效率較高的吸星大法。
+  吸星大法由北冥神功殘篇化出：戰鬥中打中敵人時（發動機率 30%～50%）吸取對方內力補充自身內力，效率 180%～270%（功夫越高越多），是北冥神功戰鬥吸取效率的三分之一；但不能拓寬丹田、提升內力上限，吸來的內力超過自身上限的部分會散掉。
+  北冥神功：戰鬥吸取效率是吸星大法的 3 倍（0 級 540%、200 級 810%）；但提升內力上限（拓寬丹田）的吸取效率等同吸星大法（180%～270%），多出的部分只補內力、超過上限就散掉。同時激發北冥與吸星時，取效率較高的北冥神功。
   激發了某門派的內功，同門派的攻擊、招架、輕功成功率提升 30%～45%（內功越高越多，200 級最高）。
 戰鬥中{YEL}兵器{NOR}與{HIM}招式{NOR}用不同顏色標示。
 有效等級 = 基本功（玩家依境界加成）÷ 2 + 激發的特殊功。
@@ -49997,7 +49999,7 @@ __exports.default = {
 拜師：到各地門派找收新人的師父（look 看誰是師父；ask 師父 about 拜師 可打聽），bai 〈師父〉 入門。星團四派經驗夠了還可以拜掌門為親傳弟子（rank 2），規則不變。
 入門後可向該區師父 learn 當地內功、基本功與本派特殊功夫；每位師父至少教 2 門非心法特殊功夫（例如洪七公的降龍十八掌、打狗棒法；小龍女的玉女素心劍、玉蜂針；無崖子的天山折梅手、天山六陽掌；張三豐的太極拳、太極劍），skills 〈師父〉 可看全部可學武功。除了師父，相關的既有 NPC 也會本派／家傳武功：黃蓉會打狗棒法與黃藥師的落英神劍掌、彈指神通、玉簫劍法；郭靖會降龍十八掌；楊過會玉女素心劍與黯然銷魂掌；令狐沖會獨孤九劍與華山劍法；師父本人與相關人士在切磋、戰鬥中都會真的使出來，在他們面前用 skills 〈名字〉 可看他們會的武功（例：skills 黃蓉）。師門任務：ask 〈師父〉 about 任務，完成後回去覆命，得到經驗、潛能與師門貢獻。
 每個師門都配有自己的武器、防裝、秘笈與信物：師父身上有兵器、防裝與隨身信物，打敗各派模擬玩家（help sim）可取得本派兵器、防裝、手套、靴子與配飾，並有機會掉出秘笈與信物。ask 師父 about 師門 可聽本門來歷與原作典故，inspect 〈模擬玩家〉 可看完整掉落。
-師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。**清靜之地（禁止打鬥的房間）只解鎖 50 級以上高階對手與師傅**，低階一般 NPC 仍不能在清靜之地動手。擊殺 50 級以上高階**人物**對手或師門師父會發布【江湖】公告；一般高階野獸、怪物、機械、幻影等非人物角色被擊殺不公告。模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商人）；可以挑戰師傅，但只在模擬玩家等級低於師傅時。所有可擊殺角色（含野獸、NPC、師父與模擬玩家）的掉落依敵人等級分配：新防具、既有兵器／防具與消耗品／材料都會出現在他們的掉落裡；高等級野獸不再只掉獸皮。低階 nokill 居民不列入掉落分配。
+師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。**清靜之地（禁止打鬥的房間）只解鎖 50 級以上高階對手與師傅**，低階一般 NPC 仍不能在清靜之地動手。擊殺 50 級以上高階**人物**對手或師門師父會發布【江湖】公告；一般高階野獸、怪物、機械、幻影等非人物角色被擊殺不公告，但**超過 80 級的非人物 Boss（天劫、心魔、影魔塔主、機械 Boss 等）仍會公告**。模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商人）；可以挑戰師傅，但只在模擬玩家等級低於師傅時。所有可擊殺角色（含野獸、NPC、師父與模擬玩家）的掉落依敵人等級分配：新防具、既有兵器／防具與消耗品／材料都會出現在他們的掉落裡；高等級野獸不再只掉獸皮。低階 nokill 居民不列入掉落分配。
 同區換門派：先 betray 〈世界〉 yes（例如 betray 俠客古道 yes）叛出該區師門，再 bai 新師父；betray yes 叛出所有門派。原門派學到的武功與絕招全部保留、照樣能激發與施展；之後可以改投別派或回頭重新拜入。原門派的人不會找你麻煩，你要動手也行。
 
 {HIY}星團（4）{NOR}
@@ -50216,7 +50218,7 @@ top tower 看登塔排行。
 對方會收斂功力，用與你相當的實力出手；任一方氣血低於一半就停手，不會死、也不會掉東西。
 打完對方會指點你：得到經驗與潛能，攻擊用的武功進步最多，輕功、招架、內功也有長進（只限你已經會的功夫）。
 贏了收穫加倍。同一位高手要隔五分鐘才能再請教；氣血不到六成、或被通緝時，他們不會跟你動手。
-這些人物與師父都超過 50 級，不再是 nokill：可以用 kill 下殺手（人物角色陣亡會【江湖】公告；一般野獸、怪物、機械、幻影等非人物角色不公告），也可以照常 fight 切磋；50 級以下的一般 NPC 仍不可殺。
+這些人物與師父都超過 50 級，不再是 nokill：可以用 kill 下殺手（人物角色陣亡會【江湖】公告；一般野獸、怪物、機械、幻影等非人物角色不公告，但超過 80 級的非人物 Boss 仍公告），也可以照常 fight 切磋；50 級以下的一般 NPC 仍不可殺。
 `,
   friend: `{HIY}◎ 好友 ◎{NOR}
   friend                 好友名單與上線狀態
@@ -53359,6 +53361,19 @@ __exports.default = {
     return l.gender === 'male' || l.gender === 'female';
   },
 
+  isBoss(l) {
+    if (!l) return false;
+    const has = (f) => (typeof l.has === 'function' ? l.has(f) : (l.flags || l.proto?.flags || []).includes(f));
+    return l.rank === 'boss' || has('boss');
+  },
+
+  // 擊殺公告對象：人物角色，或超過 80 級的 Boss（含非人物 Boss，如天劫、心魔、影魔塔主、機械 Boss）。
+  // 一般高階野獸、怪物、機械、幻影（非 Boss）不公告。
+  isAnnounceTarget(l) {
+    if (this.isHumanoid(l)) return true;
+    return this.isBoss(l) && (l.level || 0) > 80;
+  },
+
   // 是否可以出手；回傳錯誤訊息或 null
   canAttack(a, t, mode) {
     const room = a.room();
@@ -53886,11 +53901,12 @@ __exports.default = {
     if (player?.sim && player.ally?.leader) player = player.ally.leader;
     let announcedStrong = false;
     const S = w.d.skills;
+    const announceTarget = this.isAnnounceTarget(t);
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
-      // 以弱勝強：擊殺比自己高 10 級以上的人物對手，江湖公告（野獸／怪物等非人物不公告）
+      // 以弱勝強：擊殺比自己高 10 級以上的人物或 80 級以上 Boss，江湖公告（一般野獸／怪物不公告）
       const gap = S.power(t) - S.power(player);
-      if (gap > 10 && !t.summoned && this.isHumanoid(t)) {
+      if (gap > 10 && !t.summoned && announceTarget) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
         w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
@@ -53900,9 +53916,9 @@ __exports.default = {
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
-    // 高階人物對手（>50 級或師門師父）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
-    // 一般高階野獸、怪物與其他非人物角色（isHumanoid 為 false）被擊殺不公告。
-    if (t instanceof Npc && !t.sim && !t.summoned && this.isHumanoid(t) && ((t.level || 0) > 50 || !!t.master) && !announcedStrong && killer && killer !== t) {
+    // 高階公告對象（人物角色或超過 80 級的 Boss，>50 級或師門師父）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
+    // 一般高階野獸、怪物、機械、幻影等非人物非 Boss 角色被擊殺不公告。
+    if (t instanceof Npc && !t.sim && !t.summoned && announceTarget && ((t.level || 0) > 50 || !!t.master) && !announcedStrong && killer && killer !== t) {
       const who = player instanceof Player
         ? `${player.name}（${S.power(player)} 級）`
         : killer.sim
@@ -55289,16 +55305,24 @@ __exports.default = {
   },
 
   // 北冥神功：每回合第一次打中敵人時（發動機率 30%～50%，功夫越高越容易）吸取對方內力（按對方內力上限的比例），最多吸到對方只剩一成。
-  // 雙方等級差在 5 級以內每回合吸一成（9 回合吸滿九成）；你高出 5 級以上每回合三成；對方高出 5 級以上每回合半成。
-  // 吸來的內力化為己用，滿溢的部分拓寬丹田、提升內力上限。
-  // 吸星大法：absorb 是效率下限、absorbMax 是上限（功夫 200 級時）；現在是北冥的 9 倍（180%～270%），
-  // 吸取的內力直接補進自身內力（超過上限的部分散掉），不會拓寬丹田。同時激發兩門時取效率最好的一門。
-  // 同時激發兩門時用效率最好的那門（北冥神功 absorb: true 視為 100%）。
+  // 雙方等級差在 5 級以內基礎一成、你高出 5 級以上基礎三成、對方高出 5 級以上基礎半成，再乘上戰鬥吸取效率（北冥 540%～810%）。
+  // 戰鬥吸取效率是吸星大法的 3 倍（540%～810%）；滿溢時拓寬丹田、提升內力上限，但拓寬只計「吸星效率」那部分（180%～270%）。
+  // 吸星大法：absorb 是效率下限、absorbMax 是上限（功夫 200 級時）；180%～270%，吸取的內力直接補進自身內力
+  // （超過上限的部分散掉），不會拓寬丹田。同時激發兩門時取效率最好的一門（北冥 5.4～8.1 > 吸星 1.8～2.7，取北冥）。
   absorbRate(l, fs) {
     const d = this.world.d.skills.def(fs);
-    if (d.absorb === true) return 1;
     const lo = Number(d.absorb) || 0;
     const hi = d.absorbMax ?? lo;
+    return lo + (hi - lo) * Math.min(1, (l.skills?.[fs] || 0) / 200);
+  },
+
+  // 拓寬丹田用的吸取效率：北冥神功「提升內力上限的吸取效率」與吸星大法相同（180%～270%）。
+  // 不拓寬丹田的內功回傳 0；戰鬥總吸取效率另由 absorbRate 決定。
+  growRate(l, fs) {
+    const d = this.world.d.skills.def(fs);
+    if (!d.grow) return 0;
+    const lo = Number(d.absorbGrow) || 0;
+    const hi = d.absorbGrowMax ?? lo;
     return lo + (hi - lo) * Math.min(1, (l.skills?.[fs] || 0) / 200);
   },
 
@@ -55313,23 +55337,29 @@ __exports.default = {
     if (!w.rng.chance(w.d.combat.procChance(a, fs))) return; // 發動機率 30%～50%
     const gap = S.power(a) - S.power(t);
     const rate = this.absorbRate(a, fs);
-    const grow = S.def(fs).absorb === true;
+    const grow = !!S.def(fs).grow;
+    const gRate = grow ? this.growRate(a, fs) : 0;
     const pct = (gap > 5 ? 0.3 : gap < -5 ? 0.05 : 0.1) * rate;
     const floor = Math.ceil(t.maxNeili * 0.1);
+    const before = a.neili;
     const take = Math.min(Math.round(t.maxNeili * pct), t.neili - floor);
     if (take <= 0) return;
+    // 北冥總吸取是吸星的 3 倍，但拓寬丹田只計「吸星效率」那部分（約總量的 1/3），
+    // 所以北冥提升內力上限的吸取效率等同吸星大法；多出的部分只補內力，超過上限就散掉。
+    const growTake = grow && rate > 0 ? take * (gRate / rate) : 0;
     t.neili -= take;
     a.neili += take;
-    let note = `{HIC}（${S.name(fs)}吸入對方 ${take} 點內力，約對方的 ${Math.round(pct * 1000) / 10}%）{NOR}`;
+    let note = `{HIC}（${S.name(fs)}吸入對方 ${take} 點內力，約對方的 ${Math.round((take / t.maxNeili) * 1000) / 10}%）{NOR}`;
     if (a.neili > a.maxNeili) {
       const cap = this.forceCap(a);
-      const over = a.neili - a.maxNeili;
       const baseMax = a.maxNeiliBase;
-      const up = a.isPlayer && grow ? Math.min(Math.max(0, cap - baseMax), Math.max(1, Math.floor(over / 10))) : 0;
+      const overGrow = grow ? Math.max(0, before + growTake - a.maxNeili) : 0;
+      const up = a.isPlayer && grow && overGrow > 0 ? Math.min(Math.max(0, cap - baseMax), Math.max(1, Math.floor(overGrow / 10))) : 0;
       if (up > 0) {
         a.maxNeiliBase = baseMax + up;
         note += `{HIC}（丹田拓寬，內力上限 +${up}）{NOR}`;
       } else if (!grow) note += `{CYN}（${S.name(fs)}無法拓寬丹田，多出來的真氣散掉了）{NOR}`;
+      else note += '{CYN}（多出的真氣散掉了）{NOR}';
       a.neili = a.maxNeili;
     }
     if (t.neili <= floor) note += '{CYN}（對方的內力已經吸乾，只剩最後一成護住心脈）{NOR}';

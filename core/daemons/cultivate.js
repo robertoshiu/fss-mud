@@ -18,16 +18,24 @@ export default {
   },
 
   // 北冥神功：每回合第一次打中敵人時（發動機率 30%～50%，功夫越高越容易）吸取對方內力（按對方內力上限的比例），最多吸到對方只剩一成。
-  // 雙方等級差在 5 級以內每回合吸一成（9 回合吸滿九成）；你高出 5 級以上每回合三成；對方高出 5 級以上每回合半成。
-  // 吸來的內力化為己用，滿溢的部分拓寬丹田、提升內力上限。
-  // 吸星大法：absorb 是效率下限、absorbMax 是上限（功夫 200 級時）；現在是北冥的 9 倍（180%～270%），
-  // 吸取的內力直接補進自身內力（超過上限的部分散掉），不會拓寬丹田。同時激發兩門時取效率最好的一門。
-  // 同時激發兩門時用效率最好的那門（北冥神功 absorb: true 視為 100%）。
+  // 雙方等級差在 5 級以內基礎一成、你高出 5 級以上基礎三成、對方高出 5 級以上基礎半成，再乘上戰鬥吸取效率（北冥 540%～810%）。
+  // 戰鬥吸取效率是吸星大法的 3 倍（540%～810%）；滿溢時拓寬丹田、提升內力上限，但拓寬只計「吸星效率」那部分（180%～270%）。
+  // 吸星大法：absorb 是效率下限、absorbMax 是上限（功夫 200 級時）；180%～270%，吸取的內力直接補進自身內力
+  // （超過上限的部分散掉），不會拓寬丹田。同時激發兩門時取效率最好的一門（北冥 5.4～8.1 > 吸星 1.8～2.7，取北冥）。
   absorbRate(l, fs) {
     const d = this.world.d.skills.def(fs);
-    if (d.absorb === true) return 1;
     const lo = Number(d.absorb) || 0;
     const hi = d.absorbMax ?? lo;
+    return lo + (hi - lo) * Math.min(1, (l.skills?.[fs] || 0) / 200);
+  },
+
+  // 拓寬丹田用的吸取效率：北冥神功「提升內力上限的吸取效率」與吸星大法相同（180%～270%）。
+  // 不拓寬丹田的內功回傳 0；戰鬥總吸取效率另由 absorbRate 決定。
+  growRate(l, fs) {
+    const d = this.world.d.skills.def(fs);
+    if (!d.grow) return 0;
+    const lo = Number(d.absorbGrow) || 0;
+    const hi = d.absorbGrowMax ?? lo;
     return lo + (hi - lo) * Math.min(1, (l.skills?.[fs] || 0) / 200);
   },
 
@@ -42,23 +50,29 @@ export default {
     if (!w.rng.chance(w.d.combat.procChance(a, fs))) return; // 發動機率 30%～50%
     const gap = S.power(a) - S.power(t);
     const rate = this.absorbRate(a, fs);
-    const grow = S.def(fs).absorb === true;
+    const grow = !!S.def(fs).grow;
+    const gRate = grow ? this.growRate(a, fs) : 0;
     const pct = (gap > 5 ? 0.3 : gap < -5 ? 0.05 : 0.1) * rate;
     const floor = Math.ceil(t.maxNeili * 0.1);
+    const before = a.neili;
     const take = Math.min(Math.round(t.maxNeili * pct), t.neili - floor);
     if (take <= 0) return;
+    // 北冥總吸取是吸星的 3 倍，但拓寬丹田只計「吸星效率」那部分（約總量的 1/3），
+    // 所以北冥提升內力上限的吸取效率等同吸星大法；多出的部分只補內力，超過上限就散掉。
+    const growTake = grow && rate > 0 ? take * (gRate / rate) : 0;
     t.neili -= take;
     a.neili += take;
-    let note = `{HIC}（${S.name(fs)}吸入對方 ${take} 點內力，約對方的 ${Math.round(pct * 1000) / 10}%）{NOR}`;
+    let note = `{HIC}（${S.name(fs)}吸入對方 ${take} 點內力，約對方的 ${Math.round((take / t.maxNeili) * 1000) / 10}%）{NOR}`;
     if (a.neili > a.maxNeili) {
       const cap = this.forceCap(a);
-      const over = a.neili - a.maxNeili;
       const baseMax = a.maxNeiliBase;
-      const up = a.isPlayer && grow ? Math.min(Math.max(0, cap - baseMax), Math.max(1, Math.floor(over / 10))) : 0;
+      const overGrow = grow ? Math.max(0, before + growTake - a.maxNeili) : 0;
+      const up = a.isPlayer && grow && overGrow > 0 ? Math.min(Math.max(0, cap - baseMax), Math.max(1, Math.floor(overGrow / 10))) : 0;
       if (up > 0) {
         a.maxNeiliBase = baseMax + up;
         note += `{HIC}（丹田拓寬，內力上限 +${up}）{NOR}`;
       } else if (!grow) note += `{CYN}（${S.name(fs)}無法拓寬丹田，多出來的真氣散掉了）{NOR}`;
+      else note += '{CYN}（多出的真氣散掉了）{NOR}';
       a.neili = a.maxNeili;
     }
     if (t.neili <= floor) note += '{CYN}（對方的內力已經吸乾，只剩最後一成護住心脈）{NOR}';

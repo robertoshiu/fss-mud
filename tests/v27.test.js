@@ -71,10 +71,10 @@ test('吸星大法：吸取效率是北冥的 9 倍（180%～270%）、戰鬥中
   Cu.absorb(p, foe);
   assert.equal(p.maxNeili, 50, '內力上限不變');
   assert.equal(p.neili, 50);
-  // 北冥神功同時激發時，用效率最好的那門（吸星 225% > 北冥 100%，所以取吸星）
+  // 北冥神功同時激發時，用效率最好的那門（北冥 675% > 吸星 225%，所以取北冥）
   p.skills['beiming-shengong'] = 50;
   p.enabledSet = { force: ['xixing-dafa', 'beiming-shengong'] };
-  assert.equal(w.d.skills.forceWith(p, 'absorb'), 'xixing-dafa');
+  assert.equal(w.d.skills.forceWith(p, 'absorb'), 'beiming-shengong');
 });
 
 test('主動攻擊的敵人比你低 10 級以上就不會主動出手', async () => {

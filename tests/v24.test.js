@@ -68,7 +68,7 @@ test('李秋水 220、段譽 200；賞善罰惡第 9 步改打烏老大', () => 
   assert.equal(step.goal.target, 'w-xiake/wu-laoda');
 });
 
-test('北冥神功：同等級每回合吸一成、高出 5 級以上吸三成，最多吸到對方剩一成，一回合只吸一次', () => {
+test('北冥神功：戰鬥吸取效率是吸星的 3 倍（100 級 675%），依等級差乘算，最多吸到對方剩一成、一回合只吸一次', () => {
   const w = makeWorld();
   w.d.combat.procChance = () => 1; // 測試裡固定必定發動
   const C = w.d.cultivate;
@@ -85,16 +85,18 @@ test('北冥神功：同等級每回合吸一成、高出 5 級以上吸三成�
   // 同等級：一成
   const same = mk(100);
   C.absorb(me, same);
-  assert.equal(same.neili, 900);
+  // 北冥 100 級：效率 675%，同等級基礎一成 → 675 點
+  assert.equal(same.neili, 325);
+  assert.equal(Math.round(same.maxNeili * 0.1 * 6.75), 675);
   C.absorb(me, same);
-  assert.equal(same.neili, 900, '同一回合不會吸第二次');
+  assert.equal(same.neili, 325, '同一回合不會吸第二次');
   for (let i = 0; i < 12; i++) { w.advance(2); C.absorb(me, same); }
   assert.equal(same.neili, 100, '最多吸到剩一成');
   // 高出 5 級以上：三成
   const weak = mk(80);
   w.advance(2);
   C.absorb(me, weak);
-  assert.equal(weak.neili, 800 - 240);
+  assert.equal(weak.neili, 80, '高出 5 級以上時直接吸到對方剩一成');
 });
 
 test('三門神功的發動機率：三成起、200 級五成', () => {

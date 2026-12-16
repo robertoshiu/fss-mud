@@ -168,8 +168,9 @@ const skills = {
 
   // ---------- 逍遙派秘笈（琅嬛福地的帛卷，不限門派，study 學會） ----------
   'beiming-shengong': {
-    name: '北冥神功', type: 'special', cats: ['force'], school: 'xiaoyao', dazuo: 1.3, absorb: true, capBonus: 1.5, breakthrough: 45,
-    desc: '逍遙派的無上內功：每回合打中敵人時（發動機率 30%～50%）吸取對方內力化為己用（雙方等級相近每回合一成，你高出 5 級以上三成，最多吸到對方只剩一成），內力滿溢時拓寬丹田、提升內力上限（上限比一般內功高五成），百川歸海的真氣讓突破境界成功率 +45%。',
+    name: '北冥神功', type: 'special', cats: ['force'], school: 'xiaoyao', dazuo: 1.3,
+    absorb: 5.4, absorbMax: 8.1, grow: true, absorbGrow: 1.8, absorbGrowMax: 2.7, capBonus: 1.5, breakthrough: 45,
+    desc: '逍遙派的無上內功：每回合打中敵人時（發動機率 30%～50%）吸取對方內力化為己用，戰鬥吸取效率是吸星大法的 3 倍（0 級 540%、200 級 810%；雙方等級差在 5 級以內每回合一成、你高出 5 級以上三成、對方高出 5 級以上半成，最多吸到對方只剩一成）；內力滿溢時拓寬丹田、提升內力上限（拓寬的吸取效率等同吸星大法，即 180%～270%），上限比一般內功高五成，突破境界成功率 +45%。',
   },
   'qiankun-danuoyi': {
     name: '乾坤大挪移', type: 'special', cats: ['parry'], school: 'mingjiao',
@@ -248,7 +249,7 @@ const skills = {
   'xixing-dafa': {
     name: '吸星大法', type: 'special', cats: ['force'], school: 'riyue', dazuo: 1.0, breakthrough: 5,
     absorb: 1.8, absorbMax: 2.7,
-    desc: '日月神教任我行的獨門內功，由北冥神功殘篇化出的吸功心法：戰鬥中打中敵人時（發動機率 30%～50%）吸取對方內力補充自身內力；吸取效率是北冥神功的 9 倍（180%～270%，功夫越高越多），但不能拓寬丹田、提升內力上限。吸來的異種真氣積在體內，衝關時常生反噬（突破境界成功率 +5%）。',
+    desc: '日月神教任我行的獨門內功，由北冥神功殘篇化出的吸功心法：戰鬥中打中敵人時（發動機率 30%～50%）吸取對方內力補充自身內力；吸取效率為 180%～270%（功夫越高越多），是北冥神功戰鬥吸取效率的三分之一，但不能拓寬丹田、提升內力上限。吸來的異種真氣積在體內，衝關時常生反噬（突破境界成功率 +5%）。',
   },
   'nazhen-shenjue': {
     name: '納真神訣', type: 'special', cats: ['force'], school: 'sanren', dazuo: 1.3, breakthrough: 16,

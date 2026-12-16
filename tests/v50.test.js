@@ -83,7 +83,7 @@ test('再戰江湖地圖：泰山十八盤北接恆山、西接嵩山峻極禪�
   }
 });
 
-test('高階野獸／怪物／非人物角色被擊殺不發公告；高階人物仍公告（含以弱勝強）', async () => {
+test('高階野獸／怪物／非人物角色被擊殺不發公告；高階人物與超過 80 級 Boss 仍公告（含以弱勝強）', async () => {
   const w = makeWorld();
   const { c, p } = await hero(w, 150);
   const S = w.d.skills;
@@ -110,6 +110,28 @@ test('高階野獸／怪物／非人物角色被擊殺不發公告；高階人�
   c.clear();
   w.d.combat.die(machine, p);
   assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '機械怪物不公告');
+
+  // 70 級非人物 Boss（蒼星虎）：未超過 80 級，不公告
+  const lowBoss = w.clone('tower/g10');
+  lowBoss.moveTo(p.room());
+  c.clear();
+  w.d.combat.die(lowBoss, p);
+  assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '未超過 80 級的非人物 Boss 不公告');
+
+  // 100 級非人物 Boss（劍聖幻影）：超過 80 級，仍公告
+  const boss = w.clone('tower/g15');
+  assert.equal(boss.rank, 'boss');
+  boss.moveTo(p.room());
+  c.clear();
+  w.d.combat.die(boss, p);
+  assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階高手).*劍聖幻影/, '超過 80 級的非人物 Boss 仍公告');
+
+  // 180 級天劫（星劫，非人物 Boss）也仍公告
+  const tribulation = w.clone('common/star-tribulation');
+  tribulation.moveTo(p.room());
+  c.clear();
+  w.d.combat.die(tribulation, p);
+  assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階高手).*星劫/, '180 級天劫 Boss 仍公告');
 
   // 高階人物（令狐沖，人類）仍發高階擊殺公告（等級調到與玩家相近，不走以弱勝強）
   const human = w.clone('w-jianghu/linghu');

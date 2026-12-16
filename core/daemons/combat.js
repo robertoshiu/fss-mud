@@ -45,6 +45,19 @@ export default {
     return l.gender === 'male' || l.gender === 'female';
   },
 
+  isBoss(l) {
+    if (!l) return false;
+    const has = (f) => (typeof l.has === 'function' ? l.has(f) : (l.flags || l.proto?.flags || []).includes(f));
+    return l.rank === 'boss' || has('boss');
+  },
+
+  // 擊殺公告對象：人物角色，或超過 80 級的 Boss（含非人物 Boss，如天劫、心魔、影魔塔主、機械 Boss）。
+  // 一般高階野獸、怪物、機械、幻影（非 Boss）不公告。
+  isAnnounceTarget(l) {
+    if (this.isHumanoid(l)) return true;
+    return this.isBoss(l) && (l.level || 0) > 80;
+  },
+
   // 是否可以出手；回傳錯誤訊息或 null
   canAttack(a, t, mode) {
     const room = a.room();
@@ -572,11 +585,12 @@ export default {
     if (player?.sim && player.ally?.leader) player = player.ally.leader;
     let announcedStrong = false;
     const S = w.d.skills;
+    const announceTarget = this.isAnnounceTarget(t);
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
-      // 以弱勝強：擊殺比自己高 10 級以上的人物對手，江湖公告（野獸／怪物等非人物不公告）
+      // 以弱勝強：擊殺比自己高 10 級以上的人物或 80 級以上 Boss，江湖公告（一般野獸／怪物不公告）
       const gap = S.power(t) - S.power(player);
-      if (gap > 10 && !t.summoned && this.isHumanoid(t)) {
+      if (gap > 10 && !t.summoned && announceTarget) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
         w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
@@ -586,9 +600,9 @@ export default {
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
-    // 高階人物對手（>50 級或師門師父）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
-    // 一般高階野獸、怪物與其他非人物角色（isHumanoid 為 false）被擊殺不公告。
-    if (t instanceof Npc && !t.sim && !t.summoned && this.isHumanoid(t) && ((t.level || 0) > 50 || !!t.master) && !announcedStrong && killer && killer !== t) {
+    // 高階公告對象（人物角色或超過 80 級的 Boss，>50 級或師門師父）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
+    // 一般高階野獸、怪物、機械、幻影等非人物非 Boss 角色被擊殺不公告。
+    if (t instanceof Npc && !t.sim && !t.summoned && announceTarget && ((t.level || 0) > 50 || !!t.master) && !announcedStrong && killer && killer !== t) {
       const who = player instanceof Player
         ? `${player.name}（${S.power(player)} 級）`
         : killer.sim
