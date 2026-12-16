@@ -35,7 +35,7 @@ export default {
     'leather-whip': { name: '牛皮鞭', ids: ['leather whip', 'whip', '牛皮鞭', '鞭'], unit: '條', type: 'weapon', weapon: { skill: 'whip', damage: 7 }, value: 80, weight: 2, desc: '浸過桐油的牛皮長鞭，甩起來呼呼作響。' },
     'quarterstaff': { name: '齊眉棍', ids: ['quarterstaff', 'staff', '齊眉棍', '棍'], unit: '根', type: 'weapon', weapon: { skill: 'staff', damage: 8 }, value: 70, weight: 4, desc: '與眉同高的白蠟木棍，少林與丐幫弟子都愛用。' },
     'steel-spear': { name: '鋼槍', ids: ['steel spear', 'spear', '鋼槍', '槍'], unit: '桿', type: 'weapon', weapon: { skill: 'staff', damage: 15 }, value: 420, weight: 6, desc: '紅纓鋼槍，騎士團步兵的制式兵器。' },
-    'steel-saber': { name: '精鋼刀', ids: ['steel saber', 'saber', '精鋼刀', '刀'], unit: '把', type: 'weapon', weapon: { skill: 'blade', damage: 15 }, value: 420, weight: 5, desc: '以王都精鋼打造的單刀，刀背厚實。' },
+    'steel-saber': { name: '精鋼刀', ids: ['steel saber', 'saber', '精鋼刀', '刀'], unit: '把', type: 'weapon', weapon: { skill: 'blade', damage: 15 }, req: { realm: 'mortal' }, value: 420, weight: 5, desc: '以王都精鋼打造的單刀，刀背厚實。' },
     knuckles: { name: '鐵指虎', ids: ['knuckles', '指虎', '鐵指虎'], unit: '副', type: 'weapon', weapon: { skill: 'unarmed', damage: 6 }, value: 60, weight: 1, desc: '套在拳頭上的鐵環，打起人來格外疼。' },
     wand: { name: '魔導杖', ids: ['wand', 'staff', '魔導杖', '杖'], unit: '根', type: 'weapon', weapon: { skill: 'spells', damage: 8 }, value: 150, weight: 2, desc: '頂端鑲著星晶的短杖，能讓魔導的威力更集中。' },
     // 防具

@@ -102,11 +102,11 @@ function enterZone(w, p, zone) {
   return room;
 }
 
-test('模擬玩家全世界常駐：開服就有 108 名，沒有玩家的區域也真的在打怪、會陣亡公告並重生', async () => {
+test('模擬玩家全世界常駐：開服就有 130 名，沒有玩家的區域也真的在打怪、會陣亡公告並重生', async () => {
   const w = makeWorld();
   const D = w.d.sim;
-  assert.equal(D.all().length, 108, '開服就生成');
-  assert.equal(SIM_SECTS.reduce((n, s) => n + Math.min(2, s.members.length), 0), 108);
+  assert.equal(D.all().length, 130, '開服就生成');
+  assert.equal(SIM_SECTS.reduce((n, s) => n + Math.min(2, s.members.length), 0), 130);
   const zones = new Set(D.all().map((s) => s.room().zone));
   for (const z of ['capital', 'w-xiake', 'w-jianghu', 'w-pili', 'w-xiuzhen', 'w-fengyun', 'w-kok', 'w-lost', 'w-dream', 'w-eastern']) assert.ok(zones.has(z), z);
   // 玩家待在新手村（沒有任何玩家在練功路線上），模擬玩家照樣在打

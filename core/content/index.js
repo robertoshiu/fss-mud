@@ -30,12 +30,17 @@ import help from './help.js';
 import poems from './poems.js';
 import LODGES from './lodges.js';
 import { SECT_LODGES, installSects } from './sects.js';
+import { FAMILY_DESC } from './sect-lore.js';
+import { installSectItems } from './sect-items.js';
+import { FAMILIES } from '../realms.js';
 
 // 新門派的休息處合併進 LODGES（同一個物件，service 與測試都看得到）。
 Object.assign(LODGES, SECT_LODGES);
 
 // 把新門派的入門師父掛到既有 NPC、新師父放進房間生怪（寫入的是上面 import 的區域內容）。
-installSects({
+const SECT_ZONES = {
+  capital,
+  mountains,
   'w-eastern': wEastern,
   'w-dream': wDream,
   'w-jianghu': wJianghu,
@@ -45,7 +50,11 @@ installSects({
   'w-lost': wLost,
   'w-xiuzhen': wXiuzhen,
   'w-pili': wPili,
-});
+};
+installSects(SECT_ZONES);
+installSectItems(SECT_ZONES);
+// 門派簡介（help family 會顯示）；舊 13 派與新 40 派都補。
+for (const [id, desc] of Object.entries(FAMILY_DESC)) if (FAMILIES[id] && desc) FAMILIES[id].desc = desc;
 
 export default {
   zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha, gate, wEastern, wDream, wJianghu, wXiake, wFengyun, wLost, wPili, wKok, wXiuzhen, sims],

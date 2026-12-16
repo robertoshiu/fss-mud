@@ -8,6 +8,7 @@
 // 由 core/content/index.js 在載入內容時呼叫；idempotent，重複呼叫不會重複生怪或重複掛師父。
 
 import skills from './skills.js';
+import { SECT_LORE, NEW_NPC_LORE } from './sect-lore.js';
 
 // 40 個新門派。home 是入門師父所在的房間；每個門派 6 個稱號，對應凡人到化神六個境界。
 export const SECT_FAMILIES = {
@@ -278,9 +279,9 @@ export const SECT_MASTERS = [
     family: 'huangji', room: 'w-dream/plaza', level: 85, cat: 'unarmed',
     extraTeaches: { 'huangji-fist': 85 },
     newNpc: {
-      key: 'huangji-master', name: '炎無咎', title: '皇極門外門執事', gender: 'male',
-      ids: ['yan wujiu', 'yanwujiu', '炎無咎', '皇極門', '執事'],
-      desc: '皇極門外門執事，面容冷峻、雙拳如鐵，奉門主之命在江津武館前院挑選可造之材。',
+      key: 'huangji-master', name: '龍青雲', title: '皇極門門主', gender: 'male',
+      ids: ['long qingyun', 'longqingyun', '龍青雲', '皇極門', '門主'],
+      desc: '皇極門現任門主，龍青天之父，將家傳《龍訣》修至「龍魂不死身」，皇極驚天拳已得《皇極驚世錄》真傳。',
     },
   },
   { family: 'jiangjin', npc: 'w-dream/cat', room: 'w-dream/plaza', level: 80, cat: 'unarmed' },
@@ -289,9 +290,9 @@ export const SECT_MASTERS = [
   {
     family: 'songshan', room: 'w-jianghu/entry', level: 90, cat: 'sword',
     newNpc: {
-      key: 'songshan-master', name: '岑其斯', title: '嵩山派外門師兄', gender: 'male',
-      ids: ['cen qisi', 'cenqisi', '岑其斯', '嵩山派', '師兄'],
-      desc: '嵩山派外門師兄，神情倨傲、腰懸長劍，奉左盟主之命在臨安城隍廟亭招收新血。',
+      key: 'songshan-master', name: '樂厚', title: '嵩山派十三太保', gender: 'male',
+      ids: ['le hou', 'lehou', '樂厚', '大陰陽手', '嵩山派'],
+      desc: '嵩山派十三太保之一，人稱「大陰陽手」，奉左冷禪之命在臨安城隍廟亭招收新血。',
     },
   },
   { family: 'riyue', npc: 'w-jianghu/renying', room: 'w-jianghu/bamboo', level: 100, cat: 'sword' },
@@ -301,9 +302,9 @@ export const SECT_MASTERS = [
   {
     family: 'qingcheng', room: 'w-jianghu/entry', level: 85, cat: 'sword',
     newNpc: {
-      key: 'qingcheng-master', name: '青松道人', title: '青城派外門師兄', gender: 'male',
-      ids: ['qingsong daoren', 'qingcheng daoren', '青松道人', '青城派', '師兄'],
-      desc: '青城派外門師兄，青袍長鬚、目光沉靜，以青城松風劍法在臨安一帶行走。',
+      key: 'qingcheng-master', name: '侯人英', title: '青城派大師兄', gender: 'male',
+      ids: ['hou renying', 'hourenying', '侯人英', '青城四秀', '青城派'],
+      desc: '青城派掌門余滄海座下大弟子，「青城四秀」之首，奉師命在臨安一帶行走。',
     },
   },
 
@@ -320,19 +321,25 @@ export const SECT_MASTERS = [
     family: 'mingjiao', npc: 'w-xiake/zhang-wuji', room: 'w-xiake/guangming-top', level: 200, cat: 'unarmed',
     extraTeaches: { 'qiankun-danuoyi': 200 },
   },
-  { family: 'gaibang', npc: 'w-xiake/hong-qigong', room: 'w-xiake/teahouse', level: 200, cat: 'unarmed' },
+  {
+    family: 'gaibang', npc: 'w-xiake/hong-qigong', room: 'w-xiake/teahouse', level: 200, cat: 'unarmed',
+    extraTeaches: { staff: 200 },
+  },
   { family: 'taohua', npc: 'w-xiake/huang-yaoshi', room: 'w-xiake/peach-pavilion', level: 200, cat: 'sword' },
   { family: 'lingjiu', npc: 'w-xiake/tianshan-tonglao', room: 'w-xiake/lingjiu-hall', level: 200, cat: 'unarmed' },
-  { family: 'wudu', npc: 'w-xiake/he-tieshou', room: 'w-xiake/wudu-altar', level: 200, cat: 'whip' },
+  {
+    family: 'wudu', npc: 'w-xiake/he-tieshou', room: 'w-xiake/wudu-altar', level: 200, cat: 'whip',
+    extraTeaches: { unarmed: 200 },
+  },
   { family: 'xiake-quanzhen', npc: 'w-xiake/qiu-chuji', room: 'w-xiake/chongyang-palace', level: 200, cat: 'sword' },
 
   // ---------- 風雲城 ----------
   {
     family: 'wushuang', room: 'w-fengyun/stands', level: 95, cat: 'sword',
     newNpc: {
-      key: 'wushuang-master', name: '獨孤城', title: '無雙城副城主', gender: 'male',
-      ids: ['dugu cheng', 'dugucheng', '獨孤城', '無雙城', '副城主'],
-      desc: '無雙城副城主，一身玄鐵重甲、手持無雙名劍，神色冷峻如城頭寒月。',
+      key: 'wushuang-master', name: '獨孤一方', title: '無雙城城主', gender: 'male',
+      ids: ['dugu yifang', 'duguyifang', '獨孤一方', '無雙城', '城主'],
+      desc: '無雙城城主，獨門無雙劍法名震江湖，神色冷峻如城頭寒月。',
     },
   },
   { family: 'jinshi', npc: 'w-fengyun/porter', room: 'w-fengyun/tea-pavilion', level: 60, cat: 'blade' },
@@ -341,16 +348,16 @@ export const SECT_MASTERS = [
   {
     family: 'arcane', room: 'w-kok/adv-house', level: 90, cat: 'spells',
     newNpc: {
-      key: 'arcane-master', name: '伊芙', title: '法師公會導師', gender: 'female',
-      ids: ['eve', 'yifu', '伊芙', '法師公會', '導師'],
-      desc: '法師公會導師，銀髮藍眸、手持鑲星法杖，在冒險者之家傳授新手法術。',
+      key: 'arcane-master', name: '克隆德維', title: '法師公會導師', gender: 'male',
+      ids: ['clondevi', 'ke longdewei', '克隆德維', '法師公會', '導師'],
+      desc: '法師公會導師，史坎布雷的魔法師，在冒險者之家傳授新手法術。',
     },
   },
   {
     family: 'priest', room: 'w-kok/adv-house', level: 90, cat: 'staff',
     newNpc: {
-      key: 'priest-master', name: '米雅', title: '牧師公會牧師', gender: 'female',
-      ids: ['mia', 'miya', '米雅', '牧師公會', '牧師'],
+      key: 'priest-master', name: '羅得斯', title: '牧師公會牧師', gender: 'male',
+      ids: ['rodux', 'luo desi', '羅得斯', '牧師公會', '牧師'],
       desc: '牧師公會牧師，白衣素淨、掌中聖光溫和，總在冒險者之家為旅人祝禱。',
     },
   },
@@ -372,19 +379,22 @@ export const SECT_MASTERS = [
       desc: '盜賊公會接引人，身影瘦削、匕首不離身，在新手渡口暗處引領新人入行。',
     },
   },
-  { family: 'lost-warrior', npc: 'w-lost/rotar', room: 'w-lost/archive', level: 150, cat: 'staff' },
+  { family: 'lost-warrior', npc: 'w-lost/rotar', room: 'w-lost/archive', level: 150, cat: 'blade' },
   { family: 'lost-knight', npc: 'w-lost/louie', room: 'w-lost/archive', level: 150, cat: 'sword' },
   { family: 'lost-arcane', npc: 'w-lost/chronicler', room: 'w-lost/archive', level: 160, cat: 'spells' },
 
   // ---------- 金庸修真錄 ----------
   { family: 'quanzhen', npc: 'w-xiuzhen/wang-chongyang', room: 'w-xiuzhen/zhongnan', level: 85, cat: 'sword' },
-  { family: 'xiuzhen-shaolin', npc: 'w-xiuzhen/sweeping-monk', room: 'w-xiuzhen/shaolin', level: 200, cat: 'unarmed' },
+  {
+    family: 'xiuzhen-shaolin', npc: 'w-xiuzhen/sweeping-monk', room: 'w-xiuzhen/shaolin', level: 200, cat: 'unarmed',
+    extraTeaches: { staff: 200 },
+  },
   {
     family: 'shushan', room: 'w-xiuzhen/entry', level: 100, cat: 'sword',
     newNpc: {
-      key: 'shushan-master', name: '清微', title: '蜀山派長老', gender: 'male',
-      ids: ['qingwei', '清微', '蜀山派', '長老'],
-      desc: '蜀山派長老，道袍飄逸、背負仙劍，於生命之谷新手學堂招收有仙緣的弟子。',
+      key: 'shushan-master', name: '清微', title: '蜀山派掌門', gender: 'male',
+      ids: ['qingwei', '清微', '蜀山派', '掌門'],
+      desc: '蜀山派掌門，道袍飄逸、背負仙劍，於生命之谷新手學堂招收有仙緣的弟子。',
     },
   },
   { family: 'penglai', npc: 'w-xiuzhen/book-immortal', room: 'w-xiuzhen/penglai', level: 110, cat: 'sword' },
@@ -393,7 +403,10 @@ export const SECT_MASTERS = [
   { family: 'sanren', npc: 'w-pili/su-huanzhen', room: 'w-pili/liuli', level: 200, cat: 'sword' },
   { family: 'yidu', npc: 'w-pili/zhuwen-cangri', room: 'w-pili/entry', level: 200, cat: 'blade' },
   { family: 'tianmo', npc: 'w-pili/bai-wugou', room: 'w-pili/liangxin-house', level: 200, cat: 'unarmed' },
-  { family: 'shenzu', npc: 'w-pili/tianji', room: 'w-pili/haofa-hall', level: 200, cat: 'blade' },
+  {
+    family: 'shenzu', npc: 'w-pili/tianji', room: 'w-pili/haofa-hall', level: 200, cat: 'blade',
+    extraTeaches: { sword: 200 },
+  },
   { family: 'fomen', npc: 'w-pili/laofo', room: 'w-pili/bodhi-academy', level: 200, cat: 'unarmed' },
   { family: 'xuanzong', npc: 'w-pili/cang', room: 'w-pili/xuanzong-camp', level: 200, cat: 'sword' },
   {
@@ -458,6 +471,27 @@ function ensureAsk(proto, family, forceName) {
   if (!proto.ask['拜師|入門|加入']) proto.ask['拜師|入門|加入'] = MASTER_ASK(family, forceName);
 }
 
+// 把原作向對白／門派問答補進師父；既有 ask、chat 一律保留，只補缺。
+function mergeAsk(proto, ask) {
+  if (!ask || typeof ask !== 'object') return;
+  if (!proto.ask || typeof proto.ask !== 'object') proto.ask = {};
+  for (const [key, text] of Object.entries(ask)) if (!proto.ask[key] && text) proto.ask[key] = text;
+}
+
+function mergeChat(proto, lines) {
+  if (!Array.isArray(lines) || !lines.length) return;
+  if (!proto.chat || typeof proto.chat !== 'object') proto.chat = { chance: 0.04, lines: [] };
+  if (!Array.isArray(proto.chat.lines)) proto.chat.lines = [];
+  const have = new Set(proto.chat.lines);
+  for (const line of lines) {
+    if (line && !have.has(line)) {
+      proto.chat.lines.push(line);
+      have.add(line);
+    }
+  }
+  if (!proto.chat.chance) proto.chat.chance = 0.04;
+}
+
 // 把 40 位師父裝進各區域內容。zones 是 { 'w-eastern': wEastern, ... }。
 // 可重複呼叫：已存在的 NPC／生怪不會重複加入，師父與 ask 會寫成同一份內容。
 export function installSects(zones) {
@@ -471,6 +505,7 @@ export function installSects(zones) {
     if (!zone.rooms?.[roomKey]) throw new Error(`installSects: 找不到房間 ${spec.room}`);
     const room = zone.rooms[roomKey];
     if (!zone.npcs || typeof zone.npcs !== 'object') zone.npcs = {};
+    const fullId = spec.newNpc ? `${zoneId}/${spec.newNpc.key}` : spec.npc;
 
     let key;
     if (spec.newNpc) {
@@ -506,6 +541,18 @@ export function installSects(zones) {
     };
     ensureNokill(proto);
     ensureAsk(proto, family, forceName);
+    // 新 NPC：用原作向描述、對白與問答；既有師父：只補門派問答與新對白，不覆蓋原本內容。
+    const npcLore = spec.newNpc ? NEW_NPC_LORE[fullId] : null;
+    if (npcLore) {
+      if (npcLore.desc) proto.desc = npcLore.desc;
+      mergeChat(proto, npcLore.chat);
+      mergeAsk(proto, npcLore.ask);
+    }
+    const lore = SECT_LORE[spec.family];
+    if (lore) {
+      mergeAsk(proto, lore.ask);
+      mergeChat(proto, lore.chat);
+    }
   }
   return zones;
 }

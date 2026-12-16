@@ -738,10 +738,11 @@ export default {
       if (!ownFood && beast && w.rng.chance(0.5)) w.clone('common/beast-meat').moveTo(c);
       else if (!ownFood && !beast && w.rng.chance(0.3)) w.clone('common/dry-ration').moveTo(c);
     }
-    // 一般怪物的掉落機率提高五成；另外有機會掉一份藥
+    // 一般怪物的掉落機率提高五成；模擬玩家照表定機率（秘笈 20%、信物 15%）；另外有機會掉一份藥
+    const dropMult = rank ? 1 : (t.sim ? 1 : 1.5);
     for (const d of t.drops || []) {
       const id = w.resolveId(t.proto?.zone || 'common', d.item);
-      if (w.protos.has(id) && w.rng.chance(Math.min(1, (d.chance ?? 1) * (rank ? 1 : 1.5)))) w.clone(id).moveTo(c);
+      if (w.protos.has(id) && w.rng.chance(Math.min(1, (d.chance ?? 1) * dropMult))) w.clone(id).moveTo(c);
     }
     if (!t.summoned && t.level && w.rng.chance(0.12)) {
       const id = L < 60 ? 'common/salve' : 'common/neili-pill';

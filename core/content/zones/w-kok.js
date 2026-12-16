@@ -282,7 +282,7 @@ export default {
       },
       master: {
         family: 'warrior', rank: 1,
-        teaches: { force: 95, staff: 95, parry: 90, dodge: 80, blade: 80, 'battle-aura': 95 },
+        teaches: { force: 95, sword: 95, staff: 95, parry: 90, dodge: 80, blade: 80, 'battle-aura': 95 },
       },
       ask: {
         '拜師|入門|加入': '戰士公會不問血統，只問你肯不肯把力氣練進骨子裡。想學戰士鬥氣與長兵、刀劍的基本功，向我拜師（bai）就對了；入門後先去木樁前把架勢站穩。',

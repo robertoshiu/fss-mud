@@ -43,11 +43,11 @@ test('ally targets：同區域的高等級對手不限距離都列出；別的�
   for (const x of Object.values(danger.exits)) for (const l of w.room(x)?.livings() || []) if (!l.isPlayer && l.has('aggressive')) w.removeLiving(l);
   assert.match(strip(await c.cmd('ally targets')), /現在不在那裡——可能剛被打倒或走開了/);
 });
-test('模擬玩家 108 名，王國本土（王都與周邊）也遇得到；每個門派最多 2 名', () => {
+test('模擬玩家 130 名，王國本土（王都與周邊）也遇得到；每個門派最多 2 名', () => {
   const w = makeWorld();
   const D = w.d.sim;
   const all = D.all();
-  assert.equal(all.length, 108);
+  assert.equal(all.length, 130);
   const per = {};
   for (const s of all) per[s.sim.sect] = (per[s.sim.sect] || 0) + 1;
   assert.ok(Object.values(per).every((n) => n <= 2));
@@ -55,7 +55,7 @@ test('模擬玩家 108 名，王國本土（王都與周邊）也遇得到；每
   const home = all.filter((s) => HOME.includes(s.room().zone));
   assert.ok(home.length >= 18, `王國本土 ${home.length} 名`);
   assert.ok(all.filter((s) => s.room().zone === 'capital').length >= 6, '王都一開服就有好幾位');
-  assert.equal(new Set(all.map((s) => s.name)).size, 108, '名字不重複');
+  assert.equal(new Set(all.map((s) => s.name)).size, 130, '名字不重複');
   // 沒有內功的門派也能正常生成與出招
   const noForce = SIM_SECTS.find((s) => !s.force);
   const sim = all.find((s) => s.sim.sect === noForce.id);

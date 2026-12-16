@@ -223,6 +223,7 @@ export default {
       desc: '一位身形清瘦的青年道士，眉目溫和，青色道袍的衣角被山風吹得獵獵作響。他手中的木劍輕輕一抖，便有三片落葉被劍尖串在一起。他負責在山門接引新入門的弟子。',
       gender: 'male',
       level: 80,
+      flags: ['nokill'],
       skills: {
         force: 80, sword: 80, dodge: 80, parry: 80,
         'taiyi-force': 80, 'flying-sword': 80, 'shrink-earth': 80, blade: 80, 'taiyi-blade': 80,
@@ -305,6 +306,7 @@ export default {
       desc: '一位身穿灰色短打的青年，腳下踩在一根細細的木樁頂端，身子卻穩得像釘在那裡。他一邊看著師弟們練掌，一邊不時出聲指點，嗓門大，笑聲更大。',
       gender: 'male',
       level: 80,
+      flags: ['nokill'],
       skills: {
         force: 80, unarmed: 80, dodge: 80, parry: 80,
         'liuyun-force': 80, 'liuyun-palm': 80, 'cloud-step': 80, whip: 80, 'cloud-whip': 80,

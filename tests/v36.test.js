@@ -48,7 +48,7 @@ const OLD_MASTERS = {
   'w-jianghu/ning-zhongze': ['huashan', { force: 160, sword: 160, parry: 160, dodge: 140, literate: 100, 'zixia-shengong': 160 }],
   'w-xiake/xiao-longnv': ['gumu', { force: 180, sword: 180, parry: 160, dodge: 160, literate: 80, 'yunv-xinjing': 180 }],
   'w-fengyun/tianxia-senior': ['tianxia', { force: 90, unarmed: 90, parry: 90, dodge: 80, literate: 70, 'sanfen-guiyuan': 90 }],
-  'w-kok/guts': ['warrior', { force: 95, staff: 95, parry: 90, dodge: 80, blade: 80, 'battle-aura': 95 }],
+  'w-kok/guts': ['warrior', { force: 95, sword: 95, staff: 95, parry: 90, dodge: 80, blade: 80, 'battle-aura': 95 }],
   'w-lost/bell-ringer': ['temple', { force: 120, staff: 120, parry: 110, dodge: 100, literate: 100, 'holy-prayer': 120 }],
   'w-xiuzhen/zhang-sanfeng': ['wudang', { force: 140, sword: 140, parry: 140, dodge: 130, literate: 100, 'taiji-xinfa': 140 }],
   'w-pili/yu-lijing': ['rumen', { force: 200, sword: 200, parry: 190, dodge: 160, literate: 180, 'haotian-shengong': 200 }],
@@ -57,15 +57,15 @@ const OLD_MASTERS = {
 // 11 位新師父 NPC：id、名字、稱號。
 const NEW_MASTERS = {
   xueting: ['w-eastern/xueting-master', '雷震天', '雪亭鏢局總鏢頭'],
-  huangji: ['w-dream/huangji-master', '炎無咎', '皇極門外門執事'],
-  songshan: ['w-jianghu/songshan-master', '岑其斯', '嵩山派外門師兄'],
-  qingcheng: ['w-jianghu/qingcheng-master', '青松道人', '青城派外門師兄'],
-  wushuang: ['w-fengyun/wushuang-master', '獨孤城', '無雙城副城主'],
-  arcane: ['w-kok/arcane-master', '伊芙', '法師公會導師'],
-  priest: ['w-kok/priest-master', '米雅', '牧師公會牧師'],
+  huangji: ['w-dream/huangji-master', '龍青雲', '皇極門門主'],
+  songshan: ['w-jianghu/songshan-master', '樂厚', '嵩山派十三太保'],
+  qingcheng: ['w-jianghu/qingcheng-master', '侯人英', '青城派大師兄'],
+  wushuang: ['w-fengyun/wushuang-master', '獨孤一方', '無雙城城主'],
+  arcane: ['w-kok/arcane-master', '克隆德維', '法師公會導師'],
+  priest: ['w-kok/priest-master', '羅得斯', '牧師公會牧師'],
   'kok-thieves': ['w-kok/thief-master', '夜梟', '盜賊公會接引使'],
   thieves: ['w-lost/thief-master', '影匕', '盜賊公會接引人'],
-  shushan: ['w-xiuzhen/shushan-master', '清微', '蜀山派長老'],
+  shushan: ['w-xiuzhen/shushan-master', '清微', '蜀山派掌門'],
   daozong: ['w-pili/daozong-master', '斷岳', '刀宗宗主'],
 };
 

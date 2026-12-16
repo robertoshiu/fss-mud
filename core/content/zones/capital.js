@@ -378,6 +378,7 @@ export default {
       desc: '一名身形修長、一頭張揚銀髮的俊朗男子，肩上隨意扛著訓練用木劍，嘴角掛著玩世不恭的笑意。他正是流淌著超帝國純血的究加星團當代「劍聖」、昔日幻象騎士團傳說中的 No.1 王牌「白銀騎士」道格拉斯・懷園。別看他一副偷懶耍帥的模樣，一拔劍時連空氣都會瞬間凝結。',
       gender: 'male',
       level: 80,
+      flags: ['nokill'],
       skills: {
         force: 80, sword: 80, dodge: 80, parry: 80, pilot: 80,
         'knight-force': 80, 'starlight-sword': 80, 'knight-step': 80, staff: 80, 'knight-lance': 80,
@@ -462,6 +463,7 @@ export default {
       desc: '一位頂著亂糟糟紅髮的年輕講師，眼鏡滑到鼻尖也懶得推。他手裡抱著一疊比自己還高的講義，走起路來卻一張也沒掉——仔細一看，那些講義是浮在半空中的。',
       gender: 'male',
       level: 80,
+      flags: ['nokill'],
       skills: {
         force: 80, spells: 80, dodge: 80, parry: 80, literate: 80,
         'mage-force': 80, 'star-thunder': 80, 'void-step': 80,

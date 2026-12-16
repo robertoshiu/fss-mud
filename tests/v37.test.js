@@ -273,7 +273,7 @@ test('同名門派分屬不同區域：betray 同名時要求指定世界；同�
   await c.cmd('bai 寧中則');
   await c.cmd('betray 再戰江湖 yes');
   goto(w, p, 'w-jianghu/entry');
-  await c.cmd('bai 岑其斯');
+  await c.cmd('bai 樂厚');
   assert.equal(p.sectInRegion('再戰江湖').family, 'songshan');
   assert.equal(p.family, 'songshan');
 });
@@ -315,11 +315,11 @@ test('skills <玩家> 在對方已拜師後仍正常顯示；皇極門弟子學�
   const view = strip(await b.cmd('skills alpha'));
   assert.doesNotMatch(view, /內部錯誤/);
   assert.match(view, /阿甲的武功|騎士心法/);
-  // 皇極門：炎無咎教皇極驚天拳（school: huangji）；未學之前 perform 也要看得到本門絕招
+  // 皇極門：龍青雲教皇極驚天拳（school: huangji）；未學之前 perform 也要看得到本門絕招
   const c = await newChar(w, 'gamma', '阿丙');
   const p = c.player;
   goto(w, p, 'w-dream/plaza');
-  await c.cmd('bai 炎無咎');
+  await c.cmd('bai 龍青雲');
   assert.equal(p.family, 'huangji');
   assert.ok(w.d.skills.performGuide(p).some((g) => g.skill === 'huangji-fist'), '皇極驚天拳要在本門絕招指引');
   const perf = strip(await c.cmd('perform'));

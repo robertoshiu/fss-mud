@@ -16,7 +16,7 @@ test('inspect 先列出同區域的模擬玩家；inspect list 才列出全世�
   const elsewhere = w.d.sim.all().find((s) => s.room().zone === 'w-xiake');
   assert.ok(!out.includes(elsewhere.name), '別區的不列');
   const all = strip(await c.cmd('inspect list'));
-  assert.match(all, /全世界活動中的模擬玩家 108 名/);
+  assert.match(all, /全世界活動中的模擬玩家 130 名/);
   assert.ok(all.includes(elsewhere.name));
   // 沒有模擬玩家的區域：提示用 inspect list
   goto(w, p, 'gate/hall');
