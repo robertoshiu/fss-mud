@@ -573,6 +573,13 @@ export function installSectArts(zones) {
       if (!skills[art]) throw new Error(`installSectArts: ${npcId} 要教的 ${art} 不存在`);
       // 既有課程（例如本門內功）保留原本設定的上限，只補上沒教過的特殊功夫。
       if (!proto.master.teaches[art]) proto.master.teaches[art] = proto.level || 100;
+      // 師父教這門特殊功夫，也要教它需要的基本功（例如教玉蜂針就教基本拳腳、教太極劍就教基本劍法），
+      // 否則弟子拿著特殊功夫卻沒有基本功可練，永遠學不上去。
+      for (const cat of skills[art]?.cats || []) {
+        if (['sword', 'blade', 'whip', 'staff', 'unarmed', 'dodge', 'parry', 'spells', 'literate', 'pilot'].includes(cat) && !proto.master.teaches[cat]) {
+          proto.master.teaches[cat] = proto.level || 100;
+        }
+      }
       count++;
     }
   }

@@ -263,7 +263,12 @@ test('每個師門：home、六個稱號、內功與 rank 1 師父；world.valid
     assert.equal(m.master.rank, 1);
     assert.ok(!m.master.public);
     const expected = { ...teaches };
-    for (const art of MASTER_ARTS[id] || []) if (!(art in expected)) expected[art] = m.level;
+    for (const art of MASTER_ARTS[id] || []) {
+      if (!(art in expected)) expected[art] = m.level;
+      for (const cat of skills[art]?.cats || []) {
+        if (['sword', 'blade', 'whip', 'staff', 'unarmed', 'dodge', 'parry', 'spells', 'literate', 'pilot'].includes(cat) && !(cat in expected)) expected[cat] = m.level;
+      }
+    }
     assert.deepEqual(m.master.teaches, expected, `${id} 的舊設定保留，只多教特殊功夫`);
     assert.equal(w.d.nav.spawnRoomOf(id), FAMILIES[family].home, `${id} 還在原本的門派大本營`);
   }

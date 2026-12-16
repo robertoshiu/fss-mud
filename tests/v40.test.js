@@ -23,6 +23,11 @@ test('53 位師父都教至少 2 門非心法特殊功夫，且有可主動出�
       const d = S.def(id);
       assert.ok(d, `${m.id} 教的 ${id} 存在於 skills`);
       assert.ok(m.master.teaches[id] > 0, `${m.id} 的 master.teaches 有 ${id}`);
+      for (const c of d.cats || []) {
+        if (['sword', 'blade', 'whip', 'staff', 'unarmed', 'dodge', 'parry', 'spells'].includes(c)) {
+          assert.ok(m.master.teaches[c] > 0, `${m.id} 教 ${d.name} 時也教基本功 ${c}`);
+        }
+      }
       if (!d.cats?.includes('force') && d.cats?.some((c) => ATTACK.includes(c))) {
         assert.ok(Object.keys(d.performs || {}).length > 0, `${m.id} 的 ${d.name} 有絕招可施展`);
         offensive++;
