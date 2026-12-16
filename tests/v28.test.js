@@ -17,8 +17,10 @@ async function hero(w, lv = 90) {
 // 找一個在指定區域、比玩家高 gap 級以上、可以討伐的 NPC
 function strongFoe(w, p, zone, gap = 5) {
   const S = w.d.skills;
+  const sims = w.d.sim.all();
   return [...w.livings].find((l) => l instanceof Npc && !l.sim && l.room()?.zone === zone && S.power(l) > S.power(p) + gap
-    && !l.has('nokill') && !l.master && !l.shop && !l.isFatima);
+    && !l.has('nokill') && !l.shop && !l.isFatima
+    && (l.master ? sims.every((s) => s.level < l.level) : (l.level || 0) <= 50));
 }
 
 test('江湖公告：完成懸賞令、師門任務、主線任務', async () => {
@@ -90,7 +92,7 @@ test('結盟討伐：目標要比你高 5 級以上，最多 4 名，模擬玩�
   e.moveTo(p.room());
   f.moveTo(p.room());
   // 太弱的目標不行
-  const weak = [...w.livings].find((l) => l instanceof Npc && !l.sim && l.room()?.zone === 'w-jianghu' && S.power(l) < S.power(p) + 5 && !l.has('nokill') && !l.master && !l.shop);
+  const weak = [...w.livings].find((l) => l instanceof Npc && !l.sim && l.room()?.zone === 'w-jianghu' && S.power(l) < S.power(p) + 5 && !l.has('nokill') && !l.master && !l.shop && (l.level || 0) <= 50);
   assert.match(strip(await c.cmd(`ally ${a.ids[0]} ${weak.ids[0]}`)), /沒有比你.*高 5 級以上/);
   const foe = strongFoe(w, p, 'w-jianghu');
   assert.ok(foe, '有比玩家強的目標');
@@ -102,7 +104,6 @@ test('結盟討伐：目標要比你高 5 級以上，最多 4 名，模擬玩�
   await c.cmd(`ally ${e.ids[0]}`);
   assert.equal(D.alliance(p).sims.length, 4);
   assert.match(strip(await c.cmd(`ally ${f.ids[0]}`)), /最多只能和 4 名/);
-  assert.ok([a, b, d, e].every((s) => s.level <= S.power(p) + 3), '盟友也不超過你 +3 級');
   // 跟著你走（走路一起走、傳送也會趕過來）
   const exit = Object.entries(p.room().exits)[0];
   await c.cmd(exit[0]);

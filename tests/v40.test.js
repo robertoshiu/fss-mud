@@ -23,6 +23,7 @@ test('53 位師父都教至少 2 門非心法特殊功夫，且有可主動出�
       const d = S.def(id);
       assert.ok(d, `${m.id} 教的 ${id} 存在於 skills`);
       assert.ok(m.master.teaches[id] > 0, `${m.id} 的 master.teaches 有 ${id}`);
+      assert.ok((m.skills?.[id] || 0) > 0, `${m.id} 自己也學會 ${d.name}（skills）`);
       for (const c of d.cats || []) {
         if (['sword', 'blade', 'whip', 'staff', 'unarmed', 'dodge', 'parry', 'spells'].includes(c)) {
           assert.ok(m.master.teaches[c] > 0, `${m.id} 教 ${d.name} 時也教基本功 ${c}`);
@@ -34,6 +35,7 @@ test('53 位師父都教至少 2 門非心法特殊功夫，且有可主動出�
       }
     }
     assert.ok(offensive >= 1, `${m.id} ${m.name} 至少 1 門可主動出招的特殊功夫`);
+    assert.ok(Object.values(m.enable || {}).some((id) => nonForce.includes(id)), `${m.id} 至少激發一門特殊功夫`);
     // 基本內功仍在（舊 13 派的既有上限依原設定，不一定等於師父 level）
     assert.ok(m.master.teaches.force > 0, `${m.id} 有基本內功`);
   }

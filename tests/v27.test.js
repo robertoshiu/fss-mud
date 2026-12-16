@@ -149,22 +149,28 @@ test('模擬玩家：每個門派最多 2 名、只在自己世界的練功路�
   }
 });
 
-test('模擬玩家：等級最高只比你高 3 級、沒有下限；不會主動攻擊玩家；會自己找怪練功', async () => {
+test('模擬玩家：放開等級限制（不因玩家在場被壓低）；不會主動攻擊玩家；會自己找怪練功', async () => {
   const w = makeWorld();
   const D = w.d.sim;
   const S = w.d.skills;
-  // 弱的玩家進高等區域：全部壓在你 +3 級以內
+  // 弱的玩家進高等區域：模擬玩家依路線等級生成，不再被壓到玩家 +3 級以內
   const { p } = await strongChar(w, 30);
   enterZone(w, p, 'w-pili');
   const cap = S.power(p) + 3;
-  assert.ok(D.all().filter((s) => s.room().zone === 'w-pili').every((s) => s.level <= cap), `最高 ${cap}`);
+  const high = D.all().filter((s) => s.room().zone === 'w-pili');
+  assert.ok(high.length > 0);
+  assert.ok(high.some((s) => s.level > cap), `放開等級限制：應有模擬玩家高於玩家 +3（${cap}）`);
+  for (const s of high) {
+    const [lo, hi] = D.regionLevels(D.sect(s.sim.sect));
+    assert.ok(s.level >= lo && s.level <= hi, `${s.name} 生成等級 ${s.level} 在路線 ${lo}–${hi}`);
+  }
   // 強的玩家進低等區域：沒有下限，維持這條路線的等級，不會被拉上來
   const w2 = makeWorld();
   const { p: p2 } = await strongChar(w2, 400);
   enterZone(w2, p2, 'w-jianghu');
   const [lo, hi] = w2.d.sim.regionLevels(w2.d.sim.sect('huashan'));
   for (const s of w2.d.sim.all().filter((x) => x.room().zone === 'w-jianghu')) assert.ok(s.level >= lo && s.level <= hi && s.level < w2.d.skills.power(p2) - 3, `${s.name} ${s.level}`);
-  // 跑一段時間：不打玩家、有找怪練功、等級不超過上限
+  // 跑一段時間：不打玩家、有找怪練功
   const w3 = makeWorld();
   const { p: p3 } = await strongChar(w3, 70);
   goto(w3, p3, 'w-jianghu/train-48');
@@ -177,13 +183,12 @@ test('模擬玩家：等級最高只比你高 3 級、沒有下限；不會主�
     if (mine().some((s) => s.isFighting())) fought++;
   }
   assert.ok(fought > 0, '有在找怪練功');
-  for (const s of mine()) if (!s.isFighting()) assert.ok(s.level <= w3.d.skills.power(p3) + 3, `${s.name} ${s.level}`);
-  // 升級也受上限限制
+  // 升級不再受玩家 +3 上限限制
   const s = mine()[0];
-  D.setLevel.call(w3.d.sim, s, w3.d.skills.power(p3) + 3);
+  const over = w3.d.skills.power(p3) + 50;
+  D.setLevel.call(w3.d.sim, s, over);
   w3.d.sim.onKill(s, { level: 999, isPlayer: false, has: () => false });
-  w3.d.sim.clampLevel(s);
-  assert.ok(s.level <= w3.d.skills.power(p3) + 3);
+  assert.ok(s.level >= over, `升級後可高於玩家 +3（${s.level} ≥ ${over}）`);
 });
 
 test('模擬玩家：inspect 看得到完整狀態與可掉落物品；不加對象列出位置；一般 NPC 不能 inspect', async () => {

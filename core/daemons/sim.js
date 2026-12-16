@@ -1,7 +1,7 @@
 // SIM_D：模擬玩家。在各世界的練功路線上自行遊走、找怪練功的 NPC（內容見 content/sims.js）。
 // - 全世界常駐：開服就在各自的練功路線上生成，不管有沒有玩家都真的在走動、打怪、升級、陣亡
 // - 每個門派最多 2 名；死了 RESPAWN_SEC 秒後在路線上重新出現
-// - 等級：生成時依這條路線的怪物等級隨機，打贏怪物有機會升一級；區域裡有玩家時，最高只能比玩家高 3 級，沒有下限
+// - 等級：生成時依這條路線的怪物等級隨機，打贏怪物有機會升一級；不因玩家等級被壓低（放開等級限制）
 // - 不會主動攻擊玩家；被玩家或其他 NPC 殺死都會公告；屍體裡身上的東西全部都在
 // 模擬玩家的決策與他們參與的戰鬥都用獨立的亂數（life 在 world.withRng 裡跑他們的回合），不影響世界亂數。
 
@@ -13,7 +13,6 @@ import { SIM_SECTS } from '../content/sims.js';
 
 export default {
   RESPAWN_SEC: 540, // 陣亡後 9 分鐘才重生
-  LEVEL_CAP: 3,
   MAX_PER_SECT: 2,
   MAX_ALLIES: 4,
   ALLY_GAP: 5, // 結盟討伐的目標要比玩家高 5 級以上（含 5 級，和隔壁房間的危險警示同一個門檻）
@@ -95,11 +94,9 @@ export default {
     npc.sim = { sect: sect.id };
     npc.gold = this.rng.range(20, 80);
     npc.moveTo(room);
-    // 等級：在這條路線的怪物等級範圍內隨機，但最高只能比區域裡的玩家高 3 級（沒有下限）
+    // 等級：在這條路線的怪物等級範圍內隨機；不因玩家在場而壓低（放開等級限制）
     const [lo, hi] = this.regionLevels(sect);
-    const anchor = this.anchor(npc);
-    let L = lo + this.rng.int(hi - lo + 1);
-    if (anchor != null) L = Math.min(L, anchor + this.LEVEL_CAP);
+    const L = lo + this.rng.int(hi - lo + 1);
     this.setLevel(npc, L);
     npc.hp = npc.maxHp;
     npc.neili = npc.maxNeili;
@@ -115,33 +112,15 @@ export default {
     return ok.length ? [Math.min(...ok), Math.max(...ok)] : [20, 20];
   },
 
-  // 玩家走進一個區域：馬上把那裡的模擬玩家壓到玩家 +3 級以內
-  onEnter(p, room) {
-    if (!p?.isPlayer || p.ghost || !room) return;
-    for (const npc of this.all()) if (npc.room()?.zone === room.zone && !npc.isFighting()) this.clampLevel(npc);
-  },
-
   // 每分鐘：補上死掉後冷卻結束的
+  // 等級限制已放開：玩家進入區域不再壓低模擬玩家等級（保留方法供 move／login 呼叫）
+  onEnter() {},
+
   minute() {
     this.spawnAll();
   },
 
   // ---------- 等級 ----------
-  // 同世界裡的玩家：同房間的優先，再來是同世界任何一位
-  anchorPlayer(npc) {
-    const room = npc.room();
-    if (!room) return null;
-    const here = room.players().find((p) => !p.ghost);
-    if (here) return here;
-    for (const p of this.world.players.values()) if (!p.ghost && p.room()?.zone === room.zone) return p;
-    return null;
-  },
-
-  anchor(npc) {
-    const p = this.anchorPlayer(npc);
-    return p ? this.world.d.skills.power(p) : null;
-  },
-
   setLevel(npc, L) {
     L = Math.max(1, Math.round(L));
     const ratio = npc.hp / Math.max(1, npc.maxHp);
@@ -158,19 +137,11 @@ export default {
     npc.hp = Math.max(1, Math.round(npc.maxHp * ratio));
   },
 
-  // 等級最高只能比區域裡的玩家高 3 級（沒有下限；區域裡沒有玩家就不限）
-  clampLevel(npc) {
-    const a = this.anchor(npc);
-    if (a == null) return;
-    if (npc.level > a + this.LEVEL_CAP) this.setLevel(npc, a + this.LEVEL_CAP);
-  },
-
   // ---------- 行為（每次心跳，沒在打架時） ----------
   act(npc) {
     const room = npc.room();
     const sect = this.sect(npc.sim?.sect);
     if (!room || !sect) return;
-    this.clampLevel(npc);
     if (npc.ally) return this.allyAct(npc, room);
     if (!this.inRegion(sect, room)) {
       const back = this.rng.pick(this.region(sect));
@@ -188,16 +159,21 @@ export default {
   },
 
   // 練功對象：房間裡等級不超過自己 +2 的一般怪物（不打人物、商人、首領、其他模擬玩家；城裡不動手）
+  // 師傅例外：模擬玩家等級低於師傅時可以挑戰師傅（不限等級差）；50 級以上高階 NPC 一律不挑戰。
   pickPrey(npc, room) {
     const S = this.world.d.skills;
     if (room.has('city')) return null;
-    const ok = room.livings().filter((l) => l instanceof Npc && l !== npc && !l.sim && !l.dead && l.unconscious <= 0 && !l.isFighting()
-      && l.protoId && !l.master && !l.shop && !l.isFatima
+    const ok = room.livings().filter((l) => {
+      if (!(l instanceof Npc) || l === npc || l.sim || l.dead || l.unconscious > 0 || l.isFighting() || !l.protoId || l.isFatima) return false;
+      // 師傅：只在模擬玩家等級低於師傅時可挑戰（不限等級差）
+      if (l.master) return npc.level < l.level;
+      // 其他：50 級以上高階對手（含高階劇情人物、商人）一律不挑戰
+      if ((l.level || 0) > 50) return false;
+      if (l.shop || this.world.d.combat.isProtected(l)) return false;
       // 有名有姓、會說話的人物（劇情、任務 NPC）不打，免得壞了玩家的任務
-      && !l.proto?.title && !Object.keys(l.ask || {}).length
-      && !['boss', 'shopkeeper', 'spar', 'guard', 'tower'].some((f) => l.has(f))
-      && !this.world.d.combat.isProtected(l)
-      && S.power(l) <= npc.level + 2);
+      if (l.proto?.title || Object.keys(l.ask || {}).length) return false;
+      return !['boss', 'shopkeeper', 'spar', 'guard', 'tower'].some((f) => l.has(f)) && S.power(l) <= npc.level + 2;
+    });
     if (!ok.length) return null;
     return ok.reduce((a, b) => (S.power(b) > S.power(a) ? b : a));
   },
@@ -230,7 +206,6 @@ export default {
     const S = this.world.d.skills;
     if (S.power(victim) >= npc.level - 5 && this.rng.chance(0.3)) {
       this.setLevel(npc, npc.level + 1);
-      this.clampLevel(npc);
       npc.room()?.broadcast(`${npc.name}收招調息，看起來功力又精進了一些。\n`, npc);
     }
   },
@@ -288,9 +263,13 @@ export default {
     return steps === Infinity ? '走不到' : steps === 0 ? '就在這裡' : `${steps} 步`;
   },
 
-  // 可以討伐的對象（不看等級）
-  huntable(l) {
-    return l instanceof Npc && !l.sim && !l.dead && !!l.env && !this.world.d.combat.isProtected(l) && !l.isFatima && !l.master && !l.shop;
+  // 可以討伐的對象（不看等級；名單用）：師傅可列，但實際結盟時要求模擬玩家等級低於師傅；
+  // 非師傅只列 50 級以下、非商人、非 nokill 的對象（>50 級高階劇情人物與商人不能挑戰）。
+  huntable(l, sim = null) {
+    if (!(l instanceof Npc) || l.sim || l.dead || !l.env || l.isFatima) return false;
+    if (l.master) return sim ? sim.level < l.level : true;
+    if (l.shop || (l.level || 0) > 50) return false;
+    return !this.world.d.combat.isProtected(l);
   },
 
   // 玩家把兵器／防裝交給模擬玩家：空著就裝備；比身上好的才替換，較差或同級的不收。
@@ -325,6 +304,8 @@ export default {
   // 夠格結盟討伐：比玩家高 ALLY_GAP 級以上
   worthy(p, l) {
     const S = this.world.d.skills;
+    // 師傅要真的有模擬玩家等級比他低才列入；沒有的話列出來也沒有人能挑戰。
+    if (l.master && !this.all().some((s) => s.level < l.level)) return false;
     return this.huntable(l) && S.power(l) - S.power(p) >= this.ALLY_GAP;
   },
 
@@ -422,7 +403,12 @@ export default {
     if (sim.ally && sim.ally.leader !== p) return `${sim.name}已經和${sim.ally.leader.name}結盟了。`;
     if (sim.ally?.leader === p) return `${sim.name}已經是你的盟友了。`;
     if (!target) return '找不到這個討伐目標。';
-    if (this.world.d.combat.isProtected(target) || target.isFatima || target.master || target.shop) return `${target.name}不是能討伐的對象。`;
+    if (this.world.d.combat.isProtected(target) || target.isFatima) return `${target.name}不是能討伐的對象。`;
+    if (target.master) {
+      if (!(sim.level < target.level)) return `${target.name}（${target.level} 級）沒有比${sim.name}（${sim.level} 級）高；模擬玩家只能挑戰等級比自己高的師傅。`;
+    } else if (target.shop || (target.level || 0) > 50) {
+      return `${target.name}是 50 級以上的高階對手或商人，模擬玩家不能挑戰。`;
+    }
     const gap = S.power(target) - S.power(p);
     if (gap < this.ALLY_GAP) return `${target.name}（${S.power(target)} 級）沒有比你（${S.power(p)} 級）高 ${this.ALLY_GAP} 級以上，自己來吧。`;
     if (target.dead || !target.env) return `${target.name}已經不在了，請重新 ally targets 選目標。`;
@@ -439,7 +425,6 @@ export default {
     sim.leader = p;
     p.allyLastTarget = target;
     if (!p.followers.includes(sim)) p.followers.push(sim);
-    this.clampLevel(sim);
     sim.say(`討伐${target.name}？好，算我一份！${p.name}，你往哪走我就跟到哪。`);
     const steps = this.stepsText(this.stepsTo(this.distances(p), target));
     p.tell(`{HIG}${sim.name}（${S.power(sim)} 級）答應和你結盟，討伐${target.name}（${S.power(target)} 級，在「${target.room()?.name || '？'}」，距離 ${steps}）。你打架時盟友都會出手，目標倒下後負責該目標的盟友會自動離去。{NOR}\n`);

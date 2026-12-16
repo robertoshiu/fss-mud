@@ -17,7 +17,7 @@ function snakeRoom(w) {
   return [...w.rooms.values()].find((r) => r.livings().some((l) => l.protoId === 'mountains/bamboo-viper'));
 }
 
-test('ally targets：同區域的高等級對手不限距離都列出；別的區域的不列；隔壁有警示但敵人不在時會說明', async () => {
+test('ally targets：同區域的師傅不限距離都列出；50 級以上非師傅與別的區域不列；隔壁有警示但敵人不在時會說明', async () => {
   const w = makeWorld();
   const { c, p } = await hero(w, 10);
   const D = w.d.sim;
@@ -27,13 +27,18 @@ test('ally targets：同區域的高等級對手不限距離都列出；別的�
   const dist = D.distances(p);
   const far = w.zones.get('w-xiake').rooms.filter((r) => !r.has('safe')).sort((a, b) => (dist.get(b.id) ?? -1) - (dist.get(a.id) ?? -1))[0];
   assert.ok((dist.get(far.id) ?? 0) > 10, `最遠的房間 ${dist.get(far.id)} 步`);
-  const foe = w.clone('w-xiake/shenlong-follower');
+  // 師傅可以挑戰（模擬玩家等級低於師傅）；50 級以上非師傅不行。
+  const foe = w.clone('w-xiake/hong-qigong');
   foe.moveTo(far);
   assert.ok(S.power(foe) >= S.power(p) + 5);
   await c.cmd('ally targets');
-  assert.ok((p.allyTargets || []).includes(foe), '同區域的遠處敵人也列出（不限距離）');
+  assert.ok((p.allyTargets || []).includes(foe), '同區域的遠處師傅也列出（不限距離）');
+  const blocked = w.clone('w-xiake/shenlong-follower');
+  blocked.moveTo(far);
+  assert.ok(blocked.level > 50, '這是一般 >50 級對手');
+  assert.ok(!D.candidates(p).includes(blocked), '50 級以上非師傅不能由模擬玩家挑戰');
   // 別的區域的不列
-  const other = w.clone('w-xiake/shenlong-follower');
+  const other = w.clone('w-xiake/hong-qigong');
   other.moveTo(w.room('w-jianghu/train-48'));
   assert.ok(!D.candidates(p).includes(other), '別的區域不列');
   assert.ok(D.candidates(p).every((l) => l.room().zone === 'w-xiake'));

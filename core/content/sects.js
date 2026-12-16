@@ -10,9 +10,52 @@
 import skills from './skills.js';
 import { SECT_LORE, NEW_NPC_LORE } from './sect-lore.js';
 import { SECT_ARTS, MASTER_ARTS } from './sect-arts.js';
+import { RELATED_ARTS, NPC_ARTS } from './related-arts.js';
 
 // 新特殊功夫先併進 skills，installSects 與 world 都看得到（既有功夫不覆蓋）。
 for (const [id, def] of Object.entries(SECT_ARTS)) if (!skills[id]) skills[id] = def;
+for (const [id, def] of Object.entries(RELATED_ARTS)) if (!skills[id]) skills[id] = def;
+
+const ART_BASIC_CATS = ['force', 'sword', 'blade', 'whip', 'staff', 'unarmed', 'dodge', 'parry', 'spells', 'literate', 'pilot'];
+const ART_ENABLE_CATS = ['force', 'sword', 'blade', 'whip', 'staff', 'unarmed', 'dodge', 'parry', 'spells'];
+
+// 把特殊功夫寫進 NPC 的 skills／enable：師父與相關人士在戰鬥、切磋時才會真的使出這些功夫。
+// 既有 skills（例如星團四派、白駝山、桃花島叛徒）與既有 enable 一律保留，只補缺。
+function applyArtsToProto(proto, arts, forceId = null) {
+  const level = proto.level || 100;
+  if (!proto.skills) {
+    proto.skills = {};
+    if (proto.master) {
+      for (const [k, v] of Object.entries(proto.master.teaches || {})) proto.skills[k] = v;
+    } else {
+      proto.skills = { unarmed: level, dodge: level, parry: level, force: level };
+    }
+  }
+  if (!proto.enable) proto.enable = {};
+  for (const id of arts) {
+    const def = skills[id];
+    if (!def) throw new Error(`applyArtsToProto: 找不到功夫 ${id}`);
+    if (!proto.skills[id]) proto.skills[id] = level;
+    for (const cat of def.cats || []) if (ART_BASIC_CATS.includes(cat) && !proto.skills[cat]) proto.skills[cat] = level;
+  }
+  if (forceId && !proto.enable.force) proto.enable.force = forceId;
+  // 這次 mapping 指定的功夫優先成為該類主招式（可覆蓋 NPC 原本的 enable），
+  // 但同一類只取第一門；mapping 沒碰到的類別（例如原有的 lightfoot／spells）保留。
+  const applied = new Set();
+  for (const id of arts) {
+    for (const cat of skills[id].cats || []) {
+      if (!ART_ENABLE_CATS.includes(cat) || applied.has(cat)) continue;
+      proto.enable[cat] = id;
+      applied.add(cat);
+    }
+  }
+  // 師父沒在 mapping 裡列出本門內功時，從他教過的功夫裡挑一門 force 來激發。
+  if (!proto.enable.force && proto.master) {
+    const f = Object.keys(proto.master.teaches || {}).find((k) => (skills[k]?.cats || []).includes('force'));
+    if (f) proto.enable.force = f;
+  }
+  return proto;
+}
 
 // 40 個新門派。home 是入門師父所在的房間；每個門派 6 個稱號，對應凡人到化神六個境界。
 export const SECT_FAMILIES = {
@@ -582,6 +625,22 @@ export function installSectArts(zones) {
       }
       count++;
     }
+    // 師父本人也要真的會用（不只是教）：skills＋enable（打狗棒法、降龍十八掌、太極劍…）。
+    applyArtsToProto(proto, arts);
+  }
+  return count;
+}
+
+// 相關人士（非 53 位入門師父）：依原作設定也該會本派／家傳武功的既有 NPC。
+export function installRelatedArts(zones) {
+  let count = 0;
+  for (const [npcId, arts] of Object.entries(NPC_ARTS)) {
+    const zi = npcId.indexOf('/');
+    const proto = zones[npcId.slice(0, zi)]?.npcs?.[npcId.slice(zi + 1)];
+    if (!proto) throw new Error(`installRelatedArts: 找不到 NPC ${npcId}`);
+    if (proto.master) throw new Error(`installRelatedArts: ${npcId} 是師父，應放進 MASTER_ARTS`);
+    applyArtsToProto(proto, arts);
+    count++;
   }
   return count;
 }

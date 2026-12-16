@@ -1683,9 +1683,52 @@ __defs["core/content/sects.js"] = function (__exports, __require) {
 const skills = __require("core/content/skills.js").default;
 const { SECT_LORE, NEW_NPC_LORE } = __require("core/content/sect-lore.js");
 const { SECT_ARTS, MASTER_ARTS } = __require("core/content/sect-arts.js");
+const { RELATED_ARTS, NPC_ARTS } = __require("core/content/related-arts.js");
 
 // 新特殊功夫先併進 skills，installSects 與 world 都看得到（既有功夫不覆蓋）。
 for (const [id, def] of Object.entries(SECT_ARTS)) if (!skills[id]) skills[id] = def;
+for (const [id, def] of Object.entries(RELATED_ARTS)) if (!skills[id]) skills[id] = def;
+
+const ART_BASIC_CATS = ['force', 'sword', 'blade', 'whip', 'staff', 'unarmed', 'dodge', 'parry', 'spells', 'literate', 'pilot'];
+const ART_ENABLE_CATS = ['force', 'sword', 'blade', 'whip', 'staff', 'unarmed', 'dodge', 'parry', 'spells'];
+
+// 把特殊功夫寫進 NPC 的 skills／enable：師父與相關人士在戰鬥、切磋時才會真的使出這些功夫。
+// 既有 skills（例如星團四派、白駝山、桃花島叛徒）與既有 enable 一律保留，只補缺。
+function applyArtsToProto(proto, arts, forceId = null) {
+  const level = proto.level || 100;
+  if (!proto.skills) {
+    proto.skills = {};
+    if (proto.master) {
+      for (const [k, v] of Object.entries(proto.master.teaches || {})) proto.skills[k] = v;
+    } else {
+      proto.skills = { unarmed: level, dodge: level, parry: level, force: level };
+    }
+  }
+  if (!proto.enable) proto.enable = {};
+  for (const id of arts) {
+    const def = skills[id];
+    if (!def) throw new Error(`applyArtsToProto: 找不到功夫 ${id}`);
+    if (!proto.skills[id]) proto.skills[id] = level;
+    for (const cat of def.cats || []) if (ART_BASIC_CATS.includes(cat) && !proto.skills[cat]) proto.skills[cat] = level;
+  }
+  if (forceId && !proto.enable.force) proto.enable.force = forceId;
+  // 這次 mapping 指定的功夫優先成為該類主招式（可覆蓋 NPC 原本的 enable），
+  // 但同一類只取第一門；mapping 沒碰到的類別（例如原有的 lightfoot／spells）保留。
+  const applied = new Set();
+  for (const id of arts) {
+    for (const cat of skills[id].cats || []) {
+      if (!ART_ENABLE_CATS.includes(cat) || applied.has(cat)) continue;
+      proto.enable[cat] = id;
+      applied.add(cat);
+    }
+  }
+  // 師父沒在 mapping 裡列出本門內功時，從他教過的功夫裡挑一門 force 來激發。
+  if (!proto.enable.force && proto.master) {
+    const f = Object.keys(proto.master.teaches || {}).find((k) => (skills[k]?.cats || []).includes('force'));
+    if (f) proto.enable.force = f;
+  }
+  return proto;
+}
 
 // 40 個新門派。home 是入門師父所在的房間；每個門派 6 個稱號，對應凡人到化神六個境界。
 const SECT_FAMILIES = {
@@ -2255,6 +2298,22 @@ function installSectArts(zones) {
       }
       count++;
     }
+    // 師父本人也要真的會用（不只是教）：skills＋enable（打狗棒法、降龍十八掌、太極劍…）。
+    applyArtsToProto(proto, arts);
+  }
+  return count;
+}
+
+// 相關人士（非 53 位入門師父）：依原作設定也該會本派／家傳武功的既有 NPC。
+function installRelatedArts(zones) {
+  let count = 0;
+  for (const [npcId, arts] of Object.entries(NPC_ARTS)) {
+    const zi = npcId.indexOf('/');
+    const proto = zones[npcId.slice(0, zi)]?.npcs?.[npcId.slice(zi + 1)];
+    if (!proto) throw new Error(`installRelatedArts: 找不到 NPC ${npcId}`);
+    if (proto.master) throw new Error(`installRelatedArts: ${npcId} 是師父，應放進 MASTER_ARTS`);
+    applyArtsToProto(proto, arts);
+    count++;
   }
   return count;
 }
@@ -2266,6 +2325,7 @@ Object.defineProperty(__exports, "SECT_LODGES", { enumerable: true, get: () => S
 Object.defineProperty(__exports, "autoTeaches", { enumerable: true, get: () => autoTeaches });
 Object.defineProperty(__exports, "installSects", { enumerable: true, get: () => installSects });
 Object.defineProperty(__exports, "installSectArts", { enumerable: true, get: () => installSectArts });
+Object.defineProperty(__exports, "installRelatedArts", { enumerable: true, get: () => installRelatedArts });
 };
 __defs["core/content/skills.js"] = function (__exports, __require) {
 // 武功定義。basic = 基本功；special = 特殊功（可 enable 到 cats 裡的類別）。
@@ -6416,7 +6476,8 @@ const MASTER_ARTS = {
     "jiuyang-shengong",
     "qiankun-danuoyi",
     "shenghuo-ling",
-    "taiji-jian"
+    "taiji-jian",
+    "qishang-quan"
   ],
   "w-xiake/hong-qigong": [
     "xianglong-zhang",
@@ -6467,7 +6528,8 @@ const MASTER_ARTS = {
   ],
   "w-jianghu/ning-zhongze": [
     "ningshi-yijian",
-    "yunv-jian-19"
+    "yunv-jian-19",
+    "huashan-jianfa"
   ],
   "w-jianghu/renying": [
     "riyue-jianfa",
@@ -6610,6 +6672,978 @@ const MASTER_ARTS = {
 
 Object.defineProperty(__exports, "SECT_ARTS", { enumerable: true, get: () => SECT_ARTS });
 Object.defineProperty(__exports, "MASTER_ARTS", { enumerable: true, get: () => MASTER_ARTS });
+};
+__defs["core/content/related-arts.js"] = function (__exports, __require) {
+// 相關人士的特殊功夫：不是 53 位入門師父、但依原作設定也該會本派／家傳武功的既有 NPC。
+// RELATED_ARTS 只放新功夫（部分跨派／家族共用，無 family/school）；NPC_ARTS 把功夫（含既有）
+// 寫進該 NPC 的 skills 與 enable，讓他們在戰鬥、切磋、絕招中真的使出來。
+// 由 sects.js 的 installRelatedArts 安裝；主檔 sect-arts.js 的 MASTER_ARTS 也可引用這裡的新功夫。
+
+const RELATED_ARTS = {
+  "huashan-jianfa": {
+    "name": "華山劍法",
+    "type": "special",
+    "family": "huashan",
+    "desc": "「華山劍法」是華山派一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「華山劍法」的「華山劍法」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「華山劍法」的「白雲出岫」。",
+      "$N低喝一聲，$w化作一片寒光，「華山劍法」的「華山劍法」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「華山劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "華山劍法",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「華山劍法」的絕招「華山劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "白雲出岫",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「白雲出岫」的絕招「華山劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "qishang-quan": {
+    "name": "七傷拳",
+    "type": "special",
+    "school": "mingjiao",
+    "desc": "「七傷拳」是明教一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「七傷拳」的「七傷拳」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「七傷拳」的「摧心勁」打向$n的$l。",
+      "$N沉肩坐馬，「七傷拳」的「七傷拳」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「七傷拳」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "七傷拳",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「七傷拳」的絕招「七傷拳」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "摧心勁",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「摧心勁」的絕招「七傷拳」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "dugu-jiujian": {
+    "name": "獨孤九劍",
+    "type": "special",
+    "desc": "「獨孤九劍」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「獨孤九劍」的「獨孤九劍」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「獨孤九劍」的「破劍式」。",
+      "$N低喝一聲，$w化作一片寒光，「獨孤九劍」的「獨孤九劍」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「獨孤九劍」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "獨孤九劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「獨孤九劍」的絕招「獨孤九劍」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "破劍式",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「破劍式」的絕招「獨孤九劍」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "bixie-jianfa": {
+    "name": "辟邪劍法",
+    "type": "special",
+    "desc": "「辟邪劍法」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「辟邪劍法」的「辟邪劍法」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「辟邪劍法」的「流星飛墮」。",
+      "$N低喝一聲，$w化作一片寒光，「辟邪劍法」的「辟邪劍法」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「辟邪劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "辟邪劍法",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「辟邪劍法」的絕招「辟邪劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "流星飛墮",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「流星飛墮」的絕招「辟邪劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "kongming-quan": {
+    "name": "空明拳",
+    "type": "special",
+    "school": "quanzhen",
+    "desc": "「空明拳」是全真教一脈相傳的特殊功夫，講究內外相合、招隨意轉。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「空明拳」的「空明拳」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「空明拳」的「空碗盛飯」打向$n的$l。",
+      "$N沉肩坐馬，「空明拳」的「空明拳」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「空明拳」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "空明拳",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「空明拳」的絕招「空明拳」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "空碗盛飯",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「空碗盛飯」的絕招「空明拳」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "anran-xiaohun-zhang": {
+    "name": "黯然銷魂掌",
+    "type": "special",
+    "desc": "「黯然銷魂掌」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「黯然銷魂掌」的「黯然銷魂掌」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「黯然銷魂掌」的「拖泥帶水」打向$n的$l。",
+      "$N沉肩坐馬，「黯然銷魂掌」的「黯然銷魂掌」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「黯然銷魂掌」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "黯然銷魂掌",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「黯然銷魂掌」的絕招「黯然銷魂掌」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "拖泥帶水",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「拖泥帶水」的絕招「黯然銷魂掌」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "yiyang-zhi": {
+    "name": "一陽指",
+    "type": "special",
+    "desc": "「一陽指」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「一陽指」的「一陽指」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「一陽指」的「陽關三疊」打向$n的$l。",
+      "$N沉肩坐馬，「一陽指」的「一陽指」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「一陽指」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "一陽指",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「一陽指」的絕招「一陽指」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "陽關三疊",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「陽關三疊」的絕招「一陽指」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "liumai-shenjian": {
+    "name": "六脈神劍",
+    "type": "special",
+    "desc": "「六脈神劍」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "spells",
+      "parry"
+    ],
+    "actions": [
+      "$N掐訣念咒，一道靈光化作「六脈神劍」的「少商劍」，射向$n的$l。",
+      "$N掌心凝光，使出「六脈神劍」的「商陽劍」，光華直取$n的$l。",
+      "$N低聲吟誦，「六脈神劍」的「少商劍」破空擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n身前浮起一層光幕，以「六脈神劍」擋下這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "少商劍",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N掐訣引氣，指尖光華大盛，使出「六脈神劍」的絕招「少商劍」，靈光破空射向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "商陽劍",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N掐訣引氣，指尖光華大盛，使出「六脈神劍」的絕招「商陽劍」，靈光破空射向$n的$l！{NOR}"
+      }
+    }
+  },
+  "hamagong": {
+    "name": "蛤蟆功",
+    "type": "special",
+    "desc": "「蛤蟆功」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「蛤蟆功」的「蛤蟆功」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「蛤蟆功」的「蟾蜍撲」打向$n的$l。",
+      "$N沉肩坐馬，「蛤蟆功」的「蛤蟆功」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「蛤蟆功」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "蛤蟆功",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「蛤蟆功」的絕招「蛤蟆功」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "蟾蜍撲",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「蟾蜍撲」的絕招「蛤蟆功」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "bingpo-yinzhen": {
+    "name": "冰魄銀針",
+    "type": "special",
+    "desc": "「冰魄銀針」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「冰魄銀針」的「冰魄銀針」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「冰魄銀針」的「寒冰入骨」打向$n的$l。",
+      "$N沉肩坐馬，「冰魄銀針」的「冰魄銀針」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「冰魄銀針」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "冰魄銀針",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「冰魄銀針」的絕招「冰魄銀針」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "寒冰入骨",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「寒冰入骨」的絕招「冰魄銀針」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "kuihua-shenfa": {
+    "name": "葵花身法",
+    "type": "special",
+    "desc": "「葵花身法」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "dodge"
+    ],
+    "dodgeMsgs": [
+      "$n腳步一錯，施展「葵花身法」，身形已飄開數尺。",
+      "$n身影一晃，以「葵花身法」避開$N的攻勢。"
+    ]
+  },
+  "xiuhua-zhen": {
+    "name": "繡花針",
+    "type": "special",
+    "desc": "「繡花針」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「繡花針」的「繡花針」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「繡花針」的「葵花點穴」打向$n的$l。",
+      "$N沉肩坐馬，「繡花針」的「繡花針」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「繡花針」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "繡花針",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「繡花針」的絕招「繡花針」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "葵花點穴",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「葵花點穴」的絕招「繡花針」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "tianwai-feixian": {
+    "name": "天外飛仙",
+    "type": "special",
+    "desc": "「天外飛仙」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「天外飛仙」的「天外飛仙」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「天外飛仙」的「白雲飛仙」。",
+      "$N低喝一聲，$w化作一片寒光，「天外飛仙」的「天外飛仙」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「天外飛仙」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "天外飛仙",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「天外飛仙」的絕招「天外飛仙」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "白雲飛仙",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「白雲飛仙」的絕招「天外飛仙」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "xiaoli-feidao": {
+    "name": "小李飛刀",
+    "type": "special",
+    "desc": "「小李飛刀」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "spells",
+      "parry"
+    ],
+    "actions": [
+      "$N掐訣念咒，一道靈光化作「小李飛刀」的「小李飛刀」，射向$n的$l。",
+      "$N掌心凝光，使出「小李飛刀」的「例不虛發」，光華直取$n的$l。",
+      "$N低聲吟誦，「小李飛刀」的「小李飛刀」破空擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n身前浮起一層光幕，以「小李飛刀」擋下這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "小李飛刀",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N掐訣引氣，指尖光華大盛，使出「小李飛刀」的絕招「小李飛刀」，靈光破空射向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "例不虛發",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N掐訣引氣，指尖光華大盛，使出「例不虛發」的絕招「小李飛刀」，靈光破空射向$n的$l！{NOR}"
+      }
+    }
+  },
+  "lingxi-yizhi": {
+    "name": "靈犀一指",
+    "type": "special",
+    "desc": "「靈犀一指」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「靈犀一指」的「靈犀一指」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「靈犀一指」的「兩指夾鋒」打向$n的$l。",
+      "$N沉肩坐馬，「靈犀一指」的「靈犀一指」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「靈犀一指」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "靈犀一指",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「靈犀一指」的絕招「靈犀一指」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "兩指夾鋒",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「兩指夾鋒」的絕招「靈犀一指」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "tiezhang-gong": {
+    "name": "鐵掌功",
+    "type": "special",
+    "desc": "「鐵掌功」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「鐵掌功」的「鐵掌功」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「鐵掌功」的「鐵掌水上飄」打向$n的$l。",
+      "$N沉肩坐馬，「鐵掌功」的「鐵掌功」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「鐵掌功」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "鐵掌功",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「鐵掌功」的絕招「鐵掌功」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "鐵掌水上飄",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「鐵掌水上飄」的絕招「鐵掌功」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  },
+  "emei-jianfa": {
+    "name": "峨嵋劍法",
+    "type": "special",
+    "desc": "「峨嵋劍法」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "sword",
+      "parry"
+    ],
+    "actions": [
+      "$N手中$w一振，使出「峨嵋劍法」的「峨嵋劍法」，劍光直取$n的$l。",
+      "$N腳踏偏步，$w斜斜挑向$n的$l，正是「峨嵋劍法」的「金頂劍式」。",
+      "$N低喝一聲，$w化作一片寒光，「峨嵋劍法」的「峨嵋劍法」罩向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n手中$w一橫，以「峨嵋劍法」的架勢卸開這一擊。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "峨嵋劍法",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N手中$w一揚，使出「峨嵋劍法」的絕招「峨嵋劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "金頂劍式",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N手中$w一揚，使出「金頂劍式」的絕招「峨嵋劍法」，凌厲劍氣直取$n的$l！{NOR}"
+      }
+    }
+  },
+  "jinding-mianzhang": {
+    "name": "金頂綿掌",
+    "type": "special",
+    "desc": "「金頂綿掌」是江湖上赫赫有名的特殊功夫，招式自成一家。",
+    "cats": [
+      "unarmed",
+      "parry"
+    ],
+    "actions": [
+      "$N雙掌一錯，使出「金頂綿掌」的「金頂綿掌」，掌風拍向$n的$l。",
+      "$N欺身而上，一招「金頂綿掌」的「綿裡藏針」打向$n的$l。",
+      "$N沉肩坐馬，「金頂綿掌」的「金頂綿掌」帶著勁風擊向$n的$l。"
+    ],
+    "parryMsgs": [
+      "$n雙手一帶，以「金頂綿掌」的架勢化開這一招。"
+    ],
+    "performs": {
+      "p1": {
+        "name": "金頂綿掌",
+        "kind": "damage",
+        "mult": 2.5,
+        "cost": 55,
+        "minLevel": 40,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「金頂綿掌」的絕招「金頂綿掌」，掌風如浪拍向$n的$l！{NOR}"
+      },
+      "p2": {
+        "name": "綿裡藏針",
+        "kind": "damage",
+        "mult": 2.3,
+        "cost": 50,
+        "minLevel": 60,
+        "msg": "{HIY}$N雙掌一錯，勁力貫於掌心，使出「綿裡藏針」的絕招「金頂綿掌」，掌風如浪拍向$n的$l！{NOR}"
+      }
+    }
+  }
+};
+
+const NPC_ARTS = {
+  "w-xiake/huangrong": [
+    "dagou-bang",
+    "luoying-zhang",
+    "tanzhi-shentong",
+    "yuxiao-jianfa",
+    "gaibang-force"
+  ],
+  "w-xiake/guojing": [
+    "xianglong-zhang",
+    "jiuyin-zhenjing",
+    "quanzhen-jianfa",
+    "gaibang-force"
+  ],
+  "w-xiake/yang-guo": [
+    "yunv-suxin-jian",
+    "yunv-xinjing",
+    "quanzhen-jianfa",
+    "jiuyin-zhenjing",
+    "anran-xiaohun-zhang"
+  ],
+  "w-xiake/li-mochou": [
+    "yunv-xinjing",
+    "yunv-suxin-jian",
+    "wudu-shenzhang",
+    "bingpo-yinzhen",
+    "xiewei-bianfa"
+  ],
+  "w-xiake/mei-chaofeng": [
+    "jiuyin-zhenjing",
+    "luoying-zhang",
+    "tanzhi-shentong",
+    "yuxiao-jianfa"
+  ],
+  "w-xiake/ouyang-feng": [
+    "nilian-jiuyin",
+    "hamagong"
+  ],
+  "w-xiake/zhou-botong": [
+    "quanzhen-jianfa",
+    "tiangang-beidou",
+    "kongming-quan",
+    "jiuyin-zhenjing"
+  ],
+  "w-xiake/yideng": [
+    "yiyang-zhi",
+    "jiuyin-zhenjing"
+  ],
+  "w-xiake/duan-yu": [
+    "beiming-shengong",
+    "lingbo-weibu",
+    "liumai-shenjian"
+  ],
+  "w-xiake/duan-yanqing": [
+    "yiyang-zhi"
+  ],
+  "w-xiake/xiao-feng": [
+    "xianglong-zhang",
+    "dagou-bang",
+    "gaibang-force"
+  ],
+  "w-xiake/xu-zhu": [
+    "beiming-shengong",
+    "xiaowuxiang-gong",
+    "lingbo-weibu",
+    "tianshan-zhemei",
+    "tianshan-liuyang",
+    "shengsi-fu"
+  ],
+  "w-xiake/li-qiushui": [
+    "xiaowuxiang-gong",
+    "lingbo-weibu",
+    "tianshan-zhemei",
+    "tianshan-liuyang"
+  ],
+  "w-xiake/su-xinghe": [
+    "xiaowuxiang-gong",
+    "lingbo-weibu",
+    "tianshan-zhemei"
+  ],
+  "w-xiake/xiaoyaozi": [
+    "beiming-shengong",
+    "xiaowuxiang-gong",
+    "lingbo-weibu",
+    "tianshan-zhemei",
+    "tianshan-liuyang"
+  ],
+  "w-xiake/xie-xun": [
+    "shenghuo-ling",
+    "qishang-quan"
+  ],
+  "w-xiake/yang-xiao": [
+    "shenghuo-ling",
+    "qiankun-danuoyi"
+  ],
+  "w-xiake/fan-yao": [
+    "shenghuo-ling"
+  ],
+  "w-xiake/wei-yixiao": [
+    "shenghuo-ling"
+  ],
+  "w-xiake/lu-youjiao": [
+    "dagou-bang",
+    "gaibang-force"
+  ],
+  "w-xiake/jian-elder": [
+    "xianglong-zhang",
+    "gaibang-force"
+  ],
+  "w-xiake/peng-elder": [
+    "xianglong-zhang",
+    "gaibang-force"
+  ],
+  "w-xiake/he-hongyao": [
+    "wudu-shenzhang",
+    "xiewei-bianfa",
+    "wudu-force"
+  ],
+  "w-xiake/mei-jian": [
+    "shengsi-fu",
+    "tianshan-zhemei",
+    "lingjiu-force"
+  ],
+  "w-xiake/bandit-chief": [
+    "douzhuan-xingyi"
+  ],
+  "w-xiake/murong-bo": [
+    "douzhuan-xingyi"
+  ],
+  "w-xiake/ding-chunqiu": [
+    "huagong-dafa"
+  ],
+  "w-xiake/jinlun": [
+    "longxiang-gong"
+  ],
+  "w-xiake/qiu-qianren": [
+    "tiezhang-gong"
+  ],
+  "w-xiake/qiu-qianchi": [
+    "tiezhang-gong"
+  ],
+  "w-xiake/miejue": [
+    "emei-jianfa",
+    "jinding-mianzhang"
+  ],
+  "w-xiake/chief": [
+    "bixie-jianfa",
+    "huashan-jianfa"
+  ],
+  "w-xiake/ouyang-ke": [
+    "hamagong"
+  ],
+  "w-jianghu/linghu": [
+    "dugu-jiujian",
+    "huashan-jianfa"
+  ],
+  "w-jianghu/feng-qingyang": [
+    "dugu-jiujian",
+    "huashan-jianfa"
+  ],
+  "w-jianghu/huashan-traitor": [
+    "huashan-jianfa",
+    "zixia-shengong",
+    "bixie-jianfa"
+  ],
+  "w-jianghu/yue-lingshan": [
+    "huashan-jianfa",
+    "yunv-jian-19"
+  ],
+  "w-jianghu/zuo-lengchan": [
+    "hanbing-zhenqi",
+    "dayinyang-shou",
+    "songshan-jianfa"
+  ],
+  "w-jianghu/lu-bai": [
+    "dayinyang-shou",
+    "songshan-jianfa"
+  ],
+  "w-jianghu/ding-mian": [
+    "dayinyang-shou",
+    "songshan-jianfa"
+  ],
+  "w-jianghu/fei-bin": [
+    "dayinyang-shou",
+    "songshan-jianfa"
+  ],
+  "w-jianghu/xiang": [
+    "riyue-jianfa"
+  ],
+  "w-jianghu/dongfang": [
+    "kuihua-shenfa",
+    "xiuhua-zhen",
+    "riyue-jianfa"
+  ],
+  "w-jianghu/qu-yang": [
+    "riyue-jianfa",
+    "qingxin-pu"
+  ],
+  "w-jianghu/liu-zhengfeng": [
+    "xiaoxiang-jian",
+    "hengshan-wushen-jian"
+  ],
+  "w-jianghu/yilin": [
+    "hengshan-jianfa",
+    "tianxiang-duanxu"
+  ],
+  "w-jianghu/fangzheng": [
+    "yijin-jing",
+    "yizhi-chan",
+    "banruo-zhang"
+  ],
+  "w-jianghu/chengfa": [
+    "yizhi-chan",
+    "banruo-zhang",
+    "luohan-fumo"
+  ],
+  "w-xiuzhen/dugu-qiubai": [
+    "dugu-jiujian"
+  ],
+  "w-xiuzhen/wine-sword-immortal": [
+    "penglai-xianjian",
+    "xianfeng-yunti"
+  ],
+  "w-xiuzhen/yan-fei": [
+    "shushan-yujian"
+  ],
+  "w-fengyun/pass-lord": [
+    "tianwai-feixian"
+  ],
+  "w-fengyun/ling-suqiu": [
+    "xiaoli-feidao"
+  ],
+  "w-fengyun/duan": [
+    "lingxi-yizhi"
+  ],
+  "w-dream/qingming": [
+    "yufa-force",
+    "yufa-talisman",
+    "yufa-jianfa"
+  ],
+  "w-dream/book-demon": [
+    "huangji-force",
+    "huangji-fist",
+    "huangji-daofa",
+    "huangying-step"
+  ],
+  "w-eastern/knight": [
+    "knight-force",
+    "starlight-sword",
+    "knight-lance",
+    "knight-step"
+  ],
+  "w-pili/su-xuyuan": [
+    "nazhen-shenjue",
+    "zihua-jianfa",
+    "longqi-jian"
+  ],
+  "w-pili/yiyeshu": [
+    "fomen-force",
+    "fodu-tianzhi",
+    "banruo-chan"
+  ],
+  "w-pili/fojian": [
+    "fomen-force",
+    "fodu-tianzhi",
+    "banruo-chan"
+  ],
+  "w-pili/yibu-lianhua": [
+    "fomen-force",
+    "fodu-tianzhi",
+    "banruo-chan"
+  ],
+  "w-pili/hengfozi": [
+    "fomen-force",
+    "fodu-tianzhi",
+    "banruo-chan"
+  ],
+  "w-pili/longsu": [
+    "haotian-shengong",
+    "rujian",
+    "tianyi-wufeng"
+  ],
+  "w-pili/jianjun": [
+    "haotian-shengong",
+    "rujian",
+    "tianyi-wufeng"
+  ],
+  "w-pili/shengfuzi": [
+    "haotian-shengong",
+    "rujian",
+    "tianyi-wufeng"
+  ],
+  "w-pili/zhuwu": [
+    "zhuhuang-baodian",
+    "zhuhuang-daofa",
+    "yidu-moyan"
+  ],
+  "w-pili/tunfo": [
+    "yidu-moyan",
+    "zhuhuang-daofa"
+  ],
+  "w-pili/shesheng": [
+    "yidu-moyan"
+  ],
+  "w-pili/fuying": [
+    "yidu-moyan"
+  ],
+  "w-pili/jiuhuo": [
+    "yidu-moyan"
+  ],
+  "w-pili/qitiandi": [
+    "yidu-moyan",
+    "zhuhuang-baodian"
+  ],
+  "w-pili/tianmo": [
+    "tianmo-xinfa",
+    "tianmo-qin",
+    "baiwugou-zhang"
+  ],
+  "w-pili/mokui": [
+    "tianmo-xinfa",
+    "tianmo-qin",
+    "baiwugou-zhang"
+  ],
+  "w-pili/feifan": [
+    "tianmo-xinfa",
+    "tianmo-qin",
+    "baiwugou-zhang"
+  ],
+  "w-pili/jun-fengtian": [
+    "shenyu-jianfa",
+    "jingtian-zhang"
+  ],
+  "w-pili/diming": [
+    "jiuxie-yushen",
+    "shenyu-jianfa"
+  ],
+  "w-pili/renjue": [
+    "jiuxie-yushen",
+    "shenyu-jianfa",
+    "jingtian-zhang"
+  ],
+  "mountains/star-keeper": [
+    "taiyi-force",
+    "flying-sword",
+    "taiyi-blade",
+    "shrink-earth"
+  ]
+};
+
+Object.defineProperty(__exports, "RELATED_ARTS", { enumerable: true, get: () => RELATED_ARTS });
+Object.defineProperty(__exports, "NPC_ARTS", { enumerable: true, get: () => NPC_ARTS });
 };
 __defs["core/text.js"] = function (__exports, __require) {
 // 文字工具：色碼標記、中文寬度、方向名稱、數字轉中文。核心只產生 {HIR} 這類標記，由外殼轉成 ANSI 或 HTML。
@@ -7610,7 +8644,7 @@ const emotes = __require("core/content/emotes.js").default;
 const help = __require("core/content/help.js").default;
 const poems = __require("core/content/poems.js").default;
 const LODGES = __require("core/content/lodges.js").default;
-const { SECT_LODGES, installSects, installSectArts } = __require("core/content/sects.js");
+const { SECT_LODGES, installSects, installSectArts, installRelatedArts } = __require("core/content/sects.js");
 const { FAMILY_DESC } = __require("core/content/sect-lore.js");
 const { installSectItems } = __require("core/content/sect-items.js");
 const { FAMILIES } = __require("core/realms.js");
@@ -7634,6 +8668,7 @@ const SECT_ZONES = {
 };
 installSects(SECT_ZONES);
 installSectArts(SECT_ZONES);
+installRelatedArts(SECT_ZONES);
 installSectItems(SECT_ZONES);
 // 門派簡介（help family 會顯示）；舊 13 派與新 40 派都補。
 for (const [id, desc] of Object.entries(FAMILY_DESC)) if (FAMILIES[id] && desc) FAMILIES[id].desc = desc;
@@ -41214,7 +42249,7 @@ const SIM_SECTS = [
   { id: 'royalguard', zone: 'capital', zones: HOME, levels: [15, 100], name: '王國近衛軍', cat: 'staff', weapon: 'common/steel-spear', wear: ['common/knight-armor', 'common/helmet'],
     moves: ['「近衛突刺」', '「槍陣橫掃」', '「守城式」', '「破鋒」'], mem: [['雷歐', 'm'], ['薇拉', 'f']] },
   { id: 'mhschool', zone: 'hasuha', zones: HOME, levels: [10, 90], name: '機甲學院', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/leather-armor', 'common/gloves'],
-    moves: ['「推進拳」', '「裝甲肘」', '「關節技」', '「噴射踢」'], mem: [['傑特', 'm'], ['蜜拉', 'f']] },
+    moves: ['「推進拳」', '「裝甲肘」', '「關節技」', '「噴射踢」'], mem: [['傑諾', 'm'], ['蜜拉', 'f']] },
 
   // ---------- 俠客古道：其他金庸門派 ----------
   { id: 'gaibang', zone: 'w-xiake', name: '丐幫', force: 'gaibang-force', cat: 'unarmed', weapon: 'w-xiake/gaibang-wristguards', wear: ['w-xiake/gaibang-shortgarb'],
@@ -41228,14 +42263,14 @@ const SIM_SECTS = [
     manual: 'w-xiake/taohua-manual', bonusDrops: [{ item: 'w-xiake/taohua-token', chance: 0.15 }],
     moves: ['「落英神劍」', '「玉簫劍法」', '「彈指神通」', '「碧海潮生」'], mem: [['陸冠', 'm'], ['程瑤', 'f']] },
   { id: 'baituo', zone: 'w-xiake', name: '白駝山', force: 'nilian-jiuyin', cat: 'staff', weapon: 'common/quarterstaff', wear: ['common/cloth'],
-    manual: 'w-xiake/reversed-jiuyin', moves: ['「蛤蟆功」', '「靈蛇杖法」', '「神駝雪山掌」', '「逆轉經脈」'], mem: [['歐陽克', 'm'], ['白駝女', 'f']] },
+    manual: 'w-xiake/reversed-jiuyin', moves: ['「蛤蟆功」', '「靈蛇杖法」', '「神駝雪山掌」', '「逆轉經脈」'], mem: [['歐陽燁', 'm'], ['白駝女', 'f']] },
   { id: 'xingxiu', zone: 'w-xiake', name: '星宿派', force: 'huagong-dafa', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/cloth'],
     manual: 'w-xiake/huagong-manual', moves: ['「抽髓掌」', '「腐屍毒」', '「三陰蜈蚣爪」', '「煉心彈」'], mem: [['摘星子', 'm'], ['阿紫', 'f']] },
   { id: 'shenlong', zone: 'w-xiake', name: '神龍教', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/cloth'],
-    moves: ['「英雄三招」', '「美人三招」', '「神龍擺尾」', '「化骨綿掌」'], mem: [['許雪亭', 'm'], ['方怡', 'f']] },
+    moves: ['「英雄三招」', '「美人三招」', '「神龍擺尾」', '「化骨綿掌」'], mem: [['許雪亭', 'm'], ['方綺', 'f']] },
   { id: 'lingjiu', zone: 'w-xiake', name: '靈鷲宮', force: 'lingjiu-force', cat: 'unarmed', weapon: 'w-xiake/lingjiu-cold-ring', wear: ['w-xiake/lingjiu-palace-robe'],
     manual: 'w-xiake/lingjiu-manual', bonusDrops: [{ item: 'w-xiake/lingjiu-token', chance: 0.15 }],
-    moves: ['「天山折梅手」', '「天山六陽掌」', '「生死符」', '「八荒六合」'], mem: [['梅劍', 'f'], ['竹劍', 'f']] },
+    moves: ['「天山折梅手」', '「天山六陽掌」', '「生死符」', '「八荒六合」'], mem: [['梅霜', 'f'], ['竹劍', 'f']] },
   { id: 'wudu', zone: 'w-xiake', name: '五毒教', force: 'wudu-force', cat: 'whip', weapon: 'w-xiake/wudu-scorpion-whip', wear: ['w-xiake/wudu-sect-robe'],
     manual: 'w-xiake/wudu-manual', bonusDrops: [{ item: 'w-xiake/wudu-token', chance: 0.15 }],
     moves: ['「千蛛萬毒手」', '「金蛇鞭」', '「蝕骨針」', '「五毒神掌」'], mem: [['藍鳳', 'f'], ['岑其', 'm']] },
@@ -41593,9 +42628,9 @@ __exports.default = {
 十個區域、五十三個師門（星團 4、東方故事 4、異想世界 4、再戰江湖 7、俠客古道 9、風雲城 3、坦格拉美亞 4、失落的國度 5、金庸修真錄 5、苦境武林 8）。
 每個區域只能拜一位師父（星團四選一；各異界多選一，俠客古道九大門派、再戰江湖五嶽劍派等）；不同區域可以同時拜師，最多同時保有 10 個區域的師門。
 拜師：到各地門派找收新人的師父（look 看誰是師父；ask 師父 about 拜師 可打聽），bai 〈師父〉 入門。星團四派經驗夠了還可以拜掌門為親傳弟子（rank 2），規則不變。
-入門後可向該區師父 learn 當地內功、基本功與本派特殊功夫；每位師父至少教 2 門非心法特殊功夫（例如洪七公的降龍十八掌、打狗棒法；小龍女的玉女素心劍、玉蜂針；無崖子的天山折梅手、天山六陽掌；張三豐的太極拳、太極劍），skills 〈師父〉 可看全部可學武功。師門任務：ask 〈師父〉 about 任務，完成後回去覆命，得到經驗、潛能與師門貢獻。
+入門後可向該區師父 learn 當地內功、基本功與本派特殊功夫；每位師父至少教 2 門非心法特殊功夫（例如洪七公的降龍十八掌、打狗棒法；小龍女的玉女素心劍、玉蜂針；無崖子的天山折梅手、天山六陽掌；張三豐的太極拳、太極劍），skills 〈師父〉 可看全部可學武功。除了師父，相關的既有 NPC 也會本派／家傳武功：黃蓉會打狗棒法與黃藥師的落英神劍掌、彈指神通、玉簫劍法；郭靖會降龍十八掌；楊過會玉女素心劍與黯然銷魂掌；令狐沖會獨孤九劍與華山劍法；師父本人與相關人士在切磋、戰鬥中都會真的使出來。師門任務：ask 〈師父〉 about 任務，完成後回去覆命，得到經驗、潛能與師門貢獻。
 每個師門都配有自己的武器、防裝、秘笈與信物：師父身上有兵器、防裝與隨身信物，打敗各派模擬玩家（help sim）可取得本派兵器、防裝，並有機會掉出秘笈與信物。ask 師父 about 師門 可聽本門來歷與原作典故，inspect 〈模擬玩家〉 可看完整掉落。
-師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。擊殺 50 級以上高階對手或師門師父會發布【江湖】公告。
+師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。擊殺 50 級以上高階對手或師門師父會發布【江湖】公告。模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商人）；可以挑戰師傅，但只在模擬玩家等級低於師傅時。
 同區換門派：先 betray 〈世界〉 yes（例如 betray 俠客古道 yes）叛出該區師門，再 bai 新師父；betray yes 叛出所有門派。原門派學到的武功與絕招全部保留、照樣能激發與施展；之後可以改投別派或回頭重新拜入。原門派的人不會找你麻煩，你要動手也行。
 
 {HIY}星團（4）{NOR}
@@ -41789,14 +42824,14 @@ top tower 看登塔排行。
   風雲城：天下會、無雙城、金獅鏢局　　坦格拉美亞：戰士公會、法師公會、牧師公會、盜賊公會
   失落的國度：光明神殿、盜賊公會、戰士公會、騎士公會、法師公會
   王國本土（王都、星墜村、星隱山、北境荒野、沉星林、遺跡、拉特蘭港、雷劫峰）：格利斯騎士團、王立魔導院、太一宗、流雲門、傭兵公會、遺跡獵人、星際流浪者、王國近衛軍、機甲學院
-  ・全世界常駐：開服就在各世界裡，你不在的地方他們也真的在打怪、升級、陣亡。每個門派最多 2 名，只在自己的世界裡活動（練功路線、城鎮、野外都會走到，不進清靜之地）；在城裡不動手，也不打有名有姓的劇情人物。
-  ・等級依那條路線的怪物等級而定，打贏怪物有機會升級；你在那個區域時，最高只會比你高 3 級，沒有下限。
+  ・全世界常駐：開服就在各世界裡，你不在的地方他們也真的在打怪、升級、陣亡。每個門派最多 2 名，只在自己的世界裡活動（練功路線、城鎮、野外都會走到，不進清靜之地）；在城裡不動手，也不打有名有姓的劇情人物；50 級以上非師傅（含高階劇情人物、商人）不挑戰，師傅只在模擬玩家等級低於師傅時挑戰。130 名名字彼此不同，也不與現有 NPC 同名。
+  ・等級依那條路線的怪物等級而定，打贏怪物有機會升級；已放開「遇到玩家時最高只比玩家高 3 級」的限制，玩家進場或升級都不再壓低模擬玩家。
   ・不會主動攻擊你，但你要切磋（fight）或動手（kill）都可以。
   ・每位模擬玩家都裝備本派兵器與身體防具。你可以 give 〈兵器或防具〉 to 〈模擬玩家〉 贈裝：空著就裝備，比身上好的才替換（先比強度等級 1–5，同級再比實際傷害／護甲），較差或同級的不收；換下的舊裝備收進他的包袱，陣亡時一併掉出。贈裝只影響本次生成，重生後恢復原本門派裝備。
   ・被玩家或怪物殺死都會公告；屍體留在原地，身上的兵器、衣服全部都在，經過的人可以 loot。陣亡 9 分鐘後才重新出現。
   ・屍體上留著本門的兵器與防裝；另有兩成機率掉出本門內功秘笈、一成半機率掉出本門信物，還有傷藥、內力丹與乾糧。例如古墓派的《玉女心經》、日月神教的《吸星大法》。
 {HIY}結盟討伐{NOR}：遇上比你高 5 級以上的敵人，可以找身邊的模擬玩家結盟（最多 4 名，不會拒絕；每人可以指定不同的目標）：
-  ally targets            列出這一區所有夠格討伐的敵人（不限距離）：近的在前，附編號、等級、幾步路，同一間房同名的併成一行（×N）；隔壁有危險警示、但敵人剛好不在時也會說明
+  ally targets            列出這一區所有夠格討伐的敵人（不限距離）：近的在前，附編號、等級、幾步路，同一間房同名的併成一行（×N）；只含 50 級以下一般敵人與師傅（師傅限模擬玩家等級較低時），50 級以上非師傅（含高階劇情人物、商人）不列；隔壁有危險警示、但敵人剛好不在時也會說明
   ally 〈模擬玩家〉 〈編號〉  用清單上的編號指定目標
   ally 〈模擬玩家〉 〈名字〉  名字可以只打一部分；同名的好幾隻挑最近的，不同名的會列出來讓你用編號挑
   ally 〈模擬玩家〉          再找一名盟友，沿用上一個指定的目標
@@ -50330,7 +51365,7 @@ __defs["core/daemons/sim.js"] = function (__exports, __require) {
 // SIM_D：模擬玩家。在各世界的練功路線上自行遊走、找怪練功的 NPC（內容見 content/sims.js）。
 // - 全世界常駐：開服就在各自的練功路線上生成，不管有沒有玩家都真的在走動、打怪、升級、陣亡
 // - 每個門派最多 2 名；死了 RESPAWN_SEC 秒後在路線上重新出現
-// - 等級：生成時依這條路線的怪物等級隨機，打贏怪物有機會升一級；區域裡有玩家時，最高只能比玩家高 3 級，沒有下限
+// - 等級：生成時依這條路線的怪物等級隨機，打贏怪物有機會升一級；不因玩家等級被壓低（放開等級限制）
 // - 不會主動攻擊玩家；被玩家或其他 NPC 殺死都會公告；屍體裡身上的東西全部都在
 // 模擬玩家的決策與他們參與的戰鬥都用獨立的亂數（life 在 world.withRng 裡跑他們的回合），不影響世界亂數。
 
@@ -50342,7 +51377,6 @@ const { SIM_SECTS } = __require("core/content/sims.js");
 
 __exports.default = {
   RESPAWN_SEC: 540, // 陣亡後 9 分鐘才重生
-  LEVEL_CAP: 3,
   MAX_PER_SECT: 2,
   MAX_ALLIES: 4,
   ALLY_GAP: 5, // 結盟討伐的目標要比玩家高 5 級以上（含 5 級，和隔壁房間的危險警示同一個門檻）
@@ -50424,11 +51458,9 @@ __exports.default = {
     npc.sim = { sect: sect.id };
     npc.gold = this.rng.range(20, 80);
     npc.moveTo(room);
-    // 等級：在這條路線的怪物等級範圍內隨機，但最高只能比區域裡的玩家高 3 級（沒有下限）
+    // 等級：在這條路線的怪物等級範圍內隨機；不因玩家在場而壓低（放開等級限制）
     const [lo, hi] = this.regionLevels(sect);
-    const anchor = this.anchor(npc);
-    let L = lo + this.rng.int(hi - lo + 1);
-    if (anchor != null) L = Math.min(L, anchor + this.LEVEL_CAP);
+    const L = lo + this.rng.int(hi - lo + 1);
     this.setLevel(npc, L);
     npc.hp = npc.maxHp;
     npc.neili = npc.maxNeili;
@@ -50444,33 +51476,15 @@ __exports.default = {
     return ok.length ? [Math.min(...ok), Math.max(...ok)] : [20, 20];
   },
 
-  // 玩家走進一個區域：馬上把那裡的模擬玩家壓到玩家 +3 級以內
-  onEnter(p, room) {
-    if (!p?.isPlayer || p.ghost || !room) return;
-    for (const npc of this.all()) if (npc.room()?.zone === room.zone && !npc.isFighting()) this.clampLevel(npc);
-  },
-
   // 每分鐘：補上死掉後冷卻結束的
+  // 等級限制已放開：玩家進入區域不再壓低模擬玩家等級（保留方法供 move／login 呼叫）
+  onEnter() {},
+
   minute() {
     this.spawnAll();
   },
 
   // ---------- 等級 ----------
-  // 同世界裡的玩家：同房間的優先，再來是同世界任何一位
-  anchorPlayer(npc) {
-    const room = npc.room();
-    if (!room) return null;
-    const here = room.players().find((p) => !p.ghost);
-    if (here) return here;
-    for (const p of this.world.players.values()) if (!p.ghost && p.room()?.zone === room.zone) return p;
-    return null;
-  },
-
-  anchor(npc) {
-    const p = this.anchorPlayer(npc);
-    return p ? this.world.d.skills.power(p) : null;
-  },
-
   setLevel(npc, L) {
     L = Math.max(1, Math.round(L));
     const ratio = npc.hp / Math.max(1, npc.maxHp);
@@ -50487,19 +51501,11 @@ __exports.default = {
     npc.hp = Math.max(1, Math.round(npc.maxHp * ratio));
   },
 
-  // 等級最高只能比區域裡的玩家高 3 級（沒有下限；區域裡沒有玩家就不限）
-  clampLevel(npc) {
-    const a = this.anchor(npc);
-    if (a == null) return;
-    if (npc.level > a + this.LEVEL_CAP) this.setLevel(npc, a + this.LEVEL_CAP);
-  },
-
   // ---------- 行為（每次心跳，沒在打架時） ----------
   act(npc) {
     const room = npc.room();
     const sect = this.sect(npc.sim?.sect);
     if (!room || !sect) return;
-    this.clampLevel(npc);
     if (npc.ally) return this.allyAct(npc, room);
     if (!this.inRegion(sect, room)) {
       const back = this.rng.pick(this.region(sect));
@@ -50517,16 +51523,21 @@ __exports.default = {
   },
 
   // 練功對象：房間裡等級不超過自己 +2 的一般怪物（不打人物、商人、首領、其他模擬玩家；城裡不動手）
+  // 師傅例外：模擬玩家等級低於師傅時可以挑戰師傅（不限等級差）；50 級以上高階 NPC 一律不挑戰。
   pickPrey(npc, room) {
     const S = this.world.d.skills;
     if (room.has('city')) return null;
-    const ok = room.livings().filter((l) => l instanceof Npc && l !== npc && !l.sim && !l.dead && l.unconscious <= 0 && !l.isFighting()
-      && l.protoId && !l.master && !l.shop && !l.isFatima
+    const ok = room.livings().filter((l) => {
+      if (!(l instanceof Npc) || l === npc || l.sim || l.dead || l.unconscious > 0 || l.isFighting() || !l.protoId || l.isFatima) return false;
+      // 師傅：只在模擬玩家等級低於師傅時可挑戰（不限等級差）
+      if (l.master) return npc.level < l.level;
+      // 其他：50 級以上高階對手（含高階劇情人物、商人）一律不挑戰
+      if ((l.level || 0) > 50) return false;
+      if (l.shop || this.world.d.combat.isProtected(l)) return false;
       // 有名有姓、會說話的人物（劇情、任務 NPC）不打，免得壞了玩家的任務
-      && !l.proto?.title && !Object.keys(l.ask || {}).length
-      && !['boss', 'shopkeeper', 'spar', 'guard', 'tower'].some((f) => l.has(f))
-      && !this.world.d.combat.isProtected(l)
-      && S.power(l) <= npc.level + 2);
+      if (l.proto?.title || Object.keys(l.ask || {}).length) return false;
+      return !['boss', 'shopkeeper', 'spar', 'guard', 'tower'].some((f) => l.has(f)) && S.power(l) <= npc.level + 2;
+    });
     if (!ok.length) return null;
     return ok.reduce((a, b) => (S.power(b) > S.power(a) ? b : a));
   },
@@ -50559,7 +51570,6 @@ __exports.default = {
     const S = this.world.d.skills;
     if (S.power(victim) >= npc.level - 5 && this.rng.chance(0.3)) {
       this.setLevel(npc, npc.level + 1);
-      this.clampLevel(npc);
       npc.room()?.broadcast(`${npc.name}收招調息，看起來功力又精進了一些。\n`, npc);
     }
   },
@@ -50617,9 +51627,13 @@ __exports.default = {
     return steps === Infinity ? '走不到' : steps === 0 ? '就在這裡' : `${steps} 步`;
   },
 
-  // 可以討伐的對象（不看等級）
-  huntable(l) {
-    return l instanceof Npc && !l.sim && !l.dead && !!l.env && !this.world.d.combat.isProtected(l) && !l.isFatima && !l.master && !l.shop;
+  // 可以討伐的對象（不看等級；名單用）：師傅可列，但實際結盟時要求模擬玩家等級低於師傅；
+  // 非師傅只列 50 級以下、非商人、非 nokill 的對象（>50 級高階劇情人物與商人不能挑戰）。
+  huntable(l, sim = null) {
+    if (!(l instanceof Npc) || l.sim || l.dead || !l.env || l.isFatima) return false;
+    if (l.master) return sim ? sim.level < l.level : true;
+    if (l.shop || (l.level || 0) > 50) return false;
+    return !this.world.d.combat.isProtected(l);
   },
 
   // 玩家把兵器／防裝交給模擬玩家：空著就裝備；比身上好的才替換，較差或同級的不收。
@@ -50654,6 +51668,8 @@ __exports.default = {
   // 夠格結盟討伐：比玩家高 ALLY_GAP 級以上
   worthy(p, l) {
     const S = this.world.d.skills;
+    // 師傅要真的有模擬玩家等級比他低才列入；沒有的話列出來也沒有人能挑戰。
+    if (l.master && !this.all().some((s) => s.level < l.level)) return false;
     return this.huntable(l) && S.power(l) - S.power(p) >= this.ALLY_GAP;
   },
 
@@ -50751,7 +51767,12 @@ __exports.default = {
     if (sim.ally && sim.ally.leader !== p) return `${sim.name}已經和${sim.ally.leader.name}結盟了。`;
     if (sim.ally?.leader === p) return `${sim.name}已經是你的盟友了。`;
     if (!target) return '找不到這個討伐目標。';
-    if (this.world.d.combat.isProtected(target) || target.isFatima || target.master || target.shop) return `${target.name}不是能討伐的對象。`;
+    if (this.world.d.combat.isProtected(target) || target.isFatima) return `${target.name}不是能討伐的對象。`;
+    if (target.master) {
+      if (!(sim.level < target.level)) return `${target.name}（${target.level} 級）沒有比${sim.name}（${sim.level} 級）高；模擬玩家只能挑戰等級比自己高的師傅。`;
+    } else if (target.shop || (target.level || 0) > 50) {
+      return `${target.name}是 50 級以上的高階對手或商人，模擬玩家不能挑戰。`;
+    }
     const gap = S.power(target) - S.power(p);
     if (gap < this.ALLY_GAP) return `${target.name}（${S.power(target)} 級）沒有比你（${S.power(p)} 級）高 ${this.ALLY_GAP} 級以上，自己來吧。`;
     if (target.dead || !target.env) return `${target.name}已經不在了，請重新 ally targets 選目標。`;
@@ -50768,7 +51789,6 @@ __exports.default = {
     sim.leader = p;
     p.allyLastTarget = target;
     if (!p.followers.includes(sim)) p.followers.push(sim);
-    this.clampLevel(sim);
     sim.say(`討伐${target.name}？好，算我一份！${p.name}，你往哪走我就跟到哪。`);
     const steps = this.stepsText(this.stepsTo(this.distances(p), target));
     p.tell(`{HIG}${sim.name}（${S.power(sim)} 級）答應和你結盟，討伐${target.name}（${S.power(target)} 級，在「${target.room()?.name || '？'}」，距離 ${steps}）。你打架時盟友都會出手，目標倒下後負責該目標的盟友會自動離去。{NOR}\n`);

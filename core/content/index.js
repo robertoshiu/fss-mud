@@ -29,7 +29,7 @@ import emotes from './emotes.js';
 import help from './help.js';
 import poems from './poems.js';
 import LODGES from './lodges.js';
-import { SECT_LODGES, installSects, installSectArts } from './sects.js';
+import { SECT_LODGES, installSects, installSectArts, installRelatedArts } from './sects.js';
 import { FAMILY_DESC } from './sect-lore.js';
 import { installSectItems } from './sect-items.js';
 import { FAMILIES } from '../realms.js';
@@ -53,6 +53,7 @@ const SECT_ZONES = {
 };
 installSects(SECT_ZONES);
 installSectArts(SECT_ZONES);
+installRelatedArts(SECT_ZONES);
 installSectItems(SECT_ZONES);
 // 門派簡介（help family 會顯示）；舊 13 派與新 40 派都補。
 for (const [id, desc] of Object.entries(FAMILY_DESC)) if (FAMILIES[id] && desc) FAMILIES[id].desc = desc;

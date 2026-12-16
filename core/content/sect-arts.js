@@ -3079,7 +3079,8 @@ export const MASTER_ARTS = {
     "jiuyang-shengong",
     "qiankun-danuoyi",
     "shenghuo-ling",
-    "taiji-jian"
+    "taiji-jian",
+    "qishang-quan"
   ],
   "w-xiake/hong-qigong": [
     "xianglong-zhang",
@@ -3130,7 +3131,8 @@ export const MASTER_ARTS = {
   ],
   "w-jianghu/ning-zhongze": [
     "ningshi-yijian",
-    "yunv-jian-19"
+    "yunv-jian-19",
+    "huashan-jianfa"
   ],
   "w-jianghu/renying": [
     "riyue-jianfa",
