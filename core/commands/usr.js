@@ -24,7 +24,7 @@ export default [
       o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
       // 顯示有效屬性（已含境界加成）；基礎值仍存在 me.attrs
       o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attr(k)}{NOR}`).join('　'));
-      o += L(`境界加成：${t.attrBonus ? `所有屬性 +${Math.round(t.attrBonus * 100)}%、基本功夫 +${Math.round(t.basicBonus * 100)}%` : '無（凡人）'}`);
+      o += L(`境界加成：${t.attrBonus ? `所有屬性 +${Math.round(t.attrBonus * 100)}%、基本功夫 +${Math.round(t.basicBonus * 100)}%（含氣血、精神、內力、食物、飲水）` : '無（凡人）'}`);
       o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
       o += L(`等級：{HIY}${w.d.skills.power(me)}{NOR}（依武功與內力綜合計算，區域與劇情的建議等級都以這個為準）`);
       o += L(`經驗：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);

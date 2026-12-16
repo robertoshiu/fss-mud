@@ -30,6 +30,12 @@ export default {
     return (l.level || 0) <= 50;
   },
 
+  // 禁止打鬥（safe）房間的高階對手解鎖：等級 >50 的 NPC 與師門師父可以動手（含擊殺）；
+  // 50 級以下的一般 NPC、玩家與法提瑪仍受清靜之地保護。
+  isUnlockedInSafe(t) {
+    return t instanceof Npc && ((t.level || 0) > 50 || !!t.master);
+  },
+
   // 是否可以出手；回傳錯誤訊息或 null
   canAttack(a, t, mode) {
     const room = a.room();
@@ -37,7 +43,7 @@ export default {
     if (a.ghost) return '你現在只是一縷魂魄，碰不到任何東西。';
     if (t.ghost) return '對方只是一縷魂魄。';
     if (t.room() !== room) return '對方不在這裡。';
-    if (room.has('safe')) return '這裡是清靜之地，禁止打鬥。';
+    if (room.has('safe') && !this.isUnlockedInSafe(t)) return '這裡是清靜之地，禁止打鬥。';
     if (this.isProtected(t)) return `${t.name}不是你能動手的對象。`;
     if (t.isFatima) {
       if (a.isPlayer) {

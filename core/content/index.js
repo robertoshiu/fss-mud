@@ -32,6 +32,7 @@ import LODGES from './lodges.js';
 import { SECT_LODGES, installSects, installSectArts, installRelatedArts } from './sects.js';
 import { FAMILY_DESC } from './sect-lore.js';
 import { installSectItems } from './sect-items.js';
+import { installLevelLoot } from './level-loot.js';
 import { FAMILIES } from '../realms.js';
 
 // 新門派的休息處合併進 LODGES（同一個物件，service 與測試都看得到）。
@@ -59,6 +60,13 @@ installSects(SECT_ZONES);
 installSectArts(SECT_ZONES);
 installRelatedArts(SECT_ZONES);
 installSectItems(SECT_ZONES);
+// 所有可擊殺角色（含野獸、NPC、師父、模擬玩家）依等級帶平均分配新防具與既有裝備掉落。
+installLevelLoot({
+  common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood,
+  abyss, peak, hasuha, gate, 'w-eastern': wEastern, 'w-dream': wDream, 'w-jianghu': wJianghu,
+  'w-xiake': wXiake, 'w-fengyun': wFengyun, 'w-kok': wKok, 'w-lost': wLost,
+  'w-xiuzhen': wXiuzhen, 'w-pili': wPili, sim: sims,
+});
 // 門派簡介（help family 會顯示）；舊 13 派與新 40 派都補。
 for (const [id, desc] of Object.entries(FAMILY_DESC)) if (FAMILIES[id] && desc) FAMILIES[id].desc = desc;
 

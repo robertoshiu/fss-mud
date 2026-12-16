@@ -58,12 +58,20 @@ test('切磋練功：逃跑沒有指點，對方恢復原狀', async () => {
   assert.equal(p.exp, exp0);
 });
 
-test('切磋練功：50 級以下的一般人物不能動手；清靜之地對誰都不能動手', async () => {
+test('切磋練功：50 級以下的一般人物不能動手；清靜之地只解鎖高階對手與師父，低階仍受保護', async () => {
   const { w, c, p } = await setup();
   goto(w, p, 'village/woods');
   const elder = w.clone('village/elder');
   elder.moveTo(p.room());
   assert.match(await c.cmd(`fight ${elder.name}`), /不是你能動手/);
   goto(w, p, 'w-xiake/teahouse');
-  assert.match(await c.cmd('fight 紅豆'), /清靜之地/);
+  // 低階角色在清靜之地仍不能動手
+  const low = w.clone('village/elder');
+  low.moveTo(p.room());
+  assert.match(await c.cmd(`kill ${low.name}`), /清靜之地|不是你能動手/);
+  // 50 級以上高階對手（紅豆 100 級）與師傅（洪七公 200 級）在清靜之地解鎖，可動手／擊殺。
+  const redbean = p.room().livings().find((l) => l.protoId === 'w-xiake/storyteller');
+  const hong = p.room().livings().find((l) => l.protoId === 'w-xiake/hong-qigong');
+  assert.equal(w.d.combat.canAttack(p, redbean, 'kill'), null, '100 級紅豆在清靜之地可動手');
+  assert.equal(w.d.combat.canAttack(p, hong, 'kill'), null, '200 級師父洪七公在清靜之地可動手');
 });

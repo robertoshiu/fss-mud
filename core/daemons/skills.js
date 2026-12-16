@@ -39,6 +39,16 @@ export default {
     return this.basicEff(l, cat) + special + buff;
   },
 
+  // 不含境界加成（basicBonus）與等級換算的基礎有效等級：用於把玩家的氣血／精神等「凡人基準」算出來，
+  // 再由 entity 的 realmFactor 一次乘上境界倍率，避免屬性加成被重複計算。
+  baseEff(l, cat) {
+    if (!l.isPlayer && l.level) return this.basicEff(l, cat);
+    const buff = l.buffs?.[cat]?.amount || 0;
+    const basic = Math.floor((l.skills[cat] || 0) / 2);
+    const special = Math.max(0, ...this.list(l, cat).map((sp) => l.skills[sp] || 0));
+    return basic + special + buff;
+  },
+
   // ---------- 同一類可以同時激發多門特殊功夫（內功也可以） ----------
   // enabled[cat] 是主技能（等級最高的那門），enabledSet[cat] 是這一類激發中的全部
   list(l, cat) {

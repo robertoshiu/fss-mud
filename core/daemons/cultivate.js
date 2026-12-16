@@ -52,9 +52,10 @@ export default {
     if (a.neili > a.maxNeili) {
       const cap = this.forceCap(a);
       const over = a.neili - a.maxNeili;
-      const up = a.isPlayer && grow ? Math.min(Math.max(0, cap - a.maxNeili), Math.max(1, Math.floor(over / 10))) : 0;
+      const baseMax = a.maxNeiliBase;
+      const up = a.isPlayer && grow ? Math.min(Math.max(0, cap - baseMax), Math.max(1, Math.floor(over / 10))) : 0;
       if (up > 0) {
-        a.maxNeili += up;
+        a.maxNeiliBase = baseMax + up;
         note += `{HIC}（丹田拓寬，內力上限 +${up}）{NOR}`;
       } else if (!grow) note += `{CYN}（${S.name(fs)}無法拓寬丹田，多出來的真氣散掉了）{NOR}`;
       a.neili = a.maxNeili;
@@ -82,10 +83,11 @@ export default {
       const cap = this.forceCap(me);
       let msg = `你將 ${n} 點氣血化為 ${gain} 點內力`;
       if (me.neili > me.maxNeili) {
-        if (me.maxNeili < cap) {
-          const up = Math.min(cap - me.maxNeili, Math.max(1, Math.floor(n / 30)) * this.DAZUO_MULT);
-          me.maxNeili += up;
-          msg += `，丹田一陣溫熱，{HIC}內力上限提升了 ${up} 點{NOR}（目前 ${me.maxNeili}／上限 ${cap}）`;
+        const baseMax = me.maxNeiliBase;
+        if (baseMax < cap) {
+          const up = Math.min(cap - baseMax, Math.max(1, Math.floor(n / 30)) * this.DAZUO_MULT);
+          me.maxNeiliBase = baseMax + up;
+          msg += `，丹田一陣溫熱，{HIC}內力上限提升了 ${up} 點{NOR}（基礎 ${me.maxNeiliBase}／丹田上限 ${cap}，境界加成後 ${me.maxNeili}）`;
         } else {
           msg += `，但你的內功修為只能容納 ${cap} 點內力，多餘的真氣散入四肢百骸`;
         }
@@ -171,6 +173,8 @@ export default {
     if (w.rng.chance(chance)) {
       me.realm++;
       me.fullHeal();
+      me.food = me.maxFood;
+      me.water = me.maxWater;
       me.tell(`{HIY}一聲輕響在體內迴盪，桎梏應聲而破！你突破到了「${next.name}」境界！{NOR}\n`);
       w.d.channel.system(`{HIY}【天象】${me.name}突破至${next.name}境界，天邊隱隱傳來一聲清鳴。{NOR}`);
       w.d.login.save(me);

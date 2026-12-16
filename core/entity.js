@@ -177,6 +177,13 @@ export class Living extends Obj {
     return false;
   }
 
+  // 境界總加成：練氣 20%／築基 30%／金丹 50%／元嬰 70%／化神 90%。
+  // 所有屬性（五維＋氣血、精神、內力、食物、飲水）都乘這個倍率；NPC 維持 1（只依等級）。
+  get realmFactor() {
+    if (!this.isPlayer) return 1;
+    return 1 + (REALMS[this.realm || 0]?.attrBonus || 0);
+  }
+
   // 有效屬性：玩家依境界加成（四捨五入），NPC 維持基礎值；attrs 本身永遠是基礎值（存檔相容）
   attr(k) {
     const base = this.attrs?.[k] ?? 20;
@@ -192,6 +199,25 @@ export class Living extends Obj {
     return out;
   }
 
+  // 內力上限：玩家 = 基礎丹田上限 × 境界倍率（maxNeili 是有效上限，maxNeiliBase 是打坐／存檔用的基礎值）；
+  // NPC 沒有境界加成，兩者相同。
+  get maxNeiliBase() {
+    return this._maxNeili || 0;
+  }
+
+  set maxNeiliBase(v) {
+    this._maxNeili = Math.max(0, Math.round(Number(v) || 0));
+  }
+
+  get maxNeili() {
+    if (!this.isPlayer) return this.maxNeiliBase;
+    return Math.round(this.maxNeiliBase * this.realmFactor);
+  }
+
+  set maxNeili(v) {
+    this.maxNeiliBase = v;
+  }
+
   get pro() {
     return pronoun(this);
   }
@@ -201,20 +227,32 @@ export class Living extends Obj {
   }
 
   get maxHp() {
-    let v = 60 + this.attr('con') * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
+    let v;
+    if (this.isPlayer) {
+      // 玩家的氣血：以基礎根骨＋基礎內功（不含境界加成）算出凡人基準，再乘境界倍率；
+      // 這樣練氣／築基／金丹／元嬰／化神剛好是 +20%／+30%／+50%／+70%／+90%。
+      const S = this.world.d.skills;
+      const baseForce = S?.baseEff ? S.baseEff(this, 'force') : Math.floor((this.skills.force || 0) / 2);
+      v = (60 + (this.attrs.con ?? 20) * 5 + baseForce * 3 + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0)) * this.realmFactor;
+    } else {
+      v = 60 + this.attr('con') * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
+    }
     if (this.deviation > 0) v = Math.floor(v * 0.8);
-    return Math.max(1, v);
+    return Math.max(1, Math.round(v));
   }
 
   get maxJing() {
+    if (this.isPlayer) return Math.round((50 + (this.attrs.int ?? 20) * 3 + this.bonusJing) * this.realmFactor);
     return 50 + this.attr('int') * 3 + REALMS[this.realm].jing + this.bonusJing;
   }
 
   get maxFood() {
+    if (this.isPlayer) return Math.round(((this.attrs.str ?? 20) + 10) * 10 * this.realmFactor);
     return (this.attr('str') + 10) * 10;
   }
 
   get maxWater() {
+    if (this.isPlayer) return Math.round(((this.attrs.str ?? 20) + 10) * 10 * this.realmFactor);
     return (this.attr('str') + 10) * 10;
   }
 
@@ -471,7 +509,7 @@ export class Player extends Living {
       v: 1,
       id: this.id, name: this.name, gender: this.gender, pwHash: this.pwHash,
       attrs: this.attrs, origin: this.origin, title: this.title,
-      hp: this.hp, jing: this.jing, neili: this.neili, maxNeili: this.maxNeili,
+      hp: this.hp, jing: this.jing, neili: this.neili, maxNeili: this.maxNeiliBase,
       exp: this.exp, pot: this.pot, gold: this.gold, bank: this.bank, realm: this.realm,
       skills: this.skills, pts: this.pts, enabled: this.enabled, enabledSet: this.enabledSet,
       family: this.family, master: this.master, contrib: this.contrib, families: this.families, betrayals: this.betrayals,

@@ -63,19 +63,23 @@ test('境界提升：氣血、精神、基本功夫、等級與技能上限同�
   const base = 100;
   const special = 40;
   let mortal = null;
+  p.maxNeili = 100;
   for (const [i, [id, , b]] of EXPECT.entries()) {
     prepare(p, i);
     const E = Math.floor((base * (1 + b)) / 2);
     const con = p.attr('con');
     const int = p.attr('int');
     const str = p.attr('str');
+    const factor = 1 + REALMS[i].attrBonus;
     assert.equal(con, EXPECT[i][4], id);
-    // 氣血：根骨（有效）＋內功有效等級（含基本加成）＋境界平添
-    const hp = 60 + con * 5 + E * 3 + REALMS[i].hp + p.bonusHp + (w.d.items.bonus(p, 'hp') || 0);
+    // 氣血：以基礎根骨＋基礎內功（不含境界加成）算凡人基準，再乘境界倍率（+20/30/50/70/90%）。
+    const forceBase = w.d.skills.baseEff(p, 'force');
+    const hp = Math.round((60 + p.attrs.con * 5 + forceBase * 3 + p.bonusHp + (w.d.items.bonus(p, 'hp') || 0)) * factor);
     assert.equal(p.maxHp, hp, `${id} maxHp 公式`);
-    assert.equal(p.maxJing, 50 + int * 3 + REALMS[i].jing + p.bonusJing, `${id} maxJing 公式`);
-    assert.equal(p.maxFood, (str + 10) * 10, `${id} maxFood 公式`);
-    assert.equal(p.maxWater, (str + 10) * 10, `${id} maxWater 公式`);
+    assert.equal(p.maxJing, Math.round((50 + p.attrs.int * 3 + p.bonusJing) * factor), `${id} maxJing 公式`);
+    assert.equal(p.maxFood, Math.round(((p.attrs.str + 10) * 10) * factor), `${id} maxFood 公式`);
+    assert.equal(p.maxWater, Math.round(((p.attrs.str + 10) * 10) * factor), `${id} maxWater 公式`);
+    assert.equal(p.maxNeili, Math.round(p.maxNeiliBase * factor), `${id} maxNeili 公式`);
     // 基本功有效等級 = floor(基本 × (1 + basicBonus) / 2)；沒有特殊功的類別就是這個值
     for (const cat of ['force', 'unarmed', 'dodge', 'parry']) assert.equal(S.eff(p, cat), E, `${id} ${cat} 有效等級`);
     assert.equal(S.basicEff(p, 'sword'), E, `${id} 基本功的有效部分（供戰鬥防禦等共用）`);
@@ -135,6 +139,7 @@ test('突破境界：有效屬性、氣血與基本功夫立即提升，attrs �
   const base = { ...p.attrs };
   const hp0 = p.maxHp;
   const jing0 = p.maxJing;
+  const neili0 = p.maxNeili;
   const eff0 = w.d.skills.eff(p, 'sword');
   const power0 = w.d.skills.power(p);
   const cap0 = w.d.skills.cap(p);
@@ -153,8 +158,14 @@ test('突破境界：有效屬性、氣血與基本功夫立即提升，attrs �
   assert.equal(p.attr('luck'), 24);
   // 氣血、精神、基本功夫、等級、上限全部立即提升
   assert.ok(p.maxHp > hp0, `氣血 ${hp0} → ${p.maxHp}`);
-  assert.equal(p.maxHp, 60 + 24 * 5 + w.d.skills.eff(p, 'force') * 3 + REALMS[1].hp + p.bonusHp + (w.d.items.bonus(p, 'hp') || 0));
+  assert.equal(p.maxHp, Math.round((60 + 20 * 5 + w.d.skills.baseEff(p, 'force') * 3 + p.bonusHp + (w.d.items.bonus(p, 'hp') || 0)) * 1.2));
   assert.ok(p.maxJing > jing0, `精神 ${jing0} → ${p.maxJing}`);
+  assert.ok(p.maxNeili > neili0, `內力 ${neili0} → ${p.maxNeili}`);
+  assert.equal(p.maxNeiliBase, 100, '內力基礎上限不變（100）');
+  assert.equal(p.maxNeili, 120, '練氣境界內力上限 +20%');
+  assert.equal(p.maxJing, Math.round(110 * 1.2));
+  assert.equal(p.maxFood, 360);
+  assert.equal(p.maxWater, 360);
   assert.equal(w.d.skills.eff(p, 'sword'), 95, '基本劍法 100 → floor(100×1.1/2) = 55，再加特殊劍法 40');
   assert.ok(w.d.skills.eff(p, 'sword') > eff0);
   assert.ok(w.d.skills.power(p) > power0);
@@ -173,6 +184,10 @@ test('突破境界：有效屬性、氣血與基本功夫立即提升，attrs �
   assert.equal(back.attr('str'), 24, '讀檔後有效屬性只加成一次');
   assert.equal(back.maxHp, p.maxHp);
   assert.equal(back.maxJing, p.maxJing);
+  assert.equal(back.maxNeiliBase, 100);
+  assert.equal(back.maxNeili, 120);
+  assert.equal(back.maxFood, 360);
+  assert.equal(back.maxWater, 360);
   assert.equal(w.d.skills.eff(back, 'sword'), 95);
   assert.equal(w.d.skills.cap(back), w.d.skills.cap(p));
   // 再存再讀也不會把加成疊進基礎值

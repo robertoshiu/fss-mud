@@ -1,6 +1,7 @@
 // 手套、靴子與配飾：替 65 個模擬玩家團體各補 2 雙護手（甲／乙）、2 雙靴（甲／乙）與 1 件配飾。
 // SECT_ITEMS 會併入這些物品；SIM_GEAR 供 sims.js 配給兩名模擬玩家（第一人甲、第二人乙，皆帶配飾），
 // 擊敗模擬玩家即可從屍體撿到；65 團全部都有手套、靴子與配飾。
+// dropLevel：依團體練功路線中位等級與護甲階級取較高者，供 level-loot 依敵人等級分配掉落。
 
 export const SECT_GEAR = {
   "capital/knight-gloves-a": {
@@ -20,7 +21,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "capital/knight-gloves-b": {
     "name": "格利斯護腕",
@@ -39,7 +41,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "capital/knight-boots-a": {
     "name": "格利斯快靴",
@@ -58,7 +61,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "capital/knight-boots-b": {
     "name": "格利斯戰靴",
@@ -77,7 +81,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "capital/knight-charm": {
     "name": "格利斯護符",
@@ -96,7 +101,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "capital/mage-gloves-a": {
     "name": "王立護手",
@@ -115,7 +121,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "capital/mage-gloves-b": {
     "name": "王立護腕",
@@ -134,7 +141,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "capital/mage-boots-a": {
     "name": "王立快靴",
@@ -153,7 +161,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "capital/mage-boots-b": {
     "name": "王立戰靴",
@@ -172,7 +181,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "capital/mage-charm": {
     "name": "王立護符",
@@ -191,7 +201,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "mountains/taiyi-gloves-a": {
     "name": "太一護手",
@@ -210,7 +221,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "mountains/taiyi-gloves-b": {
     "name": "太一護腕",
@@ -229,7 +241,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "mountains/taiyi-boots-a": {
     "name": "太一快靴",
@@ -248,7 +261,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "mountains/taiyi-boots-b": {
     "name": "太一戰靴",
@@ -267,7 +281,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "mountains/taiyi-charm": {
     "name": "太一護符",
@@ -286,7 +301,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "mountains/liuyun-gloves-a": {
     "name": "流雲護手",
@@ -305,7 +321,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "mountains/liuyun-gloves-b": {
     "name": "流雲護腕",
@@ -324,7 +341,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "mountains/liuyun-boots-a": {
     "name": "流雲快靴",
@@ -343,7 +361,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "mountains/liuyun-boots-b": {
     "name": "流雲戰靴",
@@ -362,7 +381,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "mountains/liuyun-charm": {
     "name": "流雲護符",
@@ -381,7 +401,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-xiake/shaolin-gloves-a": {
     "name": "少林護手",
@@ -400,7 +421,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/shaolin-gloves-b": {
     "name": "少林護腕",
@@ -419,7 +441,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/shaolin-boots-a": {
     "name": "少林快靴",
@@ -438,7 +461,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/shaolin-boots-b": {
     "name": "少林戰靴",
@@ -457,7 +481,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/shaolin-charm": {
     "name": "少林護符",
@@ -476,7 +501,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-xiake/gumu-gloves-a": {
     "name": "古墓護手",
@@ -495,7 +521,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/gumu-gloves-b": {
     "name": "古墓護腕",
@@ -514,7 +541,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/gumu-boots-a": {
     "name": "古墓快靴",
@@ -533,7 +561,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/gumu-boots-b": {
     "name": "古墓戰靴",
@@ -552,7 +581,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/gumu-charm": {
     "name": "古墓護符",
@@ -571,7 +601,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-xiake/xiaoyao-gloves-a": {
     "name": "逍遙護手",
@@ -590,7 +621,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/xiaoyao-gloves-b": {
     "name": "逍遙護腕",
@@ -609,7 +641,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/xiaoyao-boots-a": {
     "name": "逍遙快靴",
@@ -628,7 +661,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/xiaoyao-boots-b": {
     "name": "逍遙戰靴",
@@ -647,7 +681,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/xiaoyao-charm": {
     "name": "逍遙護符",
@@ -666,7 +701,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-xiake/mingjiao-gloves-a": {
     "name": "明教護手",
@@ -685,7 +721,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/mingjiao-gloves-b": {
     "name": "明教護腕",
@@ -704,7 +741,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/mingjiao-boots-a": {
     "name": "明教快靴",
@@ -723,7 +761,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/mingjiao-boots-b": {
     "name": "明教戰靴",
@@ -742,7 +781,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/mingjiao-charm": {
     "name": "明教護符",
@@ -761,7 +801,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-jianghu/huashan-gloves-a": {
     "name": "華山護手",
@@ -780,7 +821,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-jianghu/huashan-gloves-b": {
     "name": "華山護腕",
@@ -799,7 +841,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-jianghu/huashan-boots-a": {
     "name": "華山快靴",
@@ -818,7 +861,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-jianghu/huashan-boots-b": {
     "name": "華山戰靴",
@@ -837,7 +881,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-jianghu/huashan-charm": {
     "name": "華山護符",
@@ -856,7 +901,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-jianghu/songshan-gloves-a": {
     "name": "嵩山護手",
@@ -875,7 +921,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-jianghu/songshan-gloves-b": {
     "name": "嵩山護腕",
@@ -894,7 +941,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-jianghu/songshan-boots-a": {
     "name": "嵩山快靴",
@@ -913,7 +961,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-jianghu/songshan-boots-b": {
     "name": "嵩山戰靴",
@@ -932,7 +981,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-jianghu/songshan-charm": {
     "name": "嵩山護符",
@@ -951,7 +1001,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-jianghu/riyue-gloves-a": {
     "name": "日月護手",
@@ -970,7 +1021,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-jianghu/riyue-gloves-b": {
     "name": "日月護腕",
@@ -989,7 +1041,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-jianghu/riyue-boots-a": {
     "name": "日月快靴",
@@ -1008,7 +1061,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-jianghu/riyue-boots-b": {
     "name": "日月戰靴",
@@ -1027,7 +1081,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-jianghu/riyue-charm": {
     "name": "日月護符",
@@ -1046,7 +1101,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-pili/sanren-gloves-a": {
     "name": "苦境護手",
@@ -1065,7 +1121,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3600,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-pili/sanren-gloves-b": {
     "name": "苦境護腕",
@@ -1084,7 +1141,8 @@ export const SECT_GEAR = {
       "ac": 7
     },
     "value": 4650,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 126
   },
   "w-pili/sanren-boots-a": {
     "name": "苦境快靴",
@@ -1103,7 +1161,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2300,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-pili/sanren-boots-b": {
     "name": "苦境戰靴",
@@ -1122,7 +1181,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3100,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 108
   },
   "w-pili/sanren-charm": {
     "name": "苦境護符",
@@ -1141,7 +1201,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-pili/yidu-gloves-a": {
     "name": "異度護手",
@@ -1160,7 +1221,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3600,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-pili/yidu-gloves-b": {
     "name": "異度護腕",
@@ -1179,7 +1241,8 @@ export const SECT_GEAR = {
       "ac": 7
     },
     "value": 4650,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 126
   },
   "w-pili/yidu-boots-a": {
     "name": "異度快靴",
@@ -1198,7 +1261,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2300,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-pili/yidu-boots-b": {
     "name": "異度戰靴",
@@ -1217,7 +1281,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3100,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 108
   },
   "w-pili/yidu-charm": {
     "name": "異度護符",
@@ -1236,7 +1301,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-pili/rumen-gloves-a": {
     "name": "儒門護手",
@@ -1255,7 +1321,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3600,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-pili/rumen-gloves-b": {
     "name": "儒門護腕",
@@ -1274,7 +1341,8 @@ export const SECT_GEAR = {
       "ac": 7
     },
     "value": 4650,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 126
   },
   "w-pili/rumen-boots-a": {
     "name": "儒門快靴",
@@ -1293,7 +1361,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2300,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-pili/rumen-boots-b": {
     "name": "儒門戰靴",
@@ -1312,7 +1381,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3100,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 108
   },
   "w-pili/rumen-charm": {
     "name": "儒門護符",
@@ -1331,7 +1401,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-pili/tianmo-gloves-a": {
     "name": "魔界護手",
@@ -1350,7 +1421,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3600,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-pili/tianmo-gloves-b": {
     "name": "魔界護腕",
@@ -1369,7 +1441,8 @@ export const SECT_GEAR = {
       "ac": 7
     },
     "value": 4650,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 126
   },
   "w-pili/tianmo-boots-a": {
     "name": "魔界快靴",
@@ -1388,7 +1461,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2300,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-pili/tianmo-boots-b": {
     "name": "魔界戰靴",
@@ -1407,7 +1481,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3100,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 108
   },
   "w-pili/tianmo-charm": {
     "name": "魔界護符",
@@ -1426,7 +1501,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-pili/shenzu-gloves-a": {
     "name": "天外護手",
@@ -1445,7 +1521,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3600,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-pili/shenzu-gloves-b": {
     "name": "天外護腕",
@@ -1464,7 +1541,8 @@ export const SECT_GEAR = {
       "ac": 7
     },
     "value": 4650,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 126
   },
   "w-pili/shenzu-boots-a": {
     "name": "天外快靴",
@@ -1483,7 +1561,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2300,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-pili/shenzu-boots-b": {
     "name": "天外戰靴",
@@ -1502,7 +1581,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3100,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 108
   },
   "w-pili/shenzu-charm": {
     "name": "天外護符",
@@ -1521,7 +1601,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiuzhen/wudang-gloves-a": {
     "name": "武當護手",
@@ -1540,7 +1621,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3600,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiuzhen/wudang-gloves-b": {
     "name": "武當護腕",
@@ -1559,7 +1641,8 @@ export const SECT_GEAR = {
       "ac": 7
     },
     "value": 4650,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 126
   },
   "w-xiuzhen/wudang-boots-a": {
     "name": "武當快靴",
@@ -1578,7 +1661,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2300,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 98
   },
   "w-xiuzhen/wudang-boots-b": {
     "name": "武當戰靴",
@@ -1597,7 +1681,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3100,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 108
   },
   "w-xiuzhen/wudang-charm": {
     "name": "武當護符",
@@ -1616,7 +1701,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 98
   },
   "w-xiuzhen/quanzhen-gloves-a": {
     "name": "修真全真護手",
@@ -1635,7 +1721,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3600,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiuzhen/quanzhen-gloves-b": {
     "name": "修真全真護腕",
@@ -1654,7 +1741,8 @@ export const SECT_GEAR = {
       "ac": 7
     },
     "value": 4650,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 126
   },
   "w-xiuzhen/quanzhen-boots-a": {
     "name": "修真全真快靴",
@@ -1673,7 +1761,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2300,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 98
   },
   "w-xiuzhen/quanzhen-boots-b": {
     "name": "修真全真戰靴",
@@ -1692,7 +1781,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3100,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 108
   },
   "w-xiuzhen/quanzhen-charm": {
     "name": "修真全真護符",
@@ -1711,7 +1801,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 98
   },
   "w-fengyun/tianxia-gloves-a": {
     "name": "天下護手",
@@ -1730,7 +1821,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-fengyun/tianxia-gloves-b": {
     "name": "天下護腕",
@@ -1749,7 +1841,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-fengyun/tianxia-boots-a": {
     "name": "天下快靴",
@@ -1768,7 +1861,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-fengyun/tianxia-boots-b": {
     "name": "天下戰靴",
@@ -1787,7 +1881,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-fengyun/tianxia-charm": {
     "name": "天下護符",
@@ -1806,7 +1901,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-kok/warrior-gloves-a": {
     "name": "王國戰士護手",
@@ -1825,7 +1921,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-kok/warrior-gloves-b": {
     "name": "王國戰士護腕",
@@ -1844,7 +1941,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-kok/warrior-boots-a": {
     "name": "王國戰士快靴",
@@ -1863,7 +1961,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-kok/warrior-boots-b": {
     "name": "王國戰士戰靴",
@@ -1882,7 +1981,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-kok/warrior-charm": {
     "name": "王國戰士護符",
@@ -1901,7 +2001,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-kok/arcane-gloves-a": {
     "name": "王國法師護手",
@@ -1920,7 +2021,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-kok/arcane-gloves-b": {
     "name": "王國法師護腕",
@@ -1939,7 +2041,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-kok/arcane-boots-a": {
     "name": "王國法師快靴",
@@ -1958,7 +2061,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-kok/arcane-boots-b": {
     "name": "王國法師戰靴",
@@ -1977,7 +2081,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-kok/arcane-charm": {
     "name": "王國法師護符",
@@ -1996,7 +2101,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-lost/temple-gloves-a": {
     "name": "光明護手",
@@ -2015,7 +2121,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-lost/temple-gloves-b": {
     "name": "光明護腕",
@@ -2034,7 +2141,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-lost/temple-boots-a": {
     "name": "光明快靴",
@@ -2053,7 +2161,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 78
   },
   "w-lost/temple-boots-b": {
     "name": "光明戰靴",
@@ -2072,7 +2181,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-lost/temple-charm": {
     "name": "光明護符",
@@ -2091,7 +2201,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-lost/thieves-gloves-a": {
     "name": "失落盜賊護手",
@@ -2110,7 +2221,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-lost/thieves-gloves-b": {
     "name": "失落盜賊護腕",
@@ -2129,7 +2241,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-lost/thieves-boots-a": {
     "name": "失落盜賊快靴",
@@ -2148,7 +2261,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 78
   },
   "w-lost/thieves-boots-b": {
     "name": "失落盜賊戰靴",
@@ -2167,7 +2281,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-lost/thieves-charm": {
     "name": "失落盜賊護符",
@@ -2186,7 +2301,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "capital/mercenary-gloves-a": {
     "name": "傭兵護手",
@@ -2205,7 +2321,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "capital/mercenary-gloves-b": {
     "name": "傭兵護腕",
@@ -2224,7 +2341,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "capital/mercenary-boots-a": {
     "name": "傭兵快靴",
@@ -2243,7 +2361,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "capital/mercenary-boots-b": {
     "name": "傭兵戰靴",
@@ -2262,7 +2381,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "capital/mercenary-charm": {
     "name": "傭兵護符",
@@ -2281,7 +2401,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "ruins/relic-gloves-a": {
     "name": "遺跡護手",
@@ -2300,7 +2421,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "ruins/relic-gloves-b": {
     "name": "遺跡護腕",
@@ -2319,7 +2441,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "ruins/relic-boots-a": {
     "name": "遺跡快靴",
@@ -2338,7 +2461,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "ruins/relic-boots-b": {
     "name": "遺跡戰靴",
@@ -2357,7 +2481,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "ruins/relic-charm": {
     "name": "遺跡護符",
@@ -2376,7 +2501,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "wilds/drifter-gloves-a": {
     "name": "流浪護手",
@@ -2395,7 +2521,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "wilds/drifter-gloves-b": {
     "name": "流浪護腕",
@@ -2414,7 +2541,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "wilds/drifter-boots-a": {
     "name": "流浪快靴",
@@ -2433,7 +2561,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "wilds/drifter-boots-b": {
     "name": "流浪戰靴",
@@ -2452,7 +2581,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "wilds/drifter-charm": {
     "name": "流浪護符",
@@ -2471,7 +2601,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "capital/royalguard-gloves-a": {
     "name": "近衛護手",
@@ -2490,7 +2621,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "capital/royalguard-gloves-b": {
     "name": "近衛護腕",
@@ -2509,7 +2641,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "capital/royalguard-boots-a": {
     "name": "近衛快靴",
@@ -2528,7 +2661,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "capital/royalguard-boots-b": {
     "name": "近衛戰靴",
@@ -2547,7 +2681,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "capital/royalguard-charm": {
     "name": "近衛護符",
@@ -2566,7 +2701,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "hasuha/mhschool-gloves-a": {
     "name": "機甲護手",
@@ -2585,7 +2721,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "hasuha/mhschool-gloves-b": {
     "name": "機甲護腕",
@@ -2604,7 +2741,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "hasuha/mhschool-boots-a": {
     "name": "機甲快靴",
@@ -2623,7 +2761,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "hasuha/mhschool-boots-b": {
     "name": "機甲戰靴",
@@ -2642,7 +2781,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "hasuha/mhschool-charm": {
     "name": "機甲護符",
@@ -2661,7 +2801,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-xiake/gaibang-gloves-a": {
     "name": "丐幫護手",
@@ -2680,7 +2821,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/gaibang-gloves-b": {
     "name": "丐幫護腕",
@@ -2699,7 +2841,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/gaibang-boots-a": {
     "name": "丐幫快靴",
@@ -2718,7 +2861,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/gaibang-boots-b": {
     "name": "丐幫戰靴",
@@ -2737,7 +2881,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/gaibang-charm": {
     "name": "丐幫護符",
@@ -2756,7 +2901,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-xiake/emei-gloves-a": {
     "name": "峨嵋護手",
@@ -2775,7 +2921,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/emei-gloves-b": {
     "name": "峨嵋護腕",
@@ -2794,7 +2941,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/emei-boots-a": {
     "name": "峨嵋快靴",
@@ -2813,7 +2961,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/emei-boots-b": {
     "name": "峨嵋戰靴",
@@ -2832,7 +2981,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/emei-charm": {
     "name": "峨嵋護符",
@@ -2851,7 +3001,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-xiake/kongtong-gloves-a": {
     "name": "崆峒護手",
@@ -2870,7 +3021,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/kongtong-gloves-b": {
     "name": "崆峒護腕",
@@ -2889,7 +3041,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/kongtong-boots-a": {
     "name": "崆峒快靴",
@@ -2908,7 +3061,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/kongtong-boots-b": {
     "name": "崆峒戰靴",
@@ -2927,7 +3081,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/kongtong-charm": {
     "name": "崆峒護符",
@@ -2946,7 +3101,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-xiake/taohua-gloves-a": {
     "name": "桃花護手",
@@ -2965,7 +3121,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/taohua-gloves-b": {
     "name": "桃花護腕",
@@ -2984,7 +3141,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/taohua-boots-a": {
     "name": "桃花快靴",
@@ -3003,7 +3161,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/taohua-boots-b": {
     "name": "桃花戰靴",
@@ -3022,7 +3181,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/taohua-charm": {
     "name": "桃花護符",
@@ -3041,7 +3201,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-xiake/baituo-gloves-a": {
     "name": "白駝護手",
@@ -3060,7 +3221,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/baituo-gloves-b": {
     "name": "白駝護腕",
@@ -3079,7 +3241,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/baituo-boots-a": {
     "name": "白駝快靴",
@@ -3098,7 +3261,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/baituo-boots-b": {
     "name": "白駝戰靴",
@@ -3117,7 +3281,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/baituo-charm": {
     "name": "白駝護符",
@@ -3136,7 +3301,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-xiake/xingxiu-gloves-a": {
     "name": "星宿護手",
@@ -3155,7 +3321,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/xingxiu-gloves-b": {
     "name": "星宿護腕",
@@ -3174,7 +3341,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/xingxiu-boots-a": {
     "name": "星宿快靴",
@@ -3193,7 +3361,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/xingxiu-boots-b": {
     "name": "星宿戰靴",
@@ -3212,7 +3381,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/xingxiu-charm": {
     "name": "星宿護符",
@@ -3231,7 +3401,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-xiake/shenlong-gloves-a": {
     "name": "神龍護手",
@@ -3250,7 +3421,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/shenlong-gloves-b": {
     "name": "神龍護腕",
@@ -3269,7 +3441,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/shenlong-boots-a": {
     "name": "神龍快靴",
@@ -3288,7 +3461,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/shenlong-boots-b": {
     "name": "神龍戰靴",
@@ -3307,7 +3481,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/shenlong-charm": {
     "name": "神龍護符",
@@ -3326,7 +3501,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-xiake/lingjiu-gloves-a": {
     "name": "靈鷲護手",
@@ -3345,7 +3521,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/lingjiu-gloves-b": {
     "name": "靈鷲護腕",
@@ -3364,7 +3541,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/lingjiu-boots-a": {
     "name": "靈鷲快靴",
@@ -3383,7 +3561,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/lingjiu-boots-b": {
     "name": "靈鷲戰靴",
@@ -3402,7 +3581,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/lingjiu-charm": {
     "name": "靈鷲護符",
@@ -3421,7 +3601,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-xiake/wudu-gloves-a": {
     "name": "五毒護手",
@@ -3440,7 +3621,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/wudu-gloves-b": {
     "name": "五毒護腕",
@@ -3459,7 +3641,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/wudu-boots-a": {
     "name": "五毒快靴",
@@ -3478,7 +3661,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/wudu-boots-b": {
     "name": "五毒戰靴",
@@ -3497,7 +3681,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/wudu-charm": {
     "name": "五毒護符",
@@ -3516,7 +3701,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-xiake/dali-gloves-a": {
     "name": "大理護手",
@@ -3535,7 +3721,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/dali-gloves-b": {
     "name": "大理護腕",
@@ -3554,7 +3741,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/dali-boots-a": {
     "name": "大理快靴",
@@ -3573,7 +3761,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/dali-boots-b": {
     "name": "大理戰靴",
@@ -3592,7 +3781,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/dali-charm": {
     "name": "大理護符",
@@ -3611,7 +3801,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-xiake/xueshan-gloves-a": {
     "name": "雪山護手",
@@ -3630,7 +3821,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/xueshan-gloves-b": {
     "name": "雪山護腕",
@@ -3649,7 +3841,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/xueshan-boots-a": {
     "name": "雪山快靴",
@@ -3668,7 +3861,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/xueshan-boots-b": {
     "name": "雪山戰靴",
@@ -3687,7 +3881,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/xueshan-charm": {
     "name": "雪山護符",
@@ -3706,7 +3901,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-jianghu/hengshan-gloves-a": {
     "name": "衡山護手",
@@ -3725,7 +3921,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-jianghu/hengshan-gloves-b": {
     "name": "衡山護腕",
@@ -3744,7 +3941,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-jianghu/hengshan-boots-a": {
     "name": "衡山快靴",
@@ -3763,7 +3961,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-jianghu/hengshan-boots-b": {
     "name": "衡山戰靴",
@@ -3782,7 +3981,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-jianghu/hengshan-charm": {
     "name": "衡山護符",
@@ -3801,7 +4001,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-jianghu/hengshan2-gloves-a": {
     "name": "恆山護手",
@@ -3820,7 +4021,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-jianghu/hengshan2-gloves-b": {
     "name": "恆山護腕",
@@ -3839,7 +4041,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-jianghu/hengshan2-boots-a": {
     "name": "恆山快靴",
@@ -3858,7 +4061,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-jianghu/hengshan2-boots-b": {
     "name": "恆山戰靴",
@@ -3877,7 +4081,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-jianghu/hengshan2-charm": {
     "name": "恆山護符",
@@ -3896,7 +4101,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-jianghu/taishan-gloves-a": {
     "name": "泰山護手",
@@ -3915,7 +4121,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-jianghu/taishan-gloves-b": {
     "name": "泰山護腕",
@@ -3934,7 +4141,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-jianghu/taishan-boots-a": {
     "name": "泰山快靴",
@@ -3953,7 +4161,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-jianghu/taishan-boots-b": {
     "name": "泰山戰靴",
@@ -3972,7 +4181,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-jianghu/taishan-charm": {
     "name": "泰山護符",
@@ -3991,7 +4201,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-jianghu/qingcheng-gloves-a": {
     "name": "青城護手",
@@ -4010,7 +4221,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-jianghu/qingcheng-gloves-b": {
     "name": "青城護腕",
@@ -4029,7 +4241,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-jianghu/qingcheng-boots-a": {
     "name": "青城快靴",
@@ -4048,7 +4261,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-jianghu/qingcheng-boots-b": {
     "name": "青城戰靴",
@@ -4067,7 +4281,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-jianghu/qingcheng-charm": {
     "name": "青城護符",
@@ -4086,7 +4301,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-pili/fomen-gloves-a": {
     "name": "佛門護手",
@@ -4105,7 +4321,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3600,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-pili/fomen-gloves-b": {
     "name": "佛門護腕",
@@ -4124,7 +4341,8 @@ export const SECT_GEAR = {
       "ac": 7
     },
     "value": 4650,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 126
   },
   "w-pili/fomen-boots-a": {
     "name": "佛門快靴",
@@ -4143,7 +4361,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2300,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-pili/fomen-boots-b": {
     "name": "佛門戰靴",
@@ -4162,7 +4381,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3100,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 108
   },
   "w-pili/fomen-charm": {
     "name": "佛門護符",
@@ -4181,7 +4401,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-pili/xuanzong-gloves-a": {
     "name": "玄宗護手",
@@ -4200,7 +4421,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3600,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-pili/xuanzong-gloves-b": {
     "name": "玄宗護腕",
@@ -4219,7 +4441,8 @@ export const SECT_GEAR = {
       "ac": 7
     },
     "value": 4650,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 126
   },
   "w-pili/xuanzong-boots-a": {
     "name": "玄宗快靴",
@@ -4238,7 +4461,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2300,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-pili/xuanzong-boots-b": {
     "name": "玄宗戰靴",
@@ -4257,7 +4481,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3100,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 108
   },
   "w-pili/xuanzong-charm": {
     "name": "玄宗護符",
@@ -4276,7 +4501,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-pili/daozong-gloves-a": {
     "name": "刀宗護手",
@@ -4295,7 +4521,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3600,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-pili/daozong-gloves-b": {
     "name": "刀宗護腕",
@@ -4314,7 +4541,8 @@ export const SECT_GEAR = {
       "ac": 7
     },
     "value": 4650,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 126
   },
   "w-pili/daozong-boots-a": {
     "name": "刀宗快靴",
@@ -4333,7 +4561,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2300,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-pili/daozong-boots-b": {
     "name": "刀宗戰靴",
@@ -4352,7 +4581,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3100,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 108
   },
   "w-pili/daozong-charm": {
     "name": "刀宗護符",
@@ -4371,7 +4601,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiuzhen/shushan-gloves-a": {
     "name": "蜀山護手",
@@ -4390,7 +4621,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3600,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiuzhen/shushan-gloves-b": {
     "name": "蜀山護腕",
@@ -4409,7 +4641,8 @@ export const SECT_GEAR = {
       "ac": 7
     },
     "value": 4650,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 126
   },
   "w-xiuzhen/shushan-boots-a": {
     "name": "蜀山快靴",
@@ -4428,7 +4661,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2300,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 98
   },
   "w-xiuzhen/shushan-boots-b": {
     "name": "蜀山戰靴",
@@ -4447,7 +4681,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3100,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 108
   },
   "w-xiuzhen/shushan-charm": {
     "name": "蜀山護符",
@@ -4466,7 +4701,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 98
   },
   "w-xiuzhen/penglai-gloves-a": {
     "name": "蓬萊護手",
@@ -4485,7 +4721,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3600,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiuzhen/penglai-gloves-b": {
     "name": "蓬萊護腕",
@@ -4504,7 +4741,8 @@ export const SECT_GEAR = {
       "ac": 7
     },
     "value": 4650,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 126
   },
   "w-xiuzhen/penglai-boots-a": {
     "name": "蓬萊快靴",
@@ -4523,7 +4761,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2300,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 98
   },
   "w-xiuzhen/penglai-boots-b": {
     "name": "蓬萊戰靴",
@@ -4542,7 +4781,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3100,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 108
   },
   "w-xiuzhen/penglai-charm": {
     "name": "蓬萊護符",
@@ -4561,7 +4801,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 98
   },
   "w-fengyun/wushuang-gloves-a": {
     "name": "無雙護手",
@@ -4580,7 +4821,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-fengyun/wushuang-gloves-b": {
     "name": "無雙護腕",
@@ -4599,7 +4841,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-fengyun/wushuang-boots-a": {
     "name": "無雙快靴",
@@ -4618,7 +4861,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-fengyun/wushuang-boots-b": {
     "name": "無雙戰靴",
@@ -4637,7 +4881,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-fengyun/wushuang-charm": {
     "name": "無雙護符",
@@ -4656,7 +4901,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-dream/tianjian-gloves-a": {
     "name": "天劍護手",
@@ -4675,7 +4921,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-dream/tianjian-gloves-b": {
     "name": "天劍護腕",
@@ -4694,7 +4941,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-dream/tianjian-boots-a": {
     "name": "天劍快靴",
@@ -4713,7 +4961,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "w-dream/tianjian-boots-b": {
     "name": "天劍戰靴",
@@ -4732,7 +4981,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-dream/tianjian-charm": {
     "name": "天劍護符",
@@ -4751,7 +5001,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-dream/yufa-gloves-a": {
     "name": "御法護手",
@@ -4770,7 +5021,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-dream/yufa-gloves-b": {
     "name": "御法護腕",
@@ -4789,7 +5041,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-dream/yufa-boots-a": {
     "name": "御法快靴",
@@ -4808,7 +5061,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "w-dream/yufa-boots-b": {
     "name": "御法戰靴",
@@ -4827,7 +5081,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-dream/yufa-charm": {
     "name": "御法護符",
@@ -4846,7 +5101,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-dream/huangji-gloves-a": {
     "name": "皇極護手",
@@ -4865,7 +5121,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-dream/huangji-gloves-b": {
     "name": "皇極護腕",
@@ -4884,7 +5141,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-dream/huangji-boots-a": {
     "name": "皇極快靴",
@@ -4903,7 +5161,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "w-dream/huangji-boots-b": {
     "name": "皇極戰靴",
@@ -4922,7 +5181,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-dream/huangji-charm": {
     "name": "皇極護符",
@@ -4941,7 +5201,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-eastern/xueting-gloves-a": {
     "name": "雪亭護手",
@@ -4960,7 +5221,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-eastern/xueting-gloves-b": {
     "name": "雪亭護腕",
@@ -4979,7 +5241,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-eastern/xueting-boots-a": {
     "name": "雪亭快靴",
@@ -4998,7 +5261,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "w-eastern/xueting-boots-b": {
     "name": "雪亭戰靴",
@@ -5017,7 +5281,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-eastern/xueting-charm": {
     "name": "雪亭護符",
@@ -5036,7 +5301,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-eastern/tianchao-gloves-a": {
     "name": "天朝護手",
@@ -5055,7 +5321,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-eastern/tianchao-gloves-b": {
     "name": "天朝護腕",
@@ -5074,7 +5341,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-eastern/tianchao-boots-a": {
     "name": "天朝快靴",
@@ -5093,7 +5361,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "w-eastern/tianchao-boots-b": {
     "name": "天朝戰靴",
@@ -5112,7 +5381,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-eastern/tianchao-charm": {
     "name": "天朝護符",
@@ -5131,7 +5401,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-eastern/fengshan-gloves-a": {
     "name": "封山護手",
@@ -5150,7 +5421,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-eastern/fengshan-gloves-b": {
     "name": "封山護腕",
@@ -5169,7 +5441,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-eastern/fengshan-boots-a": {
     "name": "封山快靴",
@@ -5188,7 +5461,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "w-eastern/fengshan-boots-b": {
     "name": "封山戰靴",
@@ -5207,7 +5481,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-eastern/fengshan-charm": {
     "name": "封山護符",
@@ -5226,7 +5501,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-eastern/baixiang-gloves-a": {
     "name": "白象護手",
@@ -5245,7 +5521,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-eastern/baixiang-gloves-b": {
     "name": "白象護腕",
@@ -5264,7 +5541,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-eastern/baixiang-boots-a": {
     "name": "白象快靴",
@@ -5283,7 +5561,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "w-eastern/baixiang-boots-b": {
     "name": "白象戰靴",
@@ -5302,7 +5581,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-eastern/baixiang-charm": {
     "name": "白象護符",
@@ -5321,7 +5601,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-dream/jiangjin-gloves-a": {
     "name": "江津護手",
@@ -5340,7 +5621,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-dream/jiangjin-gloves-b": {
     "name": "江津護腕",
@@ -5359,7 +5641,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3750,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-dream/jiangjin-boots-a": {
     "name": "江津快靴",
@@ -5378,7 +5661,8 @@ export const SECT_GEAR = {
       "ac": 3
     },
     "value": 1700,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 54
   },
   "w-dream/jiangjin-boots-b": {
     "name": "江津戰靴",
@@ -5397,7 +5681,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2400,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-dream/jiangjin-charm": {
     "name": "江津護符",
@@ -5416,7 +5701,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-xiake/xiake-quanzhen-gloves-a": {
     "name": "俠客全真護手",
@@ -5435,7 +5721,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiake/xiake-quanzhen-gloves-b": {
     "name": "俠客全真護腕",
@@ -5454,7 +5741,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiake/xiake-quanzhen-boots-a": {
     "name": "俠客全真快靴",
@@ -5473,7 +5761,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 73
   },
   "w-xiake/xiake-quanzhen-boots-b": {
     "name": "俠客全真戰靴",
@@ -5492,7 +5781,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-xiake/xiake-quanzhen-charm": {
     "name": "俠客全真護符",
@@ -5511,7 +5801,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 73
   },
   "w-fengyun/jinshi-gloves-a": {
     "name": "金獅護手",
@@ -5530,7 +5821,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-fengyun/jinshi-gloves-b": {
     "name": "金獅護腕",
@@ -5549,7 +5841,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-fengyun/jinshi-boots-a": {
     "name": "金獅快靴",
@@ -5568,7 +5861,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-fengyun/jinshi-boots-b": {
     "name": "金獅戰靴",
@@ -5587,7 +5881,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-fengyun/jinshi-charm": {
     "name": "金獅護符",
@@ -5606,7 +5901,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-kok/priest-gloves-a": {
     "name": "牧師護手",
@@ -5625,7 +5921,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-kok/priest-gloves-b": {
     "name": "牧師護腕",
@@ -5644,7 +5941,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-kok/priest-boots-a": {
     "name": "牧師快靴",
@@ -5663,7 +5961,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-kok/priest-boots-b": {
     "name": "牧師戰靴",
@@ -5682,7 +5981,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-kok/priest-charm": {
     "name": "牧師護符",
@@ -5701,7 +6001,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-kok/kok-thieves-gloves-a": {
     "name": "王國盜賊護手",
@@ -5720,7 +6021,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-kok/kok-thieves-gloves-b": {
     "name": "王國盜賊護腕",
@@ -5739,7 +6041,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-kok/kok-thieves-boots-a": {
     "name": "王國盜賊快靴",
@@ -5758,7 +6061,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 72
   },
   "w-kok/kok-thieves-boots-b": {
     "name": "王國盜賊戰靴",
@@ -5777,7 +6081,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-kok/kok-thieves-charm": {
     "name": "王國盜賊護符",
@@ -5796,7 +6101,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2800,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 72
   },
   "w-lost/lost-warrior-gloves-a": {
     "name": "失落戰士護手",
@@ -5815,7 +6121,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-lost/lost-warrior-gloves-b": {
     "name": "失落戰士護腕",
@@ -5834,7 +6141,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-lost/lost-warrior-boots-a": {
     "name": "失落戰士快靴",
@@ -5853,7 +6161,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 78
   },
   "w-lost/lost-warrior-boots-b": {
     "name": "失落戰士戰靴",
@@ -5872,7 +6181,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-lost/lost-warrior-charm": {
     "name": "失落戰士護符",
@@ -5891,7 +6201,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-lost/lost-knight-gloves-a": {
     "name": "失落騎士護手",
@@ -5910,7 +6221,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-lost/lost-knight-gloves-b": {
     "name": "失落騎士護腕",
@@ -5929,7 +6241,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-lost/lost-knight-boots-a": {
     "name": "失落騎士快靴",
@@ -5948,7 +6261,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 78
   },
   "w-lost/lost-knight-boots-b": {
     "name": "失落騎士戰靴",
@@ -5967,7 +6281,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-lost/lost-knight-charm": {
     "name": "失落騎士護符",
@@ -5986,7 +6301,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-lost/lost-arcane-gloves-a": {
     "name": "失落法師護手",
@@ -6005,7 +6321,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-lost/lost-arcane-gloves-b": {
     "name": "失落法師護腕",
@@ -6024,7 +6341,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 4200,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-lost/lost-arcane-boots-a": {
     "name": "失落法師快靴",
@@ -6043,7 +6361,8 @@ export const SECT_GEAR = {
       "ac": 4
     },
     "value": 2000,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 78
   },
   "w-lost/lost-arcane-boots-b": {
     "name": "失落法師戰靴",
@@ -6062,7 +6381,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2750,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 90
   },
   "w-lost/lost-arcane-charm": {
     "name": "失落法師護符",
@@ -6081,7 +6401,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 90
   },
   "w-xiuzhen/xiuzhen-shaolin-gloves-a": {
     "name": "修真少林護手",
@@ -6100,7 +6421,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3600,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 108
   },
   "w-xiuzhen/xiuzhen-shaolin-gloves-b": {
     "name": "修真少林護腕",
@@ -6119,7 +6441,8 @@ export const SECT_GEAR = {
       "ac": 7
     },
     "value": 4650,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 126
   },
   "w-xiuzhen/xiuzhen-shaolin-boots-a": {
     "name": "修真少林快靴",
@@ -6138,7 +6461,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 2300,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 98
   },
   "w-xiuzhen/xiuzhen-shaolin-boots-b": {
     "name": "修真少林戰靴",
@@ -6157,7 +6481,8 @@ export const SECT_GEAR = {
       "ac": 6
     },
     "value": 3100,
-    "weight": 2
+    "weight": 2,
+    "dropLevel": 108
   },
   "w-xiuzhen/xiuzhen-shaolin-charm": {
     "name": "修真少林護符",
@@ -6176,7 +6501,8 @@ export const SECT_GEAR = {
       "ac": 5
     },
     "value": 3300,
-    "weight": 1
+    "weight": 1,
+    "dropLevel": 98
   }
 };
 
