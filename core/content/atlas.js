@@ -1543,3 +1543,28 @@ LANDMARKS.push(
   ['紅岩旅店', 'fillmore/inn'],
   ['斷劍酒館', 'fillmore/tavern'],
 );
+// 藍圖中已規劃但尚未獨立成房的高階地點：先以別名指向現有對應場景，讓 travel／path 可直達。
+LANDMARKS.push(
+  ['萬壽道藏', 'w-xiake/peach-cave', { alias: true }],
+  ['百花谷', 'w-xiake/peach-cave', { alias: true }],
+  ['絕情谷底', 'w-xiake/jueqing-gate', { alias: true }],
+  ['皇城密庫', 'w-jianghu/cliff-top', { alias: true }],
+  ['梅莊', 'w-jianghu/inn', { alias: true }],
+  ['福威鏢局', 'w-xiake/escort', { alias: true }],
+  ['鎖妖塔', 'w-xiuzhen/qin-tomb', { alias: true }],
+  ['天界・南天門', 'w-xiuzhen/western-heaven', { alias: true }],
+  ['凌霄寶殿', 'w-xiuzhen/western-heaven', { alias: true }],
+  ['六天之界', 'w-pili/end-wilds', { alias: true }],
+  ['凌雲窟', 'w-fengyun/roc-cliff', { alias: true }],
+  ['拜劍山莊', 'w-fengyun/stands', { alias: true }],
+  ['金錢幫', 'w-fengyun/tea-pavilion', { alias: true }],
+  ['精靈月光城', 'w-kok/redstone-gate', { alias: true }],
+  ['死靈塔', 'w-kok/tavern', { alias: true }],
+  ['月光村', 'w-lost/entry', { alias: true }],
+  ['沉沒王宮', 'w-lost/sunken-gate', { alias: true }],
+  ['平安京', 'w-dream/plaza', { alias: true }],
+  ['天朝京城', 'w-eastern/east-town', { alias: true }],
+  ['諾頓王國', 'w-eastern/west-road', { alias: true }],
+  ['AP 騎士團駐地', 'capital/plaza', { alias: true }],
+  ['費摩爾皇都', 'fillmore/port', { alias: true }],
+);

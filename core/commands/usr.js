@@ -296,7 +296,7 @@ export default [
     },
   },
   {
-    name: 'top', aliases: ['排行'], free: true, usage: 'top [exp|realm|wealth|fame|tower]', help: '排行榜。',
+    name: 'top', aliases: ['排行', 'ranking', '兵器譜', '百曉生兵器譜'], free: true, usage: 'top [exp|realm|wealth|fame|tower]', help: '排行榜。ranking／兵器譜為百曉生兵器譜的別名，可查江湖前十。',
     fn(me, arg, w) {
       const key = ['exp', 'realm', 'wealth', 'fame', 'tower'].includes(arg) ? arg : 'exp';
       const names = { exp: '經驗', realm: '境界', wealth: '財富', fame: '名聲', tower: '試煉塔' };
