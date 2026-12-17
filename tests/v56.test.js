@@ -17,12 +17,12 @@ const DIR_RE = {
   northeast: /東北/, northwest: /西北/, southeast: /東南/, southwest: /西南/,
 };
 
-test('全地圖連接徹查：616 房出口存在、同區與跨區互逆（既定例外除外）、所有房間可達（fly 客艙除外）、風雲城描述與出口一致', () => {
+test('全地圖連接徹查：628 房出口存在、同區與跨區互逆（既定例外除外）、所有房間可達（fly 客艙除外）、風雲城描述與出口一致', () => {
   const w = makeWorld();
   const rooms = [...w.rooms.values()];
-  assert.equal(rooms.length, 616);
+  assert.equal(rooms.length, 628);
   const zoneIds = [...new Set(rooms.map((r) => r.zone))];
-  assert.equal(zoneIds.length, 22);
+  assert.equal(zoneIds.length, 23);
 
   const byId = new Map(rooms.map((r) => [r.id, r]));
   const dangling = [];

@@ -3,6 +3,8 @@
 // 不在這裡改任何 zone 原始檔；installLevelRebalance 必須在 installLevelLoot 之前、
 // world.load 之前呼叫（core/content/index.js），這樣掉落分級與 world.validate 都看到新等級。
 
+import { SECT_ERRANDS } from './quests.js';
+
 export const LEVEL_CAP = 459;
 
 // 以 protoId 對應（同名角色以 id 精準分派）：
@@ -436,6 +438,17 @@ export function installLevelRebalance(zones, skills = {}) {
     liWarrior.drops ||= [];
     if (!liWarrior.drops.some((d) => d && (d.item === 'common/jindan-pill' || String(d.item).endsWith('/jindan-pill')))) {
       liWarrior.drops.push({ item: 'common/jindan-pill', chance: 0.45 });
+    }
+  }
+  // 所有 collect 師門差事的提示怪都保證掉任務物（掉落帶抽籤會隨內容增加而變動，不能靠運氣）。
+  for (const e of SECT_ERRANDS) {
+    if (!e || e.kind !== 'collect' || !e.hintNpc || !e.item) continue;
+    const [zid, key] = e.hintNpc.split('/');
+    const npc = zones[zid]?.npcs?.[key];
+    if (!npc) continue;
+    npc.drops ||= [];
+    if (!npc.drops.some((d) => d && (d.item === e.item || String(d.item).endsWith(`/${e.item.split('/').pop()}`)))) {
+      npc.drops.push({ item: e.item, chance: 0.45 });
     }
   }
   return zones;

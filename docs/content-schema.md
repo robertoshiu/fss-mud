@@ -376,3 +376,14 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 - **世界地圖**：`core/content/atlas.js` 的 `LANDMARKS` 由 49 增至 309 筆（163 個主名＋146 個別名；九個異界各 10 個主要地標、22 個 optional、2 間新客棧）；`nav.js` 的 `resolve` 先比對當前世界的同名地標／房間，`listLandmarks` 只列主名。新增 `w-xiuzhen/inn` 同福客棧、`mountains/cloud-inn` 松風客棧（`inn`＋`safe`＋`shopkeeper`），揚州榮寶齋、苦境半駝廢小屋有恆星錢莊分號（`bank`＋banker）；全圖 601 房、22 個有房區域；183 間缺 details 全部補完（`tests/v62.test.js`）。w-fengyun 新增 `w-fengyun-zhengyi`、`w-fengyun-tianmen` 兩條正邪劇情（共 6 條），w-eastern／w-dream／w-lost／w-kok／w-xiuzhen 各 4 條。
 - **小地圖**：`ui.zoneMap(zone)` 每房多回傳 `safe`、`hasMaster`、`hasShop`、`hasQuest`；`web/client.js` 的 `roomNode` 以「師／店／任／安／宿」徽章與 tooltip 顯示，`web/client.css` 加 `.m-badges` 樣式。
 - **測試**：新增 `tests/v60.test.js`（區域稱號、貢獻兌換、rank2 全 56 派與風雲城流程）、`tests/v61.test.js`（高階目標／懸賞、差事 deliver／collect、pool 排除與 fallback）、`tests/v62.test.js`（601 房、details、生活機能、w-fengyun 劇情）。全量 311 pass。
+
+## 459 級重構、78 門派／168 模擬玩家與任務路線修正（feat/fengyun-sects-extra 第三波）
+
+- **NPC 等級上限 459／九階戰力**：`core/content/level-rebalance.js` 以 protoId overlay 重構原作戰力；天照帝 459、釋迦牟尼 458、棄天帝本體 457、拉克西絲 457、逍遙子 456、阿特洛玻絲／克羅索 445、黃裳 437、獨孤求敗 432、童貫 427、掃地僧 425、無忌天子 420、一頁書 415、素還真 410、三先天 400、帝釋天 400、張三豐 385、王重陽 380、無崖子 375、無名 370、東方不敗 350、風清揚 348、歐陽鋒 342、洪七公 340、喬峰（蕭峰）345、段譽 342、虛竹 340、天山童姥 342、慕容博／蕭遠山 335、鳩摩智 325、石破天 315、李秋水 310、雄霸 300、劍聖 298、葉孤城 305、令狐沖 275、左冷禪 278、岳不群 280……等；天龍角色全線升階，新增 **黃裳（L437，w-xiake/huang-shang）**、**童貫（L427，w-jianghu/tong-guan）** 與 **棄天帝本體（L457，w-pili/qitiandi-true）**，神州主線的棄天帝化身為 L405。`world.validate()` 乾淨，全服無 >459。
+- **九階境界／45 層試煉塔／tier 6–7 掉落**：`REALMS` 新增煉虛（250 萬）、合體（500 萬）、大乘（900 萬），倍率 1.55／1.65／1.80；試煉塔 30→45 層（L16–L450），登頂發「登塔者」；`level-loot.js` 新增 tier 6 傳說（L300+）／tier 7 神話（L400+）；`SECT_TARGETS` 139、`BOUNTIES` 106，L180–449 每 30 級帶各 5 個目標。
+- **78 個可拜師門派**：原 56 派＋7 個俠客 sim 轉正（峨嵋、崆峒、白駝山、星宿、神龍、大理段氏、雪山）＋15 個新派（AP 騎士團、費摩爾騎士團、諾頓聖騎士團、雪吟莊、絕刀盟、福威鏢局、江南梅莊、慕容世家、拜劍山莊、金錢幫、精靈遊俠團、死靈議會、暗影議會、崑崙派、天都）。全部 78 派各有 rank1 入門師父＋rank2 掌門（共 156 位）、至少 2 門特殊功夫、專屬兵器／防裝／秘笈／信物、師門問答與詩號。
+- **168 名模擬玩家（84 團）**：78 派各 1 團＋6 個星團非拜師勢力團（原 5 團＋星際賞金獵人團 `bountyhunter`）；新增 16 團 32 名，命名通過不互含檢查；`SECT_GEAR` 420、`SECT_ITEMS` 728。
+- **任務路線倒置根治**：`life.js` 支援 `aggressiveWhen` 條件式敵對；`story.js` 新增 10 分鐘近期擊殺快取 `p._recentKills`，新 kill／collect 步驟自動回溯認列；修正五嶽／衡山／神龍島／靈鷲宮／五毒教／苦境主幹道／失落／風雲城／異想／修真等處；新增 `tests/quest-route.test.js` 9 條 CI 規則（同房衝突、安全問話 BFS、動線倒置、等級梯度等）。
+- **第二行星費摩爾（fillmore）**：新增 `core/content/zones/fillmore.js` 12 房（皇都星港、皇都廣場、諾耶・希爾提斯騎士館、帝國競技場、王宮白銀門、皇都大道、觀星台、技師工坊、紅岩市集、斷劍酒館、紅岩旅店、紅岩高地）與 12 位 NPC；`starport/dock ↔ fillmore/port` 航線（fly）、地標、`PLANET_OF_ZONE`／`PORT_OF_PLANET` 與 `AREAS` 已接入；全圖 **628 房／23 有房區**。
+- **公開決鬥**：`fight` 新增 `duel`／`決鬥`／`公證決鬥` 別名（不觸發通緝）。
+- **測試**：新增 `tests/quest-route.test.js`（9）、`tests/v63.test.js`（5）、`tests/v64.test.js`、`tests/v65.test.js`；全量 **335 tests / 335 pass**；`node tools/bundle.mjs` 後 bundle 測試 2/2 pass。

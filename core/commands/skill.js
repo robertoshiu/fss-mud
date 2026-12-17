@@ -542,7 +542,7 @@ export default [
     },
   },
   {
-    name: 'fight', aliases: ['切磋', 'spar'], usage: 'fight [對象]', help: '切磋武藝，任一方氣血低於一半就停手。對玩家要雙方都輸入 fight 才會開始。不指定對象時自動挑附近的怪物。郭靖、蕭峰、令狐沖這些正義人物也願意指點你：他們會配合你的實力出手，打完傳授心得（help spar）。',
+    name: 'fight', aliases: ['切磋', 'spar', 'duel', '決鬥', '公證決鬥'], usage: 'fight [對象]', help: '切磋武藝，任一方氣血低於一半就停手。對玩家要雙方都輸入 fight 才會開始。不指定對象時自動挑附近的怪物。郭靖、蕭峰、令狐沖這些正義人物也願意指點你：他們會配合你的實力出手，打完傳授心得（help spar）。別名 duel／決鬥＝公開切磋，不觸發通緝。',
     fn(me, arg, w) {
       const t = arg ? findLiving(me, arg) : w.d.combat.autoTarget(me);
       if (!t) return me.tell('這裡沒有這個人。\n');

@@ -13,6 +13,7 @@ import eastwood from './zones/eastwood.js';
 import abyss from './zones/abyss.js';
 import peak from './zones/peak.js';
 import hasuha from './zones/hasuha.js';
+import fillmore from './zones/fillmore.js';
 import gate from './zones/gate.js';
 import wPili from './zones/w-pili.js';
 import wEastern from './zones/w-eastern.js';
@@ -56,13 +57,13 @@ const SECT_ZONES = {
   // 模擬玩家的手套／靴子／配飾也要注入這三個基礎區域（遺跡獵人、星際流浪者、機甲學院）。
   ruins,
   wilds,
-  hasuha,
+  hasuha, fillmore,
 };
 installSects(SECT_ZONES);
 installSectArts(SECT_ZONES);
 installRelatedArts(SECT_ZONES);
 installMonsterPerforms({
-  eastwood, abyss, peak, hasuha, ruins, wilds, village, gate, ghost, starport, capital, mountains,
+  eastwood, abyss, peak, hasuha, fillmore, ruins, wilds, village, gate, ghost, starport, capital, mountains,
   'w-eastern': wEastern, 'w-dream': wDream, 'w-jianghu': wJianghu, 'w-xiake': wXiake,
   'w-fengyun': wFengyun, 'w-kok': wKok, 'w-lost': wLost, 'w-xiuzhen': wXiuzhen, 'w-pili': wPili, sim: sims,
 });
@@ -72,7 +73,7 @@ installRelatedManuals(SECT_ZONES);
 // 必須在掉落分級之前套用，讓 installLevelLoot 與 world.validate 都看到新等級與新 NPC。
 const REBALANCE_ZONES = {
   common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood,
-  abyss, peak, hasuha, gate, 'w-eastern': wEastern, 'w-dream': wDream, 'w-jianghu': wJianghu,
+  abyss, peak, hasuha, fillmore, gate, 'w-eastern': wEastern, 'w-dream': wDream, 'w-jianghu': wJianghu,
   'w-xiake': wXiake, 'w-fengyun': wFengyun, 'w-kok': wKok, 'w-lost': wLost,
   'w-xiuzhen': wXiuzhen, 'w-pili': wPili, sim: sims,
 };
@@ -80,7 +81,7 @@ installLevelRebalance(REBALANCE_ZONES, skills);
 // 所有可擊殺角色（含野獸、NPC、師父、模擬玩家）依等級帶平均分配新防具與既有裝備掉落。
 installLevelLoot({
   common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood,
-  abyss, peak, hasuha, gate, 'w-eastern': wEastern, 'w-dream': wDream, 'w-jianghu': wJianghu,
+  abyss, peak, hasuha, fillmore, gate, 'w-eastern': wEastern, 'w-dream': wDream, 'w-jianghu': wJianghu,
   'w-xiake': wXiake, 'w-fengyun': wFengyun, 'w-kok': wKok, 'w-lost': wLost,
   'w-xiuzhen': wXiuzhen, 'w-pili': wPili, sim: sims,
 });
@@ -88,7 +89,7 @@ installLevelLoot({
 for (const [id, desc] of Object.entries(FAMILY_DESC)) if (FAMILIES[id] && desc) FAMILIES[id].desc = desc;
 
 export default {
-  zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha, gate, wEastern, wDream, wJianghu, wXiake, wFengyun, wLost, wPili, wKok, wXiuzhen, sims],
+  zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha, fillmore, gate, wEastern, wDream, wJianghu, wXiake, wFengyun, wLost, wPili, wKok, wXiuzhen, sims],
   skills,
   emotes,
   help,

@@ -29,19 +29,24 @@ export const AREAS = [
   { zone: 'hasuha', levels: '40–72', how: '王都星港搭航線（fly）' },
   { zone: 'abyss', levels: '50–85', how: '遺跡星核之間往下' },
   { zone: 'peak', levels: '70–115', how: '星隱山觀星台往上' },
-  { zone: 'tower', levels: '16–190', how: '王都西市集往北；三十層，每層擊敗守關者才能上樓' },
+  { zone: 'tower', levels: '16–450', how: '王都西市集往北；四十五層，每層擊敗守關者才能上樓' },
+  { zone: 'fillmore', levels: '80–260', how: '王都星港搭航線（fly）到費摩爾皇都星港' },
 ];
 
 // 星港航線：出發的房間 → 可以去的地方
 export const ROUTES = {
-  'starport/dock': [{ key: 'hasuha', name: '哈斯哈聯合共和國・拉特蘭港', to: 'hasuha/port', cost: 200 }],
+  'starport/dock': [
+    { key: 'hasuha', name: '哈斯哈聯合共和國・拉特蘭港', to: 'hasuha/port', cost: 200 },
+    { key: 'fillmore', name: '費摩爾帝國・皇都星港', to: 'fillmore/port', cost: 400 },
+  ],
   'hasuha/port': [{ key: 'grees', name: '德爾塔・貝倫・格利斯王都星港', to: 'starport/dock', cost: 200 }],
+  'fillmore/port': [{ key: 'grees', name: '德爾塔・貝倫・格利斯王都星港', to: 'starport/dock', cost: 400 }],
 };
 
 // 不在德爾塔・貝倫的區域
-export const PLANET_OF_ZONE = { hasuha: 'hasuha' };
-export const PLANET_NAMES = { delta: '德爾塔・貝倫', hasuha: '哈斯哈' };
-export const PORT_OF_PLANET = { delta: 'starport/dock', hasuha: 'hasuha/port' };
+export const PLANET_OF_ZONE = { hasuha: 'hasuha', fillmore: 'fillmore' };
+export const PLANET_NAMES = { delta: '德爾塔・貝倫', hasuha: '哈斯哈', fillmore: '費摩爾' };
+export const PORT_OF_PLANET = { delta: 'starport/dock', hasuha: 'hasuha/port', fillmore: 'fillmore/port' };
 
 // 九個異界的主要城鎮、門派駐地、客棧、商店與名勝（依 map-audit 逐筆驗證 room id；國度/星團客棧待建）。
 // 第三欄 { alias: true } 是別名：resolve/travel 可用，但 travel 清單只列主名，避免清單被別名灌滿。
@@ -1526,3 +1531,15 @@ export const WORLD_LANDMARKS = [
   ]
 ];
 LANDMARKS.push(...WORLD_LANDMARKS);
+// 第二行星費摩爾帝國（fillmore）的地標。
+LANDMARKS.push(
+  ['費摩爾皇都星港', 'fillmore/port'],
+  ['皇都廣場', 'fillmore/plaza'],
+  ['諾耶・希爾提斯騎士館', 'fillmore/knight-hall'],
+  ['帝國競技場', 'fillmore/arena'],
+  ['王宮白銀門', 'fillmore/palace-gate'],
+  ['費摩爾觀星台', 'fillmore/observatory'],
+  ['紅岩高地', 'fillmore/red-rock'],
+  ['紅岩旅店', 'fillmore/inn'],
+  ['斷劍酒館', 'fillmore/tavern'],
+);
