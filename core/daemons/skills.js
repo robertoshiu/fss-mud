@@ -297,7 +297,25 @@ export default {
       if (!l.isPlayer && l.enabled[cat] !== sp) continue;
       for (const [key, pf] of Object.entries(d.performs)) out.push({ cat, skill: sp, key, ...pf });
     }
+    // 不同武功常常都用 p1／p2 當招式代號；同一個類別裡撞號時，改用「類別.武功.代號」當唯一代號，
+    // 避免按下「騎士盾擊」卻因代號同為 unarmed.p1 而施展成另一門的「亢龍有悔」。
+    const counts = new Map();
+    for (const pf of out) {
+      const legacy = `${pf.cat}.${pf.key}`;
+      counts.set(legacy, (counts.get(legacy) || 0) + 1);
+    }
+    for (const pf of out) {
+      const legacy = `${pf.cat}.${pf.key}`;
+      pf.legacyKey = legacy;
+      pf.id = `${pf.cat}.${pf.skill}.${pf.key}`;
+      pf.displayKey = counts.get(legacy) > 1 ? pf.id : legacy;
+    }
     return out;
+  },
+
+  // 每個絕招獨立的冷卻鍵（同類別、同 p1／p2 的不同武功不會共用冷卻）。
+  performId(pf) {
+    return `${pf.cat}.${pf.skill}.${pf.key}`;
   },
 
   // 絕招冷卻（回合數）：傷害 3、範圍 4、控場 5，可在武功定義裡用 cd 覆寫
@@ -306,7 +324,8 @@ export default {
   },
 
   cooldownLeft(l, pf) {
-    const until = l.cooldowns?.[`${pf.cat}.${pf.key}`] || 0;
+    const id = this.performId(pf);
+    const until = l.cooldowns?.[id] ?? l.cooldowns?.[`${pf.cat}.${pf.key}`] ?? 0;
     return Math.max(0, Math.ceil((until - this.world.pulses) / 4));
   },
 
@@ -314,7 +333,10 @@ export default {
   performStatus(l) {
     return this.performsOf(l)
       .filter((pf) => (l.skills[pf.skill] || 0) >= pf.minLevel && this.attackCats(l).includes(pf.cat))
-      .map((pf) => ({ key: `${pf.cat}.${pf.key}`, cat: pf.cat, name: pf.name, cost: pf.cost, wait: this.cooldownLeft(l, pf), ok: l.neili >= pf.cost }));
+      .map((pf) => ({
+        key: pf.displayKey, legacyKey: pf.legacyKey, id: pf.id, skill: pf.skill, cat: pf.cat,
+        name: pf.name, cost: pf.cost, wait: this.cooldownLeft(l, pf), ok: l.neili >= pf.cost,
+      }));
   },
 
   // 整體實力，和 NPC 的 level 同一把尺：NPC 直接用 level；玩家用主要武功的有效等級 ÷ 1.5，

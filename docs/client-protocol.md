@@ -74,9 +74,16 @@ actions 與對應指令（客戶端照這張表組指令）：
     key: '@88', name: '卡蜜拉',
     teaches: [{ id: 'sword', name: '基本劍法', max: 80, level: 25, canLearn: true }],
   }],
-  performs: [{ key: 'sword.duanxing', cat: 'sword', name: '斷星斬', cost: 60, wait: 0, ok: true }],
+  performs: [{
+    key: 'sword.holy-knight-sword.p1', // 施展代號；撞號時為「類別.武功.代號」，沒有撞號時是「類別.代號」
+    legacyKey: 'sword.p1',             // 舊格式；沒有撞號時等於 key
+    id: 'sword.holy-knight-sword.p1',  // 永遠唯一的代號（類別.武功.代號）
+    skill: 'holy-knight-sword', cat: 'sword', name: '聖者之劍', cost: 60, wait: 0, ok: true,
+  }],
 }
 ```
+
+`perform` 與網頁版武功面板／戰鬥快捷列請一律使用 `key`（撞號時為唯一的「類別.武功.代號」），不要用武功內的原始 `p1`／`p2`，否則不同武功會施展成彼此。冷卻也以這個唯一代號各自計算；舊的 `legacyKey`（如 `unarmed.p1`）仍可輸入，但在撞號時只會指向最後學的那一門。
 
 指令：學 `learn @<師父uid> <技能id> 10`、練 `practice <技能id> 10`、激發 `enable <類別> <技能id>`、取消 `enable <類別> none`。
 

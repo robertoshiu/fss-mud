@@ -118,13 +118,13 @@ export default {
         continue;
       }
       // 剛打贏這個玩家、或對這個玩家來說是「不可挑戰」的，就不主動找他
-      // 比玩家低 10 級以上的主動怪也不主動找他（自知不敵）
+      // 比玩家低 3 級以上的主動怪也不主動找他（自知不敵）
       if (npc.has('aggressive') && p.unconscious <= 0 && !this.tooWeakToAggro(npc, p) && !this.world.d.combat.challengeBlock(p, npc)) return p;
     }
     return null;
   },
 
-  AGGRO_GAP: 10,
+  AGGRO_GAP: 3,
 
   tooWeakToAggro(npc, p) {
     const S = this.world.d.skills;

@@ -270,7 +270,7 @@ export default [
         if (ready.length) {
           o += '{HIG}可以施展的絕招：{NOR}\n' + ready.map((p) => {
             const left = S.cooldownLeft(me, p);
-            return `  ${pad(`${p.cat}.${p.key}`, 22)}${pad(p.name, 12)}內力 ${pad(String(p.cost), 5)}冷卻 ${S.cooldownRounds(p) * 2} 秒${left ? `{YEL}（還要 ${left} 秒）{NOR}` : ''}`;
+            return `  ${pad(p.displayKey || `${p.cat}.${p.key}`, 30)}${pad(p.name, 12)}內力 ${pad(String(p.cost), 5)}冷卻 ${S.cooldownRounds(p) * 2} 秒${left ? `{YEL}（還要 ${left} 秒）{NOR}` : ''}`;
           }).join('\n') + '\n';
         }
         const locked = guide.filter((g) => g.state !== 'ok');
@@ -282,9 +282,13 @@ export default [
         }
         return me.tell(o);
       }
-      const pf = list.find((p) => p.key === key || `${p.cat}.${p.key}` === key || p.name === key);
+      // 先找唯一代號（類別.武功.代號）／顯示代號／招式名稱；舊的類別.代號在撞號時取最後學的那一門，
+      // 不再固定拿到清單中間的前一門武功。
+      const exact = list.find((p) => p.displayKey === key || p.id === key || p.name === key);
+      const legacy = exact || list.filter((p) => p.legacyKey === key || `${p.cat}.${p.key}` === key || p.key === key).at(-1);
+      const pf = legacy;
       if (!pf) {
-        const g = S.performGuide(me).find((x) => x.key === key || `${x.cat}.${x.key}` === key || x.name === key);
+        const g = S.performGuide(me).find((x) => x.key === key || `${x.cat}.${x.key}` === key || `${x.cat}.${x.skill}.${x.key}` === key || x.name === key);
         return me.tell(g ? `你還施展不出${g.name}：${g.need}。\n` : '你不會這個絕招。輸入 perform 查看清單。\n');
       }
       if ((me.skills[pf.skill] || 0) < pf.minLevel) return me.tell(`你的${S.name(pf.skill)}還不到 ${pf.minLevel} 級，施展不出${pf.name}。\n`);
@@ -303,7 +307,7 @@ export default [
         C.startFight(me, t, 'kill');
       }
       me.neili -= pf.cost;
-      (me.cooldowns ||= {})[`${pf.cat}.${pf.key}`] = w.pulses + S.cooldownRounds(pf) * 8;
+      (me.cooldowns ||= {})[S.performId(pf)] = w.pulses + S.cooldownRounds(pf) * 8;
       const room = me.room();
       // 拿著兵器施展拳腳絕招：這一招是空手打的，不算兵器傷害
       const bare = pf.cat === 'unarmed' && me.weapons().length > 0;

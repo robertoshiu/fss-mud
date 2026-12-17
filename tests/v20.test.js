@@ -13,7 +13,7 @@ async function setup() {
   for (const o of room.livings()) if (o !== p && o.protoId !== 'mountains/bamboo-viper') w.removeLiving(o);
   const snake = room.livings().find((l) => l.protoId === 'mountains/bamboo-viper');
   for (const o of room.livings()) if (o !== p && o !== snake) w.removeLiving(o);
-  // 這裡測的是主動怪的生死規則，不測「低 10 級以上不主動攻擊」（見 v27）
+  // 這裡測的是主動怪的生死規則，不測「低 3 級以上不主動攻擊」（見 v27）
   w.d.life.AGGRO_GAP = Infinity;
   w.d.life.npcAct(snake);
   return { w, c, p, snake };

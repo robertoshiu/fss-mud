@@ -77,7 +77,7 @@ test('吸星大法：吸取效率是北冥的 9 倍（180%～270%）、戰鬥中
   assert.equal(w.d.skills.forceWith(p, 'absorb'), 'beiming-shengong');
 });
 
-test('主動攻擊的敵人比你低 10 級以上就不會主動出手', async () => {
+test('主動攻擊的敵人比你低 3 級以上就不會主動出手', async () => {
   const w = makeWorld();
   const { p } = await strongChar(w, 20);
   const L = w.d.life;
@@ -87,12 +87,12 @@ test('主動攻擊的敵人比你低 10 級以上就不會主動出手', async (
   for (const o of room.livings()) if (o !== p && o.protoId !== 'mountains/bamboo-viper') w.removeLiving(o);
   const snake = room.livings().find((l) => l.protoId === 'mountains/bamboo-viper');
   for (const o of room.livings()) if (o !== p && o !== snake) w.removeLiving(o);
-  snake.level = S.power(p) - 10;
+  snake.level = S.power(p) - 3;
   L.npcAct(snake);
-  assert.ok(!snake.targets.includes(p), '低 10 級：不出手');
-  snake.level = S.power(p) - 9;
+  assert.ok(!snake.targets.includes(p), '低 3 級：不出手');
+  snake.level = S.power(p) - 2;
   L.npcAct(snake);
-  assert.ok(snake.targets.includes(p), '低 9 級：照樣撲上來');
+  assert.ok(snake.targets.includes(p), '低 2 級：照樣撲上來');
 });
 
 test('原創練功怪減半：每間練功房只生一隻', () => {

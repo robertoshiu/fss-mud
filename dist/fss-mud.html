@@ -51653,9 +51653,9 @@ __exports.default = {
   hit 〈對象〉  偷襲。  flee  逃跑。  defend  防禦兩回合，傷害減半。  consider 〈對象〉  估量實力。
   loot  拿走屍體上的東西（set autoloot on 可以自動拿）。
 房間裡怪物的名字會依難度上色：亮綠＝輕鬆、綠＝不難、黃＝相當、橙＝小心、紅＝危險、紫＝別碰。
-主動攻擊的敵人如果比你低 10 級以上，就不會主動撲上來（你出手它照樣還手）。
+主動攻擊的敵人如果比你低 3 級以上，就不會主動撲上來（你出手它照樣還手）。
 《菁英》與《首領》會使用特殊招式。看到「⚠ 蓄力」時，趕快 defend 或 flee。
-絕招有冷卻時間（perform 會列出），網頁版戰鬥時下方會出現絕招按鈕，並依招式類別分頁（劍法／刀法／鞭法／杖法／魔導／拳腳／內功／輕功／招架）；武功面板的絕招也有同一組類別頁籤，只顯示選中類別。
+絕招有冷卻時間（perform 會列出），網頁版戰鬥時下方會出現絕招按鈕，並依招式類別分頁（劍法／刀法／鞭法／杖法／魔導／拳腳／內功／輕功／招架）；武功面板的絕招也有同一組類別頁籤，只顯示選中類別。同一類別有多門武功的絕招時，代號會加上武功 id（例如 unarmed.knight-shield-bash.p1）避免不同武功的 p1／p2 撞號。
 判定順序：對方先閃避（輕功），再招架，都失敗才命中。
 死鬥中把怪物打倒：你先出手的直接死；先撲向你的主動攻擊敵人，普通一擊先昏倒、下一擊才致命（暴擊當場斃命）。
 氣血歸零會昏迷；死鬥中昏迷可能被對手下殺手。
@@ -51931,7 +51931,7 @@ top tower 看登塔排行。
   1. 拜師入門（help family），向師父打聽本門的特殊功夫（ask 師父 about 武功）。
   2. learn 學會特殊功夫，例如 learn 師父 knight-sword。
   3. 練到絕招要求的等級（learn、practice、打怪、切磋都會長進）。練到的那一刻會跳出「領悟了絕招」的提示。
-  4. 戰鬥中輸入 perform 〈類別.代號〉 施展，例如 perform sword.duanxing；要耗內力，用過有冷卻時間。
+  4. 戰鬥中輸入 perform 〈代號〉 施展，例如 perform sword.duanxing；同一類別有多門武功的絕招撞號時，代號會是「類別.武功.代號」（例如 unarmed.knight-shield-bash.p1，perform 清單會列出實際代號）；要耗內力，用過有冷卻時間。
 會的絕招全部都能用，不必先激發，也不分門派（叛師後原門派的絕招照樣能用）；只要手上的兵器合適（劍招要持劍）；拳腳的絕招拿著兵器也能施展（那一招是空手打的，不算兵器傷害）。
 輸入 perform 會列出可以施展的絕招，以及還沒練成的絕招差在哪裡；網頁版在「武功」分頁也看得到。
 `,
@@ -55124,7 +55124,25 @@ __exports.default = {
       if (!l.isPlayer && l.enabled[cat] !== sp) continue;
       for (const [key, pf] of Object.entries(d.performs)) out.push({ cat, skill: sp, key, ...pf });
     }
+    // 不同武功常常都用 p1／p2 當招式代號；同一個類別裡撞號時，改用「類別.武功.代號」當唯一代號，
+    // 避免按下「騎士盾擊」卻因代號同為 unarmed.p1 而施展成另一門的「亢龍有悔」。
+    const counts = new Map();
+    for (const pf of out) {
+      const legacy = `${pf.cat}.${pf.key}`;
+      counts.set(legacy, (counts.get(legacy) || 0) + 1);
+    }
+    for (const pf of out) {
+      const legacy = `${pf.cat}.${pf.key}`;
+      pf.legacyKey = legacy;
+      pf.id = `${pf.cat}.${pf.skill}.${pf.key}`;
+      pf.displayKey = counts.get(legacy) > 1 ? pf.id : legacy;
+    }
     return out;
+  },
+
+  // 每個絕招獨立的冷卻鍵（同類別、同 p1／p2 的不同武功不會共用冷卻）。
+  performId(pf) {
+    return `${pf.cat}.${pf.skill}.${pf.key}`;
   },
 
   // 絕招冷卻（回合數）：傷害 3、範圍 4、控場 5，可在武功定義裡用 cd 覆寫
@@ -55133,7 +55151,8 @@ __exports.default = {
   },
 
   cooldownLeft(l, pf) {
-    const until = l.cooldowns?.[`${pf.cat}.${pf.key}`] || 0;
+    const id = this.performId(pf);
+    const until = l.cooldowns?.[id] ?? l.cooldowns?.[`${pf.cat}.${pf.key}`] ?? 0;
     return Math.max(0, Math.ceil((until - this.world.pulses) / 4));
   },
 
@@ -55141,7 +55160,10 @@ __exports.default = {
   performStatus(l) {
     return this.performsOf(l)
       .filter((pf) => (l.skills[pf.skill] || 0) >= pf.minLevel && this.attackCats(l).includes(pf.cat))
-      .map((pf) => ({ key: `${pf.cat}.${pf.key}`, cat: pf.cat, name: pf.name, cost: pf.cost, wait: this.cooldownLeft(l, pf), ok: l.neili >= pf.cost }));
+      .map((pf) => ({
+        key: pf.displayKey, legacyKey: pf.legacyKey, id: pf.id, skill: pf.skill, cat: pf.cat,
+        name: pf.name, cost: pf.cost, wait: this.cooldownLeft(l, pf), ok: l.neili >= pf.cost,
+      }));
   },
 
   // 整體實力，和 NPC 的 level 同一把尺：NPC 直接用 level；玩家用主要武功的有效等級 ÷ 1.5，
@@ -56186,13 +56208,13 @@ __exports.default = {
         continue;
       }
       // 剛打贏這個玩家、或對這個玩家來說是「不可挑戰」的，就不主動找他
-      // 比玩家低 10 級以上的主動怪也不主動找他（自知不敵）
+      // 比玩家低 3 級以上的主動怪也不主動找他（自知不敵）
       if (npc.has('aggressive') && p.unconscious <= 0 && !this.tooWeakToAggro(npc, p) && !this.world.d.combat.challengeBlock(p, npc)) return p;
     }
     return null;
   },
 
-  AGGRO_GAP: 10,
+  AGGRO_GAP: 3,
 
   tooWeakToAggro(npc, p) {
     const S = this.world.d.skills;
@@ -59916,7 +59938,10 @@ __exports.default = {
       skills, masters,
       performs: S.performsOf(p)
         .filter((pf) => (p.skills[pf.skill] || 0) >= pf.minLevel)
-        .map((pf) => ({ key: `${pf.cat}.${pf.key}`, name: pf.name, cost: pf.cost, wait: S.cooldownLeft(p, pf), ok: p.neili >= pf.cost })),
+        .map((pf) => ({
+          key: pf.displayKey, legacyKey: pf.legacyKey, id: pf.id, skill: pf.skill, cat: pf.cat,
+          name: pf.name, cost: pf.cost, wait: S.cooldownLeft(p, pf), ok: p.neili >= pf.cost,
+        })),
       lockedPerforms: S.performGuide(p).filter((g) => g.state !== 'ok').map((g) => ({ name: g.name, skill: g.skillName, need: g.need })),
     };
   },
@@ -62344,7 +62369,7 @@ __exports.default = [
         if (ready.length) {
           o += '{HIG}可以施展的絕招：{NOR}\n' + ready.map((p) => {
             const left = S.cooldownLeft(me, p);
-            return `  ${pad(`${p.cat}.${p.key}`, 22)}${pad(p.name, 12)}內力 ${pad(String(p.cost), 5)}冷卻 ${S.cooldownRounds(p) * 2} 秒${left ? `{YEL}（還要 ${left} 秒）{NOR}` : ''}`;
+            return `  ${pad(p.displayKey || `${p.cat}.${p.key}`, 30)}${pad(p.name, 12)}內力 ${pad(String(p.cost), 5)}冷卻 ${S.cooldownRounds(p) * 2} 秒${left ? `{YEL}（還要 ${left} 秒）{NOR}` : ''}`;
           }).join('\n') + '\n';
         }
         const locked = guide.filter((g) => g.state !== 'ok');
@@ -62356,9 +62381,13 @@ __exports.default = [
         }
         return me.tell(o);
       }
-      const pf = list.find((p) => p.key === key || `${p.cat}.${p.key}` === key || p.name === key);
+      // 先找唯一代號（類別.武功.代號）／顯示代號／招式名稱；舊的類別.代號在撞號時取最後學的那一門，
+      // 不再固定拿到清單中間的前一門武功。
+      const exact = list.find((p) => p.displayKey === key || p.id === key || p.name === key);
+      const legacy = exact || list.filter((p) => p.legacyKey === key || `${p.cat}.${p.key}` === key || p.key === key).at(-1);
+      const pf = legacy;
       if (!pf) {
-        const g = S.performGuide(me).find((x) => x.key === key || `${x.cat}.${x.key}` === key || x.name === key);
+        const g = S.performGuide(me).find((x) => x.key === key || `${x.cat}.${x.key}` === key || `${x.cat}.${x.skill}.${x.key}` === key || x.name === key);
         return me.tell(g ? `你還施展不出${g.name}：${g.need}。\n` : '你不會這個絕招。輸入 perform 查看清單。\n');
       }
       if ((me.skills[pf.skill] || 0) < pf.minLevel) return me.tell(`你的${S.name(pf.skill)}還不到 ${pf.minLevel} 級，施展不出${pf.name}。\n`);
@@ -62377,7 +62406,7 @@ __exports.default = [
         C.startFight(me, t, 'kill');
       }
       me.neili -= pf.cost;
-      (me.cooldowns ||= {})[`${pf.cat}.${pf.key}`] = w.pulses + S.cooldownRounds(pf) * 8;
+      (me.cooldowns ||= {})[S.performId(pf)] = w.pulses + S.cooldownRounds(pf) * 8;
       const room = me.room();
       // 拿著兵器施展拳腳絕招：這一招是空手打的，不算兵器傷害
       const bare = pf.cat === 'unarmed' && me.weapons().length > 0;
