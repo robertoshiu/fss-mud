@@ -1228,9 +1228,9 @@ export const RANK2_PLAN = [
       "newNpc": true,
       "key": "qingcheng-rank2",
       "npcId": "w-jianghu/qingcheng-rank2",
-      "name": "余滄海",
-      "title": "青城派掌門",
-      "level": 160,
+      "name": "青城長老",
+      "title": "青城派掌門・余滄海",
+      "level": 195,
       "room": "w-jianghu/entry",
       "arts": [
         "songfeng-jianfa",

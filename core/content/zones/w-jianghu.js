@@ -1,4 +1,5 @@
 import { applyRouteFixes } from '../route-fixes.js';
+import { applyJinyongExtras } from '../jinyong-extra.js';
 
 const zoneData = {
   id: 'w-jianghu',
@@ -3139,4 +3140,5 @@ applyRouteFixes('w-jianghu', zoneData);
   }
 }
 
+applyJinyongExtras(zoneData);
 export default zoneData;

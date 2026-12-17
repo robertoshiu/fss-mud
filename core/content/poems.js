@@ -51,7 +51,7 @@ export default {
   "w-fengyun/huo-xiu": ["金鵬寶藏深如海，", "天下富人笑裡刀。"],
   "w-fengyun/chu-liuxiang": ["踏月留香千里去，", "盜帥風流不盜心。"],
   "w-fengyun/hu-tiehua": ["花蝴蝶醉千杯酒，", "快刀猶記故人情。"],
-  "w-fengyun/shuimu-gongzhu": ["東海潮生神水冷，", "一鞭羅網鎖群雄。"],
+  "w-fengyun/shuimu-yinji": ["東海潮生神水冷，", "一鞭羅網鎖群雄。"],
   "w-fengyun/shi-guanyin": ["大漠觀音千手落，", "天羅帶響斷人魂。"],
   "w-fengyun/yuan-suiyun": ["無爭莊外夜如墨，", "蝙蝠公子隱海中。"],
   "w-fengyun/yan-nantian": ["南天一劍平江海，", "嫁衣功成俠骨香。"],
