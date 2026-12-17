@@ -18,9 +18,9 @@ const DUELS = [
   ['w-xiake-bailong', 2, 'w-xiake/hong-antong', 185, '洪安通'],
   ['w-xiake-huashan', 3, 'w-xiake/jiumozhi', 325, '鳩摩智'],
   ['w-xiake-huashan', 7, 'w-xiake/ding-chunqiu', 258, '丁春秋'],
-  ['w-fengyun', 1, 'w-fengyun/man-champ', 302, '西門吹雪'],
+  ['w-fengyun', 1, 'w-fengyun/man-champ', 305, '西門吹雪'],
   ['w-fengyun', 6, 'w-fengyun/pass-lord', 305, '葉孤城'],
-  ['w-fengyun-side-weapon', 1, 'w-fengyun/man-champ', 302, '西門吹雪'],
+  ['w-fengyun-side-weapon', 1, 'w-fengyun/man-champ', 305, '西門吹雪'],
   ['w-fengyun-zhengyi', 2, 'w-fengyun/po-jun', 120, '破軍'],
   ['w-fengyun-zhengyi', 5, 'w-fengyun/jue-wushen', 355, '絕無神'],
   ['w-fengyun-tianmen', 4, 'w-fengyun/di-shitian', 400, '帝釋天'],
@@ -73,7 +73,7 @@ test('關鍵主線 Boss 步驟已改為 duel：25 步、真身等級不變、Bos
     assert.ok(hint.includes(name), `${name} 提示含名字`);
   }
   const duelGoals = [...S.lines.values()].flatMap((l) => l.steps).filter((s) => s.goal?.type === 'duel');
-  assert.equal(duelGoals.length, 44, '全劇情共 44 個 duel 步驟（含藍圖新劇情）');
+  assert.equal(duelGoals.length, 48, '全劇情共 48 個 duel 步驟（含藍圖新劇情與古龍線）');
   for (const st of duelGoals) {
     const p = w.protos.get(st.goal.target);
     assert.ok(p && (p.flags || []).includes('spar'), `${st.goal.target} 有 spar`);

@@ -1,4 +1,5 @@
 import { applyRouteFixes } from '../route-fixes.js';
+import { applyGulongExtras } from '../gulong-extra.js';
 
 const zoneData = {
   id: 'w-fengyun',
@@ -2292,7 +2293,7 @@ const zoneData = {
       {
         title: '試劍黃衣室',
         desc: '從天機閣往西回中心廣場，往北登上探花詩台，再往西進入金錢幫・黃衣室，擊敗左手劍「荊無命」。',
-        goal: { type: 'kill', target: 'earth-champ', count: 1 },
+        goal: { type: 'duel', target: 'earth-champ', count: 1 },
         done: '荊無命鐵劍震落，死灰般的眼神頭一回閃過驚詫：「金錢幫真正的佈局，在上面黃金塔……」',
         reward: { exp: 8700, pot: 3300, gold: 2200 },
       },
@@ -2306,7 +2307,7 @@ const zoneData = {
       {
         title: '決戰黃金塔',
         desc: '從探花詩台沿九十九級石階往上（up）登上金錢幫・黃金塔，擊敗幫主「上官金虹」，取得「金錢密令」。',
-        goal: { type: 'kill', target: 'heaven-champ', count: 1 },
+        goal: { type: 'duel', target: 'heaven-champ', count: 1 },
         done: '龍鳳雙環落地鏗然作響，上官金虹懷中掉落一封蠟封「金錢密令」。務必把密令撿起來交給善於查案的陸小鳳！',
         reward: { exp: 12800, pot: 4800, gold: 3200 },
       },
@@ -2397,7 +2398,7 @@ const zoneData = {
         {
           title: '決鬥黃衣室',
           desc: '從千金肆往西回南城門，往北、往上到中心廣場，再往北上探花詩台、往西進金錢幫・黃衣室，擊敗「荊無命」。他左手劍勢一緩，就是右手要出劍了。',
-          goal: { type: 'kill', target: 'w-fengyun/earth-champ', count: 1 },
+          goal: { type: 'duel', target: 'w-fengyun/earth-champ', count: 1 },
           done: '荊無命倒在黃緞旗下，那隻從不動的右手終於鬆開。你解下他臂上的護臂，鐵面冰冷，內側卻磨得發亮——那是一個人日復一日按捺殺意磨出來的。',
           reward: { exp: 26400, pot: 6600, gold: 7920, items: ['w-fengyun/iron-bracers'] },
         },
@@ -2431,7 +2432,7 @@ const zoneData = {
         {
           title: '黃金塔奪譜',
           desc: '從風雲閣往東回中心廣場，往北上探花詩台，再沿石階往上（up）登上金錢幫・黃金塔，擊敗「上官金虹」。被雙環鎖住時別硬掙，撐過去再還手。',
-          goal: { type: 'kill', target: 'w-fengyun/heaven-champ', count: 1 },
+          goal: { type: 'duel', target: 'w-fengyun/heaven-champ', count: 1 },
           done: '龍鳳雙環噹啷落地，上官金虹的黃袍袖口滑出一本黃緞小冊。翻開第一頁，密密麻麻寫滿各家兵器的名字，每個名字旁都畫著兩個圓圈，像兩隻張開的手。',
           reward: { exp: 32000, pot: 8000, gold: 9600, items: ['w-fengyun/side-locking-manual'] },
         },
@@ -2884,4 +2885,5 @@ const zoneData = {
 };
 
 applyRouteFixes('w-fengyun', zoneData);
+applyGulongExtras(zoneData);
 export default zoneData;

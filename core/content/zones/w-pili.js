@@ -1,4 +1,5 @@
 import { applyRouteFixes } from '../route-fixes.js';
+import { applyPiliAsks } from '../pili-asks.js';
 
 const zoneData = {
   id: 'w-pili',
@@ -11584,4 +11585,5 @@ const zoneData = {
 };
 
 applyRouteFixes('w-pili', zoneData);
+applyPiliAsks(zoneData);
 export default zoneData;
