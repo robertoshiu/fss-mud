@@ -1,5 +1,6 @@
 import { applyRouteFixes } from '../route-fixes.js';
 import { applyGulongExtras } from '../gulong-extra.js';
+import { applyFengyunExtras2 } from '../fengyun-extra2.js';
 
 const zoneData = {
   id: 'w-fengyun',
@@ -2886,4 +2887,5 @@ const zoneData = {
 
 applyRouteFixes('w-fengyun', zoneData);
 applyGulongExtras(zoneData);
+applyFengyunExtras2(zoneData);
 export default zoneData;

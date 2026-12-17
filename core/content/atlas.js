@@ -1704,3 +1704,12 @@ LANDMARKS.push(
   ['延平郡王府', 'w-xiake/yanping-palace'],
   ['麗春院', 'w-xiake/lichun'],
 );
+// v92–v93 風雲補遺新場景地標。
+LANDMARKS.push(
+  ['天池殺手營', 'w-fengyun/tianchi-camp'],
+  ['生死門', 'w-fengyun/shengsi-gate'],
+  ['無雙城・如來塔', 'w-fengyun/wushuang-tower'],
+  ['天門外關', 'w-fengyun/tianmen-outer'],
+  ['驚寂崖', 'w-fengyun/jingji-cliff'],
+  ['北飲刀廬', 'w-fengyun/nie-house'],
+);

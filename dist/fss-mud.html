@@ -60790,6 +60790,7 @@ Object.defineProperty(__exports, "applyLudingSide", { enumerable: true, get: () 
 __defs["core/content/zones/w-fengyun.js"] = function (__exports, __require) {
 const { applyRouteFixes } = __require("core/content/route-fixes.js");
 const { applyGulongExtras } = __require("core/content/gulong-extra.js");
+const { applyFengyunExtras2 } = __require("core/content/fengyun-extra2.js");
 
 const zoneData = {
   id: 'w-fengyun',
@@ -63676,6 +63677,7 @@ const zoneData = {
 
 applyRouteFixes('w-fengyun', zoneData);
 applyGulongExtras(zoneData);
+applyFengyunExtras2(zoneData);
 __exports.default = zoneData;
 
 
@@ -64479,6 +64481,949 @@ Object.defineProperty(__exports, "GULONG_ARTS", { enumerable: true, get: () => G
 Object.defineProperty(__exports, "GULONG_BOOKS", { enumerable: true, get: () => GULONG_BOOKS });
 Object.defineProperty(__exports, "installGulongArts", { enumerable: true, get: () => installGulongArts });
 Object.defineProperty(__exports, "gulongArtsInstalled", { enumerable: true, get: () => gulongArtsInstalled });
+};
+__defs["core/content/fengyun-extra2.js"] = function (__exports, __require) {
+// 風雲補遺 aggregator（v92–v93）：角色／場景與劇情／武學各自獨立，不覆蓋既有內容。
+const { applyFengyunRoster2 } = __require("core/content/fengyun-roster2.js");
+const { applyFengyunStories2 } = __require("core/content/fengyun-stories2.js");
+
+function applyFengyunExtras2(zone) {
+  if (!zone || typeof zone !== 'object') return zone;
+  applyFengyunRoster2(zone);
+  applyFengyunStories2(zone);
+  return zone;
+}
+
+Object.defineProperty(__exports, "applyFengyunExtras2", { enumerable: true, get: () => applyFengyunExtras2 });
+};
+__defs["core/content/fengyun-roster2.js"] = function (__exports, __require) {
+// 風雲角色補遺（v92）：天下會天池十二煞、無雙城、生死門、拜劍山莊、東瀛／無神絕宮、天門與七武屠龍。
+// 由 fengyun-extra2.js 在 w-fengyun 載入時呼叫；只新增／調整，不覆蓋既有房間、故事與 NPC。
+const ROSTER2_ITEMS = {
+  'tianchi-bat-blades': { name: '蝙蝠雙刃', ids: ['bat blades', 'tianchi bat blades', '蝙蝠雙刃', '蝙蝠刃'], unit: '對', type: 'weapon', weapon: { skill: 'blade', damage: 28 }, value: 7200, weight: 2, desc: '天池十二煞蝙蝠的成名雙刃，刃身薄如蝠翼，出手時無聲無息，專走敵人的死角。' },
+  'tianchi-snow-claws': { name: '雪狼利爪', ids: ['snow wolf claws', 'tianchi snow claws', '雪狼利爪', '雪狼爪'], unit: '副', type: 'weapon', weapon: { skill: 'unarmed', damage: 30 }, value: 7800, weight: 2, desc: '天池十二煞雪狼的鐵爪，爪鋒雪白如冰，一抓之下可撕開皮甲；爪柄纏著天山雪狼的毛皮。' },
+  'tianchi-token': { name: '天池令牌', ids: ['tianchi token', 'tianchi camp token', '天池令牌', '天池令'], unit: '面', type: 'misc', value: 3600, weight: 1, desc: '天池殺手營的鐵令牌，正面鑄著一隻展翼夜蝠，背面刻著「十二煞」三個小字。' },
+  'tianchi-shadow-blades': { name: '鬼影雙刺', ids: ['duzhu blades', 'spider blades', '鬼影雙刺', '毒蛛雙刺'], unit: '對', type: 'weapon', weapon: { skill: 'blade', damage: 26 }, value: 6800, weight: 1, desc: '天池十二煞毒蛛的雙刺，刺尖浸過蛛毒，出手時只見兩點幽綠細光。' },
+  'rulai-staff': { name: '如來伏魔杖', ids: ['rulai staff', 'tathagata staff', '如來伏魔杖', '伏魔杖'], unit: '根', type: 'weapon', weapon: { skill: 'staff', damage: 32 }, value: 8600, weight: 3, desc: '釋武尊隨身所持的伏魔禪杖，杖頭鑄成蓮台，蓮瓣間隱現「如來」二字，沉重無比。' },
+  'rulai-bead': { name: '如來念珠', ids: ['rulai beads', 'tathagata beads', '如來念珠', '念珠'], unit: '串', type: 'armor', armor: { slot: 'accessory', ac: 8 }, value: 8800, weight: 1, desc: '釋武尊頸間所掛的十八顆檀木念珠，珠上刻滿經文；持之可安神定氣，如來神掌真氣亦藏於其中。' },
+  'modao-blade': { name: '邪皇魔刀', ids: ['modao blade', 'demon blade', '邪皇魔刀', '魔刀'], unit: '柄', type: 'weapon', weapon: { skill: 'blade', damage: 42 }, value: 22000, weight: 5, desc: '第一邪皇所鑄的魔刀，刀身漆黑無光，刀背隱現血絲；魔刀創始人以畢生殺意養刀，刀鳴如鬼哭。' },
+  'modao-token': { name: '魔刀令', ids: ['modao token', 'demon blade token', '魔刀令', '邪皇令'], unit: '面', type: 'misc', value: 12000, weight: 1, desc: '第一邪皇的魔刀令，黑鐵牌上刻著一道刀痕；持令者可見生死門中邪皇一脈的刀客。' },
+  'zhuhuang-cleaver': { name: '創刀', ids: ['chuangdao', 'zhuhuang cleaver', '創刀', '豬皇創刀'], unit: '柄', type: 'weapon', weapon: { skill: 'blade', damage: 35 }, value: 15000, weight: 4, desc: '豬皇所創的「創刀」，刀身闊厚、刀口鈍圓，看似笨拙卻能開創生機；刀柄纏著油亮的麻布。' },
+  'daohuang-saber': { name: '斷情刀', ids: ['daohuang saber', 'duanqing blade', '斷情刀', '刀皇斷情刀'], unit: '柄', type: 'weapon', weapon: { skill: 'blade', damage: 38 }, value: 18000, weight: 4, desc: '刀皇的護身寶刀，刀名「斷情」；刀光起時七情俱斷，據說第二夢幼時曾見父親以此刀斬落滿山紅葉。' },
+  'wuer-sword': { name: '無二劍', ids: ['wuer sword', 'wuerjian', '無二劍', '萬劍歸宗劍'], unit: '柄', type: 'weapon', weapon: { skill: 'sword', damage: 31 }, value: 12000, weight: 2, desc: '無二守護萬劍歸宗時所佩的長劍，劍身樸素無華，劍脊卻刻滿歷代劍客留下的細微小字。' },
+  'huaimie-iron-palm': { name: '鐵心掌套', ids: ['huaimie palm', 'iron palm gauntlets', '鐵心掌套', '懷滅鐵掌'], unit: '副', type: 'weapon', weapon: { skill: 'unarmed', damage: 29 }, value: 10000, weight: 3, desc: '懷滅慣用的玄鐵掌套，套背磨得發亮；他在鐵心島上苦練掌法，掌套裡層還留著海水浸出的白鹽。' },
+  'jianmo-sword': { name: '劍魔凶劍', ids: ['jianmo sword', 'demon sword', '劍魔凶劍', '劍魔劍'], unit: '柄', type: 'weapon', weapon: { skill: 'sword', damage: 36 }, value: 16000, weight: 3, desc: '拜劍山莊劍魔所持的凶劍，劍身狹長如蛇，劍鋒泛著一層暗紅；傳聞此劍出鞘必見血。' },
+  'yanying-dagger': { name: '顏盈短匕', ids: ['yanying dagger', 'yan ying dagger', '顏盈短匕', '顏盈匕首'], unit: '柄', type: 'weapon', weapon: { skill: 'sword', damage: 18 }, value: 5200, weight: 1, desc: '顏盈藏在袖中的短匕，匕身小巧，鞘上嵌著一朵風乾的雪蓮；當年她帶著它離開北飲刀廬。' },
+  'xueyin-saber': { name: '雪飲刀鞘', ids: ['xueyin saber', 'snowdrink sheath', '雪飲刀鞘', '雪飲刀信物'], unit: '具', type: 'misc', value: 9000, weight: 1, desc: '聶人王雪飲刀的舊鞘，鞘身以寒鐵與雪狼皮製成，鞘口刻著「北飲」二字；刀雖不在，握著刀鞘仍能感到一絲寒意。' },
+  'binghuang-crown': { name: '冰皇冠', ids: ['binghuang crown', 'ice emperor crown', '冰皇冠', '寒冰冠'], unit: '頂', type: 'armor', armor: { slot: 'accessory', ac: 9 }, value: 15000, weight: 1, desc: '天門護法冰皇的寒冰冠，以千年玄冰雕成，冠沿白霧繚繞，戴上後真氣自生寒意。' },
+  'binghuang-ice-blade': { name: '冰皇寒刃', ids: ['binghuang blade', 'ice emperor blade', '冰皇寒刃', '寒冰刃'], unit: '柄', type: 'weapon', weapon: { skill: 'sword', damage: 33 }, value: 13500, weight: 2, desc: '冰皇所使的寒刃，刀身通體透明如冰，揮動時空中會留下細碎冰晶。' },
+  'shenjiang-halberd': { name: '神將戰戟', ids: ['shenjiang halberd', 'heaven general halberd', '神將戰戟', '天門戰戟'], unit: '柄', type: 'weapon', weapon: { skill: 'staff', damage: 35 }, value: 14000, weight: 4, desc: '天門護法神將的長戟，戟刃沉重、戟桿刻滿天門符文；一戟揮出，風雷俱動。' },
+  'jingji-saber': { name: '驚寂刀', ids: ['jingji saber', 'jingji blade', '驚寂刀', '皇影驚寂刀'], unit: '柄', type: 'weapon', weapon: { skill: 'blade', damage: 41 }, value: 21000, weight: 4, desc: '皇影的驚寂刀，刀身漆黑、刀鋒卻亮如秋水；刀名「驚寂」，出刀時萬籟俱寂，只餘一道驚電。' },
+};
+
+const ITEM_KEYS_EXTRA = ['xueyin-blade', 'huolin-sword']; // 既有物品，不重複建立
+
+const NEW_NPCS = [
+  {
+    key: 'bianfu', name: '蝙蝠', title: '天池十二煞・蝙蝠', level: 165, room: 'tianchi-camp', gender: 'male', flags: ['elite', 'spar'], weapon: 'tianchi-bat-blades',
+    ids: ['bat', 'tianchi bat', '天池十二煞', '天池十二煞蝙蝠'], skills: { blade: 165, dodge: 175, parry: 160, force: 160 }, enable: { blade: 'blade', parry: 'blade', dodge: 'dodge', force: 'force' },
+    desc: '天池十二煞之一，一身黑衣薄如蝠翼，雙刃藏於袖中。他行動時貼牆無聲、借樑飛掠，最擅夜間偷襲與圍殺；天池殺手營的殺手都叫他「蝙蝠」。',
+    abilities: [
+      { name: '蝠翼雙刃', kind: 'damage', mult: 2.55, chance: 0.16, msg: '$N雙袖一振，$w如蝙蝠展翼般自兩側襲向$n的$l，刃光幽冷無聲！' },
+      { name: '夜行無聲', kind: 'busy', rounds: 2, chance: 0.11, msg: '$N身形一晃，貼著牆角滑到$n身後，$n只覺背後一寒，一時竟回不過氣來！' },
+    ],
+    drops: [{ item: 'tianchi-bat-blades', chance: 1 }, { item: 'tianchi-token', chance: 0.3 }, { item: 'common/neili-pill', chance: 0.3 }],
+    lines: ['天池殺手營的規矩：收錢、辦事、不留活口。', '*袖中雙刃微微一響，又悄然沒入黑暗。', '雪狼那傢伙出手太重，我喜歡安靜一點。'],
+    ask: [
+      ['天池|十二煞|蝙蝠', '天池殺手營直屬天下會，我們十二煞各有絕技。蝙蝠在暗處出手，從不與人正面硬碰。'],
+      ['天下會|雄霸|天池', '雄幫主供養天池殺手營，要的是「絕對聽話的刀」。不過刀握久了，也會有自己的想法。'],
+      ['雪狼|十二煞|殺手', '雪狼的鐵爪比我雙刃更狠，也更急；他常笑我躲得太遠，可活下來的殺手，才有資格談規矩。'],
+    ],
+    linesChat: ['天池殺手營的規矩：收錢、辦事、不留活口。'],
+  },
+  {
+    key: 'xuelang', name: '雪狼', title: '天池十二煞・雪狼', level: 185, room: 'tianchi-camp', gender: 'male', flags: ['boss', 'spar'], weapon: 'tianchi-snow-claws',
+    ids: ['snow wolf', 'snow-wolf', 'xuelang', '天池十二煞', '天池十二煞雪狼'], skills: { unarmed: 185, dodge: 175, parry: 180, force: 190 }, enable: { unarmed: 'unarmed', parry: 'unarmed', dodge: 'dodge', force: 'force' },
+    desc: '天池十二煞中脾氣最暴烈的一位，生得高大魁梧，雙手套著雪白鐵爪。他原是天山獵戶，被雄霸收進天池殺手營後，愈戰愈狂，最愛正面撕裂對手。',
+    abilities: [
+      { name: '雪狼裂爪', kind: 'damage', mult: 2.7, chance: 0.17, msg: '$N怒吼一聲，$w帶著寒風直抓$n的$l，爪風凌厲如雪狼撲食！' },
+      { name: '狂暴撲殺', kind: 'aoe', mult: 1.75, chance: 0.1, msg: '$N雙臂一張，身形暴起，如雪狼般撲向四周，$w掃得眾人紛紛後退！' },
+    ],
+    drops: [{ item: 'tianchi-snow-claws', chance: 1 }, { item: 'tianchi-token', chance: 0.3 }, { item: 'common/neili-pill', chance: 0.35 }],
+    lines: ['雪狼從不等人先出手。', '*鐵爪一錯，發出刺耳的金屬聲。', '蝙蝠那傢伙太慢了，打架還是得正面來！'],
+    ask: [
+      ['雪狼|天池|十二煞', '我是雪狼，天池十二煞裡最會打硬仗的。雄幫主讓我們守獵物，我就把獵物的退路全撕碎。'],
+      ['天山|獵戶|天池', '我本是天山獵戶，冬天追狼，後來被雄幫主看中，說我這雙手比狼牙還狠，就把我帶到了天池。'],
+      ['蝙蝠|十二煞|殺手', '蝙蝠只會躲暗處，真要見血還得靠我的爪。不過他眼睛尖、耳朵靈，出任務時倒也少不了他。'],
+    ],
+  },
+  {
+    key: 'duzhu', name: '毒蛛', title: '天池十二煞・毒蛛', level: 160, room: 'tianchi-camp', gender: 'female', flags: ['elite', 'spar'], weapon: 'tianchi-shadow-blades',
+    ids: ['duzhu', 'poison spider', '天池十二煞', '天池十二煞毒蛛', '鬼影'], skills: { blade: 160, dodge: 168, parry: 155, force: 158 }, enable: { blade: 'blade', parry: 'blade', dodge: 'dodge', force: 'force' },
+    desc: '天池十二煞中最擅用毒的女子，身形纖細，袖間藏著一對浸毒的雙刺。她笑起來像鄰家姑娘，出手時卻只求一擊封喉。',
+    abilities: [
+      { name: '蛛絲毒刺', kind: 'damage', mult: 2.45, chance: 0.16, msg: '$N手腕一翻，$w無聲無息地刺向$n的$l，刺尖幽綠一閃！' },
+      { name: '天羅蛛網', kind: 'busy', rounds: 2, chance: 0.12, msg: '$N袖中飛出一蓬銀絲般的細網，$n一時被纏得手腳遲滯！' },
+    ],
+    drops: [{ item: 'tianchi-shadow-blades', chance: 1 }, { item: 'tianchi-token', chance: 0.3 }, { item: 'common/jindan-pill', chance: 0.04 }],
+    lines: ['別碰我的袖口，裡面的東西會咬人。', '*指尖轉著一枚幽綠細針，笑得甜甜的。', '天池十二煞不只會硬打，也會下毒、設局、收尾。'],
+    ask: [
+      ['毒蛛|天池|十二煞', '天池十二煞各有分工；我負責在敵人最放鬆的時候，遞上一點「見血封喉」的小禮物。'],
+      ['毒|蛛網|暗器', '我這對雙刺浸過天山蛛毒，不算猛烈，卻能讓人在三個呼吸之間手腳發麻。'],
+      ['蝙蝠|雪狼|殺手', '蝙蝠負責潛入，雪狼負責正面撕開；我呢，負責在他們得手後讓對方閉嘴。'],
+    ],
+  },
+  {
+    key: 'shiwuzun', name: '釋武尊', title: '無雙城護法高僧・如來神掌', level: 215, room: 'wushuang-tower', gender: 'male', flags: ['boss', 'spar'], weapon: 'rulai-staff',
+    ids: ['shiwuzun', 'shi wuzun', '釋武尊', '無雙城護法', '如來神掌'], skills: { unarmed: 215, staff: 210, force: 215, parry: 205, dodge: 200 }, enable: { unarmed: 'unarmed', staff: 'staff', parry: 'unarmed', dodge: 'dodge', force: 'force' },
+    desc: '無雙城如來塔的護法高僧，身形高大、面容慈悲，一雙手掌卻能打出剛猛無匹的如來神掌。他奉命守護塔中萬劍歸宗石刻，平日閉目誦經，出手時佛光與掌風齊至。',
+    abilities: [
+      { name: '如來神掌', kind: 'damage', mult: 2.95, chance: 0.17, msg: '$N雙掌合十再開，掌心佛光乍現，一式如來神掌直推$n的$l，掌風如須彌壓頂！' },
+      { name: '佛光普照', kind: 'aoe', mult: 1.85, chance: 0.11, msg: '$N低誦佛號，周身金光一盞，$w往地上一頓，祥和佛光卻震得四周氣流翻湧！' },
+    ],
+    drops: [{ item: 'rulai-bead', chance: 1 }, { item: 'rulai-staff', chance: 1 }, { item: 'common/neili-pill', chance: 0.4 }],
+    lines: ['佛門護法，不與人爭強，但塔中石刻不容有失。', '*合十低眉，口中誦經，掌心卻隱有金光流轉。', '萬劍歸宗不在招式繁複，在於一顆不亂的心。'],
+    ask: [
+      ['釋武尊|無雙城|護法', '老衲釋武尊，無雙城如來塔護法。塔中所藏乃萬劍歸宗石刻，城主命老衲守護，不容外人擅動。'],
+      ['如來神掌|武功|佛門', '如來神掌有八式，重氣勢、重慈悲，也重一往無前的決心；若心中先怯，掌力便只剩三分。'],
+      ['無二|萬劍歸宗|如來塔', '無二施主守在外塔，老衲守內塔；他守劍意，老衲守心念，二者缺一不可。'],
+    ],
+  },
+  {
+    key: 'xiehuang', name: '第一邪皇', title: '邪皇・魔刀創始人', level: 345, room: 'shengsi-gate', gender: 'male', flags: ['boss', 'spar'], weapon: 'modao-blade',
+    ids: ['xiehuang', 'first evil emperor', '第一邪皇', '邪皇', '魔刀'], skills: { blade: 345, parry: 340, force: 350, dodge: 320 }, enable: { blade: 'blade', parry: 'blade', dodge: 'dodge', force: 'force' },
+    desc: '生死門之主，魔刀創始人第一邪皇。他面容枯瘦、眼神狂烈，周身纏著若有若無的黑氣；一柄邪皇魔刀吸盡畢生殺意，刀未出鞘，生死門內已如寒冬。',
+    abilities: [
+      { name: '魔刀問天', kind: 'damage', mult: 3.25, chance: 0.18, charge: true, warn: '$N乾枯的手指緩緩握住$w，生死門內忽然狂風大作，連光線都被刀身吞了進去……', msg: '{HIR}$N狂嘯一聲，邪皇魔刀化作一道漆黑刀虹，一式「魔刀問天」劈向$n的$l，刀勢似要將天地劈成兩半！{NOR}' },
+      { name: '萬念俱灰', kind: 'aoe', mult: 2.0, chance: 0.11, msg: '{HIR}$N魔刀一轉，週身黑氣如潮水般湧出，一式「萬念俱灰」掃向四周！{NOR}' },
+    ],
+    drops: [{ item: 'modao-blade', chance: 1 }, { item: 'modao-token', chance: 1 }, { item: 'common/jindan-pill', chance: 0.1 }],
+    lines: ['魔刀不是兵器，是人心底最深的殺念。', '*枯指在刀鞘上輕輕一叩，聲若鬼哭。', '豬皇說我這條路走得太絕；可若不走絕路，又怎麼創得出魔刀？'],
+    ask: [
+      ['第一邪皇|邪皇|魔刀', '老夫第一邪皇，生死門之主。中原刀客號稱刀法正宗，卻無人敢直面心中殺意；魔刀，便是把這份殺意練到極處。'],
+      ['生死門|刀皇|豬皇', '生死門中有三道刀關：創刀、斷情、魔刀。豬皇守創刀，刀皇守斷情，老夫守最後的魔刀。'],
+      ['刀皇|第二夢|斷情', '刀皇那孩子死腦筋，把七情六慾都斬盡了，卻斬不斷對女兒的牽掛；這便是他的刀仍勝不了老夫的原因。'],
+    ],
+  },
+  {
+    key: 'zhuhuang', name: '豬皇', title: '創刀・豬皇', level: 280, room: 'shengsi-gate', gender: 'male', flags: ['spar'], weapon: 'zhuhuang-cleaver',
+    ids: ['zhuhuang', 'pig emperor', '豬皇', '創刀'], skills: { blade: 280, parry: 275, force: 282, dodge: 265 }, enable: { blade: 'blade', parry: 'blade', dodge: 'dodge', force: 'force' },
+    desc: '第一邪皇的師弟，生死門中守創刀一關的豬皇。他身材圓胖、笑口常開，腰間掛一柄闊厚鈍圓的創刀，看似廚刀，卻是從絕境中開出生路的刀法。',
+    abilities: [
+      { name: '創刀開路', kind: 'damage', mult: 2.85, chance: 0.16, msg: '$N笑嘻嘻地舉起$w，看似隨手一劈，刀勢卻自絕境中硬生生開出一條生路，直取$n的$l！' },
+      { name: '生機一線', kind: 'busy', rounds: 1, chance: 0.11, msg: '$N$w一橫，說是要「留一線生機」，卻把$n的招式全數封死，$n一時進退不得！' },
+    ],
+    drops: [{ item: 'zhuhuang-cleaver', chance: 1 }, { item: 'common/neili-pill', chance: 0.45 }, { item: 'common/jindan-pill', chance: 0.06 }],
+    lines: ['創刀不是殺人的刀，是給自己留一條活路的刀。', '*拍了拍圓滾滾的肚皮，笑呵呵地舉起創刀。', '師兄的魔刀太絕，刀皇的斷情太苦；還是我的創刀最有人味。'],
+    ask: [
+      ['豬皇|創刀|生死門', '老子豬皇，第一邪皇的師弟。師兄創魔刀，我創創刀；魔刀是殺盡一切，創刀是在沒有路的地方砍出一條路。'],
+      ['第一邪皇|師兄|魔刀', '師兄天縱奇才，可惜把心也練成了刀；我勸過他很多回，他總說我不懂。也許吧，我只懂吃和活著。'],
+      ['刀皇|第二夢|生死門', '刀皇那傢伙整天板著臉，練什麼斷情七絕，結果最放不下的還是第二夢那丫頭。哈哈，這就叫口是心非。'],
+    ],
+  },
+  {
+    key: 'daohuang', name: '刀皇', title: '斷情七絕・刀皇', level: 295, room: 'shengsi-gate', gender: 'male', flags: ['boss', 'spar'], weapon: 'daohuang-saber',
+    ids: ['daohuang', 'blade emperor', '刀皇', '斷情七絕'], skills: { blade: 295, parry: 290, force: 298, dodge: 280 }, enable: { blade: 'blade', parry: 'blade', dodge: 'dodge', force: 'force' },
+    desc: '生死門中守斷情一關的刀皇，第二夢之父。他面容冷峻、衣袍一塵不染，腰間斷情刀從不出鞘則已，出鞘便七情俱斷；他對女兒的掛念，卻是他唯一斬不斷的牽絆。',
+    abilities: [
+      { name: '斷情七絕', kind: 'damage', mult: 3.0, chance: 0.17, charge: true, warn: '$N眼神驟冷，$w在鞘中嗡嗡作響，生死門內七道寒光隱隱浮現……', msg: '{HIR}$N一刀劈出，$w化作七道寒光，一式「斷情七絕」斬向$n的$l，七情俱斷、不留餘地！{NOR}' },
+      { name: '絕情刀幕', kind: 'aoe', mult: 1.9, chance: 0.11, msg: '{HIR}$N$w一旋，刀光如雪幕般鋪開，一式「絕情刀幕」逼得四周眾人連退數步！{NOR}' },
+    ],
+    drops: [{ item: 'daohuang-saber', chance: 1 }, { item: 'common/neili-pill', chance: 0.45 }, { item: 'common/jindan-pill', chance: 0.06 }],
+    lines: ['刀若無情，方能無破綻。', '*握著刀柄的手指微微發白，目光望向遠方。', '第二夢……她若肯放下那個聶風，我這斷情刀便再無牽掛。'],
+    ask: [
+      ['刀皇|斷情七絕|生死門', '老夫刀皇，生死門中守斷情一關。斷情七絕要斬的，不是敵人，是自己心中的七情六慾；可惜老夫練了半生，仍斬不斷對女兒的牽掛。'],
+      ['第二夢|女兒|斷情', '第二夢是老夫唯一的女兒。她母親早逝，老夫只顧練刀，虧欠她太多；她若真心喜歡聶風，老夫……唉，只要那小子待她好。'],
+      ['第一邪皇|豬皇|生死門', '師兄的魔刀走的是極端，豬皇的創刀走的是生機；老夫的斷情居於二者之間，卻也最是磨人。'],
+    ],
+  },
+  {
+    key: 'wuer', name: '無二', title: '萬劍歸宗守護者', level: 210, room: 'wushuang-tower', gender: 'male', flags: ['spar'], weapon: 'wuer-sword',
+    ids: ['wuer', 'wu er', '無二', '萬劍歸宗'], skills: { sword: 210, parry: 215, dodge: 210, force: 205 }, enable: { sword: 'sword', parry: 'sword', dodge: 'dodge', force: 'force' },
+    desc: '無雙城如來塔外的白衣劍客，奉劍聖之命守護萬劍歸宗石刻。他話不多，劍法卻精純無比；一柄樸素的無二劍，據說已將塔中石刻的劍意看了千百遍。',
+    abilities: [
+      { name: '萬劍歸宗', kind: 'damage', mult: 2.8, chance: 0.16, msg: '$N$w一引，週身劍氣如百川歸海般匯於一劍，一式「萬劍歸宗」直刺$n的$l！' },
+      { name: '無二劍意', kind: 'busy', rounds: 2, chance: 0.1, msg: '$N劍尖輕顫，一道樸素劍意無聲無息地逼向$n，$n心神一震，竟忘了出招！' },
+    ],
+    drops: [{ item: 'wuer-sword', chance: 1 }, { item: 'common/neili-pill', chance: 0.4 }, { item: 'common/jindan-pill', chance: 0.05 }],
+    lines: ['劍到無二，便只剩一。', '*以指拂過劍脊，低頭不語。', '塔中石刻是劍聖前輩所留，我只不過替它守門罷了。'],
+    ask: [
+      ['無二|萬劍歸宗|如來塔', '我叫無二，奉劍聖之命守如來塔。萬劍歸宗不是一套劍招，而是將天下劍法收歸一處、再化為自己一劍的意境。'],
+      ['劍聖|獨孤一方|無雙城', '劍聖前輩的劍意高深莫測；我守在塔外，每日看石刻一遍，便覺得自己還差得遠。'],
+      ['釋武尊|如來塔|無雙城', '釋武尊大師守內塔，我守外塔；大師以佛門慈悲護石，我以手中之劍擋住不該進塔的人。'],
+    ],
+  },
+  {
+    key: 'huaimie', name: '懷滅', title: '鐵心島・懷滅', level: 235, room: 'wushuang-tower', gender: 'male', flags: ['boss', 'spar'], weapon: 'huaimie-iron-palm',
+    ids: ['huaimie', 'huai mie', '懷滅', '鐵心島'], skills: { unarmed: 235, force: 238, parry: 230, dodge: 220 }, enable: { unarmed: 'unarmed', parry: 'unarmed', dodge: 'dodge', force: 'force' },
+    desc: '鐵心島懷空之兄，性情剛烈、重情重義。他自鐵心島遠赴無雙城，欲尋失散的兄弟；一雙玄鐵掌套打遍島上，掌法剛猛處如火，沉穩處如山。',
+    abilities: [
+      { name: '鐵心烈焰掌', kind: 'damage', mult: 2.85, chance: 0.16, msg: '$N$w一錯，雙掌如火般拍向$n的$l，掌風灼熱，正是鐵心島的烈焰掌力！' },
+      { name: '鐵心崩山', kind: 'aoe', mult: 1.8, chance: 0.1, msg: '$N雙掌往地上一按，$w震得地面開裂，一股雄渾勁力湧向四周！' },
+    ],
+    drops: [{ item: 'huaimie-iron-palm', chance: 1 }, { item: 'common/neili-pill', chance: 0.4 }, { item: 'common/jindan-pill', chance: 0.05 }],
+    lines: ['懷空是我弟弟，我找了很久。', '*握緊鐵掌套，目光沉沉地望向遠方。', '鐵心島的掌法不花巧，一拳一掌都要能護住身後的人。'],
+    ask: [
+      ['懷滅|鐵心島|懷空', '我是懷滅，懷空的哥哥。我們兄弟自幼失散，我聽說他在中原出現，才一路找到無雙城來。'],
+      ['懷空|弟弟|兄弟', '懷空那小子，小時候總跟在我身後；如今他長大了，我倒想看看他這些年學了什麼本事。'],
+      ['掌法|鐵心島|武功', '鐵心島的掌法講究「心堅如鐵」，掌套只是外物，真正要在於一口不肯退的真氣。'],
+    ],
+  },
+  {
+    key: 'jianmo', name: '劍魔', title: '拜劍山莊・劍魔', level: 250, room: 'baijian-hall', gender: 'male', flags: ['boss', 'spar'], weapon: 'jianmo-sword',
+    ids: ['jianmo', 'sword demon', '劍魔', '拜劍山莊劍魔'], skills: { sword: 250, parry: 248, dodge: 240, force: 245 }, enable: { sword: 'sword', parry: 'sword', dodge: 'dodge', force: 'force' },
+    desc: '拜劍山莊中劍意最偏激的一位，人稱「劍魔」。他面容瘦削、眼神如刃，一柄劍魔凶劍出鞘必見血；為求「絕世出世」的一劍，他不惜以自身心血養劍。',
+    abilities: [
+      { name: '魔劍噬心', kind: 'damage', mult: 2.95, chance: 0.17, msg: '$N$w一抖，劍身暗紅血光一閃，一式「魔劍噬心」直取$n的$l，劍意狂烈得令人窒息！' },
+      { name: '劍魔亂舞', kind: 'aoe', mult: 1.9, chance: 0.11, msg: '$N身形暴轉，$w化作滿天暗紅劍影，如癲如狂地罩向四周！' },
+    ],
+    drops: [{ item: 'jianmo-sword', chance: 1 }, { item: 'common/neili-pill', chance: 0.45 }, { item: 'common/jindan-pill', chance: 0.06 }],
+    lines: ['劍若不能見血，練來何用？', '*以指撫過劍鋒，眼底掠過一抹狂熱。', '傲天莊主想以神兵開光鑄出絕世之劍；我只想用這柄劍，問一問天下的劍客。'],
+    ask: [
+      ['劍魔|拜劍山莊|劍', '我這柄凶劍，是莊主以寒鐵親手開光；可惜他總說劍意未足，我便以血養劍，等它真正「絕世出世」。'],
+      ['傲天|莊主|神兵', '傲天莊主待我不薄，供我吃住、為我鑄劍；我只替他守住問劍正廳，敢來挑釁的，先問問我的劍。'],
+      ['文醜醜|師妹|拜劍山莊', '文醜醜那丫頭機靈得很，莊主也寵她；她替我送過幾回升血藥，倒不像我這般只會使劍。'],
+    ],
+  },
+  {
+    key: 'yanying', name: '顏盈', title: '聶風生母・顏盈', level: 100, room: 'nie-house', gender: 'female', flags: ['spar'], weapon: 'yanying-dagger',
+    ids: ['yanying', 'yan ying', '顏盈', '聶風母親'], skills: { sword: 100, dodge: 108, parry: 100, force: 102, 'cloud-step': 110 }, enable: { sword: 'sword', parry: 'sword', dodge: 'cloud-step', force: 'force' },
+    desc: '聶風生母，昔年北飲狂刀聶人王之妻。她容顏清麗、眉宇間帶著風霜，袖中藏一柄短匕；在北飲刀廬的歲月裡，她既盼兒子平安，又怕他走上父輩的刀路。',
+    abilities: [
+      { name: '雪蓮匕', kind: 'damage', mult: 2.35, chance: 0.15, msg: '$N袖中$w一閃，身法輕盈如雪蓮隨風，直取$n的$l！' },
+      { name: '冰心訣', kind: 'busy', rounds: 1, chance: 0.1, msg: '$N默運冰心訣，週身寒氣微凝，$n只覺心頭一靜，出手竟慢了一拍！' },
+    ],
+    drops: [{ item: 'yanying-dagger', chance: 1 }, { item: 'common/neili-pill', chance: 0.35 }, { item: 'common/jindan-pill', chance: 0.04 }],
+    lines: ['風兒，娘只盼你一生平安。', '*握著那柄短匕，望向北飲刀廬外的雪路。', '人王……你當年若不執意爭那刀中之王，我們一家何至如此。'],
+    ask: [
+      ['顏盈|聶風|母親', '我是顏盈，聶風的母親。風兒自幼懂事，我卻沒能給他一個安穩的家；你若見到他，代我告訴他，娘一切安好。'],
+      ['聶人王|北飲狂刀|丈夫', '人王是我的丈夫，一生只愛刀。他與斷帥並稱北飲狂刀、南麟劍首，兩人惺惺相惜，卻也因刀劍之名各走極端。'],
+      ['絕無神|無神絕宮|東瀛', '絕無神……他與人王、斷帥的恩怨牽連太深。風兒若遇上無神絕宮的人，千萬要小心。'],
+    ],
+  },
+  {
+    key: 'nierengwang', name: '聶人王', title: '北飲狂刀・雪飲刀原主', level: 265, room: 'nie-house', gender: 'male', flags: ['boss', 'spar'], weapon: 'xueyin-blade',
+    ids: ['nierengwang', 'nie renwang', '聶人王', '北飲狂刀', '雪飲刀'], skills: { blade: 265, parry: 260, force: 270, dodge: 255 }, enable: { blade: 'blade', parry: 'blade', dodge: 'dodge', force: 'force' },
+    desc: '聶風之父，人稱「北飲狂刀」，雪飲刀原主。他身形偉岸、豪氣干雲，一柄雪飲刀曾與斷帥的火麟劍爭鋒天下；而今在刀廬之中，他仍每日飲酒磨刀，等一個了斷。',
+    abilities: [
+      { name: '北飲狂刀', kind: 'damage', mult: 3.05, chance: 0.17, charge: true, warn: '$N仰頭飲盡壺中烈酒，$w發出龍吟般的刀鳴，刀廬門外忽然飛雪漫天……', msg: '{HIY}$N狂笑一聲，$w裹著漫天風雪一斬而下，一式「北飲狂刀」直劈$n的$l！{NOR}' },
+      { name: '雪飲寒鋒', kind: 'aoe', mult: 1.9, chance: 0.1, msg: '{HIC}$N$w橫掃，刀鋒寒氣爆散，如北國風雪般捲向四周！{NOR}' },
+    ],
+    drops: [{ item: 'xueyin-blade', chance: 1 }, { item: 'common/neili-pill', chance: 0.45 }, { item: 'common/jindan-pill', chance: 0.06 }],
+    lines: ['好酒！好刀！若能與斷帥再戰一場，死也值得。', '*以指彈了彈刀身，雪飲刀嗡然作響。', '顏盈，這些年苦了妳；風兒若要走刀路，我會親自教他。'],
+    ask: [
+      ['聶人王|北飲狂刀|雪飲刀', '我聶人王，人稱北飲狂刀。這柄雪飲刀隨我半生，刀名來源不是因為它冷，而是因為它飲過太多高手的血。'],
+      ['斷帥|南麟劍首|火麟劍', '斷帥的南麟劍首，與我的北飲狂刀齊名。我們曾是對手，也曾是朋友；後來各為其主，這一戰拖了太多年。'],
+      ['顏盈|聶風|家人', '顏盈是我妻子，聶風是我兒子。我這一生對得起手中的刀，卻算不上對得起他們母子。'],
+    ],
+  },
+  {
+    key: 'duanshuai', name: '斷帥', title: '南麟劍首・火麟劍原主', level: 255, room: 'nie-house', gender: 'male', flags: ['boss', 'spar'], weapon: 'huolin-sword',
+    ids: ['duanshuai', 'duan shuai', '斷帥', '南麟劍首', '火麟劍'], skills: { sword: 255, parry: 250, force: 260, dodge: 245 }, enable: { sword: 'sword', parry: 'sword', dodge: 'dodge', force: 'force' },
+    desc: '斷浪之父，人稱「南麟劍首」，火麟劍原主。他面容威嚴、雙鬢微霜，手中火麟劍赤紅如燒；與聶人王齊名的他，一生為劍名所累，也為兒子斷浪操碎了心。',
+    abilities: [
+      { name: '火麟劍', kind: 'damage', mult: 2.95, chance: 0.17, msg: '$N$w斜指，劍身赤紅靈光一閃，一式「火麟劍」如麒麟吐火般刺向$n的$l！' },
+      { name: '南麟劍幕', kind: 'aoe', mult: 1.85, chance: 0.1, msg: '$N$w一圈，赤紅劍氣如麟火鋪開，逼得四周眾人連退！' },
+    ],
+    drops: [{ item: 'huolin-sword', chance: 1 }, { item: 'common/neili-pill', chance: 0.45 }, { item: 'common/jindan-pill', chance: 0.06 }],
+    lines: ['劍名火麟，卻燒不透人心。', '*以袖拭過劍鋒，赤光映在眉間。', '斷浪那孩子太急於成名，像我年輕時；但願他別走上我的老路。'],
+    ask: [
+      ['斷帥|南麟劍首|火麟劍', '我斷帥，人稱南麟劍首。這柄火麟劍與聶人王的雪飲刀齊名；劍是死的，名卻能困人一生。'],
+      ['斷浪|兒子|斷家', '斷浪是我兒子，性子急躁、好勝心強。我總想讓他明白，劍道不是爭一時長短，可他聽不進去。'],
+      ['聶人王|北飲狂刀|雪飲刀', '聶人王是我一生的對手，也是唯一懂我劍的人。若他肯再飲一壺酒、再比一場，我斷帥奉陪到底。'],
+    ],
+  },
+  {
+    key: 'shenjiang', name: '神將', title: '天門護法・神將', level: 240, room: 'tianmen-outer', gender: 'male', flags: ['boss', 'spar'], weapon: 'shenjiang-halberd',
+    ids: ['shenjiang', 'heaven general', '神將', '天門神將'], skills: { staff: 240, force: 245, parry: 235, dodge: 225 }, enable: { staff: 'staff', parry: 'staff', dodge: 'dodge', force: 'force' },
+    desc: '天門外關的護法神將，身披玄鐵重甲、手持神將戰戟，面如鐵鑄。他奉命鎮守天門咽喉，對帝釋天忠心耿耿；一戟之下，風雷俱起，萬夫莫開。',
+    abilities: [
+      { name: '神將破軍', kind: 'damage', mult: 2.95, chance: 0.16, msg: '$N$w猛然刺出，戟風呼嘯如雷，一式「神將破軍」直取$n的$l！' },
+      { name: '天門戟陣', kind: 'aoe', mult: 1.85, chance: 0.1, msg: '$N$w橫掃一圈，戟影重重，如天門戟陣般罩向四周！' },
+    ],
+    drops: [{ item: 'shenjiang-halberd', chance: 1 }, { item: 'common/neili-pill', chance: 0.45 }, { item: 'common/jindan-pill', chance: 0.06 }],
+    lines: ['天門外關，閒人止步。', '*戰戟往地上一頓，地面微微一震。', '帝釋天大人神功蓋世，我等能為天門護法，是畢生榮耀。'],
+    ask: [
+      ['神將|天門|護法', '我是天門外關守將。帝釋天大人命我鎮守此處，凡未得詔令者，一概不得入內。'],
+      ['冰皇|天門|護法', '冰皇鎮守內關寒殿，我守外關；他性子冷，我性子直，倒是配合得還算默契。'],
+      ['帝釋天|天門之主|聖心訣', '帝釋天大人已練成聖心訣，天門上下無人能及；我只需守好這道門，其餘不必多想。'],
+    ],
+  },
+  {
+    key: 'binghuang', name: '冰皇', title: '天門護法・冰皇', level: 235, room: 'tianmen-outer', gender: 'male', flags: ['boss', 'spar'], weapon: 'binghuang-ice-blade',
+    ids: ['binghuang', 'ice emperor', '冰皇', '天門冰皇'], skills: { sword: 235, force: 240, parry: 230, dodge: 225 }, enable: { sword: 'sword', parry: 'sword', dodge: 'dodge', force: 'force' },
+    desc: '天門護法冰皇，一身雪白長袍，頭戴寒冰冠，面容蒼白如冰。他內力陰寒，所使冰皇寒刃揮動時空中冰晶紛飛；雖在帝釋天麾下，卻總帶著幾分超然物外的冷淡。',
+    abilities: [
+      { name: '冰皇寒刃', kind: 'damage', mult: 2.85, chance: 0.16, msg: '$N$w一揮，一股刺骨寒氣隨劍氣直逼$n的$l，劍鋒過處冰晶紛落！' },
+      { name: '冰封千里', kind: 'busy', rounds: 2, chance: 0.12, msg: '$N寒冰冠白霧大盛，$w往地上一指，$n只覺雙腳似被寒冰凍住，動作頓時遲緩！' },
+    ],
+    drops: [{ item: 'binghuang-crown', chance: 1 }, { item: 'binghuang-ice-blade', chance: 1 }, { item: 'common/neili-pill', chance: 0.4 }],
+    lines: ['冷嗎？習慣了，就不冷了。', '*呼出的氣息在唇邊結成一縷白霧。', '帝釋天大人想要的，是能凍住整個江湖的力量；我只是一柄比較冷的刀。'],
+    ask: [
+      ['冰皇|天門|護法', '我是冰皇，天門護法。帝釋天大人賜我寒冰冠與這柄寒刃，我便替他守住天門外關的寒氣。'],
+      ['神將|天門|護法', '神將守外關，我守寒殿；他那一身蠻力，倒是挺適合擋在最前面。'],
+      ['帝釋天|聖心訣|天門', '帝釋天的聖心訣已入化境，不過我對那些爭霸之事並無興趣；守好這片寒地，已是我的道。'],
+    ],
+  },
+  {
+    key: 'huangying', name: '皇影', title: '驚寂刀法・七武屠龍刀客', level: 285, room: 'jingji-cliff', gender: 'male', flags: ['boss', 'spar'], weapon: 'jingji-saber',
+    ids: ['huangying', 'huang ying', '皇影', '驚寂刀', '七武屠龍'], skills: { blade: 285, parry: 280, force: 288, dodge: 270 }, enable: { blade: 'blade', parry: 'blade', dodge: 'dodge', force: 'force' },
+    desc: '七武屠龍的核心刀客皇影，孤身立於驚寂崖上，手中驚寂刀漆黑如夜。他少言寡語，刀法卻快到極處；刀名「驚寂」，出刀時萬籟俱寂，只餘一道驚電。',
+    abilities: [
+      { name: '驚寂一刀', kind: 'damage', mult: 3.15, chance: 0.18, charge: true, warn: '$N緩緩拔刀，驚寂崖上風聲忽然全止，連鳥鳴都消失了……', msg: '{HIR}$N一刀劈出，$w劃破寂靜，一道驚電般的刀光直取$n的$l，正是一式「驚寂一刀」！{NOR}' },
+      { name: '七武刀意', kind: 'aoe', mult: 1.95, chance: 0.11, msg: '{HIR}$N$w一轉，七道刀意自崖上散開，如七武齊至般罩向四周！{NOR}' },
+    ],
+    drops: [{ item: 'jingji-saber', chance: 1 }, { item: 'common/neili-pill', chance: 0.5 }, { item: 'common/jindan-pill', chance: 0.08 }],
+    lines: ['刀快，不是為了殺人；是為了在該停的時候，停得下來。', '*望向驚寂崖下的雲海，久久不語。', '七武屠龍，屠的不是龍，是人心裡的貪念；可惜多數人只看見那條龍。'],
+    ask: [
+      ['皇影|驚寂刀|驚寂崖', '皇影，一介刀客。我的刀叫驚寂，出刀時萬籟俱寂，只餘一道驚電；能死在驚寂刀下的人，不算冤枉。'],
+      ['七武屠龍|屠龍|天門', '七武屠龍是為了阻止帝釋天的野心；我與其他六位刀客各有所求，但至少這一戰，我們站在同一邊。'],
+      ['帝釋天|天門|聖心訣', '帝釋天的聖心訣確實可怕，但他忘了：刀客的刀，不是靠權勢養出來的。'],
+    ],
+  },
+];
+
+const ROOMS = {
+  'tianchi-camp': {
+    name: '天池殺手營', desc: '長白山天池旁一處隱秘營寨，帳篷依山而建，四周插著繪有蝙蝠與狼頭的黑色旗幟。營中火把終日不熄，殺手們在暗影裡磨刀、擦爪，等著雄幫主的一紙密令。東邊山道通向天下會・風雲堂。',
+    exits: { east: 'tianxia-hall' }, flags: ['nomh', 'outdoor'], spawns: ['bianfu', 'xuelang', 'duzhu'],
+    details: { '天池|湖水|營寨': '營寨後方便是天池，湖水冷得發黑；殺手們說，任務失敗的人會被丟進湖裡，連屍骨都找不到。', '旗幟|蝙蝠|雪狼': '黑旗上繡著蝙蝠與雪狼，邊角用金線繡了十二道細紋；十二道紋，代表天池十二煞。' },
+  },
+  'shengsi-gate': {
+    name: '生死門', desc: '凌雲窟深處一座孤絕的石門，門上刻著「生死」二字，字跡蒼勁如刀。門後是一條長長的青石甬道，兩壁插滿斷刀殘劍，風從石隙吹過，發出如泣如訴的刀鳴。西邊通往血菩提岩洞。',
+    exits: { west: 'blood-bodhi' }, flags: ['nomh', 'outdoor'], spawns: ['xiehuang', 'zhuhuang', 'daohuang'],
+    details: { '石門|生死|刀痕': '石門上的「生死」二字深入石中寸餘，像是有人以刀尖一筆一畫刻出來的；字縫裡凝著暗紅色的舊痕。', '甬道|斷刀|殘劍': '甬道兩壁插著數不清的斷刀殘劍，有些刀柄上還繫著褪色的布條；每一柄，都曾屬於一位挑戰生死門的刀客。' },
+  },
+  'wushuang-tower': {
+    name: '無雙城・如來塔', desc: '無雙城深處一座古樸高塔，塔身以青磚砌成，飛簷下懸著銅鈴。塔門兩側刻著佛經與劍痕，一半慈悲、一半鋒銳；塔中隱隱傳出誦經聲與劍氣破空之聲。南邊回無雙城・劍聖殿。',
+    exits: { south: 'wushuang-hall' }, flags: ['nomh'], spawns: ['shiwuzun', 'wuer', 'huaimie'],
+    details: { '如來塔|佛經|劍痕': '塔門左側刻著《金剛經》，右側卻是一道道深淺不一的劍痕；經文與劍痕並列，竟說不出的和諧。', '銅鈴|塔頂': '塔頂銅鈴在山風中輕輕作響，鈴聲不疾不徐，像在替塔中守護者數著每一次呼吸。' },
+  },
+  'tianmen-outer': {
+    name: '天門外關', desc: '天門外圍的一道險關，兩側懸崖如削，關前豎著一柄巨大的玄鐵戟，戟桿上結著薄霜。關後便是天門・天極殿；寒風自冰封神殿方向吹來，夾著細碎的冰雪。東邊通往天門・天極殿。',
+    exits: { east: 'tianmen' }, flags: ['nomh', 'outdoor'], spawns: ['shenjiang', 'binghuang'],
+    details: { '玄鐵戟|關門|寒霜': '關前玄鐵戟高逾兩人，戟刃上結著一層薄霜；神將說，那是冰皇的寒氣留下的。', '懸崖|冰雪|外關': '兩側懸崖深不見底，寒風自谷底盤旋而上；尋常高手若想從崖壁潛入，只會落入冰皇布下的寒氣之中。' },
+  },
+  'jingji-cliff': {
+    name: '驚寂崖', desc: '天下會後山一座孤峭的懸崖，崖上寸草不生，只有風與石。崖邊一塊青石被刀氣削得光滑如鏡，皇影時常負手立於石上，望向遠方雲海。南邊回天下會・議事三堂。',
+    exits: { south: 'three-halls' }, flags: ['nomh', 'outdoor'], spawns: ['huangying'],
+    details: { '驚寂|青石|刀痕': '崖邊青石光滑如鏡，石面卻有一道細如髮絲的刀痕，深入石中不知幾許；據說那是皇影試刀時留下的。', '雲海|懸崖': '崖下雲海翻湧，看久了會讓人心神動搖；皇影卻說，刀客的心要靜，才能聽見雲海底下最細微的風聲。' },
+  },
+  'nie-house': {
+    name: '北飲刀廬', desc: '雪嶺荒祠旁一間孤零零的木屋，屋簷下掛著「北飲」兩個斑駁的大字，門前石桌上擺著兩只酒碗。屋內刀架空空，只剩一張磨得發亮的刀砧；雪地上腳印深深，一直延伸到雪嶺盡頭。東邊回雪嶺荒祠。',
+    exits: { east: 'train-78' }, flags: ['nomh', 'outdoor'], spawns: ['nierengwang', 'yanying', 'duanshuai'],
+    details: { '北飲|酒碗|刀廬': '門前石桌上的兩只酒碗，一只刻著「聶」，一只刻著「斷」；碗底都磨得發亮，想來曾有兩個人對飲過無數回。', '刀架|磨刀石|雪地': '屋內刀架空空如也，旁邊卻有一方磨刀石，石面凹下去一道淺淺的刀形；雪地上的腳印一深一淺，像是有人日日在此等候。' },
+  },
+};
+
+const OLD_ADJUST = {
+  'wen-chouchou': { level: 85, weapon: 'common/steel-sword', ask: [
+    ['文醜醜|拜劍山莊|密函', '我是文醜醜，拜劍山莊的弟子。莊主傲天待我很好，可山莊裡的事我也不敢多嘴；你若想打聽什麼，先說來聽聽。'],
+    ['劍魔|師兄|劍', '劍魔師兄整日只顧練劍，劍意越來越偏；莊主說，他再這樣下去，總有一天會被自己的劍反噬。'],
+    ['神兵|開光|絕世出世', '拜劍山莊百年來都在等一柄「絕世出世」的神兵。莊主和夫人把全部心血都放在開光鑄劍上，連做夢都想著那一天的劍鳴。'],
+  ] },
+  'ni-pusa': { level: 95, weapon: 'common/wooden-sword', ask: [
+    ['泥菩薩|批言|神算', '我這雙眼睛看不見，卻看得見人心；你想問前程，我得先瞧瞧你的心。'],
+    ['火麒麟|血菩提|凌雲窟', '凌雲窟深處有一條火麒麟，牠守著血菩提；那東西能救人，也能害人，全看使用的人心術如何。'],
+  ] },
+  'ao-tian': { level: 180, weapon: 'common/steel-sword', ask: [
+    ['劍魔|拜劍山莊|凶劍', '劍魔是我山莊最鋒利的一柄劍，可惜劍意太偏；總有一天，他會明白「絕世出世」不是只靠殺氣。'],
+    ['傲夫人|鑄劍|夫妻', '夫人鑄劍的手藝遠勝於我；拜劍山莊能有今日，一半靠她的爐火，一半靠我這張老臉。'],
+  ] },
+  'ao-furen': { level: 160, weapon: 'common/steel-sword', ask: [
+    ['傲夫人|劍塚|鑄劍', '劍塚裡埋的都是拜劍山莊歷代鑄劍師未成的劍；每一柄都差一口氣，差的那口氣，就是鑄劍人的命。'],
+    ['文醜醜|徒弟|山莊', '醜醜這丫頭聰明，學鑄劍也快；只是山莊這幾年人心浮動，我總怕她學了手藝，卻守不住心。'],
+  ] },
+  'wu-wudi': { level: 365, weapon: 'common/steel-sword', ask: [
+    ['十強武道|石壁|十強', '十強武道石壁上刻著歷代十強高手留下的武道感悟；你能看懂多少，就能拿走多少。'],
+  ] },
+  'huo-qilin': { level: 290, flagsKeep: ['animal', 'boss', 'aggressive'] },
+};
+
+function addAsk(npc, list) {
+  if (!npc) return;
+  npc.ask ||= {};
+  for (const [topic, ans] of list || []) if (!(topic in npc.ask)) npc.ask[topic] = ans;
+}
+
+function makeNpc(spec) {
+  const ids = [...new Set([spec.key, ...(spec.ids || []), spec.name])];
+  const ask = {};
+  for (const [topic, ans] of spec.ask || []) ask[topic] = ans;
+  return {
+    name: spec.name, title: spec.title, ids, desc: spec.desc, gender: spec.gender, level: spec.level,
+    skills: spec.skills, enable: spec.enable, weapon: spec.weapon,
+    abilities: spec.abilities, drops: spec.drops, flags: spec.flags,
+    chat: { chance: 0.04, lines: spec.lines || ['……'] }, ask,
+  };
+}
+
+function applyFengyunRoster2(zone) {
+  if (!zone || typeof zone !== 'object') return zone;
+  if (zone.id && zone.id !== 'w-fengyun') return zone;
+  zone.items ||= {};
+  for (const [k, it] of Object.entries(ROSTER2_ITEMS)) if (!zone.items[k]) zone.items[k] = it;
+  zone.npcs ||= {};
+  for (const spec of NEW_NPCS) if (!zone.npcs[spec.key]) zone.npcs[spec.key] = makeNpc(spec);
+
+  // 既有角色等級與資料校正（本模組在 w-fengyun 載入末段執行；level-rebalance 無這些 id 的覆寫）。
+  const adjust = {
+    'wen-chouchou': 85, 'ni-pusa': 95, 'ao-tian': 180, 'ao-furen': 160, 'huo-qilin': 290, 'wu-wudi': 365,
+  };
+  for (const [k, lv] of Object.entries(adjust)) {
+    const npc = zone.npcs[k];
+    if (!npc) continue;
+    npc.level = lv;
+    if (k === 'huo-qilin') {
+      npc.flags ||= [];
+      for (const f of ['animal', 'boss', 'aggressive']) if (!npc.flags.includes(f)) npc.flags.push(f);
+    }
+    const adv = OLD_ADJUST[k];
+    if (adv) {
+      if (adv.weapon && !npc.weapon) npc.weapon = adv.weapon;
+      addAsk(npc, adv.ask);
+      if (!(npc.abilities || []).length) {
+        const abs = {
+          'wen-chouchou': [
+            { name: '醜劍刺', kind: 'damage', mult: 2.2, chance: 0.14, msg: '$N$w一顫，劍尖抖出一點寒星，直刺$n的$l！' },
+            { name: '劍莊秘步', kind: 'busy', rounds: 1, chance: 0.1, msg: '$N足尖一點，身形滑向$n側後，$n一時竟失了她的蹤影！' },
+          ],
+          'ni-pusa': [
+            { name: '天機指', kind: 'damage', mult: 2.1, chance: 0.14, msg: '$N枯瘦手指一彈，一道指風無聲無息地點向$n的$l！' },
+            { name: '批言惑心', kind: 'busy', rounds: 1, chance: 0.11, msg: '$N低聲念了一句批言，$n心頭一震，招式竟慢了半拍！' },
+          ],
+          'ao-tian': [
+            { name: '傲劍開光', kind: 'damage', mult: 2.5, chance: 0.15, msg: '$N$w一舉，劍身彷彿吸盡爐火之光，一式「傲劍開光」直取$n的$l！' },
+            { name: '莊主劍令', kind: 'busy', rounds: 1, chance: 0.1, msg: '$N劍尖一擺，拜劍山莊的劍令如山，$n一時竟不敢妄動！' },
+          ],
+          'ao-furen': [
+            { name: '爐火劍', kind: 'damage', mult: 2.3, chance: 0.14, msg: '$N$w斜挑，劍身帶著鑄爐餘溫，直削$n的$l！' },
+            { name: '淬火一擊', kind: 'busy', rounds: 1, chance: 0.1, msg: '$N手腕一抖，$w震出一串火星，$n眼前一花，攻勢頓緩！' },
+          ],
+          'wu-wudi': [
+            { name: '十強武道', kind: 'damage', mult: 3.2, chance: 0.17, msg: '$N一拳轟出，十強武道石壁上的拳意彷彿隨之湧現，直取$n的$l！' },
+            { name: '武道天壁', kind: 'aoe', mult: 2.0, chance: 0.1, msg: '$N雙臂一振，一股浩瀚拳風如石壁壓落，罩向四周！' },
+          ],
+        };
+        if (abs[k]) npc.abilities = abs[k];
+      }
+    }
+  }
+
+  zone.rooms ||= {};
+  for (const [key, r] of Object.entries(ROOMS)) {
+    const id = `w-fengyun/${key}`;
+    if (!zone.rooms[key]) {
+      zone.rooms[key] = {
+        name: r.name, desc: r.desc, exits: { ...r.exits }, flags: r.flags, spawns: [],
+        details: r.details,
+      };
+    }
+    const room = zone.rooms[key];
+    room.spawns ||= [];
+    for (const k of r.spawns) if (!room.spawns.some((s) => (s.npc || s) === k)) room.spawns.push({ npc: k, max: 1 });
+    // 互逆出口（只在空閒方向補，不覆蓋既有出口）。
+    for (const [dir, to] of Object.entries(r.exits)) {
+      const targetKey = to.replace(/^w-fengyun\//, '');
+      if (zone.rooms[targetKey] && !zone.rooms[targetKey].exits?.[OPP[dir]]) {
+        zone.rooms[targetKey].exits ||= {};
+        zone.rooms[targetKey].exits[OPP[dir]] = id;
+      }
+    }
+  }
+  // 劍魔屬拜劍山莊，本輪新房間不含拜劍山莊；在既有問劍正廳加 spawn（不搬走既有角色）。
+  const bjHall = zone.rooms['baijian-hall'];
+  if (bjHall) {
+    bjHall.spawns ||= [];
+    if (!bjHall.spawns.some((s) => (s.npc || s) === 'jianmo')) bjHall.spawns.push({ npc: 'jianmo', max: 1 });
+  }
+  // 既有接點房補上通往新房的方位描述（v56 檢查每個出口方向都要寫在描述中）。
+  const anchorDesc = {
+    'tianxia-hall': '西邊山道通往天池殺手營。',
+    'blood-bodhi': '東邊石隙通向生死門。',
+    'tianmen': '西邊險道通往天門外關。',
+    'three-halls': '北邊山道通往驚寂崖。',
+    'train-78': '西邊小徑通往北飲刀廬。',
+  };
+  for (const [k, txt] of Object.entries(anchorDesc)) {
+    const r = zone.rooms[k];
+    if (r && typeof r.desc === 'string' && !r.desc.includes(txt)) r.desc = r.desc.replace(/[。\s]*$/, '。') + txt;
+  }
+  // 火麒麟：保留既有掉落（血菩提 100%）、aggressive 與 animal；補 ask 與 abilities 以配合補遺體檢。
+  const qilin = zone.npcs['huo-qilin'];
+  if (qilin) {
+    addAsk(qilin, [
+      ['血菩提|火麒麟|凌雲窟', '火麒麟守著血菩提，那是凌雲窟最深處的靈物；牠一身赤鱗如火，尋常高手近不得身。'],
+      ['火麒麟|麒麟|異獸', '傳說火麒麟是上古異獸，刀槍不入、口吐烈焰；牠守護血菩提，也守護著凌雲窟不為人知的秘密。'],
+      ['血菩提|靈藥|功效', '血菩提能增益功力、療癒重傷，但必須以火麒麟之血澆灌；若無緣強求，反會被牠的烈焰所傷。'],
+    ]);
+    if (!(qilin.abilities || []).length) {
+      qilin.abilities = [
+        { name: '火麒麟焰', kind: 'damage', mult: 3.0, chance: 0.17, msg: '$N張口噴出一團赤紅烈焰，$w裹著灼熱火舌直撲$n的$l！' },
+        { name: '血菩提護體', kind: 'aoe', mult: 1.9, chance: 0.1, msg: '$N週身赤鱗一亮，火勢如潮水般向四周蔓延，逼得眾人連退數步！' },
+      ];
+    }
+  }
+  return zone;
+}
+
+const OPP = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up', northeast: 'southwest', southwest: 'northeast', northwest: 'southeast', southeast: 'northwest' };
+
+Object.defineProperty(__exports, "ROSTER2_ITEMS", { enumerable: true, get: () => ROSTER2_ITEMS });
+Object.defineProperty(__exports, "applyFengyunRoster2", { enumerable: true, get: () => applyFengyunRoster2 });
+};
+__defs["core/content/fengyun-stories2.js"] = function (__exports, __require) {
+// 風雲補遺（v93）：天下會天池殺手、生死門邪皇魔刀、凌雲窟南麟北飲、天門外關神將冰皇、無雙城如來神掌五條支線，
+// 以及如來神掌／魔刀／創刀／斷情七絕／驚寂刀法五門新武學與秘笈。由 fengyun-extra2.js 在 w-fengyun 載入時套用。
+const { installFengyunArts2 } = __require("core/content/fengyun-arts2.js");
+
+const ITEMS2 = {
+  'tianchi-token': {
+    name: '天池令牌', ids: ['tianchi token', 'tianchi badge', '天池令牌', '天池令'], unit: '面',
+    type: 'misc', value: 9000, weight: 1,
+    desc: '天池殺手營的黑色鐵牌，牌面刻著一朵雪蓮與「天池」二字；文醜醜說，憑此牌可向天下會領一份除害賞金。',
+  },
+  'modao-token': {
+    name: '魔刀令', ids: ['modao token', 'demon blade token', '魔刀令', '魔刀令牌'], unit: '面',
+    type: 'misc', value: 18000, weight: 1,
+    desc: '刀皇與第一邪皇共同煉製的暗紅鐵令，牌身隱隱透出血光；持有此令，便算得到魔刀一脈的承認。',
+  },
+  'xueyin-saber': {
+    name: '雪飲刀', ids: ['xueyin sabre', 'snow drink saber', '雪飲刀', '雪飲'], unit: '柄',
+    type: 'weapon', weapon: { skill: 'blade', damage: 35 }, value: 16000, weight: 3,
+    desc: '北飲狂刀聶人王的佩刀，刀身冰寒如雪、刀光冷冽如月；刀名「雪飲」，飲的是敵人血，也是持刀人的寂寞。',
+  },
+  'huolin-sword': {
+    name: '火麟劍', ids: ['huolin sword', 'fire qilin sword', '火麟劍', '火麟'], unit: '柄',
+    type: 'weapon', weapon: { skill: 'sword', damage: 34 }, value: 15500, weight: 3,
+    desc: '南麟劍首斷帥的佩劍，劍身赤紅如麒麟鱗，出鞘時熱浪逼人；與雪飲刀並稱「南麟北飲」。',
+  },
+  'jingji-saber': {
+    name: '驚寂刀', ids: ['jingji saber', 'silent cliff saber', '驚寂刀', '驚寂'], unit: '柄',
+    type: 'weapon', weapon: { skill: 'blade', damage: 32 }, value: 14000, weight: 2,
+    desc: '驚寂崖上流傳的長刀，刀身烏沉、出鞘無聲；刀名「驚寂」，取的是寂靜之中忽然而至的驚雷。',
+  },
+  'rulai-bead': {
+    name: '如來佛珠', ids: ['rulai beads', 'buddha beads', '如來佛珠', '佛珠'], unit: '串',
+    type: 'armor', armor: { slot: 'accessory', ac: 7 }, value: 12000, weight: 1,
+    desc: '無雙城護法高僧所持的一串沉香佛珠，每顆珠子都刻著一尊小佛；據說持之誦經，心神安定、外邪難侵。',
+  },
+};
+
+const STORIES = [
+  {
+    id: 'w-fengyun-tianchi',
+    title: '天下會・天池殺手',
+    giver: 'wen-chouchou',
+    topic: '天池|密函|殺手|十二煞',
+    min: 85,
+    levels: '85–185',
+    intro: '文醜醜把一張沾著雪水的密函拍在桌上，壓低聲音：「這是從三分校場流出來的密函，天下會暗地裡養了一批天池殺手，領頭的叫蝙蝠，還有個像雪地裡餓狼一樣的雪狼。他們專替雄霸做見不得光的買賣，也替十二煞打探消息。你陪我去天池走一趟，把這兩個禍害除掉，我替你向幫主請功。」',
+    steps: [
+      { title: '天池密函', desc: '在拜劍山莊問文醜醜天池密函的來歷（ask 文醜醜 about 密函）。', goal: { type: 'ask', npc: 'w-fengyun/wen-chouchou', topic: '密函|天池' },
+        done: '文醜醜指著密函上的雪蓮印記：「蝙蝠就在天池殺手營，雪狼守著後山雪道。他們認牌不認人，但見了生面孔會先問話；你照我教的話答，先把來歷問清楚。」', reward: { exp: 12000, pot: 5000, gold: 4000 } },
+      { title: '蝙蝠問路', desc: '到天池殺手營找蝙蝠打聽天池十二煞的行蹤（ask 蝙蝠 about 天池）。', goal: { type: 'ask', npc: 'w-fengyun/bianfu', topic: '天池|十二煞' },
+        done: '蝙蝠咧開嘴，露出一口白牙：「十二煞輪流值班，最近輪到我和雪狼守這座天池；你若想活著下山，最好別多問。」', reward: { exp: 12000, pot: 5000, gold: 4000 } },
+      { title: '雪狼盤問', desc: '到天池後山雪道問雪狼，套出他與蝙蝠的暗號（ask 雪狼 about 天池）。', goal: { type: 'ask', npc: 'w-fengyun/xuelang', topic: '天池|暗號' },
+        done: '雪狼冷冷道：「今晚暗號是『雪落天池』。你記住了，也別忘了——知道太多的人，通常活不長。」', reward: { exp: 12000, pot: 5000, gold: 4000 } },
+      { title: '除蝙蝠', desc: '與文醜醜合力擊殺天池殺手蝙蝠（L165）。', goal: { type: 'kill', target: 'w-fengyun/bianfu', count: 1 },
+        done: '蝙蝠倒在雪地裡，那張總是帶笑的臉終於僵住。文醜醜喘著氣道：「還有雪狼，他比蝙蝠更難纏，小心他的雪地伏擊。」', reward: { exp: 26000, pot: 8000, gold: 7000 } },
+      { title: '除雪狼', desc: '追殺天池殺手雪狼（L185），為天池除去最後一害。', goal: { type: 'kill', target: 'w-fengyun/xuelang', count: 1 },
+        done: '雪狼悶哼一聲倒在雪中，手中還攥著一枚刻有十二煞印記的銅哨。天池的風雪一下子靜了。', reward: { exp: 32000, pot: 10000, gold: 9000 } },
+      { title: '天池覆命', desc: '帶著天池令牌回拜劍山莊向文醜醜覆命（ask 文醜醜 about 覆命）。', goal: { type: 'ask', npc: 'w-fengyun/wen-chouchou', topic: '覆命|消息|回報' },
+        done: '文醜醜接過令牌，眼中閃過一絲快意：「天池十二煞少了一個暗樁，三分校場的密函也該斷了。幫主那邊，我會替你美言幾句。」', reward: { exp: 14000, pot: 6000, gold: 5000, title: '天池除害', items: ['w-fengyun/tianchi-token'] } },
+    ],
+    finale: '天池的雪又落了一夜，掩住了殺手營的腳印。回程路上，文醜醜把天池令牌塞給你：「留著吧，往後走江湖，天下會的人見了這塊牌，多少要給你三分面子。」',
+    thanks: '文醜醜拱手：「多謝你替天池除害；下回天下會有什麼風吹草動，我先給你遞消息。」',
+    reward: { title: '天池除害', items: ['w-fengyun/tianchi-token'] },
+  },
+  {
+    id: 'w-fengyun-shengsi',
+    title: '生死門・邪皇魔刀',
+    giver: 'daohuang',
+    topic: '生死門|魔刀|邪皇|第一邪皇',
+    min: 250,
+    levels: '250–345',
+    intro: '刀皇站在生死門前，手中長刀斜指石壁：「第一邪皇是我師兄，也是魔刀的創始人。他為練魔刀走入歧途，如今在生死門後閉關，見人就問『魔刀何在』。你若想得魔刀真傳，先過我這關，再去見他——不過別怪老夫沒提醒你：他的刀，已經不完全屬於他自己了。」',
+    steps: [
+      { title: '豬皇引路', desc: '向豬皇打聽第一邪皇與生死門的往事（ask 豬皇 about 魔刀）。', goal: { type: 'ask', npc: 'w-fengyun/zhuhuang', topic: '魔刀|邪皇' },
+        done: '豬皇啃著手中的肉骨頭，含糊道：「師兄當年練魔刀練到走火入魔，刀皇勸不住，只能守在生死門外。你要進去，得先讓刀皇點頭。」', reward: { exp: 40000, pot: 15000, gold: 15000 } },
+      { title: '刀皇問心', desc: '向刀皇表明求取魔刀的決心（ask 刀皇 about 邪皇）。', goal: { type: 'ask', npc: 'w-fengyun/daohuang', topic: '邪皇|魔刀' },
+        done: '刀皇盯著你看了半晌：「第一邪皇的魔刀，以魔心馭刀；若你心有牽掛，刀意便會反噬。去吧，生死門就在後面。」', reward: { exp: 40000, pot: 15000, gold: 15000 } },
+      { title: '邪皇試刀', desc: '進入生死門，向第一邪皇請教魔刀（ask 第一邪皇 about 魔刀）。', goal: { type: 'ask', npc: 'w-fengyun/xiehuang', topic: '魔刀|生死門' },
+        done: '第一邪皇抬起頭，眼中血光一閃：「要學魔刀？先接我三刀。接得住，魔刀秘笈歸你；接不住，把命留下。」', reward: { exp: 40000, pot: 15000, gold: 15000 } },
+      { title: '生死門前', desc: '踏進生死門，直面第一邪皇的魔刀（enter 生死門）。', goal: { type: 'enter', room: 'w-fengyun/shengsi-gate' },
+        done: '生死門內寒氣逼人，石壁上盡是刀痕；第一邪皇的魔刀已出鞘，暗紅刀光映得滿室血影。', reward: { exp: 30000, pot: 12000, gold: 12000 } },
+      { title: '邪皇魔刀', desc: '以切磋方式接下第一邪皇的魔刀（L345，fight／duel，壓制功力；取勝即可）。', goal: { type: 'duel', target: 'w-fengyun/xiehuang', count: 1 },
+        done: '第一邪皇收刀而立，眼中血光漸退：「好，你接住了。魔刀不在招式，在於能否守住本心。這本秘笈，你拿去。」', reward: { exp: 90000, pot: 30000, gold: 30000, items: ['w-fengyun/modao-manual'] } },
+      { title: '魔刀入手', desc: '翻開第一邪皇所贈的《魔刀》秘笈（collect 魔刀秘笈）。', goal: { type: 'collect', item: 'w-fengyun/modao-manual', count: 1 },
+        done: '秘笈入手，紙頁上暗紅字跡彷彿仍在流動；刀皇在門外咳了一聲：「得了魔刀，別忘了魔刀一脈的規矩。」', reward: { exp: 20000, pot: 8000, gold: 8000 } },
+      { title: '刀皇覆命', desc: '回到生死門外，向刀皇覆命（ask 刀皇 about 覆命）。', goal: { type: 'ask', npc: 'w-fengyun/daohuang', topic: '覆命|消息|回報' },
+        done: '刀皇接過魔刀令，長長吐出一口氣：「師兄總算肯把魔刀交出來了。這門刀法霸道，你日後行走江湖，切記莫讓刀意反客為主。」', reward: { exp: 40000, pot: 15000, gold: 15000, title: '魔刀傳人', items: ['w-fengyun/modao-token', 'w-fengyun/duanqing-qijue-manual'] } },
+    ],
+    finale: '生死門緩緩合上，門內的血色刀光卻在你心頭久久不散。刀皇將《斷情七絕》刀譜交到你手中：「魔刀之後，更要知道何時收刀；這套斷情七絕，或許能幫你守住那一線清明。」',
+    thanks: '刀皇負手而立：「魔刀傳人，往後這條路不好走；但願你再回生死門時，還認得自己。」',
+    reward: { title: '魔刀傳人', items: ['w-fengyun/modao-token', 'w-fengyun/duanqing-qijue-manual'] },
+  },
+  {
+    id: 'w-fengyun-nanlin',
+    title: '凌雲窟・南麟北飲',
+    giver: 'nierengwang',
+    topic: '南麟北飲|雪飲刀|火麟劍|斷帥',
+    min: 240,
+    levels: '240–290',
+    intro: '聶人王抱著那柄冰冷的雪飲刀，望著凌雲窟深處：「南麟劍首斷帥，北飲狂刀聶人王——當年我與他齊名，後來他入了凌雲窟，我也退隱北飲刀廬。如今火麒麟異動，火麟劍與雪飲刀原主的舊帳，也該做個了結。你若願意，替我走一趟。」',
+    steps: [
+      { title: '顏盈敘舊', desc: '向顏盈打聽南麟北飲的往事（ask 顏盈 about 南麟北飲）。', goal: { type: 'ask', npc: 'w-fengyun/yanying', topic: '南麟北飲|斷帥' },
+        done: '顏盈輕嘆：「南麟北飲，當年是何等風光；斷帥的劍、聶人王的刀，一個如烈火，一個如寒冰。他們之間的事，不是外人能說清的。」', reward: { exp: 35000, pot: 13000, gold: 13000 } },
+      { title: '斷帥問劍', desc: '向斷帥表明來意，請他重提南麟北飲之約（ask 斷帥 about 聶人王）。', goal: { type: 'ask', npc: 'w-fengyun/duanshuai', topic: '聶人王|斷帥' },
+        done: '斷帥撫著火麟劍，眼中燃起一線火光：「聶人王還記得我？好，就讓後輩看看，究竟是南麟的火麟劍利，還是北飲的雪飲刀快。」', reward: { exp: 35000, pot: 13000, gold: 13000 } },
+      { title: '北飲刀廬', desc: '與聶人王一同前往北飲刀廬（ask 聶人王 about 刀廬）。', goal: { type: 'ask', npc: 'w-fengyun/nierengwang', topic: '刀廬|雪飲刀' },
+        done: '聶人王推開刀廬木門，屋內陳設簡樸，牆上只掛著一柄空刀鞘：「雪飲刀隨我半生，如今也該讓它再飲一次熱血了。」', reward: { exp: 35000, pot: 13000, gold: 13000 } },
+      { title: '踏入刀廬', desc: '進入北飲刀廬（enter 北飲刀廬）。', goal: { type: 'enter', room: 'w-fengyun/nie-house' },
+        done: '刀廬內光線昏暗，牆角一柄火麟劍與一柄雪飲刀並列而懸，南麟北飲的舊約彷彿就在眼前。', reward: { exp: 25000, pot: 10000, gold: 10000 } },
+      { title: '南麟北飲', desc: '與斷帥切磋，了結南麟北飲的舊約（L255，fight／duel，壓制功力；取勝即可）。', goal: { type: 'duel', target: 'w-fengyun/duanshuai', count: 1 },
+        done: '斷帥收劍大笑：「好！後輩之中總算有人接得下南麟北飲！火麟劍、雪飲刀，就交給你帶回刀廬，也算全了當年的情分。」', reward: { exp: 85000, pot: 28000, gold: 28000, items: ['w-fengyun/xueyin-saber', 'w-fengyun/huolin-sword'] } },
+      { title: '雪飲火麟', desc: '帶回雪飲刀與火麟劍（collect 雪飲刀）。', goal: { type: 'collect', item: 'w-fengyun/xueyin-saber', count: 1 },
+        done: '雪飲刀入手冰寒刺骨，火麟劍卻在另一手微微發燙；一冷一熱，正是南麟北飲的寫照。', reward: { exp: 20000, pot: 8000, gold: 8000 } },
+      { title: '刀廬覆命', desc: '回北飲刀廬向聶人王覆命（ask 聶人王 about 覆命）。', goal: { type: 'ask', npc: 'w-fengyun/nierengwang', topic: '覆命|消息|回報' },
+        done: '聶人王接過雪飲刀，手指在刀身上輕輕一抹：「老朋友，好久不見。這回你跟著新主人，可別再讓它蒙塵。」', reward: { exp: 40000, pot: 15000, gold: 15000, title: '南麟北飲', items: ['w-fengyun/chuangdao-manual'] } },
+    ],
+    finale: '北飲刀廬外的雪落了又停。聶人王將一冊《創刀》刀譜交給你：「斷帥的刀意是破而後立，我的刀意是守而後發；這冊創刀，是我們二人的一點心得。往後你握刀時，別忘了刀可以是冷的，人心卻不能冷。」',
+    thanks: '聶人王拍了拍你的肩：「南麟北飲，今日總算後繼有人。日後凌雲窟若有異動，還望你再來。」',
+    reward: { title: '南麟北飲', items: ['w-fengyun/chuangdao-manual'] },
+  },
+  {
+    id: 'w-fengyun-tianmen-outer',
+    title: '天門外關・神將冰皇',
+    giver: 'huangying',
+    topic: '天門外關|神將|冰皇|天門',
+    min: 260,
+    levels: '260–350',
+    intro: '皇影按著腰間長刀，立在天門外關的石階前：「帝釋天麾下護法神將、冰皇，一個比一個難纏。他們替帝釋天守著外關，也替七武屠龍之局擋住外來的刀。你若真想破天門，先過我這一關，再過他們——只是別忘了，天門的刀，從來不只一把。」',
+    steps: [
+      { title: '皇影問刀', desc: '向皇影打聽天門外關的守備（ask 皇影 about 天門外關）。', goal: { type: 'ask', npc: 'w-fengyun/huangying', topic: '天門外關|神將' },
+        done: '皇影道：「神將守前關，冰皇守後關；兩人都是帝釋天麾下護法，刀法一剛一寒，正好互補。你要破關，得先把他們各自的刀路問清楚。」', reward: { exp: 45000, pot: 16000, gold: 16000 } },
+      { title: '神將問路', desc: '向神將打聽冰皇的刀法（ask 神將 about 冰皇）。', goal: { type: 'ask', npc: 'w-fengyun/shenjiang', topic: '冰皇|天門' },
+        done: '神將聲如洪鐘：「冰皇的刀冷，我的刀重；你若能接住我的刀，再去見他也不遲。」', reward: { exp: 45000, pot: 16000, gold: 16000 } },
+      { title: '冰皇問心', desc: '向冰皇打聽天門外關的虛實（ask 冰皇 about 天門）。', goal: { type: 'ask', npc: 'w-fengyun/binghuang', topic: '天門|外關' },
+        done: '冰皇淡淡道：「帝釋天的天門，不是誰都能進；你若真要破關，先問過我們三人手中的刀。」', reward: { exp: 45000, pot: 16000, gold: 16000 } },
+      { title: '踏入外關', desc: '踏進天門外關（enter 天門外關）。', goal: { type: 'enter', room: 'w-fengyun/tianmen-outer' },
+        done: '天門外關寒霧繚繞，石階兩旁立著兩尊持刀石像；神將與冰皇一左一右守在山門前，皇影立於階上。', reward: { exp: 30000, pot: 12000, gold: 12000 } },
+      { title: '神將試刀', desc: '與天門護法神將切磋（L240，fight／duel，壓制功力；取勝即可）。', goal: { type: 'duel', target: 'w-fengyun/shenjiang', count: 1 },
+        done: '神將收刀大笑：「好！接得住我這一刀，你有資格再往前走。」', reward: { exp: 55000, pot: 20000, gold: 20000 } },
+      { title: '冰皇試刀', desc: '與天門護法冰皇切磋（L235，fight／duel，壓制功力；取勝即可）。', goal: { type: 'duel', target: 'w-fengyun/binghuang', count: 1 },
+        done: '冰皇收刀退開一步：「你的刀比我想的更穩；外關的門，現在為你開著。」', reward: { exp: 55000, pot: 20000, gold: 20000 } },
+      { title: '皇影斷後', desc: '與天門護法皇影切磋（L285，fight／duel，壓制功力；取勝即可）。', goal: { type: 'duel', target: 'w-fengyun/huangying', count: 1 },
+        done: '皇影長刀歸鞘，微微頷首：「三關已過。帝釋天麾下護法，也不過如此——至少今日是如此。」', reward: { exp: 65000, pot: 24000, gold: 24000, items: ['w-fengyun/jingji-daofa-manual'] } },
+      { title: '天門覆命', desc: '向皇影（或無名）覆命，回報天門外關已破（ask 皇影 about 覆命）。', goal: { type: 'ask', npc: 'w-fengyun/huangying', topic: '覆命|消息|回報' },
+        done: '皇影將一柄驚寂刀遞給你：「外關既破，驚寂刀與這套刀法，該由破關之人帶走。往後面對帝釋天與七武屠龍之局，你若還記得今日三刀，便不會輕易敗了。」', reward: { exp: 45000, pot: 16000, gold: 16000, title: '天門破關', items: ['w-fengyun/jingji-saber'] } },
+    ],
+    finale: '天門外關的石階上，寒霧漸漸散去。皇影、神將與冰皇並肩而立，目送你走下石階；皇影朗聲道：「天門破關，往後七武屠龍，少不了你一份。」',
+    thanks: '皇影抱刀一禮：「驚寂刀法重在寂靜；希望下次再見，你已能讓帝釋天也聽見那一刀。」',
+    reward: { title: '天門破關', items: ['w-fengyun/jingji-saber'] },
+  },
+  {
+    id: 'w-fengyun-rulai',
+    title: '無雙城・如來神掌',
+    giver: 'shiwuzun',
+    topic: '如來神掌|無雙城|鐵心島|萬劍歸宗',
+    min: 190,
+    levels: '190–235',
+    intro: '釋武尊雙手合十，緩緩道：「無雙城後山有一座如來塔，塔中藏著本寺歷代護法相傳的如來神掌。近來無雙城與天下會摩擦漸起，劍聖前輩又閉關不出；老衲想請你護送我到塔前，與鐵心島來的懷滅施主印證武學。若能以慈悲心化去他的戾氣，如來神掌也該找一位新傳人了。」',
+    steps: [
+      { title: '釋武尊說法', desc: '向釋武尊請教如來神掌的淵源（ask 釋武尊 about 如來神掌）。', goal: { type: 'ask', npc: 'w-fengyun/shiwuzun', topic: '如來神掌|無雙城' },
+        done: '釋武尊指著塔頂：「如來神掌共有九式，本寺所傳以佛光初現為始、萬佛朝宗為終。學掌之前，先學慈悲；若心存殺念，掌力再強也只是魔道。」', reward: { exp: 30000, pot: 11000, gold: 11000 } },
+      { title: '無二引見', desc: '向無二詢問釋武尊的近況（ask 無二 about 釋武尊）。', goal: { type: 'ask', npc: 'w-fengyun/wuer', topic: '釋武尊|如來神掌' },
+        done: '無二笑道：「釋武尊那個老和尚，平日裡最愛說佛法，動起手來掌力可不含糊。你要學如來神掌，先得讓他看到你的誠心。」', reward: { exp: 30000, pot: 11000, gold: 11000 } },
+      { title: '懷滅問路', desc: '向懷滅打聽鐵心島與如來塔的舊事（ask 懷滅 about 鐵心島）。', goal: { type: 'ask', npc: 'w-fengyun/huaimie', topic: '鐵心島|如來塔' },
+        done: '懷滅冷聲道：「鐵心島武學與無雙城本就不是一路；我來此只為印證刀掌，不為傷人。若你接得下我的刀，我自然心服。」', reward: { exp: 30000, pot: 11000, gold: 11000 } },
+      { title: '如來塔前', desc: '前往無雙城如來塔（enter 如來塔）。', goal: { type: 'enter', room: 'w-fengyun/wushuang-tower' },
+        done: '如來塔矗立在無雙城後山，塔身古樸、石階生苔；釋武尊緩步登塔，懷滅已在塔前等候。', reward: { exp: 22000, pot: 9000, gold: 9000 } },
+      { title: '神掌印證', desc: '與釋武尊切磋如來神掌（L215，fight／duel，壓制功力；取勝即可）。', goal: { type: 'duel', target: 'w-fengyun/shiwuzun', count: 1 },
+        done: '釋武尊雙掌合十，笑意溫和：「施主心中雖有爭勝之念，掌風卻不帶殺意；如來神掌，正該由這樣的人傳承。」', reward: { exp: 50000, pot: 18000, gold: 18000 } },
+      { title: '懷滅印證', desc: '與鐵心島懷滅切磋（L235，fight／duel，壓制功力；取勝即可）。', goal: { type: 'duel', target: 'w-fengyun/huaimie', count: 1 },
+        done: '懷滅收刀，眼中戾氣漸消：「我輸了。鐵心島的刀終究少了幾分從容；這枚佛珠與如來神掌秘笈，該由你帶走。」', reward: { exp: 60000, pot: 22000, gold: 22000, items: ['w-fengyun/rulai-shenzhang-manual'] } },
+      { title: '如來覆命', desc: '向釋武尊（或無二）覆命，完成如來神掌傳承（ask 釋武尊 about 覆命）。', goal: { type: 'ask', npc: 'w-fengyun/shiwuzun', topic: '覆命|消息|回報' },
+        done: '釋武尊合十微笑：「如來神掌傳人，今日總算有了著落。往後無雙城與天下會若有爭端，還望你多以慈悲為念。」', reward: { exp: 30000, pot: 11000, gold: 11000, title: '如來傳人', items: ['w-fengyun/rulai-bead'] } },
+    ],
+    finale: '無雙城後山的鐘聲響了三下，如來塔前的石階被夕陽染成金色。釋武尊立在塔門前，望著你手中的秘笈與佛珠：「佛光初現，照見本心；萬佛朝宗，普度眾生。施主，後會有期。」',
+    thanks: '釋武尊雙手合十：「如來傳人，他日江湖再會，老衲再為你講一段佛法。」',
+    reward: { title: '如來傳人', items: ['w-fengyun/rulai-bead'] },
+  },
+];
+
+const SPAR_TARGETS = ['w-fengyun/xiehuang', 'w-fengyun/duanshuai', 'w-fengyun/shenjiang', 'w-fengyun/binghuang', 'w-fengyun/huangying', 'w-fengyun/shiwuzun', 'w-fengyun/huaimie'];
+
+// 後備：若並行的 fengyun-roster2 尚未建立人物／房間（或部分缺漏），在 stories2 載入時補上最小可玩資料。
+// roster2 先套用，因此其完整資料不會被覆蓋；本段只補缺。
+const OPP = { north: 'south', south: 'north', east: 'west', west: 'east', northeast: 'southwest', southwest: 'northeast', northwest: 'southeast', southeast: 'northwest', up: 'down', down: 'up' };
+const FB_ROOMS = [
+  ['tianchi-camp', '天池・殺手營', 'baijian-courtyard', ['outdoor'], '天池山腰的殺手營，帳篷、火盆與雪地腳印散落各處；這裡平日不許外人靠近。', ['帳篷|火盆', '營帳間的雪地被踩得結實，火盆裡埋著半截沒燒完的密函封蠟。', '殺手|雪蓮', '營旗上繡著雪蓮與十二煞的暗紋。']],
+  ['wushuang-tower', '無雙城・如來塔', 'wushuang-hall', ['indoor'], '無雙城後山的古塔，石階生苔、塔門厚重，塔中供著一尊拈花佛像。', ['佛像|佛珠', '佛像掌心托著一串沉香佛珠，香氣淡而不散。', '石階|塔門', '石階上留著長年掃地的痕跡，塔門一側刻著如來神掌的招式名。']],
+  ['tianmen-outer', '天門・外關', 'tianmen', ['outdoor'], '天門山門之外的石階與關隘，寒霧繚繞，兩旁立著持刀石像。', ['石像|石階', '石像刀鋒向內，像是把整條山道都守死了。', '寒霧|關隘', '寒霧深處傳來金屬摩擦聲，似有神將與冰皇把守。']],
+  ['jingji-cliff', '驚寂崖', 'three-halls', ['outdoor'], '天下會後山的斷崖，崖風呼嘯，石壁上刻滿刀痕，崖邊有一座半掩的石門。', ['刀痕|石壁', '石壁上的刀痕深淺不一，最新的一道還帶著暗紅血光。', '石門|生死門', '石門之後寒氣更重，正是生死門所在。']],
+  ['shengsi-gate', '生死門', 'jingji-cliff', ['indoor', 'dark'], '驚寂崖後的石門，門後是一間空曠石室，石壁上盡是魔刀留下的血痕。', ['血痕|刀痕', '血痕縱橫交錯，像有人在此練了千百次同一刀。', '石門|石室', '石門沉重，門軸早已被血鏽住。']],
+  ['nie-house', '北飲刀廬', 'lingyun-cave', ['indoor'], '凌雲窟旁的木屋，屋內陳設簡樸，牆上掛著空刀鞘，角落放著一柄火麟劍。', ['刀鞘|雪飲刀', '空刀鞘上刻著「北飲」二字，鞘口磨得發亮。', '火麟劍|劍架', '火麟劍斜靠在劍架上，劍身赤紅如麒麟鱗。']],
+];
+const FB_NPCS = [
+  ['bianfu', '蝙蝠', '天池殺手・暗影', 165, 'tianchi-camp', 'common/steel-sword', [], ['天池|十二煞', '天池殺手營的殺手，身形瘦削、笑聲尖利，夜裡能循著血腥味找到目標。'], ['天池|十二煞', '暗號|蝙蝠'] ],
+  ['xuelang', '雪狼', '天池殺手・雪道', 185, 'tianchi-camp', 'common/steel-saber', [], ['天池|暗號', '天池後山雪道的守衛，耐寒如狼、下手狠辣。'], ['天池|暗號', '雪狼|後山'] ],
+  ['shiwuzun', '釋武尊', '無雙城護法高僧', 215, 'wushuang-tower', 'common/steel-staff', ['spar'], ['無雙城護法高僧，修習如來神掌，性情慈悲，常說「掌力越強，越要懂得收斂」。'], ['如來神掌|無雙城', '懷滅|鐵心島'] ],
+  ['xiehuang', '第一邪皇', '生死門・魔刀之祖', 345, 'shengsi-gate', 'common/steel-saber', ['spar', 'boss'], ['魔刀創始人，閉關生死門多年，刀意與魔心糾纏，眼中常帶血光。'], ['魔刀|生死門', '刀皇|師弟'] ],
+  ['zhuhuang', '豬皇', '生死門・刀皇師兄', 280, 'jingji-cliff', 'common/steel-saber', [], ['第一邪皇與刀皇的師兄，嗜吃好飲，看似肥胖遲鈍，刀法卻自成一格。'], ['魔刀|邪皇', '刀皇|師弟'] ],
+  ['daohuang', '刀皇', '生死門・刀道宗師', 295, 'jingji-cliff', 'common/steel-saber', ['spar'], ['第一邪皇的師弟，自創創刀與斷情七絕，守在生死門外，等著師兄把魔刀交出。'], ['邪皇|魔刀', '創刀|斷情七絕'] ],
+  ['wuer', '無二', '無雙城護法', 210, 'wushuang-tower', 'common/steel-sword', ['spar'], ['無雙城護法之一，性情爽朗，與釋武尊相交多年。'], ['釋武尊|如來神掌', '如來塔|無雙城'] ],
+  ['huaimie', '懷滅', '鐵心島刀客', 235, 'wushuang-tower', 'common/steel-saber', ['spar'], ['來自鐵心島的刀客，刀法凌厲，此行專為與無雙城印證武學。'], ['鐵心島|如來塔', '釋武尊|刀法'] ],
+  ['jianmo', '劍魔', '天門外關・劍道魔客', 250, 'tianmen-outer', 'common/steel-sword', ['spar'], ['天門外關的劍道高手，劍走偏鋒，人稱劍魔。'], ['天門|外關', '帝釋天|護法'] ],
+  ['yanying', '顏盈', '凌雲窟・故人', 100, 'nie-house', 'common/steel-sword', [], ['聶人王當年的故人，溫柔沉靜，對南麟北飲的往事知之甚深。'], ['南麟北飲|斷帥', '聶人王|雪飲刀'] ],
+  ['nierengwang', '聶人王', '北飲狂刀', 265, 'nie-house', 'common/steel-saber', ['spar'], ['北飲狂刀，雪飲刀原主；半生縱橫江湖，如今在凌雲窟旁刀廬隱居。'], ['南麟北飲|雪飲刀', '斷帥|火麟劍'] ],
+  ['duanshuai', '斷帥', '南麟劍首', 255, 'nie-house', 'common/steel-sword', ['spar'], ['南麟劍首，火麟劍原主；剑勢如烈火，與聶人王的雪飲刀齊名。'], ['南麟北飲|火麟劍', '聶人王|斷帥'] ],
+  ['shenjiang', '神將', '天門護法・外關神將', 240, 'tianmen-outer', 'common/steel-saber', ['spar'], ['帝釋天麾下護法，守天門外關前階，刀勢沉重如岳。'], ['冰皇|天門', '天門外關|帝釋天'] ],
+  ['binghuang', '冰皇', '天門護法・寒冰刀皇', 235, 'tianmen-outer', 'common/steel-saber', ['spar'], ['帝釋天麾下護法，刀意冷冽如冰，與神將一剛一寒共守外關。'], ['神將|天門', '天門外關|帝釋天'] ],
+  ['huangying', '皇影', '天門護法・驚寂刀客', 285, 'tianmen-outer', 'common/steel-saber', ['spar', 'boss'], ['帝釋天麾下護法，修習驚寂刀法，刀出無聲；對天門與七武屠龍之局另有心思。'], ['天門外關|神將', '驚寂刀法|七武屠龍'] ],
+];
+
+function fbAddAsk(npc, topics) {
+  npc.ask ||= {};
+  for (const [topic, ans] of topics) if (!(topic in npc.ask)) npc.ask[topic] = ans;
+}
+
+function ensureFengyunFallback(zone) {
+  zone.rooms ||= {};
+  zone.npcs ||= {};
+  const createdRooms = new Set();
+  const link = (key, anchor, dir) => {
+    const r = zone.rooms[key];
+    const a = zone.rooms[anchor];
+    if (!r || !a) return;
+    a.exits ||= {};
+    r.exits ||= {};
+    if (Object.values(a.exits).includes(key) || Object.values(r.exits).includes(anchor)) return;
+    const free = dir || ['north', 'south', 'east', 'west', 'northeast', 'northwest', 'southeast', 'southwest', 'up', 'down'].find((d) => !a.exits[d] && !r.exits[OPP[d]]);
+    if (!free) return;
+    a.exits[free] = key;
+    r.exits[OPP[free]] = anchor;
+  };
+  // 只在房間不存在時才建立 fallback 並連線；roster2 已建的房間／出口完全不动。
+  for (const [key, name, anchor, flags, desc, dets] of FB_ROOMS) {
+    if (zone.rooms[key]) continue;
+    const room = { name, desc, exits: {}, flags, spawns: [], details: {} };
+    for (let i = 0; i < dets.length; i += 2) room.details[dets[i]] = dets[i + 1];
+    zone.rooms[key] = room;
+    createdRooms.add(key);
+    link(key, anchor);
+  }
+  const addSpawn = (roomKey, k) => {
+    const room = zone.rooms[roomKey];
+    if (!room) return;
+    room.spawns ||= [];
+    if (!room.spawns.some((s) => s && String(s.npc).replace(/^w-fengyun\//, '') === k)) room.spawns.push({ npc: k, max: 1 });
+  };
+  // 只在 NPC 不存在時才建立 fallback 人物與 spawn；roster2 已建的人物不改等級、不加 spawn。
+  for (const [key, [name, title, lv, room, weapon, flags, desc, ask]] of FB_NPCS) {
+    if (zone.npcs[key]) continue;
+    const skills = { sword: lv, blade: lv, unarmed: Math.round(lv * 0.85), dodge: Math.round(lv * 0.9), parry: Math.round(lv * 0.9), force: Math.round(lv * 0.9) };
+    zone.npcs[key] = {
+      name, title, ids: [key, name], gender: name === '顏盈' ? 'female' : 'male', level: lv,
+      desc: desc[2] || desc[0],
+      skills,
+      enable: { sword: 'sword', blade: 'blade', unarmed: 'unarmed', dodge: 'dodge', parry: 'parry', force: 'force' },
+      weapon,
+      abilities: [
+        { name: `${name}・一擊`, kind: 'damage', mult: 2.6, chance: 0.15, msg: `$N$w一閃，${name}的攻勢直取$n的$l！` },
+        { name: `${name}・連環`, kind: 'aoe', mult: 1.7, chance: 0.09, msg: `$N身形一展，${name}的招式連環而出，罩向四周！` },
+      ],
+      drops: [{ item: 'common/salve', chance: 0.4 }, { item: 'common/neili-pill', chance: 0.2 }],
+      flags: [...new Set(flags || [])],
+      chat: { chance: 0.03, lines: [desc[2] || `${name}看了你一眼。`] },
+      ask: {},
+    };
+    fbAddAsk(zone.npcs[key], [[ask[0], desc[2] || `${name}是風雲城中的一名人物。`], [ask[1], desc[1] || desc[2] || `${name}知道一些江湖舊事。`], ['來歷|身份|此地', desc[0] || `${name}在風雲城一帶頗有名號。`]]);
+    if (ask[0].includes('|')) { /* 主題已含多個關鍵字 */ }
+    for (const [key2, name2, title2, lv2, room2, weapon2, flags2, desc2, ask2] of FB_NPCS) {
+      if (key2 === key) continue;
+      if (desc2[0] && (ask[0].split('|').some((w) => w && desc2[0].includes(w)) || (desc[0] && desc[0].includes(name2)))) {
+        // 追加對其他角色的指路
+        const t = `${name2}|${title2}`;
+        if (!(t in zone.npcs[key].ask)) zone.npcs[key].ask[t] = desc2[2] || `${name2}在「${zone.rooms[room2]?.name || room2}」。`;
+      }
+    }
+    zone.npcs[key].ask = { ...zone.npcs[key].ask };
+    addSpawn(room, key);
+  }
+  // 單獨載入（roster2 不在）時，文醜醜仍是舊資料；此時才校正為 L85 並補天池 ask。
+  // roster2 有載入時（tianchi-camp 已由其建立）完全不動其人物與 spawn。
+  if (createdRooms.has('tianchi-camp')) {
+    const wcc = zone.npcs['wen-chouchou'];
+    if (wcc) {
+      wcc.level = 85;
+      wcc.name = '文醜醜';
+      wcc.flags = (wcc.flags || []).filter((f) => f !== 'aggressive');
+      fbAddAsk(wcc, [['密函|天池', '這是從三分校場流出來的密函，天池殺手營最近動作頻頻；蝙蝠、雪狼兩人最是棘手。'], ['天池|十二煞', '天池十二煞替天下會做暗事；蝙蝠消息最靈，雪狼守著後山雪道。'], ['覆命|消息|回報', '天池的事辦妥了，就來找我，我替你向幫主請功。']]);
+    }
+    addSpawn('baijian-hall', 'wen-chouchou');
+  }
+}
+
+function applyFengyunStories2(zone) {
+  if (!zone || typeof zone !== 'object') return zone;
+  if (zone.id !== 'w-fengyun') return zone;
+  installFengyunArts2(zone);
+  ensureFengyunFallback(zone);
+  zone.items ||= {};
+  for (const [k, it] of Object.entries(ITEMS2)) if (!zone.items[k]) zone.items[k] = it;
+  zone.npcs ||= {};
+  // 劇情切磋目標：可切磋、不主動偷襲；天池殺手在問話完成後才動手（避免卡 ask）。
+  for (const id of SPAR_TARGETS) {
+    const key = id.replace(/^w-fengyun\//, '');
+    const npc = zone.npcs[key];
+    if (!npc) continue;
+    npc.flags = Array.from(new Set([...(npc.flags || []), 'spar']));
+    npc.flags = npc.flags.filter((f) => f !== 'aggressive');
+  }
+  for (const key of ['bianfu', 'xuelang']) {
+    const npc = zone.npcs[key];
+    if (!npc) continue;
+    npc.flags = (npc.flags || []).filter((f) => f !== 'aggressive');
+  }
+  zone.stories ||= [];
+  for (const st of STORIES) if (!zone.stories.some((s) => s.id === st.id)) zone.stories.push(st);
+  return zone;
+}
+
+Object.defineProperty(__exports, "applyFengyunStories2", { enumerable: true, get: () => applyFengyunStories2 });
+};
+__defs["core/content/fengyun-arts2.js"] = function (__exports, __require) {
+// 風雲補遺新武學與秘笈（v93）：如來神掌、魔刀、創刀、斷情七絕、驚寂刀法。
+// 由 fengyun-stories2.js 的 applyFengyunStories2() 呼叫 installFengyunArts2() 注入 skills 與 w-fengyun 物品。
+const skills = __require("core/content/skills.js").default;
+
+const FENGYUN_ARTS2 = {
+  'rulai-shenzhang': {
+    name: '如來神掌', type: 'special', cats: ['unarmed', 'force', 'parry'], breakthrough: 18, dazuo: 1.4,
+    desc: '無雙城護法高僧一脈的佛門絕學，掌勢如佛祖拈花、佛光普照；修至深處，萬佛朝宗，掌力可籠罩四方。',
+    actions: [
+      '$N雙掌合十，掌心泛起一層柔和金光，如來神掌的佛力緩緩推向$n的$l！',
+      '$N一步踏出，掌影如蓮花綻放，一式「佛光初現」直取$n的$l！',
+      '$N口誦佛號，一掌自天而降，如來神掌的雄渾掌力壓向$n的$l！',
+    ],
+    parryMsgs: ['$n雙掌一合，如來神掌的佛光流轉，將這一招輕輕化去。'],
+    performs: {
+      p1: { name: '佛光初現', kind: 'damage', mult: 2.85, cost: 70, minLevel: 60, msg: '{HIY}$N雙掌合十，掌心綻出萬道金光，一式「佛光初現」直取$n的$l！{NOR}' },
+      p2: { name: '萬佛朝宗', kind: 'aoe', mult: 1.95, cost: 105, minLevel: 85, msg: '{HIY}$N凌空而起，掌影化作漫天佛陀，一式「萬佛朝宗」如佛光普照般罩向四周！{NOR}' },
+    },
+  },
+  'modao': {
+    name: '魔刀', type: 'special', cats: ['blade', 'parry'], breakthrough: 19, dazuo: 1.45,
+    desc: '第一邪皇所創的魔道刀法，刀勢詭異狠絕，刀光如血；每出一刀，刀意便侵蝕心神一分，以魔心馭刀，方成魔刀。',
+    actions: [
+      '$N眼神一沉，$w帶著一股陰冷刀風斜劈而出，魔刀刀意直逼$n的$l！',
+      '$N身形一晃，$w如鬼魅般自$n意想不到的角度斬向$l！',
+      '$N低吼一聲，$w上泛起一層暗紅血光，魔刀刀勢暴漲，直取$n的$l！',
+    ],
+    parryMsgs: ['$n$w橫架，魔刀刀意一轉，將這一招的勁力導入地下。'],
+    performs: {
+      p1: { name: '魔刀一出', kind: 'damage', mult: 3.0, cost: 75, minLevel: 65, msg: '{HIR}$N$w高舉，暗紅刀光衝天而起，一式「魔刀一出」直劈$n的$l！{NOR}' },
+      p2: { name: '魔刀噬心', kind: 'aoe', mult: 2.05, cost: 110, minLevel: 90, msg: '{HIR}$N周身魔氣暴湧，$w化作一片血色刀幕，一式「魔刀噬心」罩向四周！{NOR}' },
+    },
+  },
+  'chuangdao': {
+    name: '創刀', type: 'special', cats: ['blade', 'parry'], breakthrough: 18, dazuo: 1.4,
+    desc: '刀皇自創的刀道，不拘成法、刀隨心轉；以創意馭刀，每一刀都是前所未有，令對手無從預判。',
+    actions: [
+      '$N手腕一翻，$w走出一個匪夷所思的弧度，創刀刀意直取$n的$l！',
+      '$N$w忽左忽右，刀路全無章法，卻又渾然天成，削向$n的$l！',
+      '$N眼神一亮，$w順著心意斜劃而出，創刀刀光流轉，劃向$n的$l！',
+    ],
+    parryMsgs: ['$n$w隨手一轉，創刀刀意如水順勢，將這一招卸開。'],
+    performs: {
+      p1: { name: '創刀', kind: 'damage', mult: 2.85, cost: 70, minLevel: 60, msg: '{HIY}$N$w斜指，刀路別開生面，一式「創刀」自不可思議的角度斬向$n的$l！{NOR}' },
+      p2: { name: '刀隨心轉', kind: 'aoe', mult: 1.95, cost: 105, minLevel: 85, msg: '{HIY}$N心念電轉，$w隨著心意迴旋飛舞，一式「刀隨心轉」刀光罩向四周！{NOR}' },
+    },
+  },
+  'duanqing-qijue': {
+    name: '斷情七絕', type: 'special', cats: ['blade', 'parry'], breakthrough: 18, dazuo: 1.4,
+    desc: '刀皇斷情絕愛所創的七絕刀法，以斷情之心馭刀，七刀連環、一刀比一刀絕；刀無情，人亦無情。',
+    actions: [
+      '$N$w橫斬，刀光冷硬如鐵，斷情七絕的刀意直切$n的$l！',
+      '$N面上毫無表情，$w卻快如電閃，一連三刀削向$n的$l！',
+      '$N$w斜挑，刀鋒上似有一層薄霜，斷情刀意直透$n的$l！',
+    ],
+    parryMsgs: ['$n$w橫於胸前，斷情七絕的守勢冷硬如冰，將這一招硬生生格住。'],
+    performs: {
+      p1: { name: '斷情', kind: 'damage', mult: 2.95, cost: 75, minLevel: 65, msg: '{HIC}$N$w一顫，刀光如秋水般冷冽，一式「斷情」無情斬向$n的$l！{NOR}' },
+      p2: { name: '七絕', kind: 'aoe', mult: 2.0, cost: 110, minLevel: 90, msg: '{HIC}$N$w連揮七記，七道冷冽刀光首尾相接，一式「七絕」罩向四周！{NOR}' },
+    },
+  },
+  'jingji-daofa': {
+    name: '驚寂刀法', type: 'special', cats: ['blade', 'parry'], breakthrough: 18, dazuo: 1.4,
+    desc: '驚寂崖上領悟的刀法，刀出無聲、寂靜如死；真正的殺意不在喧囂，而在對手聽見刀聲之前。',
+    actions: [
+      '$N$w無聲無息地遞出，驚寂刀法隱於一片死寂之中，削向$n的$l！',
+      '$N足尖一點，$w如一片落葉般飄向$n的$l，刀鋒卻冷冽刺骨！',
+      '$N$w一轉，刀光靜如止水，卻在剎那間逼近$n的$l！',
+    ],
+    parryMsgs: ['$n$w一橫，驚寂刀法的守勢無聲無息，將這一招消弭於無形。'],
+    performs: {
+      p1: { name: '驚寂', kind: 'damage', mult: 2.9, cost: 70, minLevel: 60, msg: '{HIC}$N$w無聲遞出，一式「驚寂」在寂靜中直刺$n的$l！{NOR}' },
+      p2: { name: '寂滅', kind: 'aoe', mult: 1.95, cost: 105, minLevel: 85, msg: '{HIC}$N$w一揮，刀光如夜幕降臨，一式「寂滅」無聲罩向四周！{NOR}' },
+    },
+  },
+};
+
+const FENGYUN_BOOKS2 = {
+  'rulai-shenzhang-manual': {
+    name: '《如來神掌》秘笈', ids: ['rulai manual', 'buddha palm manual', '如來神掌', '如來神掌秘笈'], unit: '冊',
+    type: 'book', book: { skill: 'rulai-shenzhang', max: 150 }, value: 17000, weight: 1,
+    desc: '無雙城護法高僧珍藏的佛門掌法秘笈，首頁繪著一尊拈花佛像，內載佛光初現、萬佛朝宗等絕學。',
+  },
+  'modao-manual': {
+    name: '《魔刀》秘笈', ids: ['modao manual', 'demon blade manual', '魔刀', '魔刀秘笈'], unit: '冊',
+    type: 'book', book: { skill: 'modao', max: 150 }, value: 18000, weight: 1,
+    desc: '第一邪皇所遺魔道刀譜，字裡行間透著血氣；修習者須以魔心馭刀，否則恐為刀意所噬。',
+  },
+  'chuangdao-manual': {
+    name: '《創刀》刀譜', ids: ['chuangdao manual', 'creation blade manual', '創刀', '創刀刀譜'], unit: '冊',
+    type: 'book', book: { skill: 'chuangdao', max: 150 }, value: 16000, weight: 1,
+    desc: '刀皇自創刀道的刀譜，頁上只有寥寥數語：「刀無定法，隨心而創。」其餘盡是空白，留待習者自悟。',
+  },
+  'duanqing-qijue-manual': {
+    name: '《斷情七絕》刀譜', ids: ['duanqing manual', 'seven absolutes manual', '斷情七絕', '斷情七絕刀譜'], unit: '冊',
+    type: 'book', book: { skill: 'duanqing-qijue', max: 150 }, value: 16500, weight: 1,
+    desc: '刀皇斷情絕愛所悟的七絕刀法，刀譜上每個字都像用刀尖刻成，冷硬無情。',
+  },
+  'jingji-daofa-manual': {
+    name: '《驚寂刀法》刀譜', ids: ['jingji manual', 'silent blade manual', '驚寂刀法', '驚寂刀譜'], unit: '冊',
+    type: 'book', book: { skill: 'jingji-daofa', max: 150 }, value: 17000, weight: 1,
+    desc: '驚寂崖上流傳的刀法，譜頁以細沙寫成，風過即散；所載刀勢無聲無息，殺意盡藏於寂靜之中。',
+  },
+};
+
+let installed = false;
+
+function installFengyunArts2(zone) {
+  for (const [id, def] of Object.entries(FENGYUN_ARTS2)) {
+    if (!skills[id]) skills[id] = def;
+  }
+  if (zone && typeof zone === 'object') {
+    zone.items ||= {};
+    for (const [id, item] of Object.entries(FENGYUN_BOOKS2)) {
+      if (!zone.items[id]) zone.items[id] = item;
+    }
+  }
+  installed = true;
+  return { skills, books: FENGYUN_BOOKS2 };
+}
+
+function fengyunArts2Installed() {
+  return installed;
+}
+
+Object.defineProperty(__exports, "FENGYUN_ARTS2", { enumerable: true, get: () => FENGYUN_ARTS2 });
+Object.defineProperty(__exports, "FENGYUN_BOOKS2", { enumerable: true, get: () => FENGYUN_BOOKS2 });
+Object.defineProperty(__exports, "installFengyunArts2", { enumerable: true, get: () => installFengyunArts2 });
+Object.defineProperty(__exports, "fengyunArts2Installed", { enumerable: true, get: () => fengyunArts2Installed });
 };
 __defs["core/content/zones/w-lost.js"] = function (__exports, __require) {
 const { applyRouteFixes } = __require("core/content/route-fixes.js");
@@ -88849,6 +89794,15 @@ LANDMARKS.push(
   ['三聖庵', 'w-xiake/sansheng-an'],
   ['延平郡王府', 'w-xiake/yanping-palace'],
   ['麗春院', 'w-xiake/lichun'],
+);
+// v92–v93 風雲補遺新場景地標。
+LANDMARKS.push(
+  ['天池殺手營', 'w-fengyun/tianchi-camp'],
+  ['生死門', 'w-fengyun/shengsi-gate'],
+  ['無雙城・如來塔', 'w-fengyun/wushuang-tower'],
+  ['天門外關', 'w-fengyun/tianmen-outer'],
+  ['驚寂崖', 'w-fengyun/jingji-cliff'],
+  ['北飲刀廬', 'w-fengyun/nie-house'],
 );
 
 Object.defineProperty(__exports, "LANDMARKS", { enumerable: true, get: () => LANDMARKS });

@@ -92,7 +92,7 @@ function walkStory(w, p, line) {
 test('地圖：8 間新特色房存在、互逆、可達、details／spawn 齊全、description 含方向', () => {
   const w = makeWorld();
   assert.deepEqual(w.validate(), [], 'world.validate() 乾淨');
-  assert.equal([...w.rooms.values()].filter((r) => r.zone === 'w-fengyun').length, 52, 'w-fengyun 共 52 房（44＋8）');
+  assert.equal([...w.rooms.values()].filter((r) => r.zone === 'w-fengyun').length, 58, 'w-fengyun 共 58 房（52＋6）');
   const seen = reachable(w);
   for (const key of NEW_ROOM_KEYS) {
     const id = `w-fengyun/${key}`;
