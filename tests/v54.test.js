@@ -26,7 +26,8 @@ test('天下會主要角色：雄霸、聶風、步驚雲等加入風雲城，�
     assert.equal(p.kind, 'npc');
     assert.equal(p.level, level, `${name} 等級 ${level}`);
     assert.ok(p.gender === 'male' || p.gender === 'female');
-    assert.ok(!p.master, `${name} 不是入門師父（53 師門不變）`);
+    if (id === 'w-fengyun/xiongba') assert.equal(p.master?.family, 'tianxia', '雄霸是天下會入門師父');
+    else assert.ok(!p.master, `${name} 不是入門師父（秦霜、獨孤一方等入門師父除外）`);
   }
   assert.equal(w.protos.get('w-fengyun/tianxia-senior').name, '秦霜');
   assert.equal(w.protos.get('w-fengyun/tianxia-senior').master.family, 'tianxia');
@@ -40,7 +41,7 @@ test('天下會主要角色：雄霸、聶風、步驚雲等加入風雲城，�
     assert.ok(S.def(art), `${S.name(art)} 定義存在`);
     assert.equal(xb.skills[art], 160, `雄霸會 ${S.name(art)}`);
   }
-  assert.deepEqual(xb.enable, { force: 'sanfen-guiyuan', unarmed: 'paiyun-zhang', parry: 'tianshuang-quan', dodge: 'fengshen-tui' });
+  assert.deepEqual(xb.enable, { force: 'sanfen-guiyuan', unarmed: 'paiyun-zhang', parry: 'paiyun-zhang', dodge: 'fengshen-tui' });
   assert.deepEqual(xb.abilities.map((a) => a.name), ['排雲掌', '天霜拳', '風神腿', '三分歸元氣']);
   assert.equal(xb.weapon, 'xiongba-gauntlets');
   assert.deepEqual(xb.wear, ['xiongba-robe']);

@@ -1,6 +1,6 @@
 // 物件模型：Obj → Room / Item / Living → Npc / Player（仿 LPMud 的 blueprint 與 clone：原型存在 world.protos，這裡都是實例）。
 
-import { FAMILIES, REALMS } from './realms.js';
+import { FAMILIES, REALMS, sectLimit } from './realms.js';
 import { capitalize, isAscii, pronoun } from './text.js';
 
 let nextUid = 1;
@@ -396,7 +396,8 @@ export class Player extends Living {
     this.friends = data.friends || [];
     this.hintsSeen = data.hintsSeen || [];
     this.master = data.master || null;
-    // 多師門：families[區域] = { family, master, contrib }；同一區域只能有一位師父，不同區域可同時拜師
+    // 多師門：families[familyId] = { region, family, master, contrib }；同區可拜到 sectLimit(region) 位。
+    // v38 前的舊存檔 families[區域] = {...} 由 ensureSects() 自動遷移。
     this.families = data.families && typeof data.families === 'object' ? { ...data.families } : {};
     this.blocked = data.blocked || {};
     this.lastTell = null;
@@ -408,48 +409,78 @@ export class Player extends Living {
     return true;
   }
 
-  // 舊存檔（只有 family/master/contrib）自動轉成一筆區域師門
+  // 舊存檔（families[區域] 或只有 family/master/contrib）自動轉成新格式（families[familyId]）
   ensureSects() {
-    if (!this.families || typeof this.families !== 'object' || Array.isArray(this.families)) this.families = {};
-    // 清掉壞掉的存檔資料（null、字串、未知門派、區域對不上），避免整個角色載不進來
-    for (const [region, s] of Object.entries(this.families)) {
-      const fam = s && typeof s === 'object' ? FAMILIES[s.family] : null;
-      if (!fam || fam.world !== region) {
-        delete this.families[region];
-        continue;
+    const raw = this.families && typeof this.families === 'object' && !Array.isArray(this.families) ? this.families : {};
+    const next = {};
+    const counts = new Map();
+    for (const [key, s] of Object.entries(raw)) {
+      if (!s || typeof s !== 'object') continue;
+      const fid = s.family;
+      if (typeof fid !== 'string' || !Object.prototype.hasOwnProperty.call(FAMILIES, fid)) continue;
+      const fam = FAMILIES[fid];
+      let region;
+      if (key === fid) {
+        // 新格式：families[familyId] = { region, family, master, contrib }
+        region = typeof s.region === 'string' && s.region ? s.region : fam.world;
+        if (region !== fam.world) continue;
+      } else {
+        // 舊格式：families[region] = { family, master, contrib }；區域不合就丟棄（維持舊行為）
+        region = typeof s.region === 'string' && s.region ? s.region : key;
+        if (region !== fam.world) continue;
       }
-      this.families[region] = {
-        family: s.family,
+      if (next[fid]) continue;
+      const n = counts.get(region) || 0;
+      if (n >= sectLimit(region)) continue;
+      counts.set(region, n + 1);
+      next[fid] = {
+        region,
+        family: fid,
         master: typeof s.master === 'string' ? s.master : null,
         contrib: Number.isFinite(Number(s.contrib)) ? Number(s.contrib) : 0,
       };
     }
-    // 舊存檔／舊測試只有 family 欄位：轉成一筆區域師門；若 families 已有其他區域也補上這個 family
-    const known = Object.values(this.families).some((s) => s.family === this.family);
-    if (this.family && FAMILIES[this.family] && !known) {
-      const region = FAMILIES[this.family].world;
-      if (!this.families[region]) this.families[region] = { family: this.family, master: typeof this.master === 'string' ? this.master : null, contrib: Number(this.contrib) || 0 };
+    // 舊存檔／舊測試只有 family 欄位：轉成一筆區域師門；若 families 已有其他門派也補上這個 family。
+    if (typeof this.family === 'string' && Object.prototype.hasOwnProperty.call(FAMILIES, this.family) && !next[this.family]) {
+      const fam = FAMILIES[this.family];
+      const region = fam.world;
+      if ((counts.get(region) || 0) < sectLimit(region)) {
+        next[this.family] = {
+          region,
+          family: this.family,
+          master: typeof this.master === 'string' ? this.master : null,
+          contrib: Number.isFinite(Number(this.contrib)) ? Number(this.contrib) : 0,
+        };
+      }
     }
+    this.families = next;
     return this.families;
   }
 
   sectList() {
     this.ensureSects();
-    return Object.entries(this.families).map(([region, s]) => ({ region, family: s.family, master: s.master || null, contrib: s.contrib || 0 }));
+    return Object.values(this.families).map((s) => ({ region: s.region, family: s.family, master: s.master || null, contrib: s.contrib || 0 }));
   }
 
-  sectInRegion(region) {
+  // 某個區域目前拜入的所有師門（依拜入順序）。
+  sectsInRegion(region) {
     this.ensureSects();
-    const s = this.families[region];
-    return s ? { region, family: s.family, master: s.master || null, contrib: s.contrib || 0 } : null;
+    return Object.values(this.families)
+      .filter((s) => s.region === region)
+      .map((s) => ({ region: s.region, family: s.family, master: s.master || null, contrib: s.contrib || 0 }));
+  }
+
+  // 舊單一介面：回傳該區「最近拜入」的那一門（只有一門時就是該門）。
+  sectInRegion(region) {
+    const list = this.sectsInRegion(region);
+    return list.length ? list[list.length - 1] : null;
   }
 
   sectForFamily(family) {
     if (!family) return null;
     this.ensureSects();
-    for (const [region, s] of Object.entries(this.families)) {
-      if (s.family === family) return { region, family: s.family, master: s.master || null, contrib: s.contrib || 0 };
-    }
+    const s = this.families[family];
+    if (s) return { region: s.region, family: s.family, master: s.master || null, contrib: s.contrib || 0 };
     // 相容舊測試／舊資料：直接設定 me.family 但還沒有 families 的情況
     if (this.family === family) return { region: FAMILIES[family]?.world || '星團', family, master: this.master || null, contrib: this.contrib || 0, legacy: true };
     return null;
@@ -465,27 +496,65 @@ export class Player extends Living {
 
   setSect(region, family, master, contrib = 0) {
     this.ensureSects();
-    this.families[region] = { family, master: master || null, contrib: contrib || 0 };
+    const existing = this.families[family];
+    if (existing) {
+      existing.master = master || null;
+      existing.contrib = contrib || 0;
+      this.syncPrimarySect();
+      return existing;
+    }
+    if (this.sectsInRegion(region).length >= sectLimit(region)) return null;
+    this.families[family] = { region, family, master: master || null, contrib: contrib || 0 };
     this.syncPrimarySect();
-    return this.families[region];
+    return this.families[family];
   }
 
-  removeSect(region) {
+  // 可傳 familyId（移除該門派）、或區域名（移除該區所有師門）；也可 removeSect(region, family)。
+  removeSect(regionOrFamily, family) {
     this.ensureSects();
-    const old = this.families[region];
-    if (!old) return null;
-    delete this.families[region];
+    const fid = family || (this.families[regionOrFamily] ? regionOrFamily : null);
+    if (fid) {
+      const old = this.families[fid];
+      if (!old) return null;
+      delete this.families[fid];
+      const out = { region: old.region, family: old.family, master: old.master || null, contrib: old.contrib || 0 };
+      this.family = null;
+      this.master = null;
+      this.contrib = 0;
+      this.syncPrimarySect();
+      return out;
+    }
+    const removed = this.sectsInRegion(regionOrFamily);
+    if (!removed.length) return null;
+    for (const s of removed) delete this.families[s.family];
+    this.family = null;
+    this.master = null;
+    this.contrib = 0;
     this.syncPrimarySect();
-    return { region, family: old.family, master: old.master || null, contrib: old.contrib || 0 };
+    return removed[0];
+  }
+
+  // 師門任務加／扣貢獻；只改對應門派，不影響同區另一門。
+  addSectContrib(family, delta) {
+    this.ensureSects();
+    const s = this.families[family];
+    if (!s) return false;
+    s.contrib = Math.max(0, (s.contrib || 0) + delta);
+    this.syncPrimarySect();
+    return true;
   }
 
   clearSects() {
     this.families = {};
+    this.family = null;
+    this.master = null;
+    this.contrib = 0;
     this.syncPrimarySect();
   }
 
   // 主要門派（family/master/contrib）給舊程式與單一顯示用；多師門時取最後拜入的那個
   syncPrimarySect() {
+    this.ensureSects();
     const list = Object.values(this.families || {});
     if (list.length) {
       const s = list[list.length - 1];

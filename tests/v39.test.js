@@ -1,5 +1,5 @@
-// 師門原作描述、對白與詩號：53 派門派簡介、40 派師門問答、11 位新師父的人物設定、
-// 全部 53 位師父的詩號，以及 help family 與實際 ask / look 的呈現。
+// 師門原作描述、對白與詩號：56 派門派簡介、43 派師門問答、11 位新師父的人物設定、
+// 全部 58 位師父的詩號，以及 help family 與實際 ask / look 的呈現。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, newChar, goto } from './helpers.js';
@@ -9,18 +9,18 @@ import { FAMILY_DESC, SECT_LORE, NEW_NPC_LORE } from '../core/content/sect-lore.
 
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 
-test('53 派都有原作向門派簡介；40 個新門派有師門問答；11 位新師父有描述、對白與問答', () => {
+test('56 派都有原作向門派簡介；43 個新門派有師門問答；11 位新師父有描述、對白與問答', () => {
   const w = makeWorld();
-  assert.equal(Object.keys(FAMILIES).length, 53);
-  assert.equal(Object.keys(FAMILY_DESC).length, 53, '53 派門派簡介齊全');
+  assert.equal(Object.keys(FAMILIES).length, 56);
+  assert.equal(Object.keys(FAMILY_DESC).length, 56, '56 派門派簡介齊全');
   assert.deepEqual(new Set(Object.keys(FAMILY_DESC)), new Set(Object.keys(FAMILIES)));
   for (const [id, family] of Object.entries(FAMILIES)) {
     assert.ok(family.desc?.length >= 8, `${id} 的門派簡介已寫進 FAMILIES.desc`);
     assert.equal(family.desc, FAMILY_DESC[id], `${id} 的簡介與 FAMILY_DESC 一致`);
   }
 
-  assert.equal(Object.keys(SECT_FAMILIES).length, 40);
-  assert.equal(Object.keys(SECT_LORE).length, 40, '40 個新門派都有師門問答');
+  assert.equal(Object.keys(SECT_FAMILIES).length, 43);
+  assert.equal(Object.keys(SECT_LORE).length, 43, '43 個新門派都有師門問答');
   for (const id of Object.keys(SECT_FAMILIES)) {
     const lore = SECT_LORE[id];
     assert.ok(lore?.ask && Object.keys(lore.ask).length >= 1, `${id} 有 ask`);
@@ -53,7 +53,7 @@ test('53 派都有原作向門派簡介；40 個新門派有師門問答；11 �
   }
 });
 
-test('40 個新門派的師門問答與對白已併入師父；既有 ask／chat 不被覆蓋', () => {
+test('43 個新門派的師門問答與對白已併入師父；既有 ask／chat 不被覆蓋', () => {
   const w = makeWorld();
   for (const spec of SECT_MASTERS) {
     const proto = spec.newNpc
@@ -76,7 +76,7 @@ test('40 個新門派的師門問答與對白已併入師父；既有 ask／chat
   assert.ok(w.protos.get('w-jianghu/ning-zhongze').chat?.lines?.length >= 1);
 });
 
-test('全部 53 位師門師父都有詩號；出場時看得到', async () => {
+test('全部 58 位師門師父都有詩號；出場時看得到', async () => {
   const w = makeWorld();
   const masters = [...w.protos.values()].filter((p) => p.master && p.master.rank === 1 && !p.master.public);
   const byFamily = new Map(masters.map((m) => [m.master.family, m]));
@@ -94,7 +94,7 @@ test('全部 53 位師門師父都有詩號；出場時看得到', async () => {
   assert.ok(out.includes(laofo.poem[0]), `look 要顯示老佛的詩號：${out.slice(0, 200)}`);
 });
 
-test('help family 列出 53 派簡介、改名後的師父與原作向說明', async () => {
+test('help family 列出 56 派簡介、改名後的師父與原作向說明', async () => {
   const w = makeWorld();
   const c = await newChar(w, 'helptest', '幫測者');
   const help = strip(await c.cmd('help family'));

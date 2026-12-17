@@ -1,7 +1,7 @@
 // REQUIRE_D：任務的額外條件與取得方法。主線、師門、懸賞、劇情遇到「需要 MH」「需要法提瑪」「要先拜師」
 // 「要先完成前一條劇情」「要交出某件東西」這類條件時，一律說清楚去哪裡、找誰、怎麼做。
 
-import { FAMILIES } from '../realms.js';
+import { FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS } from '../realms.js';
 import MODELS from '../content/mecha.js';
 
 export default {
@@ -46,7 +46,7 @@ export default {
     }
     const here = p?.room?.() ? w.d.ui?.worldOf(p.room().zone) : null;
     const local = here && groups.has(here) ? `${here}有：${groups.get(here).join('、')}。` : '';
-    return `拜師：每個區域可拜一位師父，不同區域可以同時拜師（最多同時保有 ${groups.size} 個區域的師門）；同區換門派要先叛師（betray 該區 yes）。${local}其他區域的門派見 help family。找收新人的師父（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
+    return `拜師：每個區域通常可拜一位師父；${EXTRA_SECT_WORLDS.join('、')}因門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 ${SECT_TOTAL_SLOTS} 門師門（10 個區域＋3 個加拜名額）；同區已有兩位想換，先叛出其中一門（betray 門派名 yes）或整區（betray 該區 yes）。${local}其他區域的門派見 help family。找收新人的師父（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
   },
 
   fatimaHowTo(p) {

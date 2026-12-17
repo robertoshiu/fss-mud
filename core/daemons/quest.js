@@ -194,12 +194,7 @@ export default {
       p.exp += exp;
       p.pot = Math.min(w.d.combat.potCap(p), p.pot + pot);
       const now = p.sectForFamily(family);
-      if (now && p.families?.[now.region]) {
-        p.families[now.region].contrib = (p.families[now.region].contrib || 0) + contrib;
-        p.syncPrimarySect();
-      } else {
-        p.contrib += contrib;
-      }
+      if (!now || !p.addSectContrib(family, contrib)) p.contrib += contrib;
       p.fame += 2;
       p.quests.sect = null;
       npc.say('做得好！這是你應得的。');
@@ -221,12 +216,7 @@ export default {
     const family = p.quests.sect.family;
     p.quests.sect = null;
     const mem = family ? p.sectForFamily(family) : null;
-    if (mem && p.families?.[mem.region]) {
-      p.families[mem.region].contrib = Math.max(0, (p.families[mem.region].contrib || 0) - 1);
-      p.syncPrimarySect();
-    } else {
-      p.contrib = Math.max(0, p.contrib - 1);
-    }
+    if (!mem || !p.addSectContrib(family, -1)) p.contrib = Math.max(0, p.contrib - 1);
     p.tell('你放棄了師門任務，師門貢獻減少 1 點。\n');
   },
 

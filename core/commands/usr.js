@@ -20,7 +20,7 @@ export default [
       const contribText = sects.length <= 1 ? (sects[0]?.contrib || 0) : sects.map((s) => `${R.familyName(s.family)} ${s.contrib}`).join('、');
       let o = `${R.title(me)} ${me.short()}\n`;
       o += ' ─────────────────────────────────────────\n';
-      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${t.name}{NOR}　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 區）` : ''}`);
+      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${t.name}{NOR}　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
       o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
       // 顯示有效屬性（已含境界加成）；基礎值仍存在 me.attrs
       o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attr(k)}{NOR}`).join('　'));

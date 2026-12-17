@@ -20,7 +20,7 @@ const REGION_MASTERS = [
   ['苦境武林', 'w-pili/haofa-hall', '玉離經', 'rumen'],
 ];
 
-test('十個區域可以同時各拜一位師父；同一區域不能再拜第二位', async () => {
+test('十個區域可以同時各拜一位師父；星團同一區域不能再拜第二位（苦境／俠客／風雲可多拜一位見 v58）', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
@@ -35,7 +35,8 @@ test('十個區域可以同時各拜一位師父；同一區域不能再拜第�
   }
   assert.equal(p.sectList().length, 10, '十個區域可以同時保有師門');
   assert.equal(p.family, 'rumen', '主要門派是最後拜入的那個');
-  assert.deepEqual(new Set(Object.keys(p.families)), new Set(REGION_MASTERS.map(([r]) => r)));
+  assert.deepEqual(new Set(p.sectList().map((x) => x.region)), new Set(REGION_MASTERS.map(([r]) => r)), '十個區域各有一門');
+  assert.deepEqual(new Set(Object.keys(p.families)), new Set(p.sectList().map((x) => x.family)), 'families 以門派 id 為鍵');
   // 星團已拜騎士團，不能再拜魔導院（同區只能一位）
   goto(w, p, 'capital/mage-tower');
   const refused = strip(await c.cmd('bai 羅蘭'));
@@ -181,7 +182,7 @@ test('多師門存檔與舊存檔遷移：families 寫入存檔，舊 family 自
   goto(w, p, 'w-jianghu/zhengqi-hall');
   await c.cmd('bai 寧中則');
   const data = p.toJSON();
-  assert.ok(data.families && data.families['星團'] && data.families['再戰江湖']);
+  assert.ok(data.families && data.families.knight && data.families.huashan && data.families.knight.region === '星團' && data.families.huashan.region === '再戰江湖', 'families 以門派 id 為鍵並記錄區域');
   const p2 = Player.fromJSON(w, data);
   assert.equal(p2.sectList().length, 2);
   assert.equal(p2.sectInRegion('星團').family, 'knight');
@@ -198,6 +199,11 @@ test('多師門存檔與舊存檔遷移：families 寫入存檔，舊 family 自
   const p4 = Player.fromJSON(w, { ...old, family: 'knight', master: 'capital/knight-senior', contrib: 3 });
   assert.equal(p4.sectInRegion('星團').family, 'knight');
   assert.equal(p4.sectInRegion('星團').contrib, 3);
+  // 舊版 families[區域] 存檔（兩區）自動遷移成新的 families[familyId] 格式。
+  const oldRegionMap = Player.fromJSON(w, { ...old, family: null, families: { '星團': { family: 'knight', master: 'capital/knight-senior', contrib: 2 }, '俠客古道': { family: 'gumu', master: 'w-xiake/xiao-longnv', contrib: 4 } } });
+  assert.deepEqual(oldRegionMap.sectList().map((s) => `${s.family}@${s.region}:${s.contrib}`), ['knight@星團:2', 'gumu@俠客古道:4']);
+  assert.equal(oldRegionMap.sectInRegion('星團').family, 'knight');
+
   // 壞掉的 families 資料（null、字串、未知門派、錯誤區域、__proto__）不會讓角色載不進來
   const brokenData = {
     ...old, family: null, master: null,
@@ -210,7 +216,7 @@ test('多師門存檔與舊存檔遷移：families 寫入存檔，舊 family 自
   broken.families['金庸修真錄'] = { family: 'nope' };
   assert.equal(broken.sectList().length, 1);
   broken.family = null;
-  broken.families['再戰江湖'] = null;
+  broken.families.huashan = null;
   assert.equal(broken.sectList().length, 0);
 });
 

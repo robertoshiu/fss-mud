@@ -1018,7 +1018,7 @@ Object.defineProperty(__exports, "Room", { enumerable: true, get: () => Room });
 __defs["core/entity.js"] = function (__exports, __require) {
 // 物件模型：Obj → Room / Item / Living → Npc / Player（仿 LPMud 的 blueprint 與 clone：原型存在 world.protos，這裡都是實例）。
 
-const { FAMILIES, REALMS } = __require("core/realms.js");
+const { FAMILIES, REALMS, sectLimit } = __require("core/realms.js");
 const { capitalize, isAscii, pronoun } = __require("core/text.js");
 
 let nextUid = 1;
@@ -1414,7 +1414,8 @@ class Player extends Living {
     this.friends = data.friends || [];
     this.hintsSeen = data.hintsSeen || [];
     this.master = data.master || null;
-    // 多師門：families[區域] = { family, master, contrib }；同一區域只能有一位師父，不同區域可同時拜師
+    // 多師門：families[familyId] = { region, family, master, contrib }；同區可拜到 sectLimit(region) 位。
+    // v38 前的舊存檔 families[區域] = {...} 由 ensureSects() 自動遷移。
     this.families = data.families && typeof data.families === 'object' ? { ...data.families } : {};
     this.blocked = data.blocked || {};
     this.lastTell = null;
@@ -1426,48 +1427,78 @@ class Player extends Living {
     return true;
   }
 
-  // 舊存檔（只有 family/master/contrib）自動轉成一筆區域師門
+  // 舊存檔（families[區域] 或只有 family/master/contrib）自動轉成新格式（families[familyId]）
   ensureSects() {
-    if (!this.families || typeof this.families !== 'object' || Array.isArray(this.families)) this.families = {};
-    // 清掉壞掉的存檔資料（null、字串、未知門派、區域對不上），避免整個角色載不進來
-    for (const [region, s] of Object.entries(this.families)) {
-      const fam = s && typeof s === 'object' ? FAMILIES[s.family] : null;
-      if (!fam || fam.world !== region) {
-        delete this.families[region];
-        continue;
+    const raw = this.families && typeof this.families === 'object' && !Array.isArray(this.families) ? this.families : {};
+    const next = {};
+    const counts = new Map();
+    for (const [key, s] of Object.entries(raw)) {
+      if (!s || typeof s !== 'object') continue;
+      const fid = s.family;
+      if (typeof fid !== 'string' || !Object.prototype.hasOwnProperty.call(FAMILIES, fid)) continue;
+      const fam = FAMILIES[fid];
+      let region;
+      if (key === fid) {
+        // 新格式：families[familyId] = { region, family, master, contrib }
+        region = typeof s.region === 'string' && s.region ? s.region : fam.world;
+        if (region !== fam.world) continue;
+      } else {
+        // 舊格式：families[region] = { family, master, contrib }；區域不合就丟棄（維持舊行為）
+        region = typeof s.region === 'string' && s.region ? s.region : key;
+        if (region !== fam.world) continue;
       }
-      this.families[region] = {
-        family: s.family,
+      if (next[fid]) continue;
+      const n = counts.get(region) || 0;
+      if (n >= sectLimit(region)) continue;
+      counts.set(region, n + 1);
+      next[fid] = {
+        region,
+        family: fid,
         master: typeof s.master === 'string' ? s.master : null,
         contrib: Number.isFinite(Number(s.contrib)) ? Number(s.contrib) : 0,
       };
     }
-    // 舊存檔／舊測試只有 family 欄位：轉成一筆區域師門；若 families 已有其他區域也補上這個 family
-    const known = Object.values(this.families).some((s) => s.family === this.family);
-    if (this.family && FAMILIES[this.family] && !known) {
-      const region = FAMILIES[this.family].world;
-      if (!this.families[region]) this.families[region] = { family: this.family, master: typeof this.master === 'string' ? this.master : null, contrib: Number(this.contrib) || 0 };
+    // 舊存檔／舊測試只有 family 欄位：轉成一筆區域師門；若 families 已有其他門派也補上這個 family。
+    if (typeof this.family === 'string' && Object.prototype.hasOwnProperty.call(FAMILIES, this.family) && !next[this.family]) {
+      const fam = FAMILIES[this.family];
+      const region = fam.world;
+      if ((counts.get(region) || 0) < sectLimit(region)) {
+        next[this.family] = {
+          region,
+          family: this.family,
+          master: typeof this.master === 'string' ? this.master : null,
+          contrib: Number.isFinite(Number(this.contrib)) ? Number(this.contrib) : 0,
+        };
+      }
     }
+    this.families = next;
     return this.families;
   }
 
   sectList() {
     this.ensureSects();
-    return Object.entries(this.families).map(([region, s]) => ({ region, family: s.family, master: s.master || null, contrib: s.contrib || 0 }));
+    return Object.values(this.families).map((s) => ({ region: s.region, family: s.family, master: s.master || null, contrib: s.contrib || 0 }));
   }
 
-  sectInRegion(region) {
+  // 某個區域目前拜入的所有師門（依拜入順序）。
+  sectsInRegion(region) {
     this.ensureSects();
-    const s = this.families[region];
-    return s ? { region, family: s.family, master: s.master || null, contrib: s.contrib || 0 } : null;
+    return Object.values(this.families)
+      .filter((s) => s.region === region)
+      .map((s) => ({ region: s.region, family: s.family, master: s.master || null, contrib: s.contrib || 0 }));
+  }
+
+  // 舊單一介面：回傳該區「最近拜入」的那一門（只有一門時就是該門）。
+  sectInRegion(region) {
+    const list = this.sectsInRegion(region);
+    return list.length ? list[list.length - 1] : null;
   }
 
   sectForFamily(family) {
     if (!family) return null;
     this.ensureSects();
-    for (const [region, s] of Object.entries(this.families)) {
-      if (s.family === family) return { region, family: s.family, master: s.master || null, contrib: s.contrib || 0 };
-    }
+    const s = this.families[family];
+    if (s) return { region: s.region, family: s.family, master: s.master || null, contrib: s.contrib || 0 };
     // 相容舊測試／舊資料：直接設定 me.family 但還沒有 families 的情況
     if (this.family === family) return { region: FAMILIES[family]?.world || '星團', family, master: this.master || null, contrib: this.contrib || 0, legacy: true };
     return null;
@@ -1483,27 +1514,65 @@ class Player extends Living {
 
   setSect(region, family, master, contrib = 0) {
     this.ensureSects();
-    this.families[region] = { family, master: master || null, contrib: contrib || 0 };
+    const existing = this.families[family];
+    if (existing) {
+      existing.master = master || null;
+      existing.contrib = contrib || 0;
+      this.syncPrimarySect();
+      return existing;
+    }
+    if (this.sectsInRegion(region).length >= sectLimit(region)) return null;
+    this.families[family] = { region, family, master: master || null, contrib: contrib || 0 };
     this.syncPrimarySect();
-    return this.families[region];
+    return this.families[family];
   }
 
-  removeSect(region) {
+  // 可傳 familyId（移除該門派）、或區域名（移除該區所有師門）；也可 removeSect(region, family)。
+  removeSect(regionOrFamily, family) {
     this.ensureSects();
-    const old = this.families[region];
-    if (!old) return null;
-    delete this.families[region];
+    const fid = family || (this.families[regionOrFamily] ? regionOrFamily : null);
+    if (fid) {
+      const old = this.families[fid];
+      if (!old) return null;
+      delete this.families[fid];
+      const out = { region: old.region, family: old.family, master: old.master || null, contrib: old.contrib || 0 };
+      this.family = null;
+      this.master = null;
+      this.contrib = 0;
+      this.syncPrimarySect();
+      return out;
+    }
+    const removed = this.sectsInRegion(regionOrFamily);
+    if (!removed.length) return null;
+    for (const s of removed) delete this.families[s.family];
+    this.family = null;
+    this.master = null;
+    this.contrib = 0;
     this.syncPrimarySect();
-    return { region, family: old.family, master: old.master || null, contrib: old.contrib || 0 };
+    return removed[0];
+  }
+
+  // 師門任務加／扣貢獻；只改對應門派，不影響同區另一門。
+  addSectContrib(family, delta) {
+    this.ensureSects();
+    const s = this.families[family];
+    if (!s) return false;
+    s.contrib = Math.max(0, (s.contrib || 0) + delta);
+    this.syncPrimarySect();
+    return true;
   }
 
   clearSects() {
     this.families = {};
+    this.family = null;
+    this.master = null;
+    this.contrib = 0;
     this.syncPrimarySect();
   }
 
   // 主要門派（family/master/contrib）給舊程式與單一顯示用；多師門時取最後拜入的那個
   syncPrimarySect() {
+    this.ensureSects();
     const list = Object.values(this.families || {});
     if (list.length) {
       const s = list[list.length - 1];
@@ -1582,6 +1651,13 @@ __defs["core/realms.js"] = function (__exports, __require) {
 
 const { SECT_FAMILIES, SECT_SCHOOLS } = __require("core/content/sects.js");
 
+// 門派規模較大的三個世界：每個世界可多拜一個師門（最多同時兩位師父）；其他區域仍只收一位。
+// 星團與其餘異界維持一位；總上限 = 10 個區域的基本名額 + 3 個加拜名額 = 13 門師門。
+const EXTRA_SECT_WORLDS = Object.freeze(['苦境武林', '俠客古道', '風雲城']);
+const SECT_SLOTS_PER_REGION = 2;
+const sectLimit = (region) => (EXTRA_SECT_WORLDS.includes(region) ? SECT_SLOTS_PER_REGION : 1);
+const SECT_TOTAL_SLOTS = 10 + EXTRA_SECT_WORLDS.length;
+
 // attrBonus：所有屬性（膂力、悟性、根骨、身法、福緣）的有效值加成；basicBonus：所有基本功的有效等級加成；
 // mult：技能上限的境界倍率（與 basicBonus 相同數字，1 + basicBonus）。
 // 有效屬性只算玩家，NPC 維持原本以 level 為準的平衡；attrs 仍存基礎值，加成由境界即時計算。
@@ -1637,7 +1713,7 @@ const FAMILIES = {
     home: 'w-xiake/tomb-hall',
   },
   tianxia: {
-    name: '天下會', world: '風雲城', force: 'sanfen-guiyuan',
+    name: '天下會', world: '風雲城', force: 'sanfen-guiyuan', alignment: '反派',
     ranks: ['天下會眾', '堂主', '香主', '護法', '副幫主', '幫主'],
     home: 'w-fengyun/entry',
   },
@@ -1707,6 +1783,10 @@ const ORIGINS = {
   drifter: { name: '星際流浪者', desc: '在各星系間漂泊，身手靈活（基本輕功 +5）。' },
 };
 
+Object.defineProperty(__exports, "EXTRA_SECT_WORLDS", { enumerable: true, get: () => EXTRA_SECT_WORLDS });
+Object.defineProperty(__exports, "SECT_SLOTS_PER_REGION", { enumerable: true, get: () => SECT_SLOTS_PER_REGION });
+Object.defineProperty(__exports, "sectLimit", { enumerable: true, get: () => sectLimit });
+Object.defineProperty(__exports, "SECT_TOTAL_SLOTS", { enumerable: true, get: () => SECT_TOTAL_SLOTS });
 Object.defineProperty(__exports, "REALMS", { enumerable: true, get: () => REALMS });
 Object.defineProperty(__exports, "FAMILIES", { enumerable: true, get: () => FAMILIES });
 Object.defineProperty(__exports, "NO_FAMILY_RANKS", { enumerable: true, get: () => NO_FAMILY_RANKS });
@@ -1716,7 +1796,7 @@ Object.defineProperty(__exports, "ORIGINS", { enumerable: true, get: () => ORIGI
 __defs["core/content/sects.js"] = function (__exports, __require) {
 // 新增的異界師門內容：53 個可拜師師門＝星團 4 派＋原有異界 9 派＋這裡的 40 派。
 // 這個檔案只放資料與安裝程式：
-//   SECT_FAMILIES  40 個新門派（名稱、區域、內功、6 個稱號、home）
+//   SECT_FAMILIES  43 個新門派（名稱、區域、內功、6 個稱號、home）
 //   SECT_MASTERS   40 位入門師父（29 位既有 NPC＋11 位新 NPC），全部 rank 1、非 public
 //   SECT_LODGES    18 處新休息處
 //   SECT_SCHOOLS   新內功的流派名稱
@@ -1773,7 +1853,7 @@ function applyArtsToProto(proto, arts, forceId = null) {
   return proto;
 }
 
-// 40 個新門派。home 是入門師父所在的房間；每個門派 6 個稱號，對應凡人到化神六個境界。
+// 43 個新門派。home 是入門師父所在的房間；每個門派 6 個稱號，對應凡人到化神六個境界。
 const SECT_FAMILIES = {
   // ---------- 東方故事（3，加原有封山劍派共 4） ----------
   baixiang: {
@@ -1883,16 +1963,31 @@ const SECT_FAMILIES = {
     home: 'w-xiake/chongyang-palace',
   },
 
-  // ---------- 風雲城（2，加原有天下會共 3） ----------
+  // ---------- 風雲城（5，加原有天下會共 6；正派／反派／中立） ----------
   wushuang: {
-    name: '無雙城', world: '風雲城', force: 'wushuang-force',
+    name: '無雙城', world: '風雲城', force: 'wushuang-force', alignment: '正派',
     ranks: ['城衛', '弟子', '統領', '長老', '副城主', '城主'],
     home: 'w-fengyun/stands',
   },
   jinshi: {
-    name: '金獅鏢局', world: '風雲城', force: 'jinshi-force',
+    name: '金獅鏢局', world: '風雲城', force: 'jinshi-force', alignment: '中立',
     ranks: ['夥計', '趟子手', '鏢師', '副總鏢頭', '總鏢頭', '局主'],
     home: 'w-fengyun/tea-pavilion',
+  },
+  zhonghua: {
+    name: '中華閣', world: '風雲城', force: 'zhonghua-force', alignment: '正派',
+    ranks: ['閣中童子', '外門弟子', '內門弟子', '真傳弟子', '長老', '閣主'],
+    home: 'w-fengyun/zhonghua-pavilion',
+  },
+  wushen: {
+    name: '無神絕宮', world: '風雲城', force: 'bumie-jinshen', alignment: '反派',
+    ranks: ['宮中僕役', '外門弟子', '內門弟子', '絕宮護法', '長老', '宮主'],
+    home: 'w-fengyun/wushen-palace',
+  },
+  tianmen: {
+    name: '天門', world: '風雲城', force: 'shengxin-jue', alignment: '反派',
+    ranks: ['天門門徒', '天門衛士', '天門使者', '天門護法', '長老', '門主'],
+    home: 'w-fengyun/tianmen',
   },
 
   // ---------- 坦格拉美亞（3，加原有戰士公會共 4） ----------
@@ -2012,6 +2107,9 @@ const SECT_SCHOOLS = {
   wudu: '五毒教',
   wushuang: '無雙城',
   jinshi: '金獅鏢局',
+  zhonghua: '中華閣',
+  wushen: '無神絕宮',
+  tianmen: '天門',
   priest: '牧師公會',
   'lost-knight': '騎士公會',
   shushan: '蜀山派',
@@ -2021,7 +2119,7 @@ const SECT_SCHOOLS = {
   daozong: '刀宗',
 };
 
-// 40 位入門師父（全部 rank 1、非 public）。
+// 43 位入門師父（全部 rank 1、非 public）；另有風雲城的雄霸、劍聖分別同掛天下會、無雙城入門師父。
 // 既有 NPC：{ family, npc, room, level, cat, extraTeaches? }；新 NPC：改給 newNpc，npc id 由 room 的區域與 newNpc.key 組成。
 const SECT_MASTERS = [
   // ---------- 東方故事 ----------
@@ -2106,6 +2204,9 @@ const SECT_MASTERS = [
     },
   },
   { family: 'jinshi', npc: 'w-fengyun/porter', room: 'w-fengyun/tea-pavilion', level: 60, cat: 'blade' },
+  { family: 'zhonghua', npc: 'w-fengyun/wu-ming', room: 'w-fengyun/zhonghua-pavilion', level: 200, cat: 'sword' },
+  { family: 'wushen', npc: 'w-fengyun/jue-wushen', room: 'w-fengyun/wushen-palace', level: 180, cat: 'unarmed' },
+  { family: 'tianmen', npc: 'w-fengyun/di-shitian', room: 'w-fengyun/tianmen', level: 220, cat: 'sword' },
 
   // ---------- 坦格拉美亞 ----------
   {
@@ -2182,7 +2283,7 @@ const SECT_MASTERS = [
   },
 ];
 
-// 18 處新休息處（與 core/content/lodges.js 合併使用）。
+// 21 處新休息處（與 core/content/lodges.js 合併使用）。
 const SECT_LODGES = {
   'w-dream/bedchamber': { kind: 'sect', place: '天劍派的靜室' },
   'w-jianghu/bamboo': { kind: 'sect', place: '晚月莊的客房' },
@@ -2202,6 +2303,9 @@ const SECT_LODGES = {
   'w-xiuzhen/penglai': { kind: 'sect', place: '蓬萊仙島的客房' },
   'w-pili/liuli': { kind: 'sect', place: '琉璃仙境的客房' },
   'w-pili/liangxin-house': { kind: 'sect', place: '涼心居的客房' },
+  'w-fengyun/zhonghua-pavilion': { kind: 'sect', place: '中華閣的客房' },
+  'w-fengyun/wushen-palace': { kind: 'sect', place: '無神絕宮的廂房' },
+  'w-fengyun/tianmen': { kind: 'sect', place: '天門地宮的靜室' },
 };
 
 // 給新師父的通用「拜師」回答；既有 ask 條目一律保留。
@@ -2839,6 +2943,21 @@ const skills = {
       poqian: { name: '劍破千軍', kind: 'aoe', mult: 2.0, cost: 115, minLevel: 90, msg: '{HIY}$N手中$w橫掃，使出「破軍劍法」的絕招「劍破千軍」，劍氣如潮掃向$n與四週！{NOR}' },
     },
   },
+  'juexin-jianfa': {
+    name: '絕心劍法', type: 'special', cats: ['sword', 'parry'], school: 'wushen',
+    desc: '無神絕宮少主絕心所創的劍法，劍走偏鋒、陰冷狠厲；每一劍都像毒蛇吐信，專尋敵手破綻。',
+    actions: [
+      '$N手中$w一顫，使出「絕心劍法」的「絕心一劍」，劍光如毒蛇吐信直取$n的$l。',
+      '$N側身斜掠，手中$w反手削出，使出「絕心劍法」的「冷月無聲」，劍鋒悄無聲息地切向$n的$l。',
+      '$N眼神一寒，手中$w連抖，使出「絕心劍法」的「誅心七刺」，七點寒星罩向$n的$l。',
+    ],
+    parryMsgs: ['$n手中$w斜挑，以「絕心劍法」的陰冷劍意卸開來招。'],
+    performs: {
+      juexin: { name: '絕心一劍', kind: 'damage', mult: 2.8, cost: 65, minLevel: 40, msg: '{HIM}$N手中$w一顫，使出「絕心劍法」的絕招「絕心一劍」，劍光如毒蛇吐信直取$n的$l！{NOR}' },
+      lengyue: { name: '冷月無聲', kind: 'multi', hits: 3, cost: 85, minLevel: 70, msg: '{HIM}$N側身斜掠，手中$w連削三劍，使出「絕心劍法」的絕招「冷月無聲」，三道冷芒分取$n的$l！{NOR}' },
+      zhuxin: { name: '誅心七刺', kind: 'damage', mult: 3.3, cost: 105, minLevel: 90, msg: '{HIR}$N眼神一寒，手中$w疾抖，使出「絕心劍法」的絕招「誅心七刺」，七點寒星直取$n的$l！{NOR}' },
+    },
+  },
   'fengshan-force': {
     name: '封山心法', type: 'special', cats: ['force'], school: 'fengshan', dazuo: 1.2, breakthrough: 12,
     desc: '封山劍派歷代劍廬弟子吐納山嵐寒氣所成的內功，劍意清冷、內息沉穩（突破境界成功率 +12%）。',
@@ -2908,6 +3027,10 @@ const skills = {
   'jinshi-force': {
     name: '金獅心法', type: 'special', cats: ['force'], school: 'jinshi', dazuo: 1.1, breakthrough: 10,
     desc: '金獅鏢局走鏢人練的內功，氣沉丹田、力貫雙臂，扛得起金獅旗（突破境界成功率 +10%）。',
+  },
+  'zhonghua-force': {
+    name: '中華劍心', type: 'special', cats: ['force'], school: 'zhonghua', dazuo: 1.35, breakthrough: 26,
+    desc: '中華閣無名所傳的劍道心法：以心御劍、以靜制動，萬念歸一而劍意自生（突破境界成功率 +26%）。',
   },
   'shushan-force': {
     name: '蜀山心法', type: 'special', cats: ['force'], school: 'shushan', dazuo: 1.4, breakthrough: 23,
@@ -2996,18 +3119,18 @@ Object.defineProperty(__exports, "DEFAULT_PARRY_WEAPON", { enumerable: true, get
 Object.defineProperty(__exports, "DEFAULT_PARRY_HAND", { enumerable: true, get: () => DEFAULT_PARRY_HAND });
 };
 __defs["core/content/sect-lore.js"] = function (__exports, __require) {
-// 門派與師父的原作向設定資料：53 個師門的一行介紹、40 個新門派的「師門」對白，
+// 門派與師父的原作向設定資料：56 個師門的一行介紹、43 個新門派的「師門」對白，
 // 以及 11 位新 NPC 的描述／對白／ask 主題。全部是純資料，沒有副作用。
 //
-//   FAMILY_DESC    53 個師門 id → 一行介紹（help family 與 sects.js 共用）
-//   SECT_LORE      40 個新門派 id → { ask: { '師門|本門|門派|掌門': '...' }, chat: ['...', '...'] }
+//   FAMILY_DESC    56 個師門 id → 一行介紹（help family 與 sects.js 共用）
+//   SECT_LORE      43 個新門派 id → { ask: { '師門|本門|門派|掌門': '...' }, chat: ['...', '...'] }
 //   NEW_NPC_LORE   11 位新 NPC 完整 id → { desc, chat, ask }（ask 不含「拜師|入門|加入」）
 //
 // 文字原則：詩號／代表句以原作短句為主（霹靂官方詩號、金庸／仙劍短句等）；原作沒有詩號的
 // 原創人物或世界，以相同風格的原創短聯補足。描述與對白是依原作設定改寫的繁體中文，
 // 不直抄長篇原文；原創人物在 desc 中註明「本作原創人物」，與原作既有角色區分。
 
-// 53 個師門的一行介紹。舊有 13 派從簡，新 40 派說明師承、內功與原作定位。
+// 56 個師門的一行介紹。舊有 13 派從簡，新 43 派說明師承、內功與原作定位。
 const FAMILY_DESC = {
   // ---------- 星團（4，舊有） ----------
   knight: '星團雷劫峰的騎士團，當代劍聖道格拉斯・懷園坐鎮，傳騎士心法、星光劍法與騎士步法，駕馭 MH 有加成。',
@@ -3047,10 +3170,13 @@ const FAMILY_DESC = {
   wudu: '西南五毒教以蛇蠍蜈蚣蜘蛛蟾蜍入武，教主何鐵手豔若桃李、毒如蛇蝎，五毒心法以毒養氣。',
   'xiake-quanzhen': '全真教由中神通王重陽開創，先天功與天罡北斗陣名動天下，全真七子以丘處機性子最烈、嫉惡如仇。',
 
-  // ---------- 風雲城（3，含舊有天下會） ----------
+  // ---------- 風雲城（6，含舊有天下會；正派／反派／中立） ----------
   tianxia: '風雲城天下會，幫主雄霸以三分歸元氣與天霜拳、排雲掌、風神腿威震江湖；大弟子秦霜、二弟子步驚雲、三弟子聶風分掌天霜、飛雲、風神三堂。',
   wushuang: '風雲城無雙城，城主獨孤一方以無雙心法與無雙劍法名震江湖，與天下會雄霸先盟後裂、分庭抗禮。',
   jinshi: '風雲城金獅鏢局，總鏢頭查猛以雄渾掌力與金獅心法走鏢護貨，千金肆中兵器、軟甲、丹藥齊備。',
+  zhonghua: '風雲城正派中華閣，武林神話無名以中華劍心、萬劍歸宗與莫名劍法鎮守一閣清風；弟子劍晨、懷空同承其道。',
+  wushen: '東海孤島的無神絕宮，宮主絕無神以不滅金身與無神絕功睥睨風雲；其子絕心另創絕心劍法，為江湖一大反派勢力。',
+  tianmen: '紫禁皇城北苑地下的天門，門主帝釋天修聖心訣、使天極劍法；破軍叛出劍宗投效，為天門最鋒利的一把劍。',
 
   // ---------- 坦格拉美亞（4，含舊有戰士公會） ----------
   warrior: '坦格拉美亞戰士公會，超魔劍王蓋茲以戰士鬥氣與重劍長兵行走無門塔，是新手戰士的起點。',
@@ -3291,6 +3417,33 @@ const SECT_LORE = {
     chat: [
       '*用布巾擦著櫃上的刀，嗓門洪亮。',
       '走鏢這一行，刀要快，話要少，帳要清。',
+    ],
+  },
+  zhonghua: {
+    ask: {
+      '師門|本門|門派|掌門': '中華閣不爭霸業，只守劍心。本門以中華劍心為根，萬劍歸宗與莫名劍法為用；劍一出手，便要有想守護的東西。入我門下，先學靜心、再學握劍：心中無宗，劍再多也不過是亂麻。',
+    },
+    chat: [
+      '*替茶案添了一盞清茶，目光落在窗外流水上。',
+      '劍不在手中，也不在心中；你覺得它在哪裡，它就在哪裡。',
+    ],
+  },
+  wushen: {
+    ask: {
+      '師門|本門|門派|掌門': '無神絕宮以強者為尊。本門修不滅金身，練無神絕功與絕心劍法；不滅金身主守，無神絕功主攻，攻守合一，方為絕宮至高境界。入我門下，先問自己敢不敢直面更強的人。',
+    },
+    chat: [
+      '*端坐黑鐵王座，指節輕輕敲著扶手。',
+      '不滅金身已成，這世上還有誰能傷老夫？',
+    ],
+  },
+  tianmen: {
+    ask: {
+      '師門|本門|門派|掌門': '天門所求，不是區區江湖霸業，而是天命。本門以聖心訣為根本，天極劍法、破軍劍法為鋒；入天門者，先修聖心，再談劍道。凡人爭的是天下，本座爭的是天。',
+    },
+    chat: [
+      '*負手立於星圖之下，彷彿在數著千年來往的星辰。',
+      '你們眼裡的江湖，不過是本座棋盤上的一角。',
     ],
   },
 
@@ -6801,6 +6954,31 @@ const MASTER_ARTS = {
   "w-fengyun/porter": [
     "jinshi-zhang",
     "jinshi-daofa"
+  ],
+  "w-fengyun/wu-ming": [
+    "zhonghua-force",
+    "wanjian-guizong",
+    "moming-jianfa"
+  ],
+  "w-fengyun/jue-wushen": [
+    "bumie-jinshen",
+    "wushen-juegong",
+    "juexin-jianfa"
+  ],
+  "w-fengyun/di-shitian": [
+    "shengxin-jue",
+    "tianji-jianfa",
+    "pojun-jianfa"
+  ],
+  "w-fengyun/xiongba": [
+    "sanfen-guiyuan",
+    "paiyun-zhang",
+    "tianshuang-quan",
+    "fengshen-tui"
+  ],
+  "w-fengyun/jian-sheng": [
+    "shengling-jianfa",
+    "wushuang-jianfa"
   ],
   "w-kok/guts": [
     "kuangzhan-jianfa",
@@ -38713,6 +38891,11 @@ __exports.default = {
       desc: '天下會幫主，霸氣深沉、目光如鷹。他以「三分歸元氣」為本，融匯排雲掌、天霜拳、風神腿三絕，一手創立天下會，立志將天下盡握掌中。相傳他信奉「金麟豈是池中物，一遇風雲便化龍」，卻不知自己終將被風雲所噬。',
       gender: 'male',
       level: 160,
+      // 天下會幫主也是入門師父（風雲城六派之一；秦霜仍是南城門的入門師父）。
+      master: {
+        family: 'tianxia', rank: 1,
+        teaches: { force: 160, 'sanfen-guiyuan': 160, unarmed: 160, parry: 160, dodge: 160, literate: 100 },
+      },
       skills: {
         force: 160, unarmed: 160, parry: 155, dodge: 150, literate: 120,
         'sanfen-guiyuan': 160, 'paiyun-zhang': 160, 'tianshuang-quan': 160, 'fengshen-tui': 160,
@@ -39004,7 +39187,12 @@ __exports.default = {
       desc: '無雙城城主獨孤一方之兄，人稱「北劍聖」。他一生痴於劍道，白髮如霜、眼神卻銳利如劍；聖靈劍法在他手中已至化境，最後一式「劍二十三」更被視為超越人力極限的一劍。',
       gender: 'male',
       level: 120,
-      skills: { force: 120, sword: 120, parry: 120, dodge: 120, literate: 90, 'shengling-jianfa': 120 },
+      // 北劍聖獨孤劍也是無雙城的入門師父（獨孤一方仍是風雲閣的入門師父）。
+      master: {
+        family: 'wushuang', rank: 1,
+        teaches: { force: 120, 'wushuang-force': 120, sword: 120, parry: 120, dodge: 120, literate: 90, 'shengling-jianfa': 120 },
+      },
+      skills: { force: 120, 'wushuang-force': 120, sword: 120, parry: 120, dodge: 120, literate: 90, 'shengling-jianfa': 120 },
       enable: { sword: 'shengling-jianfa', parry: 'shengling-jianfa' },
       weapon: 'shengling-sword',
       wear: ['jiansheng-robe'],
@@ -43560,6 +43748,15 @@ const SIM_SECTS = [
   { id: 'jinshi', zone: 'w-fengyun', name: '金獅鏢局', force: 'jinshi-force', cat: 'blade', weapon: 'w-fengyun/jinshi-blade', wear: ['w-fengyun/jinshi-garb'],
     manual: 'w-fengyun/jinshi-manual', bonusDrops: [{ item: 'w-fengyun/jinshi-token', chance: 0.15 }],
     moves: ['「獅吼刀」', '「金獅擺尾」', '「鏢旗斬」', '「厚背劈山」'], mem: [['石勇', 'm'], ['金彪', 'm']] },
+  { id: 'zhonghua', zone: 'w-fengyun', name: '中華閣', force: 'zhonghua-force', cat: 'sword', weapon: 'w-fengyun/zhonghua-sword', wear: ['w-fengyun/zhonghua-robe'],
+    manual: 'w-fengyun/zhonghua-manual', bonusDrops: [{ item: 'w-fengyun/zhonghua-token', chance: 0.15 }],
+    moves: ['「萬劍歸宗」', '「莫名劍法」', '「無名劍氣」', '「萬流歸海」'], mem: [['岑墨', 'm'], ['晏清', 'f']] },
+  { id: 'wushen', zone: 'w-fengyun', name: '無神絕宮', force: 'bumie-jinshen', cat: 'unarmed', weapon: 'w-fengyun/wushen-war-gauntlets', wear: ['w-fengyun/wushen-heavy-armor'],
+    manual: 'w-fengyun/wushen-golden-manual', bonusDrops: [{ item: 'w-fengyun/wushen-palace-token', chance: 0.15 }],
+    moves: ['「無神絕功」', '「殺拳」', '「無神崩天」', '「絕心一劍」'], mem: [['屠鋒', 'm'], ['厲雪', 'f']] },
+  { id: 'tianmen', zone: 'w-fengyun', name: '天門', force: 'shengxin-jue', cat: 'sword', weapon: 'w-fengyun/tianmen-star-sword', wear: ['w-fengyun/tianmen-star-robe'],
+    manual: 'w-fengyun/tianmen-sacred-manual', bonusDrops: [{ item: 'w-fengyun/tianmen-star-token', chance: 0.15 }],
+    moves: ['「天極劍法」', '「地極劍氣」', '「天極滅世」', '「破軍七殺」'], mem: [['星衡', 'm'], ['玄霜', 'f']] },
   { id: 'priest', zone: 'w-kok', name: '牧師公會', force: 'priest-force', cat: 'staff', weapon: 'w-kok/priest-staff', wear: ['w-kok/priest-robe'],
     manual: 'w-kok/priest-manual', bonusDrops: [{ item: 'w-kok/priest-token', chance: 0.15 }],
     moves: ['「聖光祝禱」', '「治癒之手」', '「神聖震擊」', '「驅邪審判」'], mem: [['明維斯特', 'm'], ['愛凡斯', 'f']] },
@@ -50173,6 +50370,306 @@ const SECT_GEAR = {
     "value": 3300,
     "weight": 1,
     "dropLevel": 98
+  },
+  "w-fengyun/zhonghua-gloves-a": {
+    "name": "中華閣素練手甲",
+    "ids": [
+      "中華閣素練手甲",
+      "zhonghua hands a",
+      "護手",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "中華閣以清雅劍道工藝鍛製的中華閣素練手甲，護住手腕與指節，出招接刃時更加沉穩。",
+    "type": "armor",
+    "armor": {
+      "slot": "hands",
+      "ac": 5
+    },
+    "value": 3000,
+    "weight": 1,
+    "dropLevel": 92
+  },
+  "w-fengyun/zhonghua-gloves-b": {
+    "name": "中華閣青綾護腕",
+    "ids": [
+      "中華閣青綾護腕",
+      "zhonghua hands b",
+      "護手",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "中華閣以清雅劍道工藝鍛製的中華閣青綾護腕，護住手腕與指節，出招接刃時更加沉穩。",
+    "type": "armor",
+    "armor": {
+      "slot": "hands",
+      "ac": 6
+    },
+    "value": 3200,
+    "weight": 1,
+    "dropLevel": 92
+  },
+  "w-fengyun/zhonghua-boots-a": {
+    "name": "中華閣清風雲履",
+    "ids": [
+      "中華閣清風雲履",
+      "zhonghua feet a",
+      "戰靴",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "中華閣以清雅劍道工藝鍛製的中華閣清風雲履，包覆足踝、步履沉健，行走江湖不懼荊棘。",
+    "type": "armor",
+    "armor": {
+      "slot": "feet",
+      "ac": 5
+    },
+    "value": 3000,
+    "weight": 1,
+    "dropLevel": 92
+  },
+  "w-fengyun/zhonghua-boots-b": {
+    "name": "中華閣竹紋快靴",
+    "ids": [
+      "中華閣竹紋快靴",
+      "zhonghua feet b",
+      "戰靴",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "中華閣以清雅劍道工藝鍛製的中華閣竹紋快靴，包覆足踝、步履沉健，行走江湖不懼荊棘。",
+    "type": "armor",
+    "armor": {
+      "slot": "feet",
+      "ac": 6
+    },
+    "value": 3200,
+    "weight": 1,
+    "dropLevel": 92
+  },
+  "w-fengyun/zhonghua-charm": {
+    "name": "中華閣清心玉珮",
+    "ids": [
+      "中華閣清心玉珮",
+      "zhonghua charm",
+      "配飾",
+      "護符",
+      "模擬玩家裝備"
+    ],
+    "unit": "件",
+    "desc": "中華閣的清心玉珮，以本門信物雕琢而成，貼身佩帶可安神定氣、化解尋常暗勁。",
+    "type": "armor",
+    "armor": {
+      "slot": "accessory",
+      "ac": 3
+    },
+    "value": 3300,
+    "weight": 1,
+    "dropLevel": 92
+  },
+  "w-fengyun/wushen-gloves-a": {
+    "name": "無神絕宮鐵護手",
+    "ids": [
+      "無神絕宮鐵護手",
+      "wushen hands a",
+      "護手",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "無神絕宮以霸道重甲工藝鍛製的無神絕宮鐵護手，護住手腕與指節，出招接刃時更加沉穩。",
+    "type": "armor",
+    "armor": {
+      "slot": "hands",
+      "ac": 6
+    },
+    "value": 3400,
+    "weight": 1,
+    "dropLevel": 96
+  },
+  "w-fengyun/wushen-gloves-b": {
+    "name": "無神絕宮血紋腕甲",
+    "ids": [
+      "無神絕宮血紋腕甲",
+      "wushen hands b",
+      "護手",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "無神絕宮以霸道重甲工藝鍛製的無神絕宮血紋腕甲，護住手腕與指節，出招接刃時更加沉穩。",
+    "type": "armor",
+    "armor": {
+      "slot": "hands",
+      "ac": 7
+    },
+    "value": 3600,
+    "weight": 1,
+    "dropLevel": 96
+  },
+  "w-fengyun/wushen-boots-a": {
+    "name": "無神絕宮戰靴",
+    "ids": [
+      "無神絕宮戰靴",
+      "wushen feet a",
+      "戰靴",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "無神絕宮以霸道重甲工藝鍛製的無神絕宮戰靴，包覆足踝、步履沉健，行走江湖不懼荊棘。",
+    "type": "armor",
+    "armor": {
+      "slot": "feet",
+      "ac": 6
+    },
+    "value": 3400,
+    "weight": 1,
+    "dropLevel": 96
+  },
+  "w-fengyun/wushen-boots-b": {
+    "name": "無神絕宮赤銅重靴",
+    "ids": [
+      "無神絕宮赤銅重靴",
+      "wushen feet b",
+      "戰靴",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "無神絕宮以霸道重甲工藝鍛製的無神絕宮赤銅重靴，包覆足踝、步履沉健，行走江湖不懼荊棘。",
+    "type": "armor",
+    "armor": {
+      "slot": "feet",
+      "ac": 7
+    },
+    "value": 3600,
+    "weight": 1,
+    "dropLevel": 96
+  },
+  "w-fengyun/wushen-charm": {
+    "name": "無神絕宮鬼面墜",
+    "ids": [
+      "無神絕宮鬼面墜",
+      "wushen charm",
+      "配飾",
+      "護符",
+      "模擬玩家裝備"
+    ],
+    "unit": "件",
+    "desc": "無神絕宮的鬼面墜，以本門信物雕琢而成，貼身佩帶可安神定氣、化解尋常暗勁。",
+    "type": "armor",
+    "armor": {
+      "slot": "accessory",
+      "ac": 4
+    },
+    "value": 3600,
+    "weight": 1,
+    "dropLevel": 96
+  },
+  "w-fengyun/tianmen-gloves-a": {
+    "name": "天門星紋護手",
+    "ids": [
+      "天門星紋護手",
+      "tianmen hands a",
+      "護手",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "天門以星鐵戰袍工藝鍛製的天門星紋護手，護住手腕與指節，出招接刃時更加沉穩。",
+    "type": "armor",
+    "armor": {
+      "slot": "hands",
+      "ac": 6
+    },
+    "value": 3500,
+    "weight": 1,
+    "dropLevel": 98
+  },
+  "w-fengyun/tianmen-gloves-b": {
+    "name": "天門星鐵臂甲",
+    "ids": [
+      "天門星鐵臂甲",
+      "tianmen hands b",
+      "護手",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "天門以星鐵戰袍工藝鍛製的天門星鐵臂甲，護住手腕與指節，出招接刃時更加沉穩。",
+    "type": "armor",
+    "armor": {
+      "slot": "hands",
+      "ac": 7
+    },
+    "value": 3700,
+    "weight": 1,
+    "dropLevel": 98
+  },
+  "w-fengyun/tianmen-boots-a": {
+    "name": "天門星履",
+    "ids": [
+      "天門星履",
+      "tianmen feet a",
+      "戰靴",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "天門以星鐵戰袍工藝鍛製的天門星履，包覆足踝、步履沉健，行走江湖不懼荊棘。",
+    "type": "armor",
+    "armor": {
+      "slot": "feet",
+      "ac": 6
+    },
+    "value": 3500,
+    "weight": 1,
+    "dropLevel": 98
+  },
+  "w-fengyun/tianmen-boots-b": {
+    "name": "天門流光戰靴",
+    "ids": [
+      "天門流光戰靴",
+      "tianmen feet b",
+      "戰靴",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "天門以星鐵戰袍工藝鍛製的天門流光戰靴，包覆足踝、步履沉健，行走江湖不懼荊棘。",
+    "type": "armor",
+    "armor": {
+      "slot": "feet",
+      "ac": 7
+    },
+    "value": 3700,
+    "weight": 1,
+    "dropLevel": 98
+  },
+  "w-fengyun/tianmen-charm": {
+    "name": "天門星圖佩",
+    "ids": [
+      "天門星圖佩",
+      "tianmen charm",
+      "配飾",
+      "護符",
+      "模擬玩家裝備"
+    ],
+    "unit": "件",
+    "desc": "天門的星圖佩，以本門信物雕琢而成，貼身佩帶可安神定氣、化解尋常暗勁。",
+    "type": "armor",
+    "armor": {
+      "slot": "accessory",
+      "ac": 4
+    },
+    "value": 3800,
+    "weight": 1,
+    "dropLevel": 98
   }
 };
 
@@ -50964,6 +51461,42 @@ const SIM_GEAR = {
     ],
     "accessory": "w-xiuzhen/xiuzhen-shaolin-charm",
     "replace": []
+  },
+  "zhonghua": {
+    "hands": [
+      "w-fengyun/zhonghua-gloves-a",
+      "w-fengyun/zhonghua-gloves-b"
+    ],
+    "boots": [
+      "w-fengyun/zhonghua-boots-a",
+      "w-fengyun/zhonghua-boots-b"
+    ],
+    "accessory": "w-fengyun/zhonghua-charm",
+    "replace": []
+  },
+  "wushen": {
+    "hands": [
+      "w-fengyun/wushen-gloves-a",
+      "w-fengyun/wushen-gloves-b"
+    ],
+    "boots": [
+      "w-fengyun/wushen-boots-a",
+      "w-fengyun/wushen-boots-b"
+    ],
+    "accessory": "w-fengyun/wushen-charm",
+    "replace": []
+  },
+  "tianmen": {
+    "hands": [
+      "w-fengyun/tianmen-gloves-a",
+      "w-fengyun/tianmen-gloves-b"
+    ],
+    "boots": [
+      "w-fengyun/tianmen-boots-a",
+      "w-fengyun/tianmen-boots-b"
+    ],
+    "accessory": "w-fengyun/tianmen-charm",
+    "replace": []
   }
 };
 
@@ -51031,7 +51564,7 @@ __exports.default = {
   help skill     武功：學習、練習、激發、絕招
   help combat    戰鬥與死亡
   help realm     修真境界與突破
-  help family    各地門派（10 個區域、53 個師門）
+  help family    各地門派（10 個區域、56 個師門）
   help fatima    法提瑪與披露會
   help mh        MH 機甲
   help nation    國家、結拜、結婚
@@ -51147,13 +51680,13 @@ __exports.default = {
 基本功夫加成作用在有效等級的基本功部分（特殊功不乘）；突破成功後即時生效，score 會顯示目前加成。
 `,
   family: `{HIY}◎ 各地門派 ◎{NOR}
-十個區域、五十三個師門（星團 4、東方故事 4、異想世界 4、再戰江湖 7、俠客古道 9、風雲城 3、坦格拉美亞 4、失落的國度 5、金庸修真錄 5、苦境武林 8）。
-每個區域只能拜一位師父（星團四選一；各異界多選一，俠客古道九大門派、再戰江湖五嶽劍派等）；不同區域可以同時拜師，最多同時保有 10 個區域的師門。
+十個區域、五十六個師門（星團 4、東方故事 4、異想世界 4、再戰江湖 7、俠客古道 9、風雲城 6、坦格拉美亞 4、失落的國度 5、金庸修真錄 5、苦境武林 8）。
+每個區域通常只能拜一位師父（星團四選一；各異界多選一，俠客古道九大門派、再戰江湖五嶽劍派等）；但苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 13 門師門（10 個區域＋3 個加拜名額）。
 拜師：到各地門派找收新人的師父（look 看誰是師父；ask 師父 about 拜師 可打聽），bai 〈師父〉 入門。星團四派經驗夠了還可以拜掌門為親傳弟子（rank 2），規則不變。
 入門後可向該區師父 learn 當地內功、基本功與本派特殊功夫；每位師父至少教 2 門非心法特殊功夫（例如洪七公的降龍十八掌、打狗棒法；小龍女的玉女素心劍、玉蜂針；無崖子的天山折梅手、天山六陽掌；張三豐的太極拳、太極劍），skills 〈師父〉 可看全部可學武功。除了師父，相關的既有 NPC 也會本派／家傳武功：黃蓉會打狗棒法與黃藥師的落英神劍掌、彈指神通、玉簫劍法；郭靖會降龍十八掌；楊過會玉女素心劍與黯然銷魂掌；令狐沖會獨孤九劍與華山劍法；師父本人與相關人士在切磋、戰鬥中都會真的使出來，在他們面前用 skills 〈名字〉 可看他們會的武功（例：skills 黃蓉）。師門任務：ask 〈師父〉 about 任務，完成後回去覆命，得到經驗、潛能與師門貢獻。
 每個師門都配有自己的武器、防裝、秘笈與信物：師父身上有兵器、防裝與隨身信物，打敗各派模擬玩家（help sim）可取得本派兵器、防裝、手套、靴子與配飾，並有機會掉出秘笈與信物。ask 師父 about 師門 可聽本門來歷與原作典故，inspect 〈模擬玩家〉 可看完整掉落。
 師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。**清靜之地（禁止打鬥的房間）只解鎖 50 級以上高階對手與師傅**，低階一般 NPC 仍不能在清靜之地動手。**擊殺公告**：80 級以下一律不公告。**複數型對手**（一般會重生的主動怪／野獸／召喚手下，包含一般教眾、幫眾、兵）只有**比玩家高 10 級以上（弱勝強）**被擊殺才公告，即使 90 級以上、比玩家低或差距 ≤10 也不公告。**80 級以上非複數型對手**（人物角色、師門師父、名門正派與切磋人物、首領、菁英、試煉塔守關者等）**一律公告**，即使比玩家低。例：105 級玩家殺 81 級 Boss／95 級嗔怒／85 級令狐沖會公告；殺 90 級神龍教教眾不公告；78 級玩家殺 88 級雪嶺白羆不公告、殺 89 級（高 11 級）才公告；洪七公與郭靖同為 200 級（低於 80 的師父只有查猛 60 級）。模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商人）；可以挑戰師傅，但只在模擬玩家等級低於師傅時。所有可擊殺角色（含野獸、NPC、師父與模擬玩家）的掉落依敵人等級分配：新防具、既有兵器／防具與消耗品／材料都會出現在他們的掉落裡；高等級野獸不再只掉獸皮。低階 nokill 居民不列入掉落分配。
-同區換門派：先 betray 〈世界〉 yes（例如 betray 俠客古道 yes）叛出該區師門，再 bai 新師父；betray yes 叛出所有門派。原門派學到的武功與絕招全部保留、照樣能激發與施展；之後可以改投別派或回頭重新拜入。原門派的人不會找你麻煩，你要動手也行。
+同區換門派：先 betray 〈世界〉 yes（例如 betray 俠客古道 yes；該世界有兩位時會一起叛出）叛出該區師門，再 bai 新師父；只想換掉其中一門，用 betray 〈門派名〉 yes（例如 betray 天下會 yes）；betray yes 叛出所有門派。原門派學到的武功與絕招全部保留、照樣能激發與施展；之後可以改投別派或回頭重新拜入。原門派的人不會找你麻煩，你要動手也行。
 
 {HIY}星團（4）{NOR}
   格利斯騎士團（道格拉斯・懷園，capital/knight-senior；掌門艾夏・寇丹特）— 星團雷劫峰的騎士團，當代劍聖道格拉斯・懷園坐鎮，傳騎士心法、星光劍法與騎士步法，駕馭 MH 有加成。
@@ -51193,12 +51726,16 @@ __exports.default = {
   五毒教（何鐵手，w-xiake/he-tieshou）— 西南五毒教以蛇蠍蜈蚣蜘蛛蟾蜍入武，教主何鐵手豔若桃李、毒如蛇蝎，五毒心法以毒養氣。
   全真教（丘處機，w-xiake/qiu-chuji）— 全真教由中神通王重陽開創，先天功與天罡北斗陣名動天下，全真七子以丘處機性子最烈、嫉惡如仇。
 
-{HIY}風雲城（3）{NOR}
-  天下會（秦霜，w-fengyun/tianxia-senior）— 風雲城天下會，幫主雄霸以三分歸元氣與天霜拳、排雲掌、風神腿威震江湖；大弟子秦霜、二弟子步驚雲、三弟子聶風分掌天霜、飛雲、風神三堂。雄霸（w-fengyun/xiongba，160 級）與步驚雲（120 級，排雲掌、霍家劍法、麒麟臂）、聶風（120 級，風神腿、傲寒六訣、冰心訣）、斷浪（120 級，蝕日劍法）、孔慈、幽若都在南城門西側的「天下會・風雲堂」；秘笈與裝備（天下會主袍、雄霸拳套、雪飲刀、風神靴、絕世好劍、麒麟臂甲、火麟劍）可從他們身上取得。
-  無雙城（獨孤一方，無雙城城主，w-fengyun/wushuang-master）— 風雲城無雙城，城主獨孤一方以無雙心法與無雙劍法名震江湖，與天下會雄霸先盟後裂、分庭抗禮。
+{HIY}風雲城（6）{NOR}
+  風雲城六派：正派 中華閣、無雙城；反派 天下會、無神絕宮、天門；中立 金獅鏢局。
+  天下會（秦霜，w-fengyun/tianxia-senior；幫主雄霸 w-fengyun/xiongba 亦為入門師父）— 風雲城天下會，幫主雄霸以三分歸元氣與天霜拳、排雲掌、風神腿威震江湖；大弟子秦霜、二弟子步驚雲、三弟子聶風分掌天霜、飛雲、風神三堂。雄霸（w-fengyun/xiongba，160 級）與步驚雲（120 級，排雲掌、霍家劍法、麒麟臂）、聶風（120 級，風神腿、傲寒六訣、冰心訣）、斷浪（120 級，蝕日劍法）、孔慈、幽若都在南城門西側的「天下會・風雲堂」；秘笈與裝備（天下會主袍、雄霸拳套、雪飲刀、風神靴、絕世好劍、麒麟臂甲、火麟劍）可從他們身上取得。
+  無雙城（獨孤一方，無雙城城主，w-fengyun/wushuang-master；北劍聖獨孤劍 w-fengyun/jian-sheng 亦為入門師父）— 風雲城無雙城，城主獨孤一方以無雙心法與無雙劍法名震江湖，與天下會雄霸先盟後裂、分庭抗禮。
   金獅鏢局（查猛，w-fengyun/porter）— 風雲城金獅鏢局，總鏢頭查猛以雄渾掌力與金獅心法走鏢護貨，千金肆中兵器、軟甲、丹藥齊備。
+  中華閣（無名，w-fengyun/wu-ming）— 風雲城正派中華閣，武林神話無名以中華劍心、萬劍歸宗與莫名劍法鎮守一閣清風；弟子劍晨、懷空同承其道。居興雲莊東邊的中華閣・無名居。
+  無神絕宮（絕無神，w-fengyun/jue-wushen）— 東海孤島的無神絕宮，宮主絕無神以不滅金身與無神絕功睥睨風雲；其子絕心另創絕心劍法，為江湖一大反派勢力。
+  天門（帝釋天，w-fengyun/di-shitian）— 紫禁皇城北苑地下的天門，門主帝釋天修聖心訣、使天極劍法；破軍叛出劍宗投效，為天門最鋒利的一把劍。
 
-  風雲正反派（不在入門師門內，但可挑戰、可擊殺）：無名（w-fengyun/wu-ming，200 級，萬劍歸宗／莫名劍法；英雄劍、無名劍袍，中華閣・無名居）與弟子劍晨、懷空；劍聖獨孤劍（w-fengyun/jian-sheng，120 級，聖靈劍法／劍二十三；聖靈劍、劍聖戰袍，無雙城・劍聖殿）與第二夢、獨孤鳴；絕無神（w-fengyun/jue-wushen，180 級，無神絕功／不滅金身；無神拳套、無神戰甲）與絕心（無神絕宮・絕神殿）；帝釋天（w-fengyun/di-shitian，220 級，聖心訣／天極劍法；天極劍、天門帝袍）與破軍（天門・天極殿）。他們的秘笈（《萬劍歸宗》《莫名劍法》《聖靈劍法》《無神絕功》《不滅金身》《聖心訣》《天極劍法》《破軍劍法》）可從身上取得研讀。興雲莊・梅園書閣由中心廣場往西北進出（風雲閣不再直通興雲莊）；中華閣在興雲莊東邊，無雙城在風雲閣西邊，無神絕宮在紫禁皇城東邊，天門在紫禁皇城北邊。
+  風雲正反派角色（皆可挑戰、可擊殺；無名、絕無神、帝釋天、雄霸、劍聖已分別是中華閣、無神絕宮、天門、天下會、無雙城的入門師父）：無名（w-fengyun/wu-ming，200 級，萬劍歸宗／莫名劍法／中華劍心；英雄劍、無名劍袍，中華閣・無名居）與弟子劍晨、懷空；劍聖獨孤劍（w-fengyun/jian-sheng，120 級，聖靈劍法／劍二十三；聖靈劍、劍聖戰袍，無雙城・劍聖殿）與第二夢、獨孤鳴；絕無神（w-fengyun/jue-wushen，180 級，無神絕功／不滅金身／絕心劍法；無神拳套、無神戰甲）與絕心（無神絕宮・絕神殿）；帝釋天（w-fengyun/di-shitian，220 級，聖心訣／天極劍法／破軍劍法；天極劍、天門帝袍）與破軍（天門・天極殿）。他們的秘笈（《萬劍歸宗》《莫名劍法》《聖靈劍法》《無神絕功》《不滅金身》《聖心訣》《天極劍法》《破軍劍法》，以及三派的《中華劍心》《無神金身訣》《天門聖心錄》）可從身上取得研讀。興雲莊・梅園書閣由中心廣場往西北進出（風雲閣不再直通興雲莊）；中華閣在興雲莊東邊，無雙城在風雲閣西邊，無神絕宮在紫禁皇城東邊，天門在紫禁皇城北邊。
 
 {HIY}坦格拉美亞（4）{NOR}
   戰士公會（蓋茲，w-kok/guts）— 坦格拉美亞戰士公會，超魔劍王蓋茲以戰士鬥氣與重劍長兵行走無門塔，是新手戰士的起點。
@@ -51340,16 +51877,16 @@ top tower 看登塔排行。
   走進紅框的地方要再走一次才會進去；travel 會自動繞開，繞不開時會先提醒，要再輸入一次才出發。
 `,
   sim: `{HIY}◎ 模擬玩家 ◎{NOR}
-各異界裡有一些「模擬玩家」，名字前面標著〔模擬玩家〕。他們學的是該區域門派的功法，自己在整個世界裡走動、找怪物練功（inspect 可以查他們現在在哪）。目前全世界共 65 個門派、130 名：
+各異界裡有一些「模擬玩家」，名字前面標著〔模擬玩家〕。他們學的是該區域門派的功法，自己在整個世界裡走動、找怪物練功（inspect 可以查他們現在在哪）。目前全世界共 68 個門派、136 名：
   星團雷劫峰：格利斯騎士團、王立魔導院、太一宗、流雲門
   東方故事：封山派（封山劍派）、白象寺、雪亭鏢局、天朝禁衛　　異想世界：天劍派、御法宗、皇極門、江津武館
   再戰江湖：華山派、嵩山派、日月神教、衡山派、恆山派、泰山派、青城派
   俠客古道：少林派、古墓派、逍遙派、明教、丐幫、峨嵋派、崆峒派、桃花島、白駝山、星宿派、神龍教、靈鷲宮、五毒教、大理段氏、雪山派、全真教
   苦境武林：苦境散人、異度魔界、儒門、魔界、天外神族、佛門、玄宗、刀宗　　金庸修真錄：武當派、全真教、少林派、蜀山派、蓬萊仙島
-  風雲城：天下會、無雙城、金獅鏢局　　坦格拉美亞：戰士公會、法師公會、牧師公會、盜賊公會
+  風雲城：天下會、無雙城、金獅鏢局、中華閣、無神絕宮、天門　　坦格拉美亞：戰士公會、法師公會、牧師公會、盜賊公會
   失落的國度：光明神殿、盜賊公會、戰士公會、騎士公會、法師公會
   王國本土（王都、星墜村、星隱山、北境荒野、沉星林、遺跡、拉特蘭港、雷劫峰）：格利斯騎士團、王立魔導院、太一宗、流雲門、傭兵公會、遺跡獵人、星際流浪者、王國近衛軍、機甲學院
-  ・全世界常駐：開服就在各世界裡，你不在的地方他們也真的在打怪、升級、陣亡。每個門派最多 2 名，只在自己的世界裡活動（練功路線、城鎮、野外都會走到，不進清靜之地）；在城裡不動手，也不打有名有姓的劇情人物；50 級以上非師傅（含高階劇情人物、商人）不挑戰，師傅只在模擬玩家等級低於師傅時挑戰。130 名名字彼此不同，也不與現有 NPC 同名。
+  ・全世界常駐：開服就在各世界裡，你不在的地方他們也真的在打怪、升級、陣亡。每個門派最多 2 名，只在自己的世界裡活動（練功路線、城鎮、野外都會走到，不進清靜之地）；在城裡不動手，也不打有名有姓的劇情人物；50 級以上非師傅（含高階劇情人物、商人）不挑戰，師傅只在模擬玩家等級低於師傅時挑戰。136 名名字彼此不同，也不與現有 NPC 同名。
   ・等級依那條路線的怪物等級而定，打贏怪物有機會升級；已放開「遇到玩家時最高只比玩家高 3 級」的限制，玩家進場或升級都不再壓低模擬玩家。
   ・不會主動攻擊你，但你要切磋（fight）或動手（kill）都可以。
   ・每位模擬玩家都裝備本派兵器、身體防具、手套、靴子與配飾（同團兩人分穿甲／乙兩套護手與靴子，配飾共用）。你可以 give 〈兵器或防具〉 to 〈模擬玩家〉 贈裝：空著就裝備，比身上好的才替換（先比強度等級 1–5，同級再比實際傷害／護甲），較差或同級的不收；換下的舊裝備收進他的包袱，陣亡時一併掉出。贈裝只影響本次生成，重生後恢復原本門派裝備。
@@ -52714,6 +53251,135 @@ const SECT_ITEMS = {
     weight: 1,
   },
 
+  // 中華閣（正派）：無名所傳的劍道與中華劍心。
+  'w-fengyun/zhonghua-sword': {
+    name: '中華清風劍',
+    ids: ['zhonghua sword', 'clear wind sword', '中華清風劍', '清風劍'],
+    unit: '把',
+    desc: '中華閣弟子所佩的長劍，劍身薄如秋水，出鞘時只聞一縷清風，劍格刻著「中華」二字。',
+    type: 'weapon',
+    weapon: { skill: 'sword', damage: 34 },
+    req: { realm: 'jindan' },
+    value: 8400,
+    weight: 4,
+  },
+  'w-fengyun/zhonghua-robe': {
+    name: '中華閣青衫',
+    ids: ['zhonghua robe', 'azure scholar robe', '中華閣青衫', '青衫'],
+    unit: '件',
+    desc: '中華閣弟子所穿的素青長衫，衣料輕軟卻經劍氣淬煉，袖口繡著一線竹紋。',
+    type: 'armor',
+    armor: { slot: 'body', ac: 13 },
+    req: { realm: 'zhuji' },
+    value: 6800,
+    weight: 3,
+  },
+  'w-fengyun/zhonghua-manual': {
+    name: '《中華劍心》',
+    ids: ['zhonghua manual', 'sword heart manual', 'book', '中華劍心'],
+    unit: '冊',
+    desc: '無名留在中華閣窗前的劍道心法手稿，以茶水寫成，字跡疏淡；翻開卻似有萬千劍影映入眼簾。',
+    type: 'book',
+    book: { skill: 'zhonghua-force', max: 135 },
+    value: 10000,
+    weight: 1,
+  },
+  'w-fengyun/zhonghua-token': {
+    name: '中華閣令',
+    ids: ['zhonghua token', 'zhonghua seal', '中華閣令'],
+    unit: '面',
+    desc: '中華閣的竹製令牌，正面刻「無名」二字，背面刻著「得無名者得天下」——令牌主人卻只守著一閣清風。',
+    type: 'misc',
+    value: 3200,
+    weight: 1,
+  },
+
+  // 無神絕宮（反派）：絕無神的不滅金身與無神絕功。
+  'w-fengyun/wushen-war-gauntlets': {
+    name: '無神戰拳',
+    ids: ['wushen war gauntlets', 'wushen gauntlet', '無神戰拳', '絕宮拳套'],
+    unit: '副',
+    desc: '無神絕宮以寒鐵與金霞砂鍛成的戰拳，拳面隱現暗金紋路；運起無神絕功時，拳風可裂金石。',
+    type: 'weapon',
+    weapon: { skill: 'unarmed', damage: 35 },
+    req: { realm: 'jindan' },
+    value: 8600,
+    weight: 3,
+  },
+  'w-fengyun/wushen-heavy-armor': {
+    name: '無神絕宮重甲',
+    ids: ['wushen heavy armor', 'wushen cuirass', '無神絕宮重甲', '絕宮重甲'],
+    unit: '件',
+    desc: '以東海寒鐵層層鍛叠的重甲，胸甲正中鑄著一張猙獰鬼面；沉重非常，卻能承受劈山裂石之擊。',
+    type: 'armor',
+    armor: { slot: 'body', ac: 14 },
+    req: { realm: 'zhuji' },
+    value: 7200,
+    weight: 5,
+  },
+  'w-fengyun/wushen-golden-manual': {
+    name: '《無神金身訣》',
+    ids: ['wushen golden manual', 'immortal body manual', 'book', '無神金身訣'],
+    unit: '冊',
+    desc: '無神絕宮的不傳護體心法，封面以金漆書《無神金身訣》五字；每頁都留著絕無神以指力刻下的行氣要訣。',
+    type: 'book',
+    book: { skill: 'bumie-jinshen', max: 135 },
+    value: 10200,
+    weight: 1,
+  },
+  'w-fengyun/wushen-palace-token': {
+    name: '無神絕宮令',
+    ids: ['wushen palace token', 'wushen order token', '無神絕宮令', '絕宮令'],
+    unit: '面',
+    desc: '無神絕宮的玄鐵令牌，正面刻著一張鬼面，背面刻「絕宮」二字；持此令者，可自由出入絕神殿。',
+    type: 'misc',
+    value: 3400,
+    weight: 1,
+  },
+
+  // 天門（反派）：帝釋天的聖心訣與天極劍法，破軍的破軍劍法亦歸天門。
+  'w-fengyun/tianmen-star-sword': {
+    name: '天門星極劍',
+    ids: ['tianmen star sword', 'star extreme sword', '天門星極劍', '星極劍'],
+    unit: '把',
+    desc: '天門以星鐵鑄造的長劍，劍身鑲著七點星紋，出鞘時星光流轉，與天極殿穹頂星圖隱隱相應。',
+    type: 'weapon',
+    weapon: { skill: 'sword', damage: 36 },
+    req: { realm: 'jindan' },
+    value: 8800,
+    weight: 4,
+  },
+  'w-fengyun/tianmen-star-robe': {
+    name: '天門星紋戰袍',
+    ids: ['tianmen star robe', 'starlight battle robe', '天門星紋戰袍', '星紋戰袍'],
+    unit: '件',
+    desc: '天門弟子所穿的白底星紋戰袍，袍角以銀線繡出周天星斗；夜間行走，星紋會隨月華微微發亮。',
+    type: 'armor',
+    armor: { slot: 'body', ac: 14 },
+    req: { realm: 'zhuji' },
+    value: 7000,
+    weight: 3,
+  },
+  'w-fengyun/tianmen-sacred-manual': {
+    name: '《天門聖心錄》',
+    ids: ['tianmen sacred manual', 'sacred heart manual', 'book', '天門聖心錄'],
+    unit: '冊',
+    desc: '天門歷代門主手錄的聖心訣註解，以星圖為頁、銀線為字；參悟者可得聖心流轉、生生不息之妙。',
+    type: 'book',
+    book: { skill: 'shengxin-jue', max: 140 },
+    value: 10500,
+    weight: 1,
+  },
+  'w-fengyun/tianmen-star-token': {
+    name: '天門星令',
+    ids: ['tianmen star token', 'tianmen star order', '天門星令', '星令'],
+    unit: '面',
+    desc: '天門的星鐵令牌，正面刻著一座旋轉的星圖，背面刻「天門」二字；持令者可見天極殿中的星光。',
+    type: 'misc',
+    value: 3600,
+    weight: 1,
+  },
+
   // ============================================================
   // 坦格拉美亞（w-kok）
   // ============================================================
@@ -53872,6 +54538,11 @@ const MASTER_GEAR = {
   'w-fengyun/porter': { weapon: 'w-fengyun/jinshi-blade', wear: ['w-fengyun/jinshi-garb'], carry: ['w-fengyun/jinshi-token'] },
   'w-fengyun/tianxia-senior': { weapon: 'w-fengyun/tianxia-gauntlets', wear: ['w-fengyun/tianxia-robe'], carry: ['w-fengyun/tianxia-token'] },
   'w-fengyun/wushuang-master': { newNpc: true, weapon: 'w-fengyun/wushuang-sword', wear: ['w-fengyun/wushuang-battle-robe'], carry: ['w-fengyun/wushuang-token'] },
+  'w-fengyun/wu-ming': { weapon: 'w-fengyun/yingxiong-sword', wear: ['w-fengyun/wuming-robe'], carry: ['w-fengyun/zhonghua-token'] },
+  'w-fengyun/jue-wushen': { weapon: 'w-fengyun/wushen-gauntlets', wear: ['w-fengyun/wushen-robe'], carry: ['w-fengyun/wushen-palace-token'] },
+  'w-fengyun/di-shitian': { weapon: 'w-fengyun/tianji-sword', wear: ['w-fengyun/dishi-robe'], carry: ['w-fengyun/tianmen-star-token'] },
+  'w-fengyun/xiongba': { weapon: 'w-fengyun/xiongba-gauntlets', wear: ['w-fengyun/xiongba-robe'], carry: ['w-fengyun/tianxia-token'] },
+  'w-fengyun/jian-sheng': { weapon: 'w-fengyun/shengling-sword', wear: ['w-fengyun/jiansheng-robe'], carry: ['w-fengyun/wushuang-token'] },
 
   // ---------- 坦格拉美亞 ----------
   'w-kok/guts': { weapon: 'w-kok/warrior-greatsword', wear: ['w-kok/warrior-armor'], carry: ['w-kok/warrior-token'] },
@@ -56904,12 +57575,7 @@ __exports.default = {
       p.exp += exp;
       p.pot = Math.min(w.d.combat.potCap(p), p.pot + pot);
       const now = p.sectForFamily(family);
-      if (now && p.families?.[now.region]) {
-        p.families[now.region].contrib = (p.families[now.region].contrib || 0) + contrib;
-        p.syncPrimarySect();
-      } else {
-        p.contrib += contrib;
-      }
+      if (!now || !p.addSectContrib(family, contrib)) p.contrib += contrib;
       p.fame += 2;
       p.quests.sect = null;
       npc.say('做得好！這是你應得的。');
@@ -56931,12 +57597,7 @@ __exports.default = {
     const family = p.quests.sect.family;
     p.quests.sect = null;
     const mem = family ? p.sectForFamily(family) : null;
-    if (mem && p.families?.[mem.region]) {
-      p.families[mem.region].contrib = Math.max(0, (p.families[mem.region].contrib || 0) - 1);
-      p.syncPrimarySect();
-    } else {
-      p.contrib = Math.max(0, p.contrib - 1);
-    }
+    if (!mem || !p.addSectContrib(family, -1)) p.contrib = Math.max(0, p.contrib - 1);
     p.tell('你放棄了師門任務，師門貢獻減少 1 點。\n');
   },
 
@@ -59062,7 +59723,7 @@ __exports.default = {
         tips.push(`劇情「${line.title}」：${line.steps[st.step]?.desc}`);
       }
     }
-    if (!(p.sectList?.().length || p.family) && p.exp >= 300) tips.push('還沒拜師：到王都騎士團、魔導院，或西門外的太一宗、流雲門找師父 bai；各異界都有多個當地門派，不同區域可以同時拜師（help family）。');
+    if (!(p.sectList?.().length || p.family) && p.exp >= 300) tips.push('還沒拜師：到王都騎士團、魔導院，或西門外的太一宗、流雲門找師父 bai；各異界都有多個當地門派，不同區域可以同時拜師，苦境武林／俠客古道／風雲城各可多拜一位（help family）。');
     if (p.pot >= 30 && tips.length < 3) tips.push(`你有 ${p.pot} 點潛能可以學武功（技能上限 ${w.d.skills.cap(p)} 級），去找師父 learn 吧。`);
     const next = REALMS[p.realm + 1];
     if (next && p.exp >= next.exp && tips.length < 3) tips.push(`經驗已夠突破到「${next.name}」：內力上限需要 ${next.neili}（目前 ${p.maxNeili}）${next.item ? `，還要準備突破材料` : ''}，然後 breakthrough。`);
@@ -60026,7 +60687,7 @@ __defs["core/daemons/require.js"] = function (__exports, __require) {
 // REQUIRE_D：任務的額外條件與取得方法。主線、師門、懸賞、劇情遇到「需要 MH」「需要法提瑪」「要先拜師」
 // 「要先完成前一條劇情」「要交出某件東西」這類條件時，一律說清楚去哪裡、找誰、怎麼做。
 
-const { FAMILIES } = __require("core/realms.js");
+const { FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS } = __require("core/realms.js");
 const MODELS = __require("core/content/mecha.js").default;
 
 __exports.default = {
@@ -60071,7 +60732,7 @@ __exports.default = {
     }
     const here = p?.room?.() ? w.d.ui?.worldOf(p.room().zone) : null;
     const local = here && groups.has(here) ? `${here}有：${groups.get(here).join('、')}。` : '';
-    return `拜師：每個區域可拜一位師父，不同區域可以同時拜師（最多同時保有 ${groups.size} 個區域的師門）；同區換門派要先叛師（betray 該區 yes）。${local}其他區域的門派見 help family。找收新人的師父（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
+    return `拜師：每個區域通常可拜一位師父；${EXTRA_SECT_WORLDS.join('、')}因門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 ${SECT_TOTAL_SLOTS} 門師門（10 個區域＋3 個加拜名額）；同區已有兩位想換，先叛出其中一門（betray 門派名 yes）或整區（betray 該區 yes）。${local}其他區域的門派見 help family。找收新人的師父（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
   },
 
   fatimaHowTo(p) {
@@ -61138,7 +61799,7 @@ __exports.default = [
       const contribText = sects.length <= 1 ? (sects[0]?.contrib || 0) : sects.map((s) => `${R.familyName(s.family)} ${s.contrib}`).join('、');
       let o = `${R.title(me)} ${me.short()}\n`;
       o += ' ─────────────────────────────────────────\n';
-      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${t.name}{NOR}　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 區）` : ''}`);
+      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${t.name}{NOR}　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
       o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
       // 顯示有效屬性（已含境界加成）；基礎值仍存在 me.attrs
       o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attr(k)}{NOR}`).join('　'));
@@ -61416,7 +62077,7 @@ __defs["core/commands/skill.js"] = function (__exports, __require) {
 const { Item, Npc, Player } = __require("core/entity.js");
 const { findIn, findLiving } = __require("core/parser.js");
 const { pad } = __require("core/text.js");
-const { FAMILIES } = __require("core/realms.js");
+const { FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, sectLimit } = __require("core/realms.js");
 const { NPC_ARTS } = __require("core/content/related-arts.js");
 
 function primaryCat(def, id) {
@@ -61776,7 +62437,7 @@ __exports.default = [
     },
   },
   {
-    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個區域只能拜一位師父（星團四選一、各異界多選一）；不同區域可以同時拜師。入門師父收新人（不限經驗，叛師過的人也收），掌門只收經驗夠的本門弟子。',
+    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個區域通常只能拜一位師父（星團四選一、各異界多選一）；但苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 13 門師門。入門師父收新人（不限經驗，叛師過的人也收），掌門只收經驗夠的本門弟子。',
     fn(me, arg, w) {
       const npc = findLiving(me, arg);
       if (!npc || !(npc instanceof Npc) || !npc.master || npc.master.public) return me.tell('這裡沒有可以拜的師父。\n');
@@ -61785,32 +62446,37 @@ __exports.default = [
       if (!fam) return me.tell('這個門派目前無法拜入。\n');
       const region = fam.world || '星團';
       me.ensureSects();
-      const cur = me.sectInRegion(region);
-      if (cur && cur.family !== m.family) {
-        const curFam = FAMILIES[cur.family];
-        return npc.say(`你在${region}已經拜入${curFam?.name || cur.family}了，同一區域只能拜一位師父。想改投本門，先叛出${curFam?.name || cur.family}（betray ${region} yes）再說吧。`);
-      }
-      if (cur && cur.family === m.family) {
+      const mine = me.sectsInRegion(region);
+      const cur = mine.find((s) => s.family === m.family);
+      if (cur) {
         if (cur.master === npc.protoId) return me.tell(`你已經是${npc.name}的弟子了。\n`);
         if (m.rank !== 2) return npc.say('你已經是本門弟子了，好好用功吧。');
         if (me.exp < (m.minExp || 0)) return npc.say(`你的歷練還不夠，等經驗到了 ${m.minExp} 再來找我吧。`);
-        me.families[region].master = npc.protoId;
-        me.syncPrimarySect();
+        me.setSect(region, m.family, npc.protoId, cur.contrib);
         me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
         npc.say(`好！從今天起，你就是我的親傳弟子了。`);
         return;
       }
       if (m.rank === 2) return npc.say(`本座不收來歷不明的人。先拜入${fam.name}，跟著師兄們打好根基吧。`);
+      const limit = sectLimit(region);
+      if (mine.length >= limit) {
+        const curNames = mine.map((s) => FAMILIES[s.family]?.name || s.family).join('、');
+        if (limit <= 1) return npc.say(`你在${region}已經拜入${curNames}了，同一區域只能拜一位師父。想改投本門，先叛出${curNames}（betray ${region} yes）再說吧。`);
+        return npc.say(`你在${region}已經拜入${curNames}了，這個世界最多可同時拜 ${limit} 個師門。想改投本門，先叛出其中一門（betray 門派名 yes）或整區（betray ${region} yes）再說吧。`);
+      }
       me.setSect(region, m.family, npc.protoId, 0);
       me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭，拜入${fam.name}。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
-      npc.say(`好，從今以後你就是${fam.name}的弟子了。你同時還可以拜其他區域的門派（每個區域一位）；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
+      const extraText = EXTRA_SECT_WORLDS.includes(region)
+        ? (mine.length + 1 < limit ? `你在${region}可拜 ${limit} 個師門，還可以再拜一位；` : `你在${region}已拜滿 ${limit} 位師門；`)
+        : '每個區域一位；';
+      npc.say(`好，從今以後你就是${fam.name}的弟子了。${extraText}不同區域可以同時拜師，最多同時保有 ${SECT_TOTAL_SLOTS} 門師門；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
       w.d.channel.system(`{HIC}【江湖】${me.name}拜入了${fam.name}。{NOR}`);
       w.d.quest?.onJoin(me);
       w.d.guide?.hint(me, 'family');
     },
   },
   {
-    name: 'betray', aliases: ['叛師'], usage: 'betray [世界|門派] yes', help: '叛出師門。betray yes 叛出所有門派；betray 俠客古道 yes 或 betray 華山派 yes 只叛出那個區域／門派。原門派學到的武功與絕招全部保留、照樣能用；之後可以改投別派或回頭重新拜入。',
+    name: 'betray', aliases: ['叛師'], usage: 'betray [世界|門派] yes', help: '叛出師門。betray yes 叛出所有門派；betray 俠客古道 yes 叛出該世界所有師門（風雲城等可拜兩位時會一起叛出）；betray 華山派 yes 只叛出那一門。原門派學到的武功與絕招全部保留、照樣能用；之後可以改投別派或回頭重新拜入。',
     fn(me, arg, w) {
       me.ensureSects();
       const list = me.sectList();
@@ -61824,16 +62490,21 @@ __exports.default = [
       let word = '';
       if (!all) {
         word = raw.replace(/\s*yes\s*$/i, '').trim();
-        let matched = list.filter((s) => s.region === word || s.family === word || FAMILIES[s.family]?.name === word);
-        if (!matched.length) matched = list.filter((s) => s.region.includes(word) || (FAMILIES[s.family]?.name || '').includes(word));
+        // 先找完全符合的門派（id／名稱），再找完全符合的世界（該世界可能有多門）。
+        const byFamily = list.filter((s) => s.family === word || FAMILIES[s.family]?.name === word);
+        const byRegion = list.filter((s) => s.region === word);
+        let matched = byFamily.length ? byFamily : byRegion;
+        if (!matched.length) matched = list.filter((s) => s.region.includes(word) || s.family.includes(word) || (FAMILIES[s.family]?.name || '').includes(word));
         if (!matched.length) return me.tell(`你沒有拜入「${word}」。目前師門：${show()}。\n`);
-        if (matched.length > 1) return me.tell(`「${word}」對應到多個師門：${matched.map((s) => `${s.region}・${FAMILIES[s.family]?.name || s.family}`).join('、')}；請用世界名指定（betray 世界名 yes）。\n`);
+        if (matched.length > 1 && new Set(matched.map((s) => s.region)).size > 1) {
+          return me.tell(`「${word}」對應到多個師門：${matched.map((s) => `${s.region}・${FAMILIES[s.family]?.name || s.family}`).join('、')}；請用世界名指定（betray 世界名 yes）。\n`);
+        }
         targets = matched;
-        if (!/\byes$/i.test(raw)) return me.tell(`叛出${targets[0].region}・${FAMILIES[targets[0].family]?.name || targets[0].family}的後果很嚴重，確定的話請輸入 betray ${word} yes。\n`);
+        if (!/\byes$/i.test(raw)) return me.tell(`叛出${targets.map((s) => `${s.region}・${FAMILIES[s.family]?.name || s.family}`).join('、')}的後果很嚴重，確定的話請輸入 betray ${word} yes。\n`);
       }
       const oldFamilies = new Set(targets.map((s) => s.family));
       const oldNames = targets.map((s) => FAMILIES[s.family]?.name || s.family);
-      for (const t of targets) me.removeSect(t.region);
+      for (const t of targets) me.removeSect(t.family);
       if (!me.sectList().length || (me.quests.sect && oldFamilies.has(me.quests.sect.family))) me.quests.sect = null;
       me.betrayals++;
       me.tell(`{HIR}你叛出了${oldNames.join('、')}。從此江湖上又多了一個叛徒。{NOR}\n`);

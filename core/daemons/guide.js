@@ -50,7 +50,7 @@ export default {
         tips.push(`劇情「${line.title}」：${line.steps[st.step]?.desc}`);
       }
     }
-    if (!(p.sectList?.().length || p.family) && p.exp >= 300) tips.push('還沒拜師：到王都騎士團、魔導院，或西門外的太一宗、流雲門找師父 bai；各異界都有多個當地門派，不同區域可以同時拜師（help family）。');
+    if (!(p.sectList?.().length || p.family) && p.exp >= 300) tips.push('還沒拜師：到王都騎士團、魔導院，或西門外的太一宗、流雲門找師父 bai；各異界都有多個當地門派，不同區域可以同時拜師，苦境武林／俠客古道／風雲城各可多拜一位（help family）。');
     if (p.pot >= 30 && tips.length < 3) tips.push(`你有 ${p.pot} 點潛能可以學武功（技能上限 ${w.d.skills.cap(p)} 級），去找師父 learn 吧。`);
     const next = REALMS[p.realm + 1];
     if (next && p.exp >= next.exp && tips.length < 3) tips.push(`經驗已夠突破到「${next.name}」：內力上限需要 ${next.neili}（目前 ${p.maxNeili}）${next.item ? `，還要準備突破材料` : ''}，然後 breakthrough。`);

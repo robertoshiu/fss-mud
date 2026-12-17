@@ -3,7 +3,7 @@
 import { Item, Npc, Player } from '../entity.js';
 import { findIn, findLiving } from '../parser.js';
 import { pad } from '../text.js';
-import { FAMILIES } from '../realms.js';
+import { FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, sectLimit } from '../realms.js';
 import { NPC_ARTS } from '../content/related-arts.js';
 
 function primaryCat(def, id) {
@@ -363,7 +363,7 @@ export default [
     },
   },
   {
-    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個區域只能拜一位師父（星團四選一、各異界多選一）；不同區域可以同時拜師。入門師父收新人（不限經驗，叛師過的人也收），掌門只收經驗夠的本門弟子。',
+    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個區域通常只能拜一位師父（星團四選一、各異界多選一）；但苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 13 門師門。入門師父收新人（不限經驗，叛師過的人也收），掌門只收經驗夠的本門弟子。',
     fn(me, arg, w) {
       const npc = findLiving(me, arg);
       if (!npc || !(npc instanceof Npc) || !npc.master || npc.master.public) return me.tell('這裡沒有可以拜的師父。\n');
@@ -372,32 +372,37 @@ export default [
       if (!fam) return me.tell('這個門派目前無法拜入。\n');
       const region = fam.world || '星團';
       me.ensureSects();
-      const cur = me.sectInRegion(region);
-      if (cur && cur.family !== m.family) {
-        const curFam = FAMILIES[cur.family];
-        return npc.say(`你在${region}已經拜入${curFam?.name || cur.family}了，同一區域只能拜一位師父。想改投本門，先叛出${curFam?.name || cur.family}（betray ${region} yes）再說吧。`);
-      }
-      if (cur && cur.family === m.family) {
+      const mine = me.sectsInRegion(region);
+      const cur = mine.find((s) => s.family === m.family);
+      if (cur) {
         if (cur.master === npc.protoId) return me.tell(`你已經是${npc.name}的弟子了。\n`);
         if (m.rank !== 2) return npc.say('你已經是本門弟子了，好好用功吧。');
         if (me.exp < (m.minExp || 0)) return npc.say(`你的歷練還不夠，等經驗到了 ${m.minExp} 再來找我吧。`);
-        me.families[region].master = npc.protoId;
-        me.syncPrimarySect();
+        me.setSect(region, m.family, npc.protoId, cur.contrib);
         me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
         npc.say(`好！從今天起，你就是我的親傳弟子了。`);
         return;
       }
       if (m.rank === 2) return npc.say(`本座不收來歷不明的人。先拜入${fam.name}，跟著師兄們打好根基吧。`);
+      const limit = sectLimit(region);
+      if (mine.length >= limit) {
+        const curNames = mine.map((s) => FAMILIES[s.family]?.name || s.family).join('、');
+        if (limit <= 1) return npc.say(`你在${region}已經拜入${curNames}了，同一區域只能拜一位師父。想改投本門，先叛出${curNames}（betray ${region} yes）再說吧。`);
+        return npc.say(`你在${region}已經拜入${curNames}了，這個世界最多可同時拜 ${limit} 個師門。想改投本門，先叛出其中一門（betray 門派名 yes）或整區（betray ${region} yes）再說吧。`);
+      }
       me.setSect(region, m.family, npc.protoId, 0);
       me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭，拜入${fam.name}。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
-      npc.say(`好，從今以後你就是${fam.name}的弟子了。你同時還可以拜其他區域的門派（每個區域一位）；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
+      const extraText = EXTRA_SECT_WORLDS.includes(region)
+        ? (mine.length + 1 < limit ? `你在${region}可拜 ${limit} 個師門，還可以再拜一位；` : `你在${region}已拜滿 ${limit} 位師門；`)
+        : '每個區域一位；';
+      npc.say(`好，從今以後你就是${fam.name}的弟子了。${extraText}不同區域可以同時拜師，最多同時保有 ${SECT_TOTAL_SLOTS} 門師門；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
       w.d.channel.system(`{HIC}【江湖】${me.name}拜入了${fam.name}。{NOR}`);
       w.d.quest?.onJoin(me);
       w.d.guide?.hint(me, 'family');
     },
   },
   {
-    name: 'betray', aliases: ['叛師'], usage: 'betray [世界|門派] yes', help: '叛出師門。betray yes 叛出所有門派；betray 俠客古道 yes 或 betray 華山派 yes 只叛出那個區域／門派。原門派學到的武功與絕招全部保留、照樣能用；之後可以改投別派或回頭重新拜入。',
+    name: 'betray', aliases: ['叛師'], usage: 'betray [世界|門派] yes', help: '叛出師門。betray yes 叛出所有門派；betray 俠客古道 yes 叛出該世界所有師門（風雲城等可拜兩位時會一起叛出）；betray 華山派 yes 只叛出那一門。原門派學到的武功與絕招全部保留、照樣能用；之後可以改投別派或回頭重新拜入。',
     fn(me, arg, w) {
       me.ensureSects();
       const list = me.sectList();
@@ -411,16 +416,21 @@ export default [
       let word = '';
       if (!all) {
         word = raw.replace(/\s*yes\s*$/i, '').trim();
-        let matched = list.filter((s) => s.region === word || s.family === word || FAMILIES[s.family]?.name === word);
-        if (!matched.length) matched = list.filter((s) => s.region.includes(word) || (FAMILIES[s.family]?.name || '').includes(word));
+        // 先找完全符合的門派（id／名稱），再找完全符合的世界（該世界可能有多門）。
+        const byFamily = list.filter((s) => s.family === word || FAMILIES[s.family]?.name === word);
+        const byRegion = list.filter((s) => s.region === word);
+        let matched = byFamily.length ? byFamily : byRegion;
+        if (!matched.length) matched = list.filter((s) => s.region.includes(word) || s.family.includes(word) || (FAMILIES[s.family]?.name || '').includes(word));
         if (!matched.length) return me.tell(`你沒有拜入「${word}」。目前師門：${show()}。\n`);
-        if (matched.length > 1) return me.tell(`「${word}」對應到多個師門：${matched.map((s) => `${s.region}・${FAMILIES[s.family]?.name || s.family}`).join('、')}；請用世界名指定（betray 世界名 yes）。\n`);
+        if (matched.length > 1 && new Set(matched.map((s) => s.region)).size > 1) {
+          return me.tell(`「${word}」對應到多個師門：${matched.map((s) => `${s.region}・${FAMILIES[s.family]?.name || s.family}`).join('、')}；請用世界名指定（betray 世界名 yes）。\n`);
+        }
         targets = matched;
-        if (!/\byes$/i.test(raw)) return me.tell(`叛出${targets[0].region}・${FAMILIES[targets[0].family]?.name || targets[0].family}的後果很嚴重，確定的話請輸入 betray ${word} yes。\n`);
+        if (!/\byes$/i.test(raw)) return me.tell(`叛出${targets.map((s) => `${s.region}・${FAMILIES[s.family]?.name || s.family}`).join('、')}的後果很嚴重，確定的話請輸入 betray ${word} yes。\n`);
       }
       const oldFamilies = new Set(targets.map((s) => s.family));
       const oldNames = targets.map((s) => FAMILIES[s.family]?.name || s.family);
-      for (const t of targets) me.removeSect(t.region);
+      for (const t of targets) me.removeSect(t.family);
       if (!me.sectList().length || (me.quests.sect && oldFamilies.has(me.quests.sect.family))) me.quests.sect = null;
       me.betrayals++;
       me.tell(`{HIR}你叛出了${oldNames.join('、')}。從此江湖上又多了一個叛徒。{NOR}\n`);

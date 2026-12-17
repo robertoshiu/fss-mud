@@ -32,12 +32,20 @@ test('風雲正反派擴充：無名200、雄霸160、聶風／步驚雲／劍�
   }
   assert.ok(w.protos.get('w-fengyun/wu-ming').level > w.protos.get('w-fengyun/xiongba').level, '無名 200 高於雄霸 160');
   assert.equal(w.protos.get('w-fengyun/xiongba').level, 160);
+  // 風雲城已依正反派組成可拜師門：無名（中華閣）、絕無神（無神絕宮）、帝釋天（天門）、劍聖（無雙城）現在都是入門師父；
+  // 其餘正反派角色仍可挑戰、可擊殺。
+  const MASTER_FAMILY = { 'wu-ming': 'zhonghua', 'jue-wushen': 'wushen', 'di-shitian': 'tianmen', 'jian-sheng': 'wushuang' };
   for (const [id, [name, lv, flags]] of Object.entries(ROSTER)) {
     const p = w.protos.get(`w-fengyun/${id}`);
     assert.ok(p, `${name} 存在`);
     assert.equal(p.name, name);
     assert.equal(p.level, lv, `${name} 等級`);
-    assert.ok(!p.master, `${name} 不是入門師父（53 師門不變）`);
+    if (MASTER_FAMILY[id]) {
+      assert.equal(p.master?.family, MASTER_FAMILY[id], `${name} 是 ${MASTER_FAMILY[id]} 的入門師父`);
+      assert.equal(p.master.rank, 1);
+    } else {
+      assert.ok(!p.master, `${name} 不是入門師父`);
+    }
     assert.deepEqual(p.flags, flags, `${name} flags`);
     assert.ok(!(p.flags || []).includes('nokill'), `${name} 可被擊殺`);
     assert.equal(C.isAnnounceTarget(w.clone(`w-fengyun/${id}`)), true, `${name} 是公告對象`);
@@ -213,12 +221,12 @@ test('風雲新角色實戰與掉落：招式會施展、main 角色裝備必掉
     assert.ok(wmCorpse.inv.some((i) => i.protoId === id), `無名屍體有 ${id}`);
   }
 
-  // 劍聖（120，Boss）低於玩家：Boss 例外仍公告；屍體有聖靈劍、劍聖戰袍。
+  // 劍聖（120，Boss／無雙城入門師父）低於玩家：非複數型 80+ 仍公告；屍體有聖靈劍、劍聖戰袍。
   const js = w.clone('w-fengyun/jian-sheng');
   js.moveTo(p.room());
   c.clear();
   C.die(js, p);
-  assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階高手).*劍聖/, 'Boss 劍聖低於玩家仍公告');
+  assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了師門師父|擊殺了高階高手).*劍聖/, '劍聖低於玩家仍公告');
   const jsCorpse = p.room().inv.find((o) => o.name === '劍聖的屍體');
   assert.ok(jsCorpse, '劍聖留下屍體');
   for (const id of ['w-fengyun/shengling-sword', 'w-fengyun/jiansheng-robe']) {

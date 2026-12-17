@@ -3170,6 +3170,31 @@ export const MASTER_ARTS = {
     "jinshi-zhang",
     "jinshi-daofa"
   ],
+  "w-fengyun/wu-ming": [
+    "zhonghua-force",
+    "wanjian-guizong",
+    "moming-jianfa"
+  ],
+  "w-fengyun/jue-wushen": [
+    "bumie-jinshen",
+    "wushen-juegong",
+    "juexin-jianfa"
+  ],
+  "w-fengyun/di-shitian": [
+    "shengxin-jue",
+    "tianji-jianfa",
+    "pojun-jianfa"
+  ],
+  "w-fengyun/xiongba": [
+    "sanfen-guiyuan",
+    "paiyun-zhang",
+    "tianshuang-quan",
+    "fengshen-tui"
+  ],
+  "w-fengyun/jian-sheng": [
+    "shengling-jianfa",
+    "wushuang-jianfa"
+  ],
   "w-kok/guts": [
     "kuangzhan-jianfa",
     "xuanfeng-zhan"

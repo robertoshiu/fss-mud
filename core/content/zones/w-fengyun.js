@@ -659,6 +659,11 @@ export default {
       desc: '天下會幫主，霸氣深沉、目光如鷹。他以「三分歸元氣」為本，融匯排雲掌、天霜拳、風神腿三絕，一手創立天下會，立志將天下盡握掌中。相傳他信奉「金麟豈是池中物，一遇風雲便化龍」，卻不知自己終將被風雲所噬。',
       gender: 'male',
       level: 160,
+      // 天下會幫主也是入門師父（風雲城六派之一；秦霜仍是南城門的入門師父）。
+      master: {
+        family: 'tianxia', rank: 1,
+        teaches: { force: 160, 'sanfen-guiyuan': 160, unarmed: 160, parry: 160, dodge: 160, literate: 100 },
+      },
       skills: {
         force: 160, unarmed: 160, parry: 155, dodge: 150, literate: 120,
         'sanfen-guiyuan': 160, 'paiyun-zhang': 160, 'tianshuang-quan': 160, 'fengshen-tui': 160,
@@ -950,7 +955,12 @@ export default {
       desc: '無雙城城主獨孤一方之兄，人稱「北劍聖」。他一生痴於劍道，白髮如霜、眼神卻銳利如劍；聖靈劍法在他手中已至化境，最後一式「劍二十三」更被視為超越人力極限的一劍。',
       gender: 'male',
       level: 120,
-      skills: { force: 120, sword: 120, parry: 120, dodge: 120, literate: 90, 'shengling-jianfa': 120 },
+      // 北劍聖獨孤劍也是無雙城的入門師父（獨孤一方仍是風雲閣的入門師父）。
+      master: {
+        family: 'wushuang', rank: 1,
+        teaches: { force: 120, 'wushuang-force': 120, sword: 120, parry: 120, dodge: 120, literate: 90, 'shengling-jianfa': 120 },
+      },
+      skills: { force: 120, 'wushuang-force': 120, sword: 120, parry: 120, dodge: 120, literate: 90, 'shengling-jianfa': 120 },
       enable: { sword: 'shengling-jianfa', parry: 'shengling-jianfa' },
       weapon: 'shengling-sword',
       wear: ['jiansheng-robe'],

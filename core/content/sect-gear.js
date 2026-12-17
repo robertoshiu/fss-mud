@@ -6503,6 +6503,306 @@ export const SECT_GEAR = {
     "value": 3300,
     "weight": 1,
     "dropLevel": 98
+  },
+  "w-fengyun/zhonghua-gloves-a": {
+    "name": "中華閣素練手甲",
+    "ids": [
+      "中華閣素練手甲",
+      "zhonghua hands a",
+      "護手",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "中華閣以清雅劍道工藝鍛製的中華閣素練手甲，護住手腕與指節，出招接刃時更加沉穩。",
+    "type": "armor",
+    "armor": {
+      "slot": "hands",
+      "ac": 5
+    },
+    "value": 3000,
+    "weight": 1,
+    "dropLevel": 92
+  },
+  "w-fengyun/zhonghua-gloves-b": {
+    "name": "中華閣青綾護腕",
+    "ids": [
+      "中華閣青綾護腕",
+      "zhonghua hands b",
+      "護手",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "中華閣以清雅劍道工藝鍛製的中華閣青綾護腕，護住手腕與指節，出招接刃時更加沉穩。",
+    "type": "armor",
+    "armor": {
+      "slot": "hands",
+      "ac": 6
+    },
+    "value": 3200,
+    "weight": 1,
+    "dropLevel": 92
+  },
+  "w-fengyun/zhonghua-boots-a": {
+    "name": "中華閣清風雲履",
+    "ids": [
+      "中華閣清風雲履",
+      "zhonghua feet a",
+      "戰靴",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "中華閣以清雅劍道工藝鍛製的中華閣清風雲履，包覆足踝、步履沉健，行走江湖不懼荊棘。",
+    "type": "armor",
+    "armor": {
+      "slot": "feet",
+      "ac": 5
+    },
+    "value": 3000,
+    "weight": 1,
+    "dropLevel": 92
+  },
+  "w-fengyun/zhonghua-boots-b": {
+    "name": "中華閣竹紋快靴",
+    "ids": [
+      "中華閣竹紋快靴",
+      "zhonghua feet b",
+      "戰靴",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "中華閣以清雅劍道工藝鍛製的中華閣竹紋快靴，包覆足踝、步履沉健，行走江湖不懼荊棘。",
+    "type": "armor",
+    "armor": {
+      "slot": "feet",
+      "ac": 6
+    },
+    "value": 3200,
+    "weight": 1,
+    "dropLevel": 92
+  },
+  "w-fengyun/zhonghua-charm": {
+    "name": "中華閣清心玉珮",
+    "ids": [
+      "中華閣清心玉珮",
+      "zhonghua charm",
+      "配飾",
+      "護符",
+      "模擬玩家裝備"
+    ],
+    "unit": "件",
+    "desc": "中華閣的清心玉珮，以本門信物雕琢而成，貼身佩帶可安神定氣、化解尋常暗勁。",
+    "type": "armor",
+    "armor": {
+      "slot": "accessory",
+      "ac": 3
+    },
+    "value": 3300,
+    "weight": 1,
+    "dropLevel": 92
+  },
+  "w-fengyun/wushen-gloves-a": {
+    "name": "無神絕宮鐵護手",
+    "ids": [
+      "無神絕宮鐵護手",
+      "wushen hands a",
+      "護手",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "無神絕宮以霸道重甲工藝鍛製的無神絕宮鐵護手，護住手腕與指節，出招接刃時更加沉穩。",
+    "type": "armor",
+    "armor": {
+      "slot": "hands",
+      "ac": 6
+    },
+    "value": 3400,
+    "weight": 1,
+    "dropLevel": 96
+  },
+  "w-fengyun/wushen-gloves-b": {
+    "name": "無神絕宮血紋腕甲",
+    "ids": [
+      "無神絕宮血紋腕甲",
+      "wushen hands b",
+      "護手",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "無神絕宮以霸道重甲工藝鍛製的無神絕宮血紋腕甲，護住手腕與指節，出招接刃時更加沉穩。",
+    "type": "armor",
+    "armor": {
+      "slot": "hands",
+      "ac": 7
+    },
+    "value": 3600,
+    "weight": 1,
+    "dropLevel": 96
+  },
+  "w-fengyun/wushen-boots-a": {
+    "name": "無神絕宮戰靴",
+    "ids": [
+      "無神絕宮戰靴",
+      "wushen feet a",
+      "戰靴",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "無神絕宮以霸道重甲工藝鍛製的無神絕宮戰靴，包覆足踝、步履沉健，行走江湖不懼荊棘。",
+    "type": "armor",
+    "armor": {
+      "slot": "feet",
+      "ac": 6
+    },
+    "value": 3400,
+    "weight": 1,
+    "dropLevel": 96
+  },
+  "w-fengyun/wushen-boots-b": {
+    "name": "無神絕宮赤銅重靴",
+    "ids": [
+      "無神絕宮赤銅重靴",
+      "wushen feet b",
+      "戰靴",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "無神絕宮以霸道重甲工藝鍛製的無神絕宮赤銅重靴，包覆足踝、步履沉健，行走江湖不懼荊棘。",
+    "type": "armor",
+    "armor": {
+      "slot": "feet",
+      "ac": 7
+    },
+    "value": 3600,
+    "weight": 1,
+    "dropLevel": 96
+  },
+  "w-fengyun/wushen-charm": {
+    "name": "無神絕宮鬼面墜",
+    "ids": [
+      "無神絕宮鬼面墜",
+      "wushen charm",
+      "配飾",
+      "護符",
+      "模擬玩家裝備"
+    ],
+    "unit": "件",
+    "desc": "無神絕宮的鬼面墜，以本門信物雕琢而成，貼身佩帶可安神定氣、化解尋常暗勁。",
+    "type": "armor",
+    "armor": {
+      "slot": "accessory",
+      "ac": 4
+    },
+    "value": 3600,
+    "weight": 1,
+    "dropLevel": 96
+  },
+  "w-fengyun/tianmen-gloves-a": {
+    "name": "天門星紋護手",
+    "ids": [
+      "天門星紋護手",
+      "tianmen hands a",
+      "護手",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "天門以星鐵戰袍工藝鍛製的天門星紋護手，護住手腕與指節，出招接刃時更加沉穩。",
+    "type": "armor",
+    "armor": {
+      "slot": "hands",
+      "ac": 6
+    },
+    "value": 3500,
+    "weight": 1,
+    "dropLevel": 98
+  },
+  "w-fengyun/tianmen-gloves-b": {
+    "name": "天門星鐵臂甲",
+    "ids": [
+      "天門星鐵臂甲",
+      "tianmen hands b",
+      "護手",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "天門以星鐵戰袍工藝鍛製的天門星鐵臂甲，護住手腕與指節，出招接刃時更加沉穩。",
+    "type": "armor",
+    "armor": {
+      "slot": "hands",
+      "ac": 7
+    },
+    "value": 3700,
+    "weight": 1,
+    "dropLevel": 98
+  },
+  "w-fengyun/tianmen-boots-a": {
+    "name": "天門星履",
+    "ids": [
+      "天門星履",
+      "tianmen feet a",
+      "戰靴",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "天門以星鐵戰袍工藝鍛製的天門星履，包覆足踝、步履沉健，行走江湖不懼荊棘。",
+    "type": "armor",
+    "armor": {
+      "slot": "feet",
+      "ac": 6
+    },
+    "value": 3500,
+    "weight": 1,
+    "dropLevel": 98
+  },
+  "w-fengyun/tianmen-boots-b": {
+    "name": "天門流光戰靴",
+    "ids": [
+      "天門流光戰靴",
+      "tianmen feet b",
+      "戰靴",
+      "護具",
+      "模擬玩家裝備"
+    ],
+    "unit": "副",
+    "desc": "天門以星鐵戰袍工藝鍛製的天門流光戰靴，包覆足踝、步履沉健，行走江湖不懼荊棘。",
+    "type": "armor",
+    "armor": {
+      "slot": "feet",
+      "ac": 7
+    },
+    "value": 3700,
+    "weight": 1,
+    "dropLevel": 98
+  },
+  "w-fengyun/tianmen-charm": {
+    "name": "天門星圖佩",
+    "ids": [
+      "天門星圖佩",
+      "tianmen charm",
+      "配飾",
+      "護符",
+      "模擬玩家裝備"
+    ],
+    "unit": "件",
+    "desc": "天門的星圖佩，以本門信物雕琢而成，貼身佩帶可安神定氣、化解尋常暗勁。",
+    "type": "armor",
+    "armor": {
+      "slot": "accessory",
+      "ac": 4
+    },
+    "value": 3800,
+    "weight": 1,
+    "dropLevel": 98
   }
 };
 
@@ -7293,6 +7593,42 @@ export const SIM_GEAR = {
       "w-xiuzhen/xiuzhen-shaolin-boots-b"
     ],
     "accessory": "w-xiuzhen/xiuzhen-shaolin-charm",
+    "replace": []
+  },
+  "zhonghua": {
+    "hands": [
+      "w-fengyun/zhonghua-gloves-a",
+      "w-fengyun/zhonghua-gloves-b"
+    ],
+    "boots": [
+      "w-fengyun/zhonghua-boots-a",
+      "w-fengyun/zhonghua-boots-b"
+    ],
+    "accessory": "w-fengyun/zhonghua-charm",
+    "replace": []
+  },
+  "wushen": {
+    "hands": [
+      "w-fengyun/wushen-gloves-a",
+      "w-fengyun/wushen-gloves-b"
+    ],
+    "boots": [
+      "w-fengyun/wushen-boots-a",
+      "w-fengyun/wushen-boots-b"
+    ],
+    "accessory": "w-fengyun/wushen-charm",
+    "replace": []
+  },
+  "tianmen": {
+    "hands": [
+      "w-fengyun/tianmen-gloves-a",
+      "w-fengyun/tianmen-gloves-b"
+    ],
+    "boots": [
+      "w-fengyun/tianmen-boots-a",
+      "w-fengyun/tianmen-boots-b"
+    ],
+    "accessory": "w-fengyun/tianmen-charm",
     "replace": []
   }
 };

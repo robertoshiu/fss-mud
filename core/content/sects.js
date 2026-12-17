@@ -1,6 +1,6 @@
 // 新增的異界師門內容：53 個可拜師師門＝星團 4 派＋原有異界 9 派＋這裡的 40 派。
 // 這個檔案只放資料與安裝程式：
-//   SECT_FAMILIES  40 個新門派（名稱、區域、內功、6 個稱號、home）
+//   SECT_FAMILIES  43 個新門派（名稱、區域、內功、6 個稱號、home）
 //   SECT_MASTERS   40 位入門師父（29 位既有 NPC＋11 位新 NPC），全部 rank 1、非 public
 //   SECT_LODGES    18 處新休息處
 //   SECT_SCHOOLS   新內功的流派名稱
@@ -57,7 +57,7 @@ function applyArtsToProto(proto, arts, forceId = null) {
   return proto;
 }
 
-// 40 個新門派。home 是入門師父所在的房間；每個門派 6 個稱號，對應凡人到化神六個境界。
+// 43 個新門派。home 是入門師父所在的房間；每個門派 6 個稱號，對應凡人到化神六個境界。
 export const SECT_FAMILIES = {
   // ---------- 東方故事（3，加原有封山劍派共 4） ----------
   baixiang: {
@@ -167,16 +167,31 @@ export const SECT_FAMILIES = {
     home: 'w-xiake/chongyang-palace',
   },
 
-  // ---------- 風雲城（2，加原有天下會共 3） ----------
+  // ---------- 風雲城（5，加原有天下會共 6；正派／反派／中立） ----------
   wushuang: {
-    name: '無雙城', world: '風雲城', force: 'wushuang-force',
+    name: '無雙城', world: '風雲城', force: 'wushuang-force', alignment: '正派',
     ranks: ['城衛', '弟子', '統領', '長老', '副城主', '城主'],
     home: 'w-fengyun/stands',
   },
   jinshi: {
-    name: '金獅鏢局', world: '風雲城', force: 'jinshi-force',
+    name: '金獅鏢局', world: '風雲城', force: 'jinshi-force', alignment: '中立',
     ranks: ['夥計', '趟子手', '鏢師', '副總鏢頭', '總鏢頭', '局主'],
     home: 'w-fengyun/tea-pavilion',
+  },
+  zhonghua: {
+    name: '中華閣', world: '風雲城', force: 'zhonghua-force', alignment: '正派',
+    ranks: ['閣中童子', '外門弟子', '內門弟子', '真傳弟子', '長老', '閣主'],
+    home: 'w-fengyun/zhonghua-pavilion',
+  },
+  wushen: {
+    name: '無神絕宮', world: '風雲城', force: 'bumie-jinshen', alignment: '反派',
+    ranks: ['宮中僕役', '外門弟子', '內門弟子', '絕宮護法', '長老', '宮主'],
+    home: 'w-fengyun/wushen-palace',
+  },
+  tianmen: {
+    name: '天門', world: '風雲城', force: 'shengxin-jue', alignment: '反派',
+    ranks: ['天門門徒', '天門衛士', '天門使者', '天門護法', '長老', '門主'],
+    home: 'w-fengyun/tianmen',
   },
 
   // ---------- 坦格拉美亞（3，加原有戰士公會共 4） ----------
@@ -296,6 +311,9 @@ export const SECT_SCHOOLS = {
   wudu: '五毒教',
   wushuang: '無雙城',
   jinshi: '金獅鏢局',
+  zhonghua: '中華閣',
+  wushen: '無神絕宮',
+  tianmen: '天門',
   priest: '牧師公會',
   'lost-knight': '騎士公會',
   shushan: '蜀山派',
@@ -305,7 +323,7 @@ export const SECT_SCHOOLS = {
   daozong: '刀宗',
 };
 
-// 40 位入門師父（全部 rank 1、非 public）。
+// 43 位入門師父（全部 rank 1、非 public）；另有風雲城的雄霸、劍聖分別同掛天下會、無雙城入門師父。
 // 既有 NPC：{ family, npc, room, level, cat, extraTeaches? }；新 NPC：改給 newNpc，npc id 由 room 的區域與 newNpc.key 組成。
 export const SECT_MASTERS = [
   // ---------- 東方故事 ----------
@@ -390,6 +408,9 @@ export const SECT_MASTERS = [
     },
   },
   { family: 'jinshi', npc: 'w-fengyun/porter', room: 'w-fengyun/tea-pavilion', level: 60, cat: 'blade' },
+  { family: 'zhonghua', npc: 'w-fengyun/wu-ming', room: 'w-fengyun/zhonghua-pavilion', level: 200, cat: 'sword' },
+  { family: 'wushen', npc: 'w-fengyun/jue-wushen', room: 'w-fengyun/wushen-palace', level: 180, cat: 'unarmed' },
+  { family: 'tianmen', npc: 'w-fengyun/di-shitian', room: 'w-fengyun/tianmen', level: 220, cat: 'sword' },
 
   // ---------- 坦格拉美亞 ----------
   {
@@ -466,7 +487,7 @@ export const SECT_MASTERS = [
   },
 ];
 
-// 18 處新休息處（與 core/content/lodges.js 合併使用）。
+// 21 處新休息處（與 core/content/lodges.js 合併使用）。
 export const SECT_LODGES = {
   'w-dream/bedchamber': { kind: 'sect', place: '天劍派的靜室' },
   'w-jianghu/bamboo': { kind: 'sect', place: '晚月莊的客房' },
@@ -486,6 +507,9 @@ export const SECT_LODGES = {
   'w-xiuzhen/penglai': { kind: 'sect', place: '蓬萊仙島的客房' },
   'w-pili/liuli': { kind: 'sect', place: '琉璃仙境的客房' },
   'w-pili/liangxin-house': { kind: 'sect', place: '涼心居的客房' },
+  'w-fengyun/zhonghua-pavilion': { kind: 'sect', place: '中華閣的客房' },
+  'w-fengyun/wushen-palace': { kind: 'sect', place: '無神絕宮的廂房' },
+  'w-fengyun/tianmen': { kind: 'sect', place: '天門地宮的靜室' },
 };
 
 // 給新師父的通用「拜師」回答；既有 ask 條目一律保留。

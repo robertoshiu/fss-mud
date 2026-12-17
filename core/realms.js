@@ -4,6 +4,13 @@
 
 import { SECT_FAMILIES, SECT_SCHOOLS } from './content/sects.js';
 
+// 門派規模較大的三個世界：每個世界可多拜一個師門（最多同時兩位師父）；其他區域仍只收一位。
+// 星團與其餘異界維持一位；總上限 = 10 個區域的基本名額 + 3 個加拜名額 = 13 門師門。
+export const EXTRA_SECT_WORLDS = Object.freeze(['苦境武林', '俠客古道', '風雲城']);
+export const SECT_SLOTS_PER_REGION = 2;
+export const sectLimit = (region) => (EXTRA_SECT_WORLDS.includes(region) ? SECT_SLOTS_PER_REGION : 1);
+export const SECT_TOTAL_SLOTS = 10 + EXTRA_SECT_WORLDS.length;
+
 // attrBonus：所有屬性（膂力、悟性、根骨、身法、福緣）的有效值加成；basicBonus：所有基本功的有效等級加成；
 // mult：技能上限的境界倍率（與 basicBonus 相同數字，1 + basicBonus）。
 // 有效屬性只算玩家，NPC 維持原本以 level 為準的平衡；attrs 仍存基礎值，加成由境界即時計算。
@@ -59,7 +66,7 @@ export const FAMILIES = {
     home: 'w-xiake/tomb-hall',
   },
   tianxia: {
-    name: '天下會', world: '風雲城', force: 'sanfen-guiyuan',
+    name: '天下會', world: '風雲城', force: 'sanfen-guiyuan', alignment: '反派',
     ranks: ['天下會眾', '堂主', '香主', '護法', '副幫主', '幫主'],
     home: 'w-fengyun/entry',
   },

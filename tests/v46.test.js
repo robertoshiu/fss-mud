@@ -14,8 +14,8 @@ test('防具數量：手套、靴子、配飾都超過衣服（body）的三成'
     const slot = p.weapon ? 'weapon' : p.armor ? p.armor.slot : 'other';
     counts[slot] = (counts[slot] || 0) + 1;
   }
-  // 目前 body 315 件（含雄霸主袍、無名劍袍、劍聖戰袍、無神戰甲、天門帝袍），三成 = 94.5；手套、靴子、配飾都要嚴格超過 94.5。
-  assert.equal(counts.body, 315, '衣服 315 件');
+  // 目前 body 318 件（含雄霸主袍、無名劍袍、劍聖戰袍、無神戰甲、天門帝袍、中華閣青衫、無神絕宮重甲、天門星紋戰袍），三成 = 95.4；手套、靴子、配飾都要嚴格超過 95.4。
+  assert.equal(counts.body, 318, '衣服 318 件');
   assert.ok(counts.hands > counts.body * 0.3, `手套 ${counts.hands} 要超過衣服三成（${counts.body * 0.3}）`);
   assert.ok(counts.feet > counts.body * 0.3, `靴子 ${counts.feet} 要超過衣服三成（${counts.body * 0.3}）`);
   assert.ok(counts.accessory > counts.body * 0.3, `配飾 ${counts.accessory} 要超過衣服三成（${counts.body * 0.3}）`);
@@ -23,11 +23,11 @@ test('防具數量：手套、靴子、配飾都超過衣服（body）的三成'
   assert.ok(counts.hands >= 94 && counts.feet >= 94 && counts.accessory >= 94);
 });
 
-test('新增 325 件手套／靴子／配飾：65 團各 2 護手、2 靴、1 配飾，名字不與既有物品撞名', () => {
+test('新增 340 件手套／靴子／配飾：68 團各 2 護手、2 靴、1 配飾，名字不與既有物品撞名', () => {
   const w = makeWorld();
   const gearIds = Object.keys(SECT_GEAR);
-  assert.equal(gearIds.length, 325, '325 件新裝備');
-  assert.equal(Object.keys(SIM_GEAR).length, 65, '65 個模擬玩家團體都有配裝');
+  assert.equal(gearIds.length, 340, '340 件新裝備');
+  assert.equal(Object.keys(SIM_GEAR).length, 68, '68 個模擬玩家團體都有配裝');
   const bySlot = { hands: 0, feet: 0, accessory: 0 };
   for (const [id, def] of Object.entries(SECT_GEAR)) {
     assert.ok(SECT_ITEMS[id], `${id} 已併入 SECT_ITEMS`);
@@ -36,9 +36,9 @@ test('新增 325 件手套／靴子／配飾：65 團各 2 護手、2 靴、1 �
     assert.ok(def.value > 0 && def.weight > 0, `${id} 有價值／重量`);
     bySlot[def.armor.slot]++;
   }
-  assert.deepEqual(bySlot, { hands: 130, feet: 130, accessory: 65 }, '2 護手／2 靴／1 配飾 × 65 團');
+  assert.deepEqual(bySlot, { hands: 136, feet: 136, accessory: 68 }, '2 護手／2 靴／1 配飾 × 68 團');
   const newNames = Object.values(SECT_GEAR).map((d) => d.name);
-  assert.equal(new Set(newNames).size, 325, '新裝備名字彼此不重複');
+  assert.equal(new Set(newNames).size, 340, '新裝備名字彼此不重複');
   const newIds = new Set(gearIds);
   const oldNames = new Set([...w.protos.values()].filter((p) => p.kind === 'item' && !newIds.has(p.id)).map((p) => p.name));
   for (const n of newNames) assert.ok(!oldNames.has(n), `新裝備 ${n} 不與既有物品撞名`);
@@ -52,10 +52,10 @@ test('新增 325 件手套／靴子／配飾：65 團各 2 護手、2 靴、1 �
   }
 });
 
-test('65 團 130 名模擬玩家都穿手套、靴子、配飾（同團甲乙不同），陣亡可從屍體撿到', async () => {
+test('68 團 136 名模擬玩家都穿手套、靴子、配飾（同團甲乙不同），陣亡可從屍體撿到', async () => {
   const w = makeWorld();
   const sims = w.d.sim.all();
-  assert.equal(sims.length, 130);
+  assert.equal(sims.length, 136);
   for (const s of sims) {
     assert.ok(s.equip.body, `${s.name} 有身體防具`);
     assert.ok(s.equip.hands, `${s.name} 有手套`);

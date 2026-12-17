@@ -466,6 +466,21 @@ const skills = {
       poqian: { name: '劍破千軍', kind: 'aoe', mult: 2.0, cost: 115, minLevel: 90, msg: '{HIY}$N手中$w橫掃，使出「破軍劍法」的絕招「劍破千軍」，劍氣如潮掃向$n與四週！{NOR}' },
     },
   },
+  'juexin-jianfa': {
+    name: '絕心劍法', type: 'special', cats: ['sword', 'parry'], school: 'wushen',
+    desc: '無神絕宮少主絕心所創的劍法，劍走偏鋒、陰冷狠厲；每一劍都像毒蛇吐信，專尋敵手破綻。',
+    actions: [
+      '$N手中$w一顫，使出「絕心劍法」的「絕心一劍」，劍光如毒蛇吐信直取$n的$l。',
+      '$N側身斜掠，手中$w反手削出，使出「絕心劍法」的「冷月無聲」，劍鋒悄無聲息地切向$n的$l。',
+      '$N眼神一寒，手中$w連抖，使出「絕心劍法」的「誅心七刺」，七點寒星罩向$n的$l。',
+    ],
+    parryMsgs: ['$n手中$w斜挑，以「絕心劍法」的陰冷劍意卸開來招。'],
+    performs: {
+      juexin: { name: '絕心一劍', kind: 'damage', mult: 2.8, cost: 65, minLevel: 40, msg: '{HIM}$N手中$w一顫，使出「絕心劍法」的絕招「絕心一劍」，劍光如毒蛇吐信直取$n的$l！{NOR}' },
+      lengyue: { name: '冷月無聲', kind: 'multi', hits: 3, cost: 85, minLevel: 70, msg: '{HIM}$N側身斜掠，手中$w連削三劍，使出「絕心劍法」的絕招「冷月無聲」，三道冷芒分取$n的$l！{NOR}' },
+      zhuxin: { name: '誅心七刺', kind: 'damage', mult: 3.3, cost: 105, minLevel: 90, msg: '{HIR}$N眼神一寒，手中$w疾抖，使出「絕心劍法」的絕招「誅心七刺」，七點寒星直取$n的$l！{NOR}' },
+    },
+  },
   'fengshan-force': {
     name: '封山心法', type: 'special', cats: ['force'], school: 'fengshan', dazuo: 1.2, breakthrough: 12,
     desc: '封山劍派歷代劍廬弟子吐納山嵐寒氣所成的內功，劍意清冷、內息沉穩（突破境界成功率 +12%）。',
@@ -535,6 +550,10 @@ const skills = {
   'jinshi-force': {
     name: '金獅心法', type: 'special', cats: ['force'], school: 'jinshi', dazuo: 1.1, breakthrough: 10,
     desc: '金獅鏢局走鏢人練的內功，氣沉丹田、力貫雙臂，扛得起金獅旗（突破境界成功率 +10%）。',
+  },
+  'zhonghua-force': {
+    name: '中華劍心', type: 'special', cats: ['force'], school: 'zhonghua', dazuo: 1.35, breakthrough: 26,
+    desc: '中華閣無名所傳的劍道心法：以心御劍、以靜制動，萬念歸一而劍意自生（突破境界成功率 +26%）。',
   },
   'shushan-force': {
     name: '蜀山心法', type: 'special', cats: ['force'], school: 'shushan', dazuo: 1.4, breakthrough: 23,
