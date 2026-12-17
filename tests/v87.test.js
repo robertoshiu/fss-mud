@@ -16,7 +16,7 @@ const BIXUE = [
   ['xia-xueyi', '夏雪宜', 265, 'jinshe-cave'],
   ['musang-daozhang', '木桑道長', 215, 'huashan-siguo'],
   ['mu-renqing', '穆人清', 275, 'huashan-jianlu'],
-  ['gui-xinshu', '歸辛樹', 220, 'huashan-jianlu'],
+  ['gui-xinshu', '歸辛樹', 145, 'huashan-jianlu'],
   ['chongzhen', '崇禎', 70, 'shangshu-room'],
   ['a-jiu', '阿九', 130, 'huashan-siguo'],
 ];

@@ -1,5 +1,6 @@
 import { applyRouteFixes } from '../route-fixes.js';
 import { applyJinyongExtras } from '../jinyong-extra.js';
+import { applyLudingExtras } from '../luding-extra.js';
 
 const zoneData = {
   id: 'w-xiake',
@@ -9373,4 +9374,5 @@ applyRouteFixes('w-xiake', zoneData);
 }
 
 applyJinyongExtras(zoneData);
+applyLudingExtras(zoneData);
 export default zoneData;

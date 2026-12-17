@@ -202,7 +202,7 @@ export const SIM_SECTS = [
   { id: 'xingxiu', zone: 'w-xiake', name: '星宿派', force: 'huagong-dafa', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/cloth'],
     manual: 'w-xiake/huagong-manual', moves: ['「抽髓掌」', '「腐屍毒」', '「三陰蜈蚣爪」', '「煉心彈」'], mem: [['摘星子', 'm'], ['紫兒', 'f']] },
   { id: 'shenlong', zone: 'w-xiake', name: '神龍教', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/cloth'],
-    moves: ['「英雄三招」', '「美人三招」', '「神龍擺尾」', '「化骨綿掌」'], mem: [['許雪亭', 'm'], ['方綺', 'f']] },
+    moves: ['「英雄三招」', '「美人三招」', '「神龍擺尾」', '「化骨綿掌」'], mem: [['許雪娘', 'm'], ['方綺', 'f']] },
   { id: 'lingjiu', zone: 'w-xiake', name: '靈鷲宮', force: 'lingjiu-force', cat: 'unarmed', weapon: 'w-xiake/lingjiu-cold-ring', wear: ['w-xiake/lingjiu-palace-robe'],
     manual: 'w-xiake/lingjiu-manual', bonusDrops: [{ item: 'w-xiake/lingjiu-token', chance: 0.15 }],
     moves: ['「天山折梅手」', '「天山六陽掌」', '「生死符」', '「八荒六合」'], mem: [['梅霜', 'f'], ['竹劍', 'f']] },

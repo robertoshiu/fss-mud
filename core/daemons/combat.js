@@ -93,6 +93,9 @@ export default {
     if (a.ghost) return '你現在只是一縷魂魄，碰不到任何東西。';
     if (t.ghost) return '對方只是一縷魂魄。';
     if (t.room() !== room) return '對方不在這裡。';
+    if (mode === 'kill' && t instanceof Npc && (t.has?.('subdue') || (t.proto?.flags || []).includes('subdue') || this.world.d.story?.isSubdueTarget?.(a, t.protoId))) {
+      return `「${t.name}」只能切磋制服，不可擊殺；請用 fight／duel 打到規定血量。`;
+    }
     if (room.has('safe') && !this.isUnlockedInSafe(t)) return '這裡是清靜之地，禁止打鬥。';
     if (this.isProtected(t)) return `${t.name}不是你能動手的對象。`;
     if (t.isFatima) {
@@ -255,7 +258,8 @@ export default {
     if (!s) return;
     const p = s.player;
     const playerLost = p.hp < p.maxHp * 0.5 || p.unconscious > 0;
-    const npcLost = npc.hp < npc.maxHp * 0.5 || npc.unconscious > 0;
+    const npcThreshold = w.d.story?.sparThreshold?.(p, npc.protoId || npc.id) ?? 0.5;
+    const npcLost = npc.hp <= npc.maxHp * npcThreshold || npc.unconscious > 0;
     // 收回配合的功力，回到原本的模樣
     npc.spar = null;
     npc.level = s.level;
@@ -617,8 +621,20 @@ export default {
     }
     t.hp -= dmg;
     if (t.isPlayer) this.world.d.login.sendVitals(t);
+    const subdueOwner = t instanceof Npc ? (a?.isPlayer ? a : (t.spar?.player || null)) : null;
+    if (subdueOwner && this.world.d.story?.isSubdueTarget?.(subdueOwner, t.protoId || t.id) && t.hp <= 0) {
+      // 制服檢定：即使最後一擊超過傷害，也不可令真身死亡；夾到指定血量並由 endSpar 判定勝利。
+      const thr = this.world.d.story?.sparThreshold?.(subdueOwner, t.protoId || t.id) ?? 0.2;
+      t.hp = Math.max(1, Math.floor(t.maxHp * thr));
+      t.knockedOut = false;
+      t.unconscious = 0;
+      this.msg(t.room(), `{HIR}${t.name}氣血見底，身形一軟跪倒在地——只聽得「住手！」的喝聲，他已無力再戰！{NOR}`, a, t);
+      this.stopFight(a, t);
+      return;
+    }
     if (t.hp > 0) {
-      if (a && !this.lethal(a, t) && !t.killers.has(a) && t.hp < t.maxHp * 0.5 && t.targets.includes(a)) {
+      const threshold = subdueOwner ? (this.world.d.story?.sparThreshold?.(subdueOwner, t.protoId || t.id) ?? 0.5) : 0.5;
+      if (a && !this.lethal(a, t) && !t.killers.has(a) && t.hp <= t.maxHp * threshold && t.targets.includes(a)) {
         const room = t.room();
         const sparring = t.spar?.player === a || a.spar?.player === t;
         this.msg(room, sparring ? '$n收住招式，向後一躍：「好，就到這裡。」' : '$n向後一躍，拱手說道：「承讓了！」', a, t);
@@ -671,6 +687,24 @@ export default {
     const w = this.world;
     const room = t.room();
     if (t.dead) return;
+    // 制服（subdue）目標的保險：即使有致命傷害，也不可令其死亡；夾到規定血量並讓切磋以制服收場。
+    if (t instanceof Npc) {
+      const tid = t.protoId || t.id;
+      let owner = null;
+      if (killer?.isPlayer && w.d.story?.isSubdueTarget?.(killer, tid)) owner = killer;
+      else if (t.spar?.player?.isPlayer && w.d.story?.isSubdueTarget?.(t.spar.player, tid)) owner = t.spar.player;
+      if (owner) {
+        const thr = w.d.story?.sparThreshold?.(owner, tid) ?? 0.2;
+        t.hp = Math.max(1, Math.floor(t.maxHp * thr));
+        t.dead = false;
+        t.knockedOut = false;
+        t.unconscious = 0;
+        if (room) this.msg(room, `{HIR}${t.name}仆倒在地，卻仍有氣息——制服檢定不可取他性命！{NOR}`, killer || owner, t);
+        if (t.spar?.player === owner) this.stopFight(owner, t);
+        else if (killer) this.stopFight(killer, t);
+        return;
+      }
+    }
     w.d.formation?.onDeath?.(t);
     if (room) this.msg(room, '{HIR}$n慘叫一聲，倒在地上，死了。{NOR}', killer || t, t);
     this.stopAll(t);

@@ -79,7 +79,7 @@ test('高階師門目標 180–300、懸賞 218–300 的資料與覆蓋', () =>
   const highBountySet = new Set(HIGH_BOUNTIES);
   const bounties = BOUNTIES.filter((b) => highBountySet.has(b.target));
   assert.equal(bounties.length, HIGH_BOUNTIES.length, '11 筆非故事高階懸賞都在 BOUNTIES');
-  assert.equal(BOUNTIES.length, 85, '故事目標移出後 81 + 4 筆彗星副將替補');
+  assert.equal(BOUNTIES.length, 84, '故事目標移出後 80 + 4 筆彗星副將替補');
   for (const b of bounties) {
     const proto = w.protos.get(b.target);
     assert.ok(proto && proto.kind === 'npc', `${b.target} 存在`);

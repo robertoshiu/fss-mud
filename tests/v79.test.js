@@ -265,15 +265,15 @@ test('v79 實走：12 條新 side 線全部可從 giver 接到並走完，房內
   }
 });
 
-test('v79 整合：validate 乾淨、我方五區房間數（296，含金庸補遺）、require 能指到房內素材、27 條 side 線仍存在', async () => {
+test('v79 整合：validate 乾淨、我方五區房間數（302，含金庸／鹿鼎補遺）、require 能指到房內素材、27 條 side 線仍存在', async () => {
   const w = makeWorld();
   assert.deepEqual(w.validate(), [], 'world.validate() 乾淨');
   const counts = {};
   for (const r of w.rooms.values()) counts[r.zone] = (counts[r.zone] || 0) + 1;
   assert.deepEqual(
     { capital: counts.capital, 'w-eastern': counts['w-eastern'], 'w-dream': counts['w-dream'], 'w-jianghu': counts['w-jianghu'], 'w-xiake': counts['w-xiake'] },
-    { capital: 24, 'w-eastern': 34, 'w-dream': 32, 'w-jianghu': 53, 'w-xiake': 153 },
-    '五區房間數（金庸補遺後 w-xiake 153，合計 296）',
+    { capital: 24, 'w-eastern': 34, 'w-dream': 32, 'w-jianghu': 53, 'w-xiake': 159 },
+    '五區房間數（鹿鼎記補遺後 w-xiake 159，合計 302）',
   );
   const c = await newChar(w);
   const p = c.player;

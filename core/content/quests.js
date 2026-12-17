@@ -403,7 +403,7 @@ const BOUNTY_DEFS = [
 
 // 懸賞池分流（v82）：所有曾作為故事 kill／duel／survive 目標的人物一律不再進懸賞池；
 // 名單以全故事掃描結果為準（含新地圖故事）；後續若新增故事目標，請同步更新此集合與 v82 測試。
-const STORY_ONLY_BOUNTY_TARGETS = new Set(["hasuha/warlord-mh","abyss/arc-guardian","peak/peak-elder","w-eastern/nether-boss","w-dream/hourglass-keeper","w-xiake/ouyang-ke","w-lost/death-knight","w-fengyun/heaven-champ","w-kok/modora","w-lost/court-mage","w-xiuzhen/qinguang-wang","w-xiuzhen/wang-tianya","w-pili/yu-tianji","w-pili/zhuxin","w-pili/feijiang","w-pili/ai-sansheng","w-xiake/wu-laoda","w-xiake/shou-toutuo","w-xiake/wu-yingxiong","w-xiake/luosha-general","w-jianghu/fei-bin","w-jianghu/ding-mian","w-jianghu/lu-bai","w-fengyun/jue-wushen","w-fengyun/di-shitian"]);
+const STORY_ONLY_BOUNTY_TARGETS = new Set(["hasuha/warlord-mh","abyss/arc-guardian","peak/peak-elder","w-eastern/nether-boss","w-dream/hourglass-keeper","w-xiake/ouyang-ke","w-lost/death-knight","w-fengyun/heaven-champ","w-kok/modora","w-lost/court-mage","w-xiuzhen/qinguang-wang","w-xiuzhen/wang-tianya","w-pili/yu-tianji","w-pili/zhuxin","w-pili/feijiang","w-pili/ai-sansheng","w-xiake/wu-laoda","w-xiake/shou-toutuo","w-xiake/wu-yingxiong","w-xiake/luosha-general","w-jianghu/fei-bin","w-jianghu/ding-mian","w-jianghu/lu-bai","w-fengyun/jue-wushen","w-fengyun/di-shitian","w-xiake/feng-xifan"]);
 
 // 原高階重疊名額的替補：費摩爾星門裂縫深處的彗星副將與妖獸（皆非故事目標，由 main-expansion.js 注入）。
 const BOUNTY_REPLACEMENTS = [

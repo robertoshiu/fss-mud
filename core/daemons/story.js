@@ -5,6 +5,7 @@ const DEFAULT_TOPICS = '劇情|故事|任務|委託|quest';
 const match = (topic, keys) => String(keys).split('|').some((k) => k === topic || k.toLowerCase() === String(topic).toLowerCase());
 const STRIKE_GOALS = new Set(['kill', 'duel', 'survive']);
 const DUEL_GOALS = new Set(['duel', 'survive']);
+const SPAR_GOALS = new Set(['duel', 'survive', 'subdue']);
 
 export default {
   init(world) {
@@ -75,9 +76,42 @@ export default {
     if (!p || !targetId) return false;
     for (const [line, st] of this.active(p)) {
       const step = this.current(line, st);
-      if (step && DUEL_GOALS.has(step.goal.type) && step.goal.target === targetId) return true;
+      if (step && SPAR_GOALS.has(step.goal.type) && step.goal.target === targetId) return true;
     }
     return false;
+  },
+
+  // 制服（subdue）目標：只能用 fight／duel 切磋打到指定血量百分比，不可擊殺真身。
+  isSubdueTarget(p, targetId) {
+    if (!p || !targetId) return false;
+    for (const [line, st] of this.active(p)) {
+      const step = this.current(line, st);
+      if (step?.goal.type === 'subdue' && step.goal.target === targetId) return true;
+    }
+    return false;
+  },
+
+  // 切磋自動停手門檻：subdue 依 goal.hpPct（預設 20%）；duel／survive／一般 spar 仍為 50%。
+  sparThreshold(p, targetId) {
+    if (!targetId) return 0.5;
+    for (const [line, st] of this.active(p)) {
+      const step = this.current(line, st);
+      if (step?.goal.type === 'subdue' && step.goal.target === targetId) {
+        const pct = Number(step.goal.hpPct);
+        return Number.isFinite(pct) && pct > 0 && pct < 1 ? pct : 0.2;
+      }
+    }
+    // 尚未接取／不在該步時，仍以「這個目標在某條劇情是 subdue 目標」判定 20%，
+    // 避免被同時標了 subdue flag 的 duel 對手（如馮錫範）誤判。
+    for (const line of this.lines.values()) {
+      for (const step of line.steps) {
+        if (step.goal?.type === 'subdue' && step.goal.target === targetId) {
+          const pct = Number(step.goal.hpPct);
+          return Number.isFinite(pct) && pct > 0 && pct < 1 ? pct : 0.2;
+        }
+      }
+    }
+    return 0.5;
   },
 
   // 新 kill／collect 步驟啟動後的自動認列：近期已殺足夠數量（或背包已有足夠物品）就立即 advance。
@@ -137,6 +171,14 @@ export default {
   // 問 NPC：開始劇情、或推進 ask 類型的步驟
   onAsk(p, npc, topic) {
     this.ensure(p);
+    // 韋小寶履歷面板：只有履歷類關鍵字才進 weilu，不搶四十二章經／七美／教訓鄭克塽等既有劇情 ask。
+    if (npc?.protoId === 'w-xiake/wei-xiaobao' && /履歷|履歷面板|職務|十組織|官職/.test(String(topic || ''))) {
+      const panel = this.world.d.weilu?.resumeText?.(p);
+      if (panel) {
+        p.tell(panel);
+        return true;
+      }
+    }
     for (const [line, st] of this.active(p)) {
       const step = this.current(line, st);
       if (step?.goal.type === 'ask' && npc.protoId === step.goal.npc && match(topic, step.goal.topic)) {
@@ -273,7 +315,7 @@ export default {
     let advanced = false;
     for (const [line, st] of this.active(p)) {
       const step = this.current(line, st);
-      if (!step || !DUEL_GOALS.has(step.goal.type) || step.goal.target !== target) continue;
+      if (!step || !SPAR_GOALS.has(step.goal.type) || step.goal.target !== target) continue;
       const need = step.goal.type === 'survive' ? 1 : (step.goal.count || 1);
       st.n = (st.n || 0) + 1;
       if (st.n >= need) this.advance(p, line);
@@ -358,7 +400,7 @@ export default {
       if (g.type === 'enter') return g.room;
       if (g.type === 'ask' || g.type === 'give') return nav.spawnRoomOf(g.npc);
       if (g.type === 'kill') return nav.spawnRoomOf(g.target);
-      if (g.type === 'duel' || g.type === 'survive') return g.room || nav.spawnRoomOf(g.target);
+      if (g.type === 'duel' || g.type === 'survive' || g.type === 'subdue') return g.room || nav.spawnRoomOf(g.target);
       if (g.type === 'collect') return nav.spawnRoomOf(g.item) || nav.dropRoomOf(g.item);
     }
     return null;
@@ -420,10 +462,14 @@ export default {
       const r = at(nav.spawnRoomOf(g.target));
       return r ? `${name(g.target)}在「${r}」` : '';
     }
-    if (g.type === 'duel' || g.type === 'survive') {
+    if (g.type === 'duel' || g.type === 'survive' || g.type === 'subdue') {
       const r = at(g.room || nav.spawnRoomOf(g.target));
       const who = name(g.target);
       if (!r) return '';
+      if (g.type === 'subdue') {
+        const pct = Math.round((Number(g.hpPct) || 0.2) * 100);
+        return `${who}在「${r}」——制服檢定：用 fight ${who} 或 duel ${who} 打到 ${pct}% 血量即可過關（對方會壓制功力）；禁止擊殺真身`;
+      }
       if (g.type === 'duel') return `${who}在「${r}」——劇情檢定戰，向${who}切磋（fight ${who} 或 duel ${who}）；對方會壓制功力與你相當，贏下即推進，不必擊殺真身`;
       const rounds = Math.max(1, Math.round(Number(g.rounds) || 3));
       return `${who}在「${r}」——劇情撐招檢定，與${who}交手並撐過 ${rounds} 回合（fight ${who}）；不可落敗，撐過即推進，不必擊殺真身`;
@@ -457,7 +503,13 @@ export default {
   // 這一步除了位置以外的額外條件（MH、等級、物品來源…）
   extraHints(p, step) {
     const R = this.world.d.require;
-    return R ? R.goalHints(p, step.goal).filter((l) => !/（travel [^）]*）。$/.test(l)) : [];
+    const out = R ? R.goalHints(p, step.goal).filter((l) => !/（travel [^）]*）。$/.test(l)) : [];
+    if (step?.goal?.type === 'subdue') {
+      const who = this.world.protos.get(step.goal.target)?.name || step.goal.target;
+      const pct = Math.round((Number(step.goal.hpPct) || 0.2) * 100);
+      out.push(`【制服檢定】用 fight ${who} 或 duel ${who} 打到 ${pct}% 血量即停手過關；不可用 kill，真身不會死亡。`);
+    }
+    return out;
   },
 
   logText(p) {

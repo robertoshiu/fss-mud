@@ -218,7 +218,7 @@ test('BOUNTIES 靜態去重：不含任何故事 kill／duel／survive 目標，
   const overlap = BOUNTIES.filter((b) => targets.has(b.target));
   assert.deepEqual(overlap.map((b) => b.target), [], 'BOUNTIES 與全故事 kill／duel／survive 目標零重疊');
   assert.equal(new Set(BOUNTIES.map((b) => b.target)).size, BOUNTIES.length, '懸賞 target 不重複');
-  assert.equal(BOUNTIES.length, 85, '故事目標移出後 81 + 4 筆彗星副將替補');
+  assert.equal(BOUNTIES.length, 84, '故事目標移出後 80 + 4 筆彗星副將替補');
   for (const b of BOUNTIES) {
     assert.ok(w.protos.has(b.target), `懸賞目標 ${b.target} 存在`);
     assert.ok(b.count >= 1, `${b.target} count`);
