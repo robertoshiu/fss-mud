@@ -312,7 +312,7 @@ export default {
         { item: 'common/jindan-pill', chance: 0.5 },
         { item: 'common/comet-core', chance: 0.05 },
       ],
-      flags: ['machine', 'aggressive', 'boss'],
+      flags: ['machine', 'aggressive', 'boss', 'spar'],
       chat: { chance: 0.02, lines: ['*面甲上映出你的倒影，又慢慢淡去。', '*以沒有起伏的聲音宣告：「炎之女皇帝已遠行，然王座不空。非純血劍聖者，不得站立。」'] },
       attackMsgs: [
         '$N背後一枚光環脫軌飛出，如圓刃般切向$n的$l！',

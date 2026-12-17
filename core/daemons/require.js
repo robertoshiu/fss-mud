@@ -107,6 +107,20 @@ export default {
         if (goal.type === 'mhkill' && !out.some((s) => s.includes('MH'))) out.push(`要搭乘 MH 擊毀。${p.mech ? '' : this.mhHowTo(p)}`);
         return out;
       }
+      case 'duel':
+      case 'survive': {
+        const proto = w.protos.get(goal.target);
+        const room = this.roomOf(goal.target);
+        const out = [];
+        if (room) out.push(`${proto?.name || goal.target}在「${room.name}」（travel ${room.id}）。`);
+        if (goal.type === 'duel') {
+          out.push(`劇情檢定戰：向${proto?.name || '對手'}切磋（fight ${proto?.name || ''} 或 duel ${proto?.name || ''}）；對方會壓制功力到你目前的實力，贏下切磋即推進，不必擊殺真身。`);
+        } else {
+          const rounds = Math.max(1, Math.round(Number(goal.rounds) || 3));
+          out.push(`劇情撐招檢定：與${proto?.name || '對手'}交手並撐過 ${rounds} 回合（fight ${proto?.name || ''}）；不可落敗或昏迷，撐過即推進，不必擊殺真身。`);
+        }
+        return out;
+      }
       case 'give':
       case 'collect': {
         const out = [];

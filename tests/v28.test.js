@@ -236,8 +236,10 @@ test('結盟目標挑選：名字可以只打一部分；同名的挑最近的�
   const tigers = [...w.livings].filter((l) => l.name === '斑斕山虎' && l.env);
   assert.ok(tigers.length >= 1);
   const far = w.clone(tigers[0].protoId);
-  far.moveTo(w.room('w-jianghu/train-28'));
   const dist = D.distances(p);
+  const tigerRooms = new Set(tigers.map((l) => l.room()?.id));
+  const farRoom = [...w.rooms.values()].filter((r) => r.zone === 'w-jianghu' && !tigerRooms.has(r.id)).sort((a, b) => (dist.get(b.id) ?? Infinity) - (dist.get(a.id) ?? Infinity))[0];
+  far.moveTo(farRoom);
   const r2 = D.resolveTarget(p, '斑斕山虎');
   const nearest = Math.min(...[...w.livings].filter((l) => l.name === '斑斕山虎' && l.env).map((l) => D.stepsTo(dist, l)));
   assert.equal(D.stepsTo(dist, r2.target), nearest, '同名挑最近的');

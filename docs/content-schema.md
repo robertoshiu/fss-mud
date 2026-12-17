@@ -384,6 +384,89 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 - **78 個可拜師門派**：原 56 派＋7 個俠客 sim 轉正（峨嵋、崆峒、白駝山、星宿、神龍、大理段氏、雪山）＋15 個新派（AP 騎士團、費摩爾騎士團、諾頓聖騎士團、雪吟莊、絕刀盟、福威鏢局、江南梅莊、慕容世家、拜劍山莊、金錢幫、精靈遊俠團、死靈議會、暗影議會、崑崙派、天都）。全部 78 派各有 rank1 入門師父＋rank2 掌門（共 156 位）、至少 2 門特殊功夫、專屬兵器／防裝／秘笈／信物、師門問答與詩號。
 - **168 名模擬玩家（84 團）**：78 派各 1 團＋6 個星團非拜師勢力團（原 5 團＋星際賞金獵人團 `bountyhunter`）；新增 16 團 32 名，命名通過不互含檢查；`SECT_GEAR` 420、`SECT_ITEMS` 728。
 - **任務路線倒置根治**：`life.js` 支援 `aggressiveWhen` 條件式敵對；`story.js` 新增 10 分鐘近期擊殺快取 `p._recentKills`，新 kill／collect 步驟自動回溯認列；修正五嶽／衡山／神龍島／靈鷲宮／五毒教／苦境主幹道／失落／風雲城／異想／修真等處；新增 `tests/quest-route.test.js` 9 條 CI 規則（同房衝突、安全問話 BFS、動線倒置、等級梯度等）。
-- **第二行星費摩爾（fillmore）**：新增 `core/content/zones/fillmore.js` 12 房（皇都星港、皇都廣場、諾耶・希爾提斯騎士館、帝國競技場、王宮白銀門、皇都大道、觀星台、技師工坊、紅岩市集、斷劍酒館、紅岩旅店、紅岩高地）與 12 位 NPC；`starport/dock ↔ fillmore/port` 航線（fly）、地標、`PLANET_OF_ZONE`／`PORT_OF_PLANET` 與 `AREAS` 已接入；全圖 **628 房／23 有房區**。
+- **第二行星費摩爾（fillmore）**：新增 `core/content/zones/fillmore.js` 12 房（皇都星港、皇都廣場、諾耶・希爾提斯騎士館、帝國競技場、王宮白銀門、皇都大道、觀星台、技師工坊、紅岩市集、斷劍酒館、紅岩旅店、紅岩高地）與 12 位 NPC；`starport/dock ↔ fillmore/port` 航線（fly）、地標、`PLANET_OF_ZONE`／`PORT_OF_PLANET` 與 `AREAS` 已接入；全圖 **740 房／23 有房區**（後續藍圖階段新增 112 房）。
 - **公開決鬥**：`fight` 新增 `duel`／`決鬥`／`公證決鬥` 別名（不觸發通緝）。
 - **測試**：新增 `tests/quest-route.test.js`（9）、`tests/v63.test.js`（5）、`tests/v64.test.js`、`tests/v65.test.js`；全量 **335 tests / 335 pass**；`node tools/bundle.mjs` 後 bundle 測試 2/2 pass。
+
+## 星團系統：MH 改裝（refit）與法提瑪同步共鳴（resonance）
+
+- **MH 改裝 `refit`／`改裝`／`tuneup`**：需在機庫（`room.has('hangar')`：王都機庫、星港、拉特蘭港、費摩爾皇都星港）且已 `board` 搭乘 MH。部位：引擎（每階火力 +8%）、裝甲（每階裝甲 +12%／耐久 +10%）、光劍（每階機甲傷害 +10%，實劍→雷射劍→高周波雷射劍→雙重聖劍）；各 0–3 階，永久保留、不可重置。
+- 費用（`REFIT_COSTS`）：Lv1 1,000 星團幣＋彗星碎晶×2；Lv2 2,500 星團幣＋彗星碎晶×4＋彗星核晶×1；Lv3 6,000 星團幣＋彗星碎晶×6＋彗星核晶×2。全部足夠才扣，失敗不損失；`refit` 不加部位會顯示現況與下一階費用（`refit engine|armor|sword` 或 `refit 引擎|裝甲|光劍`）。
+- 改裝等級存於 `p.mhTune[model] = { engine, armor, sword }`，`Player` 建構與 `toJSON`／`fromJSON` 保留；重新 `board`、登出登入、不同機型各自保留；上機由 `mecha.applyTune` 套用。光劍加成已計入 `mecha.attack`。
+- **法提瑪同步共鳴 `resonance`／`共鳴`／`sync burst`（另支援 `syncburst` 別名）**：需在 MH 上、法提瑪在身邊、`mecha.sync(p) ≥ 0.9`（同步率 90% 以上）、法提瑪能量 ≥30。每次消耗 30 能量、冷卻 600 pulses（2.5 分鐘）、每場戰鬥一次（`combat.startFight` 在新戰鬥重置）；`resonance status` 查狀態。
+- 預設 `resonance` 蓄勢**攻擊共鳴**：下一次 MH 攻擊必中，且傷害乘性格倍率（冷靜 2.2×、溫柔 1.9×、嚴厲 2.3×、活潑 2.0×、高貴 2.05×、寡言 2.0×）。`resonance guard`／`防禦` 蓄勢**代償防禦**：抵銷下一次足以擊毀座機（或直接令玩家氣血歸零）的致命傷，座機留 1 耐久，玩家保留原氣血並回復性格比例（15%–28%，溫柔最高），之後消耗共鳴。常數與性格效果見 `core/daemons/mecha.js` 的 `RESONANCE`／`RESONANCE_PROFILES`。
+- 配套：`core/entity.js` 存取 `mhTune`；`core/daemons/combat.js` 新戰鬥重置共鳴使用紀錄、`receiveDamage` 增加直接致命氣血傷害的共鳴防禦入口；`fatima` 狀態顯示能量與冷卻；`tests/v70.test.js` 9 個測試覆蓋改裝／共鳴／持久化。
+
+## 陰陽師式神與六扇門緝捕（v68）
+
+- **式神系統**：`core/daemons/shikigami.js`＋`core/commands/shikigami.js`。指令 `shikigami`（別名 `式神`／`seal`／`封符`／`收服`）：`seal 〈低階靈怪〉` 收服（或 `shikigami seal ...`）、`shikigami summon 〈名稱或編號〉` 召喚上場、`shikigami recall` 收回、`shikigami release 〈名稱〉` 放生、`shikigami buy [n]` 在 w-dream 晴明／張天師附近以 200 星團幣／張買封靈符。第一次使用式神系統贈 3 張封靈符；沒有符時可消耗 40 內力或 100 星團幣代替。收服限制：不可高於玩家 `skills.power`、非 Boss／菁英／師父／商店／守衛／切磋／試煉／任務人物（含 story giver／ask／kill 目標）；最多 3 隻，不重複收服同一 protoId。每筆記錄在 `p.shikigami`（存檔持久化）：`{ protoId, name, level, kind, energy, capturedAt }`；`kind` 依靈怪類型分 `attack`（強攻）、`guard`（護盾）、`heal`（治療）、`curse`（咒縛）。召喚消耗 10 靈力，最多 1 隻在場；機甲狀態不可召喚，召喚後登機或收回／切換有 30 秒冷卻，式神被擊倒或靈力耗盡會回到槽中養傷（60 秒冷卻），不會永久死亡、不留屍體；式神最後一擊的獎勵算回主人（經驗／擊殺／任務），護盾減傷 25%，治療每回合回復 6% 氣血，咒縛每回合對敵人造成 4% 最大氣血傷害，強攻由式神在 combat.round 出手。封靈符是 runtime 注入的 `common/seal-charm`（不修改 zone 原檔）。`p.shikigami`、`p.shikigamiActive`、`p.shikigamiCooldown`、`p.shikigamiStarter` 均已加入 Player 存讀檔。
+- **六扇門緝捕**：`core/daemons/track.js`＋`core/commands/track.js`。指令 `track`（別名 `追蹤`／`海捕文書`）：到東方故事「天朝・喬陰縣街」（`w-eastern/east-town`）的六扇門招領處，直接 `track` 或 `track accept` 接取海捕文書（其他 w-eastern 房也可接；非 w-eastern 會提示前往）；`track status` 查看線索與足跡方向；`track go` 循路前往；`track capture` 逮捕；`track report` 回報領賞（在 east-town 無參數 `track` 亦可直接回報）；`track abandon` 放棄。每次隨機 3 個線索房（依序走訪，不能跳關），線索齊全後在指定房生成專屬江洋大盜（等級依玩家 power，`w-eastern/track-bandit` 任務 NPC 原型 runtime 注入），擊敗（`kill 大盜`／`kill 江洋大盜`）或 `track capture` 逮捕後回 east-town 找六扇門總捕頭沈鐵衣覆命，取得賞金／聲望／經驗；完成後冷卻 1200 pulses（5 遊戲分鐘），放棄後冷卻 600 pulses，不能重複刷；不同玩家各自 `p.track`／`p.trackCooldown`／`p.trackDone`（存檔持久化）互不污染。`ui.quest(p)` 會追加 `wanted` 條目，顯示線索進度與下一步；六扇門總捕頭（L50、nokill、spar）是 runtime 注入且列入 east-town spawn 表（不會重複生成、不算可擊殺掉落覆蓋）。`tests/v68.test.js` 9 tests 覆蓋。
+
+## 遺跡開鎖、百曉生兵器譜與單機 JSON 存檔（v69 擴充）
+
+- **開鎖／偵測陷阱／遺跡寶箱**：`core/daemons/treasure.js` 以 runtime installer 在既有房間注入 6 個不同寶箱（不修改任何 `core/content/zones/*.js`）：`ruins/sanctum` 星紋鐵箱（普通鎖）、`ruins/archive` 資料庫暗格箱（電弧陷阱）、`w-lost/sunken-gate` 坎德斯潮汐寶箱（機關鎖）、`w-kok/sewer-deep` 巫妖墓室毒霧箱（毒霧陷阱）、`w-xiuzhen/lock-tower-7` 鎮獄寶箱（機關＋符陣陷阱）、`w-pili/mokui-tomb` 魔魁陪葬寶箱（機關鎖）。指令：`search [寶箱]` 發現／提示陷阱、`disarm [寶箱]` 拆陷阱、`picklock [寶箱]` 開鎖（別名 `open`／`unlock`）。`look` 也會看到寶箱。
+- **獎勵與風險**：每個寶箱全服一次性（狀態存於 `w.state.treasure`，重複 picklock 只會看到已開啟）；成功獲星團幣、經驗、丹藥／材料或高階裝備（如 `w-xiuzhen/lingxiao-robe`）。失敗扣氣血；陷阱未解除時失敗會額外觸發陷阱（毒霧／電弧／符陣反噬）；`disarm` 失敗同樣扣血。盜賊公會（`thieves`／`kok-thieves`）、精靈遊俠團（`elf-rangers`）、暗影議會（`shadow-council`）與高 `dex`／`dodge` 有加成。`common/lockpick`（開鎖工具）每次 picklock 消耗一件並提高成功率；可於王都當鋪（`capital/pawnbroker`）、村莊雜貨鋪（`village/shopkeeper`）、荒野貨攤（`wilds/scavenger`）、東林獵人（`eastwood/hunter`）購買，不改變鐵匠／防具店／藥鋪原有收購分類。
+- **百曉生兵器譜**：新指令 `ranking`（別名 `兵器譜`／`百曉生兵器譜`／`實力榜`）依 `w.d.skills.power` 排行線上玩家＋全部活著的模擬玩家（168 名），顯示前 10 名的稱號、玩家／模擬玩家、門派、等級與實力，並顯示自己的名次。前 10 名玩家取得即時且會存檔的「兵器譜第一」～「兵器譜第十」稱號；離開前十會移除舊兵器譜稱號（保留其他故事／師門稱號）。`top` 保留原本的經驗／境界／財富／名望／試煉塔排行榜。
+- **單機版 JSON 存檔匯出／匯入**：純格式／校驗在 `web/save-transfer.js`（`buildSavePackage`、`buildSaveJson`、`validateSavePackage`、`parseSavePackage`、`importSaveEntries`、`mergeSaveEntries`、`checksumOf`）；`web/local.js` 提供 `exportSave()`、`exportSaveJson()`、`importSave(json, { reload })`、`importSaveJson`、`downloadSaveFile()` 並掛在 `window.FSS_LOCAL`。封包含 `app:'fss-mud'`、`kind:'single-player-save'`、`version:1`、`exportedAt`、`payload.prefix='fss-mud:'`、`payload.entries`、FNV-1a `checksum`；匯出角色 `fss-mud:p:*`、世界 `fss-mud:state`、上次角色 `fss-mud:last`，不帶 UI 偏好；匯入先完整驗證格式、角色／state JSON、last 與 checksum，全部通過才覆寫，失敗時既有 localStorage 完全不動，且保留 `fss-mud:ui:*`。單機版頁首新增「匯出存檔／匯入存檔」按鈕（多人 WebSocket 版不顯示）；匯入成功預設重新載入。`web/save-transfer.js` 可在 Node 直接測試。
+- **測試**：`tests/v69.test.js`（8 tests）：寶箱／商店注入、search→disarm→picklock 獎勵與一次性、陷阱失敗扣血、盜賊／工具加成與消耗、ranking 排序／168 模擬玩家／稱號／top 保留、存檔 roundtrip、壞資料拒絕且不覆蓋、實際 localStorage 匯入匯出。`node --test tests/v69.test.js` 8/8 pass。
+
+## 坦格拉美亞二轉職業樹、武器附魔與陣法合招（v71）
+
+- **KOK 二階轉職樹（`core/daemons/jobtree.js`、`core/commands/kok.js`）**：4 基礎職業 → 12 進階：warrior→paladin 聖騎士／berserker 狂戰士／dragon-knight 龍騎士；mage→archmage 大法師／necromancer 死靈法師／sage 大賢者；priest→bishop 大主教／cleric 祭司／druid 德魯伊；thief→assassin 暗殺者／ranger 遊俠／bard 吟遊詩人。玩家在 w-kok 對應公會（warrior 蓋茲、arcane 克隆德維、priest 羅得斯、kok-thieves 夜梟；elf-rangers→thief、necro-council→mage）拜師、等級 L120+（`skills.power` 或 exp 換算）後，於 w-kok 任何房間（冒險者之家 w-kok/adv-house 為公會導師所在）輸入 `jobtree`、`二轉`、`advance`、`jobtree advance <職業 id／名稱>` 或 `jobtree <職業>` 二轉；非 KOK 基礎、等級不足、職業不符、已二轉、非 w-kok 都會拒絕。二轉存入 `p.advClass`（Player 建構子／`toJSON`／`fromJSON` 持久化），`score` 顯示職業與被動。12 個被動皆接入實際戰鬥／數值：聖騎士減傷 15%＋氣血 10%；狂戰士增傷 18%（半血再 +10%）；龍騎士氣血 25%＋減傷 5%；大法師內力 30%＋法術傷害 20%；死靈法師 15% 吸血；大賢者學習效率＋25%＋內力 15%；大主教治療＋30%＋氣血 10%；祭司同房全隊增傷 10%＋減傷 8%；德魯伊心跳回春 3%＋內力 15%；暗殺者暴擊率 +15%／暴傷 +25%；遊俠閃避 +12%＋減傷 4%；吟遊詩人同房全隊增傷 8%＋減傷 6%。hook 位於 `core/entity.js`（maxHp／maxNeili）、`core/daemons/combat.js`（傷害、暴擊、閃避、減傷、吸血）、`core/daemons/skills.js`（學習）、`core/daemons/life.js`（回春）、`core/daemons/cultivate.js`（治療）。
+- **武器附魔 `enchant`／`附魔`（`core/daemons/enchant.js`）**：在 w-kok 或鍛造處（含 `common` 以外的 smith／forge 房）對目前裝備的武器附上火／冰／雷／聖光，費用 1,200 星團幣＋彗星碎晶×1（可用彗星核晶×1 代替）；可重複覆蓋，`enchant remove`／`enchant 解除` 免費解除。火：武器傷害 +8%、命中追加 10% 火傷並點燃（2 次心跳，每次 5%）；冰：傷害 +4%、25% 凍緩目標一回合；雷：傷害 +4%、追加 8% 雷傷、25% 麻痺一回合；聖光：傷害 +4%、對不死／邪惡（含棄天帝）追加 25%，否則回復傷害 5% 氣血。`it.enchant = { key, element, name, title, ... }` 存在武器上，`items.toJSON/fromJSON` 用 `en` 欄位持久化，`items.weaponDamage` 計入附魔倍率，`items.stats` 顯示附魔；`items.rename` 在名稱前加【火／冰／雷／聖光】。燃燒由 `life.heartBeat` 結算。
+- **陣法合招 `formation`／`陣法`（`core/daemons/formation.js`）**：`formation` 列出可佈陣法；`formation start 天罡伏神陣`（2–3 人，減傷 25%、每人下一次攻擊 +35%、每 10 秒合招一擊、對 Boss +50%；持續 60 秒、冷卻 90 秒、內力 40）或 `formation start 三先天合招`（2–3 人，減傷 20%、下一擊 +50%、每 8 秒合招、Boss +80%；持續 45 秒、冷卻 75 秒、內力 60）。有隊伍時由隊長開啟、只收同房隊員＋盟友；無隊伍時集合同房玩家；盟友模擬玩家（`l.ally.leader === p`）可加入。`formation status`／`formation stop`；參與者離房、死亡、戰鬥結束或時間到即解除，解除後全體進入冷卻。效果由 `combat.attack`（`formation.attackDamage`：下一擊增傷、Boss 加成）、`combat.receiveDamage`（`formation.reduceDamage`：減傷罩）、`combat.startFight`／`stopFight`／`die`、`core/daemons/move.js`（離房）與 `formation.tick` 計時合招（`receiveDamage(..., { formation: true })`）實際套用；`combat.receiveDamage` 先套用職業／陣法減傷。
+- **測試**：`tests/v71.test.js` 8 tests（12 職業資料與被動、選職拒絕與持久化、全部被動、附魔保存與元素效果、2 人／3 人陣法、Boss 合招、離房／死亡／時間到／冷卻、減傷實際作用）全數通過。
+
+## 俠客古道三系統：押鏢 escort、左右互搏 hubo、奇經八脈 meridian（v67）
+
+> 本章節由 `escort-hubo` 子代理追加；不改 `core/content/zones/*.js`，runtime 收件人／劫鏢賊由 daemon installer 注入，直接寫入既有房間。
+
+- **押鏢 `escort`**（`core/daemons/escort.js`、`core/commands/wuxia.js`；別名 `押鏢`／`護鏢`／`保鏢`）：
+  - 到揚州・福威鏢局（`w-xiake/escort`）輸入 `escort` 看路線，`escort accept 襄陽`／`蘇州`／`京師` 接鏢（省略路線預設襄陽；可用 `ask 林平之 about 襄陽` 接鏢）。
+  - 三條路線：`xiangyang` 襄陽護鏢（`w-xiake/ferry`，收件人郭靖，2 波，1600 星團幣／2200 經驗／30 潛能）；`suzhou` 蘇州護鏢（`w-xiake/mansion-wall`，runtime 掌櫃沈萬三，1 波，2000／2800／36）；`beijing` 京師護鏢（`w-xiake/tianqiao`，收件人徐天川，2 波，2400／3400／44）。
+  - 狀態存在 `p.escort = { route, stage, nextWave, wavesTotal, mobs, mobRoom, startedAt, startedFrom }`；`stage` 為 `escort`／`ambush`／`arrived`。進入路線埋伏房（或直接抵達目的地）觸發 1–3 波 `w-xiake/escort-bandit-...` 劫鏢賊（等級依玩家功力與路線基準換算，8–180）；每波清完才可繼續。
+  - 抵達目的地找收件人：`escort report`、`escort`（在目的地）或 `ask <收件人> about 交差` 交差；成功扣冷卻 `ESCORT_COOLDOWN = 1200 pulses`（5 分鐘），`p.escortDone` 累計。`escort abandon` 放棄、清掉埋伏並冷卻 `ABANDON_COOLDOWN = 600 pulses`；下線（`login.quit`）或陣亡（`death.playerDie`）及登入時仍留有未完成押鏢，皆視同失敗並進入冷卻；冷卻中不能重接，杜絕無限刷。
+  - `travel quest` 透過包裝 `nav.questRoom` 會帶往下一埋伏房／目的地；`ui.quest()` 會追加 `kind:'escort'` 條目並設定 `canTravel`。`escort go` 可直接開始帶路。
+  - 蘇州收件人「蘇州茶館掌櫃 沈萬三」（`w-xiake/suzhou-host`，L50、`nokill`）由 runtime 注入 `w-xiake/mansion-wall` 並加入該房 spawns，讓 `nav.spawnRoomOf` 也能找到；不列入可擊殺掉落檢查。
+  - 存檔：`p.escort`、`p.escortCooldown`、`p.escortDone` 走 `core/wuxia-state.js` 的存取器，實際落地在 `p.quests.wuxia`（隨 `Player.toJSON` 的 quests 保存，並額外同步到 toJSON 頂層欄位）；舊存檔自動補預設值。
+- **左右互搏 `hubo`**（`core/daemons/wuxia.js`；別名 `左右互搏`／`互搏`）：
+  - 到桃花島石洞（`w-xiake/peach-cave`）`ask 周伯通 about 左右互搏`，或與周伯通切磋取勝（`combat.endSpar` 包裝）即可學會；設定 `p.hubo = true`、`p.huboLearned = true`。重複詢問只提醒不重複給。
+  - `hubo` 查看；`hubo on`／`hubo off`／`hubo toggle` 開關（關閉只停用，不忘記已學會）。開啟時 `combat.round` 包裝在該回合原攻勢後，以 `HUBO_CHANCE = 0.18`（`w.rng.chance`）額外追擊一次；不影響原有 dex／裝備追擊、切磋、法提瑪共鳴或 boss 檢定戰。`hubo learn` 可在周伯通面前直接請教。
+- **奇經八脈 `meridian`**（`core/daemons/wuxia.js`；別名 `經脈`／`chongxue`／`奇經八脈`）：
+  - 八脈（`MERIDIANS`）：任脈（根骨 +2）、督脈（悟性 +2）、衝脈（內力上限 +40）、帶脈（根骨 +1、福緣 +1）、陰維（悟性 +1、福緣 +1）、陽維（膂力 +2）、陰蹺（身法 +2）、陽蹺（福緣 +2）。`meridian`／`chongxue` 查看；`meridian open 任脈` 或 `chongxue 任脈` 打通；任何一脈可先通。
+  - 成本以潛能＋星團幣計（`cost.pot` 20→90、`cost.gold` 300→1350，依序遞增）；資源不足不扣任何資源；重複打通只提示、不重扣不重加。打通後直接寫入 `p.attrs`／`p.maxNeiliBase`（因此立即反映到 `maxHp`／`maxJing`／`maxNeili`／傷害／閃避／突破率），並補足新增的上限差額；狀態存 `p.meridians = { ren:true, ... }`，可跨存讀檔且不會二次套用。
+  - 透過 `core/wuxia-state.js` 在 `Player.prototype` 定義 `p.hubo`／`p.huboLearned`／`p.meridians`／`p.escort`／`p.escortCooldown`／`p.escortDone` 存取器，實際狀態存於 `p.quests.wuxia` 並同步到 `toJSON` 頂層欄位；`Player.fromJSON` 後完整保留。
+- 註冊：`core/index.js` 只加入 `wuxia`、`escort` daemon 與 `commands/wuxia.js` 指令清單；`core/daemons/escort.js` 對 `world.load` 注入 runtime 收件人，並薄包裝 `quest.onEnter/onKill/onAsk/onLogin`、`ui.quest`、`nav.questRoom`、`death.playerDie`、`login.quit`；`wuxia.js` 包裝 `combat.round/endSpar` 與 `quest.onAsk`，不修改其他 daemon 原始碼。
+- **測試**：`tests/v67.test.js` 8 tests（路線與接鏢／導航 UI、襄陽全程獎勵冷卻、蘇州 ask 收件、放棄下線死亡冷卻、hubo 學習開關存檔、切磋與 18% 追擊、meridian 不足／打通加成、八脈全開與存讀檔）；`node --test tests/v67.test.js` 8/8 pass，`v45`／`v48` 等相關測試亦通過。
+
+## 藍圖後續階段：各世界新地圖、主線 duel 解耦與系統復刻（v66–v77）
+
+### 主線檢定戰（duel／survive）
+- `core/daemons/story.js` 新增 `goal.type = 'duel'`（在對方壓制功力下切磋勝利即推進）與 `'survive'`（撐過 `goal.rounds` 回合）；`combat.endSpar` 玩家勝利呼叫 `story.onSparWin`，`combat.round` 支援 survive 回合累積；`life.canAggro` 在玩家有對應劇情時不讓 `spar` 真身主動攻擊。
+- **25 個原主線／支線步驟（22 位 Boss）改為 duel**：東方不敗、岳不群、左冷禪、歐陽克、歐陽鋒、洪安通、烏老大、鳩摩智、丁春秋、西門吹雪、葉孤城、破軍、絕無神、帝釋天、吞佛童子、棄天帝化身、望天涯、獨孤求敗、黑暗邪神、黑暗之龍・藍達、阿爾卡、守峰古修殘魂；全部加上 `spar`，`beginSpar` 會壓制真身武功／神兵／能力與氣血倍率，打完完整還原。`onKill` 仍相容（真身被殺也能推進）。真身等級維持 350／305／405／432 等不變。`tests/v66.test.js` 7 tests。
+
+### 新地圖與劇情（本階段新增 112 房；全圖 **740 房／23 有房區、87 條 story、44 個 duel 步驟**）
+- **w-xiake**（+10 房）：百花谷／茅屋／蝶泉、絕情谷底／寒潭、萬壽道藏／藏經廊／悟道石室、血刀門總壇／地牢；《百花谷・左右互搏》《絕情谷底・十六年之約》《萬壽道藏・九陰真經本源》（duel 黃裳 L437）。
+- **w-jianghu**（+13 房）：梅莊七房（琴／棋／書／畫／湖底地牢）、向陽巷老宅、五霸岡、皇城密庫；《西湖梅莊・地牢脫困》（duel 任我行）《向陽巷秘譜》《陰陽雙璧・皇城殘影》（duel 童貫 L427）。
+- **w-fengyun**（+14 房）：凌雲窟（血菩提／十強石壁／火麒麟巢穴）、拜劍山莊（問劍庭／鑄劍坊／劍塚）、天下會三分校場／三堂、天門冰封神殿／龍元密壇；《風雲合璧・決戰三分校場》《拜劍山莊・絕世出世》《七武屠龍・抗天門》《凌雲窟・火麒麟》。
+- **w-pili**（+10 房）：六天之界裂隙／古殿／降臨之巔、死國魖族深淵（幽都／阿修羅王座）、萬堺朝城外環；《神州終戰・降臨之劫》（duel 棄天帝化身 405 → 本體 457）《死國魖族・深淵之約》《萬堺朝城・外環烽火》。
+- **w-xiuzhen**（+14 房）：蜀山鎖妖塔 1–7 層、蓬萊仙市／靈泉客棧、東海龍宮、天界南天門／凌霄寶殿；《鎖妖塔鎮魔》《九重天劫・問道凌霄》。
+- **w-kok**（+16 房）：精靈月光城、矮人鐵爐堡、聖光騎士堡、幽暗沼澤死靈塔、龍之谷、公會試煉場；《三族盟約・龍谷討伐》與四公會二轉試煉（戰士／法師／牧師／盜賊）。
+- **w-lost**（+11 房）：月光村（哨塔／酒館／營地）、沉沒王宮（潮汐入口／遺詔王座／密室）、古神封印祭壇；《月光村防衛戰》《沉沒王宮的遺詔》。
+- **w-eastern**（+10 房）：天朝京城（皇城南門／六扇門／太學／御花園／鑄造坊）、諾頓王國（聖殿騎士堡／龍骨荒原／精靈泉）、幽冥鬼市深層；《天朝皇城暗潮》《諾頓聖騎士榮耀》。
+- **w-dream**（+7 房）：平安京（朱雀門／御靈大道／百鬼夜行街／羅生門／大江山妖巢）、皇極禁宮內殿／寶庫；《百鬼夜行・平安京封妖》《皇極血脈之謎》。
+- **capital／hasuha／fillmore**（+7 房）：王都魔導前線／地下避難所、AP 騎士團駐地／魔導前線壕溝／拉特蘭地下掩體、費摩爾貴族區／競技場地下；《星團問道・古修殘夢》《拉特蘭圍城・波斯亞斯福特陰謀》《費摩爾騎士試煉》。
+- 所有新房間有 details 與 spawn、出口互逆／方向一致／可達；`world.validate() == []`；新 NPC 全部通過不與模擬玩家互含。`atlas.js` 已補上 74 個新地標並把舊藍圖別名改指真實新房間。
+
+### 系統復刻
+- **押鏢 escort／左右互搏 hubo／奇經八脈 meridian**（`core/daemons/escort.js`、`wuxia.js`、`core/wuxia-state.js`、`core/commands/wuxia.js`）：福威鏢局三條押鏢路線（襄陽／蘇州／京師）與劫鏢波次；周伯通教左右互搏（18% 追擊）；八脈打通加五維／內力上限並持久化。`tests/v67.test.js` 8 tests。
+- **式神 shikigami／seal／式神 與六扇門 track 緝捕**（`core/daemons/shikigami.js`、`track.js` 與 commands）：收服最多 3 隻式神、召喚 1 隻參戰（強攻／護盾／治療／咒縛），不覆蓋 wiz 的 `summon`；六扇門海捕文書 3 線索→江洋大盜→回報，冷卻與多玩家隔離。`tests/v68.test.js` 9 tests。
+- **開鎖 search／disarm／picklock、百曉生兵器譜 ranking、單機 JSON 存檔匯出匯入**（`core/daemons/treasure.js`、`core/commands/ranking.js`、`web/save-transfer.js`、`web/local.js`）：六個一次性寶箱（普通鎖／機關鎖／陷阱箱）、盜賊與工具加成；兵器譜依 `skills.power` 排行玩家＋168 模擬玩家、前十稱號；單機版頁首「匯出存檔／匯入存檔」與 `window.FSS_LOCAL` API（checksum、驗證後才覆寫）。`tests/v69.test.js` 8 tests。
+- **MH 改裝 refit／tuneup 與 Fatima 同步共鳴 resonance**（`core/daemons/mecha.js`、`fatima.js`、`core/commands/world.js`）：引擎／裝甲／光劍各 3 階，花費星團幣＋彗星碎晶／核晶，`p.mhTune` 持久化；同步率 ≥90% 可攻擊共鳴（必中＋1.9–2.3 倍）或代償防禦（擋一次致命傷並回復）。`tests/v70.test.js` 9 tests。
+- **KOK 二轉職業樹、武器附魔、陣法合招**（`core/daemons/jobtree.js`、`enchant.js`、`formation.js`、`core/commands/kok.js`）：4 基礎→12 進階職業與被動；火／冰／雷／聖光附魔；天罡伏神陣／三先天合招（2–3 人、減傷、定時合招、Boss 加成、冷卻）。`tests/v71.test.js` 8 tests。
+- **公開決鬥**：`fight` 的 `duel`／`決鬥`／`公證決鬥` 別名（先前階段）。
+
+### 驗證
+- `node --test tests/*.test.js` → **425 tests / 425 pass / 0 fail**（新增 v66–v77）。
+- `world.validate() == []`；`git diff --check` 乾淨。
+- 藍圖尚未完整實作部分：部分支線地圖（如蓬萊以外的鎖妖塔深層 Boss 機制、KOK 國戰、古神試煉、更多主線 survive 橋段）與少數系統細節仍可再擴充；本階段已交付以上 112 房、87 條 story、44 個 duel 與 10 套系統。

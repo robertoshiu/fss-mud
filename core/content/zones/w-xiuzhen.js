@@ -6,7 +6,7 @@ const zoneData = {
   id: 'w-xiuzhen',
   name: '異界・金庸修真錄',
   reset: 900,
-  world: { key: 'xiuzhen', name: '金庸修真錄', levels: '70–130', homage: '金庸修真錄' },
+  world: { key: 'xiuzhen', name: '金庸修真錄', levels: '70–130', highLevels: '180–458', homage: '金庸修真錄' },
 
   rooms: {
     'entry': {
@@ -109,8 +109,8 @@ const zoneData = {
               "羽扇|棋盤": "書中仙的羽扇是白鶴翎所製，扇面上題著一首未完成的詩。石桌上的棋盤只下了半局，棋子卻像隨時會自己落下一子。",
             },
       name: '蓬萊仙島・醉仙亭',
-      desc: '碧海仙霧之巔，飛簷玉亭立於萬丈雲海之上。豪放不羈的「酒劍仙」仰頭痛飲仙釀，身旁懸著《陰陽十二天》飛劍；一側「書中仙」輕搖羽扇，笑問天下詩詞機鋒。西邊渡海回少林。往東有一條通往靈泉溪谷的小路，越往深處對手越強，是練功的去處。',
-      exits: { west: 'shaolin', east: 'train-68' },
+      desc: '碧海仙霧之巔，飛簷玉亭立於萬丈雲海之上。豪放不羈的「酒劍仙」仰頭痛飲仙釀，身旁懸著《陰陽十二天》飛劍；一側「書中仙」輕搖羽扇，笑問天下詩詞機鋒。西邊渡海回少林；往東有一條通往靈泉溪谷的小路，越往深處對手越強，是練功的去處。北面黑霧繚繞處矗立著蜀山鎖妖塔；南面石階下去是蓬萊仙市與靈泉客棧。',
+      exits: { west: 'shaolin', east: 'train-68', north: 'lock-tower-1', south: 'penglai-market' },
       flags: ['outdoor'],
       spawns: [{ npc: 'wine-sword-immortal', max: 1 }, { npc: 'book-immortal', max: 1 }],
     },
@@ -180,8 +180,8 @@ const zoneData = {
               "九品蓮台|天女散花": "九品蓮台層層綻開，每一品都刻著不同的經文。天女散下的花瓣落在肩頭，竟帶著淡淡的檀香，久久不散。",
             },
       name: '西方極樂・大雷音寺',
-      desc: '七寶蓮池金波蕩漾，天女散花、梵音繞樑。金身法相的「三界法王・釋迦牟尼」盤坐九品蓮台之上，俯瞰三界芸芸眾生。北邊金光玉階直通九重天外飛昇劫台，往下回到崑崙之巔。',
-      exits: { down: 'kunlun-mirror', north: 'sky-gate' },
+      desc: '七寶蓮池金波蕩漾，天女散花、梵音繞樑。金身法相的「三界法王・釋迦牟尼」盤坐九品蓮台之上，俯瞰三界芸芸眾生。北邊金光玉階直通九重天外飛昇劫台，往下回到崑崙之巔；東面雲階通往天界・南天門與凌霄寶殿。',
+      exits: { down: 'kunlun-mirror', north: 'sky-gate', east: 'south-heaven-gate' },
       flags: ['safe', 'outdoor'],
       spawns: [{ npc: 'shakyamuni', max: 1 }],
     },
@@ -208,6 +208,166 @@ const zoneData = {
       exits: { south: 'sky-gate' },
       flags: ['outdoor'],
       spawns: [{ npc: 'wang-tianya', max: 1 }],
+    },
+
+    // ---------- 蜀山鎖妖塔（1–7 層） ----------
+    'lock-tower-1': {
+      name: '蜀山鎖妖塔・第一層・鎮門',
+      desc: '蓬萊仙島北面的黑霧深處，一座七層古塔拔地而起，塔門上釘滿了褪色的鎮妖符，門楣的「鎖妖」二字已被歲月磨得發亮。塔內第一層光線昏沉，石壁上刻著密密麻麻的鎮魔符紋，空氣裡帶著潮濕的鐵鏽味。南面出塔回蓬萊仙島・醉仙亭；沿著盤旋石階往上可到第二層。',
+      exits: { south: 'penglai', up: 'lock-tower-2' },
+      flags: ['dark'],
+      spawns: [{ npc: 'lock-tower-warden', max: 1 }],
+      details: {
+        '鎮妖符|塔門|鎖妖': '塔門上的鎮妖符已換過不知多少批，最底下一張的朱砂仍新，像是有人每隔幾年便來重新封印。',
+        '符紋|石壁': '石壁上的符紋一圈圈向塔心收攏，伸手一觸便有一線微弱的暖意順著指尖遊走。',
+      },
+    },
+    'lock-tower-2': {
+      name: '蜀山鎖妖塔・第二層・鎖鏈',
+      desc: '第二層的穹頂垂著無數粗重的玄鐵鎖鏈，每一條都拴著一隻鏽蝕的妖物枷鎖，鎖鏈隨塔風輕輕晃動，發出空洞的金屬聲。地上散落著被撕碎的符紙與幾處焦黑的爪痕。南面石階往下回第一層；北面盤旋石階往上通往第三層。',
+      exits: { down: 'lock-tower-1', up: 'lock-tower-3' },
+      flags: ['dark'],
+      spawns: [{ npc: 'lock-tower-warden', max: 1 }],
+      details: {
+        '鎖鏈|枷鎖': '玄鐵鎖鏈上的枷鎖刻著獸紋，有的鎖眼已被硬生生扯開，斷口卻異常平整，像是被什麼利器一次斬斷。',
+        '符紙|爪痕': '地上的符紙殘片還留著半個「鎮」字，旁邊的爪痕深入石面寸許，看得出留下爪印的妖物曾拼命掙扎。',
+      },
+    },
+    'lock-tower-3': {
+      name: '蜀山鎖妖塔・第三層・妖火',
+      desc: '第三層的塔壁嵌著數盞幽藍的長明燈，燈火不知以何物為油，燒得無聲無煙，把整層照得像深海。地面疊著一層薄薄的妖氣，踩上去微微打滑；深處傳來妖卒巡塔的腳步與低吼。南面往下回第二層；沿北面石階往上通往第四層。',
+      exits: { down: 'lock-tower-2', up: 'lock-tower-4' },
+      flags: ['dark'],
+      spawns: [{ npc: 'lock-tower-warden', max: 2 }],
+      details: {
+        '長明燈|燈火': '燈盞裡的燈油早已乾涸，可幽藍燈火仍靜靜燒著；湊近看，火焰裡竟映著一張張模糊的妖臉。',
+        '妖氣|地面': '妖氣凝成的薄霧貼著地面流動，腳踝浸在其中時，會有一種被什麼東西從腳底往上數骨頭的錯覺。',
+      },
+    },
+    'lock-tower-4': {
+      name: '蜀山鎖妖塔・第四層・守關台',
+      desc: '第四層是一座八角形石台，台面刻著完整的封印陣，只是陣眼處的寶石早已裂開。石台中央站著身披殘甲的守塔妖將，手中巨刃拖在地上，劃出一道長長的白痕。南面石階往下回第三層；北面石階往上通往第五層。',
+      exits: { down: 'lock-tower-3', up: 'lock-tower-5' },
+      flags: ['dark'],
+      spawns: [{ npc: 'lock-tower-guardian', max: 1 }],
+      details: {
+        '封印陣|陣眼|寶石': '陣眼的裂紋像蛛網一樣散開，殘存的靈光順著裂縫一明一滅，看得出這道封印撐不了太久。',
+        '殘甲|巨刃|白痕': '守塔妖將的殘甲上滿是刀劍砍痕，巨刃拖過地面留下的白痕深淺一致，像是每日都在同一條路線上巡行。',
+      },
+    },
+    'lock-tower-5': {
+      name: '蜀山鎖妖塔・第五層・符陣',
+      desc: '第五層的塔壁被一層層黃符貼滿，符紙上的朱砂經年累月竟像血管一樣微微搏動。塔心懸著一只巨大的銅符印，隨著塔身的呼吸般緩緩起伏。南面石階往下回第四層；北面石階往上通往第六層。',
+      exits: { down: 'lock-tower-4', up: 'lock-tower-6' },
+      flags: ['dark'],
+      spawns: [{ npc: 'lock-tower-warden', max: 1 }],
+      details: {
+        '黃符|朱砂': '符紙上的朱砂紋路在燈下泛著暗紅，一靠近便覺得心口微悶，像被什麼東西隔著胸腔盯了一眼。',
+        '銅符印|塔心': '銅符印的底座刻著蜀山歷代掌門的名諱，最上面一行新刻的名字還帶著鋒利的刀痕。',
+      },
+    },
+    'lock-tower-6': {
+      name: '蜀山鎖妖塔・第六層・鎮魔壁',
+      desc: '第六層沒有多餘的陳設，整面北壁是一塊通體漆黑的鎮魔石，石中隱約封著無數扭曲的影子，偶爾有一兩隻手印從石面裡浮出來又沉下去。塔頂的妖氣在此處濃得化不開。南面石階往下回第五層；北面最後一道石階通往第七層。',
+      exits: { down: 'lock-tower-5', up: 'lock-tower-7' },
+      flags: ['dark'],
+      spawns: [{ npc: 'lock-tower-warden', max: 1 }],
+      details: {
+        '鎮魔壁|黑石|手印': '黑石裡的手印大小不一，有新有舊；最新的那一道還在微微顫動，指尖的方向正指著塔頂。',
+        '妖氣|塔頂': '妖氣濃得在水氣裡凝成一粒粒黑珠，落在石階上滾動幾圈，又悄無聲息地滲回壁中。',
+      },
+    },
+    'lock-tower-7': {
+      name: '蜀山鎖妖塔・第七層・鎮獄殿',
+      desc: '鎖妖塔最高的一層空曠得可怕，四面塔壁刻滿了早已失傳的鎮獄銘文，穹頂破開一道細縫，漏下一線冷白的月光。月光正中，鎮獄妖王被九條符鏈鎖在塔心，卻已掙斷七條，只剩最後兩條在它肩上發出不堪重負的呻吟。南面石階往下回第六層。',
+      exits: { down: 'lock-tower-6' },
+      flags: ['dark'],
+      spawns: [{ npc: 'lock-tower-king', max: 1 }],
+      details: {
+        '鎮獄銘文|塔壁': '銘文一圈圈繞著塔心，越往下越古老；最底層的字已看不清，卻仍能感到一股沉重得讓人喘不過氣的鎮壓之力。',
+        '符鏈|月光|妖王': '兩條符鏈上每隔一寸便有一道朱砂符，月光照過時，符鏈上的光芒正一點點暗淡下去。',
+      },
+    },
+
+    // ---------- 蓬萊仙市・靈泉客棧・東海龍宮 ----------
+    'penglai-market': {
+      name: '蓬萊仙市・丹藥街',
+      desc: '從醉仙亭南面石階下來，是一條沿著雲海崖壁鋪開的仙市。攤位上擺著各色玉瓶丹丸、曬乾的靈草與散著微光的貝殼，海風把藥香吹得滿街都是。蓬萊丹藥長老在街心的丹爐旁打理藥材，時有修士上前求丹問藥。北面回醉仙亭，東面是靈泉客棧，南面沿珊瑚階可下東海龍宮的珊瑚門。',
+      exits: { north: 'penglai', east: 'lingquan-inn', south: 'east-sea-gate' },
+      flags: ['city', 'safe'],
+      spawns: [{ npc: 'penglai-elder', max: 1 }],
+      details: {
+        '丹藥|玉瓶|丹爐': '丹爐裡的火候正好，爐蓋縫隙透出一線溫潤的青光；旁邊的玉瓶標著辟谷、養元、凝神諸般丹名。',
+        '貝殼|靈草|仙市': '攤上的一枚貝殼貼在耳邊能聽見潮聲，攤主說那是從東海龍宮外圍撈上來的，裡頭還封著一點龍宮水氣。',
+      },
+    },
+    'lingquan-inn': {
+      name: '靈泉客棧',
+      desc: '靈泉客棧依著一眼終年溫熱的靈泉而建，木樓三層，飛簷下掛著「靈泉」二字的翠竹牌。大堂裡擺著幾張原木桌，桌上茶壺咕嘟作響，泉水的暖氣混著藥膳香從後廚飄出來。掌櫃笑吟吟地在櫃檯後撥算盤，樓上客房窗明几淨。西面回蓬萊仙市。',
+      exits: { west: 'penglai-market' },
+      flags: ['inn', 'safe', 'city'],
+      spawns: [{ npc: 'lingquan-innkeeper', max: 1 }],
+      details: {
+        '靈泉|溫泉|泉水': '後院的靈泉從石縫中湧出，水面浮著一層淡淡的白氣；泉邊放著木勺與乾淨的布巾，供旅人洗去一路風塵。',
+        '客房|窗|木樓': '二樓客房推開窗便是雲海，案上擺著一壺新沏的靈茶；床鋪柔軟乾燥，據說睡上一夜便能將傷勢養回大半。',
+      },
+    },
+    'east-sea-gate': {
+      name: '東海龍宮・珊瑚門',
+      desc: '蓬萊仙市南面的石階一路向下，穿過一層透明的避水靈罩，眼前便成了海底。巨大的珊瑚枝在兩側交錯成拱門，水光從頭頂灑下，成群銀魚繞著門柱游動。兩名身披鱗甲的東海巡邏水將守在門前，目光警惕地打量來人。北面石階可回蓬萊仙市，東面沿珊瑚長廊通往水晶龍王殿。',
+      exits: { north: 'penglai-market', east: 'coral-corridor' },
+      flags: ['dark'],
+      spawns: [{ npc: 'coral-guard', max: 1 }],
+      details: {
+        '珊瑚門|珊瑚|拱門': '珊瑚拱門的枝椏上嵌著夜明珠，照得周圍海水一片瑩藍；據說這些珊瑚是龍王親手栽下的。',
+        '避水靈罩|水光|銀魚': '靈罩外的海水被無形之力擋在頭頂，伸出手卻能穿過罩壁觸到冰涼的海水，銀魚會好奇地啄你的指尖。',
+      },
+    },
+    'coral-corridor': {
+      name: '東海龍宮・珊瑚長廊',
+      desc: '長廊由整株的碧玉珊瑚雕成，廊柱上纏著海藻與發光的海螺，每一步都踩在柔軟的白沙上。水光在廊頂流轉，遠處隱約傳來龍吟與潮聲，幾名巡邏水將踏著水波巡行。西面回珊瑚門，東面盡頭便是水晶龍王殿。',
+      exits: { west: 'east-sea-gate', east: 'dragon-king-hall' },
+      flags: ['dark'],
+      spawns: [{ npc: 'coral-guard', max: 2 }],
+      details: {
+        '碧玉珊瑚|廊柱|海螺': '廊柱上的海螺會隨著水流發出低沉的回音，湊近了聽，像有人在海底敲一面很遠很遠的鼓。',
+        '白沙|龍吟|水波': '白沙上留著幾道長長的拖痕，從長廊深處一直延伸到龍王殿的方向，看不出是什麼東西留下的。',
+      },
+    },
+    'dragon-king-hall': {
+      name: '東海龍宮・水晶龍王殿',
+      desc: '長廊盡頭豁然開朗，一座由透明水晶砌成的龍王殿矗立在海眼之上，殿頂盤著一條栩栩如生的水晶巨龍，龍口含著一顆拳頭大的夜明珠。東海龍王端坐殿上，龍角如珊瑚般分岔，周身水氣凝成細細的漩渦；殿側堆著成箱的夜明珠與龍鱗。西面回珊瑚長廊。',
+      exits: { west: 'coral-corridor' },
+      flags: ['dark'],
+      spawns: [{ npc: 'east-sea-dragon-king', max: 1 }],
+      details: {
+        '水晶殿|夜明珠|水晶巨龍': '殿頂巨龍的鱗片一片片都由天然水晶長成，夜明珠的光在鱗片間折射成一圈圈流動的光暈。',
+        '東海龍王|龍角|龍鱗': '龍王握著一張潮汐圖，圖上的海線每隔一陣便自己移動一寸；殿側的龍鱗泛著幽藍的光，摸上去冰涼刺骨。',
+      },
+    },
+
+    // ---------- 天界・南天門・凌霄寶殿 ----------
+    'south-heaven-gate': {
+      name: '天界・南天門',
+      desc: '西方極樂東面的雲階盡頭，兩根白玉盤龍柱高聳入雲，柱間懸著一塊金光萬丈的「南天門」匾額。雲海在腳下翻湧，天風吹得衣袂獵獵；二郎神披著銀甲立於門前，額間天眼微睜，俯瞰著來往的三界修士。西面沿雲階回大雷音寺，東面金橋直通凌霄寶殿。',
+      exits: { west: 'western-heaven', east: 'lingxiao-hall' },
+      flags: ['outdoor', 'safe'],
+      spawns: [{ npc: 'erlang', max: 1 }],
+      details: {
+        '南天門|盤龍柱|匾額': '白玉柱上的盤龍鱗片分明，龍睛在雲影中像會轉動；匾額三字以金汁書就，日光下幾乎刺得人睜不開眼。',
+        '二郎神|天眼|雲海': '二郎神額間的天眼透出一道淡淡金芒，像是能照見來人一路上所有的念頭與塵緣。',
+      },
+    },
+    'lingxiao-hall': {
+      name: '天界・凌霄寶殿',
+      desc: '金橋盡頭是一座白玉為階、金瓦為頂的凌霄寶殿，殿前廣場上雲霞繚繞，遠處隱約可見天界星河。哪吒踏著風火輪守在殿側，槍尖的紅纓在風裡翻捲；廣場中央的雷部天將按戟而立，周身電光劈啪作響，並非輕易能過。西面沿金橋回南天門。',
+      exits: { west: 'south-heaven-gate' },
+      flags: ['outdoor', 'safe'],
+      spawns: [{ npc: 'nezha', max: 1 }, { npc: 'heaven-general', max: 1 }],
+      details: {
+        '凌霄寶殿|金瓦|白玉階': '白玉階每一級都雕著一朵祥雲，踩上去雲紋會亮起一線金邊；寶殿門內隱約傳出誦經與鐘磬之聲。',
+        '哪吒|風火輪|雷部天將': '風火輪轉動時帶起一圈赤紅的殘影；雷部天將的戟尖電光流轉，映得哪吒的蓮花鎧甲忽明忽暗。',
+      },
     },
 
     // ---------- 練功路線（Lv68–128） ----------
@@ -478,7 +638,7 @@ const zoneData = {
         { item: 'common/yuanying-fruit', chance: 0.4 },
         { item: 'dugu-sword-manual', chance: 0.35 },
       ],
-      flags: ['elite'],
+      flags: ['elite', 'spar'],
       abilities: [
         { name: '獨孤九劍・破氣式', kind: 'damage', mult: 2.5, chance: 0.16, msg: '$N手中枯木輕輕一顫，竟無招勝有招直指$n氣海破綻，劍意貫穿肺腑！' },
       ],
@@ -722,7 +882,7 @@ const zoneData = {
         { item: 'common/yuanying-fruit', chance: 0.8 },
         { item: 'common/comet-core', chance: 0.2 },
       ],
-      flags: ['boss', 'aggressive'],
+      flags: ['boss', 'aggressive', 'spar'],
       abilities: [
         { name: '辟邪・流星飛電', kind: 'damage', mult: 2.7, chance: 0.15, msg: '$N白衣化作萬道殘影，一式鬼魅辟邪劍招快逾奔雷，七道寒芒齊穿$n要害！' },
         { name: '六脈神劍・商陽少澤', kind: 'aoe', mult: 1.7, chance: 0.14, msg: '$N雙指連彈，無形劍氣縱橫交錯如暴雨傾瀉，整片無盡太虛劍氣縱橫！' },
@@ -924,6 +1084,266 @@ const zoneData = {
         '天外天|飛昇|酆都': '西方極樂往北可上天外天飛昇劫台，再往北是無盡太虛。往下方那條路通向酆都地府奈何橋；早有傳聞，秦皇陵裡埋著通往黃泉的契印。',
       },
       chat: { chance: 0.02, lines: ['*閉目調息，身周靈氣隱隱流轉。', '鏡中花，水中月，照見的都是自己的心。', '上山容易，下山難。'] },
+    },
+
+    // ---------- 蓬萊仙市・靈泉客棧 ----------
+    'penglai-elder': {
+      name: '蓬萊丹藥長老',
+      title: '蓬萊仙市・丹藥長老',
+      ids: ['penglai elder', 'pill elder', '蓬萊丹藥長老', '丹藥長老', '蓬萊長老'],
+      desc: '丹爐旁站著一位鬚髮如雪的老者，青布道袍的袖口沾滿藥漬，腰間掛著一串磨得溫潤的藥葫蘆。他守著蓬萊仙市的丹爐已有百年，對各類靈藥與妖邪封印如數家珍。',
+      gender: 'male',
+      level: 210,
+      skills: { spells: 210, force: 210, dodge: 170, parry: 175 },
+      enable: { spells: 'spells', parry: 'parry', force: 'force' },
+      flags: ['shopkeeper', 'nokill'],
+      shop: { sells: ['common/jindan-pill', 'common/yuanying-fruit', 'common/comet-core', 'common/neili-pill', 'common/jing-pill', 'common/salve'] },
+      chat: {
+        chance: 0.03,
+        lines: [
+          '*用玉匙舀起一撮丹粉湊近鼻端輕嗅，微微頷首。',
+          '鎖妖塔的封印怕的不是妖力，是歲月。',
+          '丹藥能養身，卻養不了道心。',
+        ],
+      },
+      ask: {
+        '鎮妖符|鎖妖塔|妖王|封印': '鎖妖塔第七層那頭鎮獄妖王掙斷了七條符鏈，只餘兩條。要鎮它，得先集齊三張鎮妖符，再以蓬萊丹火重畫符膽；老朽這就替你備好丹爐。',
+        '丹藥|靈泉|蓬萊仙市': '蓬萊仙市南接東海龍宮，東面靈泉客棧有靈泉可洗風塵。若要買丹藥，用 list 看看、buy 即可。',
+        '九重天劫|天劫|凌霄': '能走到天界南天門的人，問的多半不是丹藥，而是劫數。凌霄寶殿的雷部天將那一關，可不是單靠法寶就能混過去的。',
+      },
+    },
+
+    'lingquan-innkeeper': {
+      name: '靈泉掌櫃',
+      title: '靈泉客棧掌櫃',
+      ids: ['lingquan innkeeper', 'spring keeper', '靈泉掌櫃', '靈泉客棧掌櫃', '泉伯'],
+      desc: '一位手腳麻利的中年掌櫃，肩上搭著乾淨的布巾，笑起來眼角擠出細紋。他背後的靈泉養活了整座客棧，也養得他一身好脾氣；來者是修真客也好、過路仙人也罷，只要付了房錢，都能在靈泉裡泡去一路風塵。',
+      gender: 'male',
+      level: 70,
+      skills: { unarmed: 70, force: 70, dodge: 55, parry: 60 },
+      enable: { unarmed: 'unarmed', parry: 'parry', force: 'force' },
+      flags: ['shopkeeper', 'nokill'],
+      shop: { sells: ['common/dumpling', 'common/bread', 'common/waterskin', 'common/dry-ration', 'common/salve', 'common/jing-pill', 'common/neili-pill'] },
+      chat: {
+        chance: 0.03,
+        lines: [
+          '*把剛出鍋的藥膳端上桌，熱氣帶起淡淡靈草香。',
+          '泡過靈泉再上路，腿腳都不一樣。',
+          '往南沿石階下去，便能到東海龍宮的珊瑚門。',
+        ],
+      },
+      ask: {
+        '客棧|住宿|休息|靈泉': '樓上客房一日一點星團幣，打 rest 便能歇下；後院靈泉免費供住客泡腳。乾糧、傷藥、養精丹都在 list 裡，buy 就行。',
+        '蓬萊仙市|丹藥|丹藥長老': '出客棧往西便是丹藥街，丹藥長老就在街心丹爐邊。若要進鎖妖塔或下東海龍宮，先跟他問清封印的事。',
+      },
+    },
+
+    // ---------- 蜀山鎖妖塔 ----------
+    'lock-tower-warden': {
+      name: '巡塔妖卒',
+      title: '鎖妖塔・巡塔妖卒',
+      ids: ['tower warden', 'lock warden', '巡塔妖卒', '妖卒', '巡塔妖'],
+      desc: '身披殘破骨甲的妖卒，眼眶裡燃著兩點幽綠鬼火，雙爪在石壁上刮出細碎火星。它們原是盤踞蜀山的老妖，被鎖妖塔鎮住後成了巡塔的奴僕，卻仍記得怎麼撕碎活人的咽喉。',
+      gender: 'none',
+      level: 190,
+      skills: { unarmed: 190, force: 190, dodge: 160, parry: 170 },
+      enable: { unarmed: 'unarmed', parry: 'parry', force: 'force' },
+      gold: [2400, 5200],
+      drops: [
+        { item: 'lock-tower-seal', chance: 1 },
+        { item: 'common/jindan-pill', chance: 0.5 },
+        { item: 'common/neili-pill', chance: 0.5 },
+      ],
+      flags: ['elite'],
+      chat: { chance: 0.03, lines: ['*喉間滾出一串含糊的低吼，骨甲縫裡滲出黑氣。', '塔……鎮不住……'] },
+      abilities: [
+        { name: '妖爪裂石', kind: 'damage', mult: 2.4, chance: 0.16, msg: '$N骨爪一沉，帶著腥風抓向$n胸口，石屑與黑氣一齊迸散！' },
+      ],
+    },
+
+    'lock-tower-guardian': {
+      name: '守塔妖將',
+      title: '鎖妖塔・守關妖將',
+      ids: ['tower guardian', 'lock guardian', '守塔妖將', '妖將', '守關妖將'],
+      desc: '比尋常妖卒高出半個身子，渾身披著釘滿符釘的殘甲，手中巨刃比人還長。牠立在第四層封印陣中央，一步不移，彷彿那座裂了陣眼的石台就是牠最後的疆土。',
+      gender: 'none',
+      level: 220,
+      skills: { blade: 220, unarmed: 210, force: 220, dodge: 180, parry: 200 },
+      enable: { blade: 'blade', parry: 'parry', force: 'force' },
+      gold: [6000, 10000],
+      drops: [
+        { item: 'lock-tower-seal', chance: 1 },
+        { item: 'common/yuanying-fruit', chance: 0.5 },
+        { item: 'common/comet-crystal', chance: 0.5 },
+      ],
+      flags: ['elite'],
+      chat: { chance: 0.03, lines: ['*巨刃拖過石台，留下一道刺目的白痕。', '符在，陣在；陣在，吾在。'] },
+      abilities: [
+        { name: '殘甲巨刃', kind: 'damage', mult: 2.7, chance: 0.16, msg: '$N拖著巨刃一步踏前，刃鋒自下而上撩起，帶起一道悽厲的白光直劈$n！' },
+        { name: '守關咆哮', kind: 'aoe', mult: 1.6, chance: 0.12, msg: '$N仰天咆哮，滿層妖氣化作無形氣浪向四周碾壓，石壁上的符紙同時獵獵作響！' },
+      ],
+    },
+
+    'lock-tower-king': {
+      name: '鎮獄妖王',
+      title: '蜀山鎖妖塔・鎮獄妖王',
+      ids: ['lock tower king', 'prison demon king', '鎮獄妖王', '妖王', '鎖妖塔妖王'],
+      desc: '被九條符鏈鎖在塔心千年的妖王，軀體時而凝實、時而化作翻湧的黑霧。七條符鏈已被生生掙斷，只剩肩上兩條還在苦苦支撐；牠微微抬眼，整座鎖妖塔的妖氣都隨著那一息起伏。',
+      gender: 'male',
+      level: 255,
+      skills: { unarmed: 255, force: 255, dodge: 230, parry: 235, blade: 245 },
+      enable: { unarmed: 'unarmed', parry: 'parry', force: 'force' },
+      gold: [20000, 32000],
+      drops: [
+        { item: 'zhenyao-pearl', chance: 1 },
+        { item: 'common/comet-core', chance: 1 },
+        { item: 'common/yuanying-fruit', chance: 1 },
+        { item: 'lock-tower-seal', chance: 1 },
+      ],
+      flags: ['boss'],
+      chat: { chance: 0.03, lines: ['*肩上符鏈發出不堪重負的呻吟，妖氣如潮水般漫過塔心。', '千年了……你們蜀山，就只會用鏈子說話？'] },
+      abilities: [
+        { name: '鎮獄妖爪', kind: 'damage', mult: 3.0, chance: 0.16, msg: '$N五指暴長數尺，黑氣凝成爪形，帶著撕裂空間的厲嘯直取$n心口！' },
+        { name: '萬妖噬心', kind: 'aoe', mult: 1.8, chance: 0.14, msg: '$N仰首一嘯，塔心黑霧剎那間炸散，無數妖影張口撲向四周生靈！' },
+      ],
+    },
+
+    // ---------- 東海龍宮 ----------
+    'coral-guard': {
+      name: '東海巡邏水將',
+      title: '東海龍宮・巡邏水將',
+      ids: ['coral guard', 'sea guard', '東海巡邏水將', '水將', '巡邏水將'],
+      desc: '身披青碧鱗甲的東海巡邏水將，手持三叉珊瑚戟，腳踏水流立在珊瑚廊下。他們奉東海龍王之命守衛龍宮外圍，對擅闖者先喝問來意，若答不出便會挺戟相向。',
+      gender: 'male',
+      level: 175,
+      skills: { blade: 175, unarmed: 170, force: 175, dodge: 160, parry: 165 },
+      enable: { blade: 'blade', parry: 'parry', force: 'force' },
+      gold: [2000, 4200],
+      drops: [
+        { item: 'common/yuanying-fruit', chance: 0.25 },
+        { item: 'common/jindan-pill', chance: 0.5 },
+        { item: 'common/comet-crystal', chance: 0.2 },
+      ],
+      flags: ['elite'],
+      chat: { chance: 0.03, lines: ['*三叉戟往地上一頓，水波盪開一圈。', '龍宮重地，來者通名。'] },
+      abilities: [
+        { name: '珊瑚戟刺', kind: 'damage', mult: 2.3, chance: 0.16, msg: '$N三叉戟挾著水流直刺而出，戟尖的珊瑚光在半途炸開$n的護體真氣！' },
+      ],
+    },
+
+    'east-sea-dragon-king': {
+      name: '東海龍王',
+      title: '東海龍宮・水晶龍王',
+      ids: ['east sea dragon king', 'dragon king', '東海龍王', '龍王', '水晶龍王'],
+      desc: '東海龍王端坐水晶龍王殿上，龍角分岔如珊瑚，長鬚垂至膝前，一身龍袍繡著四海潮紋。牠掌東海潮汐與水族興衰，談吐間海眼的水流都隨之應聲；心性卻如深海般難測，時而威嚴如雷，時而笑語如波。',
+      gender: 'male',
+      level: 300,
+      skills: { spells: 300, force: 300, unarmed: 290, dodge: 260, parry: 270 },
+      enable: { spells: 'spells', parry: 'parry', force: 'force' },
+      gold: [30000, 45000],
+      drops: [
+        { item: 'dragon-king-scale', chance: 1 },
+        { item: 'common/comet-core', chance: 1 },
+        { item: 'common/yuanying-fruit', chance: 0.8 },
+      ],
+      flags: ['boss'],
+      chat: { chance: 0.03, lines: ['*龍鬚無風自動，殿上夜明珠的光隨之一暗。', '東海不是什麼人都能來的地方。', '潮起潮落，自有定數。'] },
+      ask: {
+        '東海|龍宮|龍王|龍鱗': '此乃東海龍宮。水晶龍王殿後方是海眼，連通蓬萊仙島的潮脈；你若只為見識而來，本王不會為難，若要動手——龍宮可不是陸上的門派。',
+        '鎖妖塔|妖王': '鎖妖塔在蓬萊仙島北面，塔裡那頭妖王比本王還早三千年。你想去鎮它，先問清楚自己扛不扛得住那股妖氣。',
+      },
+      abilities: [
+        { name: '東海怒濤', kind: 'aoe', mult: 2.0, chance: 0.15, msg: '$N龍袍一揮，海眼深處掀起萬丈怒濤，墨藍水牆自殿頂傾瀉而下砸向四周！' },
+        { name: '龍王吐息', kind: 'damage', mult: 3.2, chance: 0.16, msg: '$N張口噴出一道凝成實質的水藍龍息，所過之處空氣都結成冰晶，直貫$n！' },
+      ],
+    },
+
+    // ---------- 天界・南天門・凌霄寶殿 ----------
+    'erlang': {
+      name: '二郎神',
+      title: '天界・南天門守將',
+      ids: ['erlang', 'erlang shen', '二郎神', '二郎真君', '二朗神'],
+      desc: '二郎神楊戩披一領銀河戰甲，腰懸三尖兩刃刀，立在玉柱盤龍的南天門前。額間天眼一張一闔，似能照破三界虛妄；他神情冷峻，卻不是不講道理的神將，只問來者可曾想清楚為何而戰。',
+      gender: 'male',
+      level: 433,
+      skills: { sword: 433, force: 433, dodge: 420, parry: 425, unarmed: 410, 'taiyi-force': 433, 'flying-sword': 433, 'shrink-earth': 420 },
+      enable: { force: 'taiyi-force', sword: 'flying-sword', parry: 'flying-sword', dodge: 'shrink-earth' },
+      weapon: 'taigu-sword',
+      gold: [60000, 90000],
+      drops: [
+        { item: 'common/comet-core', chance: 0.8 },
+        { item: 'common/yuanying-fruit', chance: 0.8 },
+      ],
+      flags: ['spar'],
+      chat: {
+        chance: 0.03,
+        lines: [
+          '*額間天眼微睜，一道淡金神光掃過來人周身。',
+          '南天門後是凌霄寶殿，再往上，便是九重天劫。',
+          '想問天劫，先問自己的心。',
+        ],
+      },
+      ask: {
+        '九重天劫|天劫|凌霄|問道': '九重天劫不是九道雷，是九重問心。凌霄寶殿鎮著雷部天將，你若要登殿問道，先問過張三豐、王重陽、掃地僧與獨孤求敗四位的道心，再來尋我。',
+        '雷部|天將|哪吒': '哪吒守在凌霄寶殿，雷部天將也在那裡。你若能過他那一關，再到西方極樂問釋迦牟尼，九重天劫才算有了著落。',
+      },
+      abilities: [
+        { name: '天眼・三尖兩刃', kind: 'damage', mult: 3.0, chance: 0.16, msg: '$N額間天眼暴睜，三尖兩刃刀破空而出，刀光如一道銀河直斬$n命門！' },
+      ],
+    },
+
+    'nezha': {
+      name: '哪吒',
+      title: '天界・凌霄寶殿護法',
+      ids: ['nezha', 'ne zha', '哪吒', '三太子', '哪吒三太子'],
+      desc: '哪吒腳踏風火雙輪，身披蓮花鎧甲，手中火尖槍斜指地面，槍尖紅纓仍在輕輕飄動。他面龐稚氣未脫，眼神卻比天界任何老將都亮；說起話來快人快語，最不耐煩那些彎彎繞繞的規矩。',
+      gender: 'male',
+      level: 428,
+      skills: { unarmed: 428, force: 428, dodge: 425, parry: 420, sword: 420, 'taiyi-force': 428, 'flying-sword': 420, 'shrink-earth': 425 },
+      enable: { force: 'taiyi-force', sword: 'flying-sword', parry: 'flying-sword', dodge: 'shrink-earth' },
+      gold: [50000, 80000],
+      drops: [{ item: 'common/comet-core', chance: 0.7 }, { item: 'common/yuanying-fruit', chance: 0.8 }],
+      flags: ['spar'],
+      chat: {
+        chance: 0.03,
+        lines: [
+          '*風火輪轉了半圈，赤紅殘影在白玉地上拖出一道光弧。',
+          '雷部天將那傢伙只認戟不認人，你小心些。',
+          '問路可以，動手也行，別磨蹭！',
+        ],
+      },
+      ask: {
+        '雷部|天將|天劫|凌霄': '殿中央那位就是雷部天將，戟上電光不是擺著好看的。你先跟他過一招，能站著走到佛祖面前，再說九重天劫。',
+        '哪吒|風火輪|火尖槍': '我叫哪吒，陳塘關李靖的兒子。不過現在是天界護法，不是來管凡間閒事的——你若要問天劫，先贏過殿裡那位再說。',
+      },
+      abilities: [
+        { name: '風火輪・火尖槍', kind: 'aoe', mult: 1.9, chance: 0.15, msg: '$N腳下風火輪驟然加速，火尖槍挽出一道赤紅槍花，烈焰繞著$n盤旋炸開！' },
+        { name: '蓮花化身', kind: 'damage', mult: 2.8, chance: 0.14, msg: '$N周身蓮花鎧甲片片綻開，金光與火焰纏上槍尖，一槍直刺$n胸口！' },
+      ],
+    },
+
+    'heaven-general': {
+      name: '雷部神將',
+      title: '凌霄寶殿・雷部神將',
+      ids: ['heaven general', 'thunder general', '雷部神將', '雷將', '神將'],
+      desc: '雷部神將按戟立在凌霄寶殿中央，青金甲冑上纏著細密的電弧，戟尖每一次輕顫，殿外的雲層便應聲亮起一線紫電。他不問來歷、不聽辯解，只認凌霄殿前這一場試煉。',
+      gender: 'male',
+      level: 438,
+      skills: { blade: 438, force: 438, dodge: 425, parry: 430, unarmed: 420 },
+      enable: { blade: 'blade', parry: 'parry', force: 'force' },
+      weapon: 'taigu-sword',
+      gold: [60000, 90000],
+      drops: [
+        { item: 'common/comet-core', chance: 1 },
+        { item: 'common/yuanying-fruit', chance: 1 },
+        { item: 'common/comet-crystal', chance: 0.8 },
+      ],
+      flags: ['elite'],
+      chat: { chance: 0.02, lines: ['*戟尖電弧一閃，映得白玉階一片冷紫。', '過戟，再問天。'] },
+      abilities: [
+        { name: '九天雷戟', kind: 'damage', mult: 3.2, chance: 0.16, msg: '$N雷戟斜指天空，一道紫電自雲端貫入戟尖，化作雷矛直射$n！' },
+        { name: '雷部天罰', kind: 'aoe', mult: 1.9, chance: 0.14, msg: '$N將雷戟往地上一頓，凌霄寶殿四周雲層同時炸響，暴烈雷光如雨落下！' },
+      ],
     },
 
     'innkeeper': {
@@ -1204,6 +1624,59 @@ const zoneData = {
       value: 15000,
       weight: 2,
     },
+    // ---------- 蜀山鎖妖塔・東海龍宮・天界考驗新增物品 ----------
+    'lock-tower-seal': {
+      name: '鎮妖符',
+      ids: ['lock tower seal', 'seal', 'talisman', '鎮妖符', '鎮魔符', '妖符'],
+      unit: '張',
+      desc: '蜀山鎖妖塔歷代掌門以丹火重畫的鎮妖符，符紙邊緣泛著暗金，朱砂紋路隱隱流轉。集齊三張，便可請蓬萊丹藥長老封住鎮獄妖王最後兩條符鏈。',
+      type: 'misc',
+      value: 0,
+      weight: 0,
+      flags: ['quest'],
+    },
+
+    'zhenyao-pearl': {
+      name: '鎮獄妖丹',
+      ids: ['zhenyao pearl', 'demon pearl', '鎮獄妖丹', '妖丹', '鎮獄珠'],
+      unit: '顆',
+      desc: '鎮獄妖王千年妖力凝成的妖丹，漆黑中透著一點暗金，握在手中能感到沉甸甸的妖氣與封印之力彼此糾纏。',
+      type: 'misc',
+      value: 28000,
+      weight: 1,
+    },
+
+    'dragon-king-scale': {
+      name: '東海龍鱗',
+      ids: ['east sea dragon scale', 'dragon scale', 'dragon king scale', '東海龍鱗', '龍鱗'],
+      unit: '片',
+      desc: '東海龍王蛻下的護心龍鱗，幽藍如深海寒鐵，鱗面潮紋流轉不息，是煉製水屬法寶與高階護具的稀世材料。',
+      type: 'misc',
+      value: 22000,
+      weight: 1,
+    },
+
+    'heaven-trial-seal': {
+      name: '九重天劫印',
+      ids: ['heaven trial seal', 'tribulation seal', '九重天劫印', '天劫印'],
+      unit: '枚',
+      desc: '雷部天將所鎮的凌霄試煉印，印面刻著九道相疊的雲雷紋。唯有通過四問與凌霄雷戟試煉者，方能得此印為證，前往大雷音寺聆聽九重天劫。',
+      type: 'misc',
+      value: 36000,
+      weight: 1,
+    },
+
+    'lingxiao-robe': {
+      name: '凌霄問道袍',
+      ids: ['lingxiao robe', 'heaven robe', '凌霄問道袍', '問道袍', '凌霄袍'],
+      unit: '件',
+      desc: '以凌霄寶殿雲霞與雷部殘光織成的問道法袍，衣袂間似有星河流轉，披上身時心念自清，天劫雷火難侵。',
+      type: 'armor',
+      armor: { slot: 'body', ac: 30 },
+      value: 65000,
+      weight: 4,
+    },
+
   },
 
   story: {
@@ -1258,7 +1731,7 @@ const zoneData = {
       {
         title: '無盡太虛二轉關',
         desc: '穿過飛昇劫台踏入無盡太虛，擊敗終極天神「二轉守護天神・望天涯」。',
-        goal: { type: 'kill', target: 'wang-tianya', count: 1 },
+        goal: { type: 'duel', target: 'wang-tianya', count: 1 },
         done: '辟邪劍影、六脈神劍與怒海狂濤盡數為你所破！望天涯拱手長笑，星河霞光灌頂而下——二轉飛昇之關已破！速回揚州武廟向南賢覆命吧！',
         reward: { exp: 65000, pot: 15000, gold: 22000 },
       },
@@ -1362,7 +1835,7 @@ const zoneData = {
         {
           title: '劍塚試劍',
           desc: '渡海回少林，西行經揚州武廟到武當山，往北過終南山・重陽宮，進深谷・獨孤劍塚擊敗獨孤求敗。他不先動手，但出手極快。',
-          goal: { type: 'kill', target: 'w-xiuzhen/dugu-qiubai', count: 1 },
+          goal: { type: 'duel', target: 'w-xiuzhen/dugu-qiubai', count: 1 },
           done: '最後一招交錯，劍魂手中的枯木劍斷成兩截。他望著斷劍良久，從劍匣底抽出一卷泛黃的殘卷拋給你，轉身面向石碑，不再言語。',
           reward: { exp: 40000, pot: 10000, gold: 12000, items: ['w-xiuzhen/dugu-sword-manual'] },
         },
@@ -1376,6 +1849,123 @@ const zoneData = {
       ],
       finale: '劍塚的石碑前少了一卷書，多了一道新的劍痕。藏經閣裡，掃地僧在書架的空位上擺了一小截枯枝。',
       thanks: '阿彌陀佛，那卷書在施主手上，比壓在劍匣裡好。',
+    },
+    {
+      id: 'w-xiuzhen-lock-tower',
+      title: '鎖妖塔鎮魔',
+      giver: 'wine-sword-immortal',
+      topic: '鎖妖塔|蜀山|妖氣|鎮魔|任務',
+      min: 180,
+      levels: '180–260',
+      intro: '酒劍仙仰頭灌下一口仙釀，葫蘆卻在半空停住：「蓬萊北面那座蜀山鎖妖塔，近來妖氣沖得連雲海都發黑。第七層的鎮獄妖王已掙斷七條符鏈，只剩兩條撐著。你若有膽，先去塔門瞧瞧；塔裡巡塔妖卒身上帶著鎮妖符，集齊三張，再找仙市裡的蓬萊丹藥長老重畫符膽。別逞強，第四層那守塔妖將可不是紙糊的。」',
+      steps: [
+        {
+          title: '醉仙亭問塔',
+          desc: '在蓬萊仙島・醉仙亭向「酒劍仙」打聽鎖妖塔的妖氣與封印（ask 酒劍仙 about 鎖妖塔）。',
+          goal: { type: 'ask', npc: 'w-xiuzhen/wine-sword-immortal', topic: '鎖妖塔|妖氣|封印' },
+          done: '酒劍仙用葫蘆嘴指了指北面黑霧：「塔門就在醉仙亭正北。第一層有妖卒巡塔，你順手從牠們身上取鎮妖符；第四層的守塔妖將攔著上樓的路，第七層才是鎮獄妖王。集齊三張符，去南面仙市找蓬萊丹藥長老。」',
+          reward: { exp: 30000, pot: 8000, gold: 8000 },
+        },
+        {
+          title: '踏入鎖妖塔',
+          desc: '從醉仙亭往北，踏入蜀山鎖妖塔第一層・鎮門（往北進塔）。',
+          goal: { type: 'enter', room: 'w-xiuzhen/lock-tower-1' },
+          done: '塔門在你身後轟然合攏，石壁上的鎮妖符紋一齊亮了一瞬，又暗了下去。塔內寒氣順著腳底往上爬，遠處傳來鎖鏈拖過石階的聲響。',
+          reward: { exp: 32000, pot: 8000, gold: 8000 },
+        },
+        {
+          title: '破守塔妖將',
+          desc: '沿鎖妖塔盤旋石階往上到第四層・守關台，擊敗守塔妖將。',
+          goal: { type: 'kill', target: 'w-xiuzhen/lock-tower-guardian', count: 1 },
+          done: '守塔妖將的殘甲寸寸碎裂，巨刃落地發出沉悶的一聲。牠身後通往第五層的石階終於露了出來，陣眼殘存的光也穩了些。',
+          reward: { exp: 60000, pot: 15000, gold: 16000 },
+        },
+        {
+          title: '集鎮妖符',
+          desc: '在鎖妖塔各層擊敗巡塔妖卒，收集 3 張鎮妖符。',
+          goal: { type: 'collect', item: 'w-xiuzhen/lock-tower-seal', count: 3 },
+          done: '三張鎮妖符在你掌中疊成一摞，符紙邊緣的暗金紋路彼此呼應，隱隱拼出一個完整的「鎮」字。塔壁上的妖氣似乎都往後退了半寸。',
+          reward: { exp: 60000, pot: 15000, gold: 16000 },
+        },
+        {
+          title: '丹藥長老封符',
+          desc: '帶著鎮妖符回蓬萊仙市・丹藥街，交給蓬萊丹藥長老重畫符膽（give 鎮妖符 to 蓬萊丹藥長老）。',
+          goal: { type: 'give', npc: 'w-xiuzhen/penglai-elder', item: 'w-xiuzhen/lock-tower-seal' },
+          done: '蓬萊丹藥長老接過符紙，在丹爐上飛快一燎，又以丹火在符膽處點了三下：「成了。這道符膽能暫鎖妖王一條鏈；你上第七層時，趁它肩上符鏈還亮著，先破它妖爪。記住，妖王喘氣時便是下一擊要落，別硬接。」',
+          reward: { exp: 50000, pot: 12000, gold: 14000 },
+        },
+        {
+          title: '鎮獄妖王',
+          desc: '回到蜀山鎖妖塔，一路往上升到第七層・鎮獄殿，擊敗鎮獄妖王。',
+          goal: { type: 'kill', target: 'w-xiuzhen/lock-tower-king', count: 1 },
+          done: '最後一條符鏈在妖王肩頭崩斷，卻不是向外的束縛，而是你以丹火重畫的符膽反鎖住了牠的妖心。鎮獄妖王仰天長嘯，黑霧自塔心翻湧而出，又在月光中寸寸消散，只餘一顆暗金妖丹靜靜落在石台上。',
+          reward: { exp: 120000, pot: 30000, gold: 36000, items: ['w-xiuzhen/zhenyao-pearl', 'common/comet-core'], title: '鎖妖鎮魔使' },
+        },
+      ],
+      finale: '蜀山鎖妖塔的妖氣自塔頂散盡，蓬萊仙島的雲海重新透出天光。丹藥街的丹爐沸了一整夜，酒劍仙把那顆鎮獄妖丹掛在葫蘆旁，逢人便說這是個不知天高地厚的後生從第七層帶下來的。',
+      thanks: '酒劍仙晃了晃葫蘆：「妖王鎮住了，塔也安靜了。往後若想問九重天劫，去天界南天門找二郎神吧。」',
+    },
+    {
+      id: 'w-xiuzhen-heaven-trial',
+      title: '九重天劫・問道凌霄',
+      giver: 'erlang',
+      topic: '九重天劫|問道凌霄|凌霄天劫|任務',
+      min: 300,
+      levels: '300–445',
+      intro: '二郎神立在南天門前，額間天眼微睜，目光掃過來人周身：「九重天劫不是九道雷，而是九重問心。凌霄寶殿鎮著雷部天將，你若要登殿問道，先去問過四位道友：武當張三豐、全真王重陽、少林掃地僧，以及劍塚獨孤求敗。四問過後，回凌霄寶殿過雷部天將那一關，再到西方極樂大雷音寺見釋迦牟尼。去吧，天門已為你開了一線。」',
+      steps: [
+        {
+          title: '南天門問劫',
+          desc: '在天界・南天門向二郎神請問九重天劫與凌霄試煉（ask 二郎神 about 九重天劫）。',
+          goal: { type: 'ask', npc: 'w-xiuzhen/erlang', topic: '九重天劫|天界考驗|凌霄' },
+          done: '二郎神抬手一指西方：「先回武當山問張三豐。他守的是『心』；王重陽守的是『氣』；掃地僧守的是『因果』；獨孤求敗守的是『劍』。四問缺一不可。」',
+          reward: { exp: 50000, pot: 12000, gold: 12000 },
+        },
+        {
+          title: '武當問心',
+          desc: '回武當山・凌霄宮，向張三豐請問九重天劫的「問心」一關（ask 張三豐 about 九重天劫）。',
+          goal: { type: 'ask', npc: 'w-xiuzhen/zhang-sanfeng', topic: '九重天劫|問心|天劫' },
+          done: '張三豐拂塵輕掃，太極石台上的陰陽魚緩緩轉動：「劫雷落時，心中先起一念。念若不動，雷便只是雷。記住，是以靜制動。」',
+          reward: { exp: 55000, pot: 14000, gold: 14000 },
+        },
+        {
+          title: '重陽問道',
+          desc: '前往終南山・重陽宮，向王重陽請教先天一氣如何面對九重天劫（ask 王重陽 about 九重天劫）。',
+          goal: { type: 'ask', npc: 'w-xiuzhen/wang-chongyang', topic: '九重天劫|九重|問道|天劫' },
+          done: '王重陽負手望向終南雲海：「先天一氣不在硬抗，在與天地同息。雷劫來時，別把自己的氣先亂了。」',
+          reward: { exp: 55000, pot: 14000, gold: 14000 },
+        },
+        {
+          title: '少林問因果',
+          desc: '回嵩山少林・藏經閣，向掃地僧請教九重天劫中的因果一關（ask 掃地僧 about 九重天劫）。',
+          goal: { type: 'ask', npc: 'w-xiuzhen/sweeping-monk', topic: '九重天劫|九重|因果|天劫' },
+          done: '掃地僧放下竹掃，合十道：「施主一路走來，所殺所救、所執所捨，皆在劫中。雷部天將那一戟，問的不是武功，是施主敢不敢認自己的因果。」',
+          reward: { exp: 60000, pot: 15000, gold: 15000 },
+        },
+        {
+          title: '劍塚問劍',
+          desc: '前往深谷・獨孤劍塚，向獨孤求敗請教九重天劫中的「問劍」（ask 獨孤求敗 about 九重天劫）。',
+          goal: { type: 'ask', npc: 'w-xiuzhen/dugu-qiubai', topic: '九重天劫|無劍|問劍|天劫' },
+          done: '獨孤求敗看著塚前枯木劍，許久才道：「無劍勝有劍，不是手中無劍，是心中無懼。去吧，雷部天將的戟，破不了坦然一劍。」',
+          reward: { exp: 65000, pot: 16000, gold: 16000 },
+        },
+        {
+          title: '凌霄破雷部',
+          desc: '由南天門走過金橋，進入天界・凌霄寶殿，擊敗守在殿前的雷部天將。',
+          goal: { type: 'kill', target: 'w-xiuzhen/heaven-general', count: 1 },
+          done: '雷部天將的雷戟在最後一擊中折斷，漫天電光如潮水般退回雲層。他單膝跪地，抬手一引，凌霄寶殿的雲門緩緩打開：「四問已過，戟關已破。去西方極樂，謁見佛祖吧。」',
+          reward: { exp: 130000, pot: 32000, gold: 40000 },
+        },
+        {
+          title: '靈山問道',
+          desc: '回到西方極樂・大雷音寺，向釋迦牟尼請問九重天劫的最終一問（ask 釋迦牟尼 about 九重天劫）。',
+          goal: { type: 'ask', npc: 'w-xiuzhen/shakyamuni', topic: '九重天劫|九重|天劫|凌霄|問道' },
+          done: '釋迦牟尼垂目微笑，九品蓮台湧出無量金光：「四問已過，雷關已破，汝心已明。九重天劫不在天上，在汝每一步不曾退轉的路上。」金光凝成一件凌霄問道袍與一枚九重天劫印，緩緩落在你手中。',
+          reward: { exp: 150000, pot: 35000, gold: 50000, items: ['w-xiuzhen/lingxiao-robe', 'w-xiuzhen/heaven-trial-seal', 'common/comet-core'], title: '凌霄問道者' },
+        },
+      ],
+      finale: '凌霄寶殿的雲門大開，一道金橋自南天門延伸至西方極樂。二郎神按刀而立，哪吒踏輪大笑；雷部天將收戟入鞘，與你隔空一禮。九重天劫未落，可你的道心已先過了一重。',
+      thanks: '二郎神額間天眼微收，難得露出一點笑意：「九重天劫，你已過了最難的一問。往後的路，自己走吧。」',
     },
   ],
 };

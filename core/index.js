@@ -29,19 +29,35 @@ import ui from './daemons/ui.js';
 import service from './daemons/service.js';
 import require from './daemons/require.js';
 import sim from './daemons/sim.js';
+import shikigami from './daemons/shikigami.js';
+import track from './daemons/track.js';
+import wuxia from './daemons/wuxia.js';
+import escort from './daemons/escort.js';
+import jobtree from './daemons/jobtree.js';
+import enchant from './daemons/enchant.js';
+import formation from './daemons/formation.js';
+import treasure from './daemons/treasure.js';
 import std from './commands/std.js';
 import usr from './commands/usr.js';
 import skillCmds from './commands/skill.js';
 import worldCmds from './commands/world.js';
 import wiz from './commands/wiz.js';
 import navCmds from './commands/nav.js';
+import shikigamiCmds from './commands/shikigami.js';
+import trackCmds from './commands/track.js';
+import wuxiaCmds from './commands/wuxia.js';
+import kokCmds from './commands/kok.js';
+import treasureCmds from './commands/treasure.js';
+import rankingCmds from './commands/ranking.js';
 
 export function createWorld(opts = {}) {
   const w = new World(opts);
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
-  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz]) w.registerCommands(list);
+  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds]) w.registerCommands(list);
   w.load(opts.content || content);
+  // 遺跡寶箱／開鎖工具：在房間與模擬玩家生成後以 runtime 注入既有房間（不改 zone 原始檔）。
+  w.d.treasure.install(w);
   return w;
 }
 

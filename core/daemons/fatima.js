@@ -104,7 +104,8 @@ export default {
   認證碼：${f.code}
   MH 同步率：${Math.round(Math.min(1.5, 1 + f.affinity / 200) * 100)}%（她同乘時）
   ${this.present(p) ? '她就在你身邊。' : '她現在不在你身邊。'}
-指令：fatima talk（交談）、fatima stay／follow（待命／跟隨）、give 〈物品〉 to fatima（送禮）\n`);
+ 共鳴：能量 ${f.energy ?? 100}/100、冷卻 ${Math.max(0, (f.resonanceCd || 0) - this.world.pulses)} pulses；在 MH 上可用 resonance（攻擊共鳴）／resonance guard（代償防禦）／resonance status（詳情）。
+ 指令：fatima talk（交談）、fatima stay／follow（待命／跟隨）、give 〈物品〉 to fatima（送禮）\n`);
   },
 
   command(p, arg) {

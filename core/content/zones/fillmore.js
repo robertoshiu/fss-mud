@@ -1,6 +1,7 @@
+import { applyEastDreamExtras } from './extra-east-dream.js';
 // 第二行星「費摩爾帝國」：星團本體高階延伸區（設計書 §3 星團本體／fillmore）。
 // 由星港碼頭搭星際航線（fly）抵達；城內以皇都廣場為樞紐，騎士館、競技場、紅岩高地與觀星台各自成環。
-export default {
+const zoneData = {
   id: 'fillmore',
   name: '費摩爾帝國・皇都',
   reset: 900,
@@ -219,3 +220,7 @@ export default {
     },
   },
 };
+
+applyEastDreamExtras('fillmore', zoneData);
+
+export default zoneData;

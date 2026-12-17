@@ -202,6 +202,18 @@ export default [
       w.d.mecha.buy(me, s, arg);
     },
   },
+  {
+    name: 'refit', aliases: ['改裝', 'tuneup', 'tune-up', 'MH改裝'], free: true, usage: 'refit [engine|armor|sword|引擎|裝甲|光劍]', help: '在機庫改裝已搭乘的 MH：引擎（火力 +8%／階）、裝甲（裝甲 +12%／耐久 +10%／階）、光劍（雷射劍等，傷害 +10%／階），各 3 階，消耗星團幣與彗星碎晶／核晶；永久保留、不可重置。不加部位看現況與費用。',
+    fn(me, arg, w) {
+      return w.d.mecha.refit(me, arg);
+    },
+  },
+  {
+    name: 'resonance', aliases: ['共鳴', 'syncburst', 'sync-burst', '同步共鳴', 'sync'], free: true, usage: 'resonance [guard|status]（共鳴／sync burst）', help: '法提瑪同步共鳴：在 MH 上、法提瑪在身邊、同步率≥90%、能量≥30 且冷卻完成時，消耗 30 能量蓄勢。預設下一次 MH 攻擊必中並依性格倍率增傷（1.9–2.3 倍）；resonance guard 改為代償防禦，抵銷下一次擊毀座機的致命傷並回復部分氣血。每場戰鬥一次，冷卻 600 pulses。',
+    fn(me, arg, w) {
+      return w.d.mecha.resonance(me, arg);
+    },
+  },
   // ---------- 國家與社交 ----------
   {
     name: 'nation', aliases: ['國家'], usage: 'nation [found|invite|join|leave|kick|appoint|donate|disband|list]', help: '萬王之王的國家系統。',

@@ -32,7 +32,7 @@ const zoneData = {
     street: {
       name: '臨安大街',
       desc: '青石板鋪成的臨安大街熱鬧非凡，兩旁林立著龍井泉、慈心藥鋪、錢莊與臨安驛站，空氣裡混著茶香與鐵腥味。西邊就是俠客落腳必去的「春風樓」，東邊是龍門鏢局兼營的「臨安打鐵鋪」，北面是武林大會廣場，南邊回城門。',
-      exits: { south: 'town-gate', west: 'inn', east: 'smithy', north: 'plaza' },
+      exits: { south: 'town-gate', west: 'inn', east: 'smithy', north: 'plaza', southeast: 'xiangyang-alley' },
       flags: ['outdoor', 'city'],
       spawns: [{ npc: 'pastry-vendor', max: 1 }],
       details: {
@@ -43,7 +43,7 @@ const zoneData = {
     inn: {
       name: '春風樓',
       desc: '臨安城最具盛名的酒樓「春風樓」，大堂十餘張方桌座無虛席，燒刀子與滷牛肉香氣四溢。靠窗角落裡，一個衣衫落拓、腰懸朱紅酒葫蘆的青衫青年獨自痛飲，腳邊已倒了好幾個空罈，眼神卻清亮如出鞘利劍。東邊出門回臨安大街。',
-      exits: { east: 'street' },
+      exits: { east: 'street', north: 'meizhuang-gate' },
       flags: ['inn', 'city'],
       spawns: [{ npc: 'linghu', max: 1 }, { npc: 'waiter', max: 1 }],
       details: {
@@ -65,7 +65,7 @@ const zoneData = {
     plaza: {
       name: '臨安武林廣場',
       desc: '廣場正中搭著一座三丈擂台，台邊插滿少林、武當、華山、桃花島、晚月莊、威武營、丐幫等十餘門派大旗，卻有幾面被人扯落在地。擂台旁白玉石碑前，晚月莊開山祖師「迴音仙子 藍止萍」正輕撫長鞭記錄各派動態。南邊回大街，北面出臨安赴長江北渡口。廣場西邊是往衡山城的大路。',
-      exits: { south: 'street', north: 'crossroads', west: 'hengshan-town' },
+      exits: { south: 'street', north: 'crossroads', west: 'hengshan-town', east: 'royal-vault-entry' },
       flags: ['outdoor', 'city'],
       spawns: [{ npc: 'historian', max: 1 }],
       details: {
@@ -76,7 +76,7 @@ const zoneData = {
     crossroads: {
       name: '長江北渡口',
       desc: '出臨安北行來到江水浩蕩的長江北渡口，古道由此分岔：西邊通往險峻華山，西北官道赴嵩山少林寺，東北竹徑深處隱著晚月莊綠竹精舍，東邊則是陰沉肅殺的黑松林與黑木崖。地上散落著被撕碎的門派腰牌。南邊回臨安武林廣場。往北一條石階路通上泰山。',
-      exits: { south: 'plaza', west: 'huashan-foot', northwest: 'shaolin-gate', east: 'blackwood-foot', northeast: 'bamboo', north: 'taishan-path' },
+      exits: { south: 'plaza', west: 'huashan-foot', northwest: 'shaolin-gate', east: 'blackwood-foot', northeast: 'bamboo', north: 'taishan-path', southeast: 'wubagang-foot' },
       flags: ['water', 'outdoor'],
       spawns: [{ npc: 'renegade', max: 2 }, { npc: 'cult-disciple', max: 1 }],
       details: {
@@ -428,6 +428,163 @@ const zoneData = {
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'tr-snow-leopard', max: 1 }],
     },
+
+    'meizhuang-gate': {
+      name: '梅莊・湖岸石門',
+      desc: '臨安春風樓北面，穿過一道遍植老梅的長堤，西湖的煙波便鋪展在眼前。湖岸盡頭有一座青石砌成的小莊，門楣上題著「梅莊」二字，門前泊著一葉烏篷小舟。南邊沿堤可回春風樓，北面石階通向莊中庭院。',
+      exits: { south: 'inn', north: 'meizhuang-courtyard' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'meizhuang-steward', max: 1 }],
+      details: {
+        '石門|梅莊|莊': '石門兩側刻著一副對聯：「琴棋書畫皆兵法，梅蘭竹菊盡人情。」字跡清瘦，像是莊中主人親手所題。',
+        '小舟|西湖|長堤': '烏篷小舟靜靜泊在岸邊，船頭放著一壺酒與一支竹笛；湖面上霧氣未散，遠處雷峰塔的影子若隱若現。',
+      },
+    },
+
+    'meizhuang-courtyard': {
+      name: '梅莊・中庭',
+      desc: '梅莊中庭不大，卻布置得極為雅致：青石鋪地，四角各有一株老梅，花影落在月洞門上。正廳的門緊閉著，東西兩側分別是琴室與棋軒，北面一道迴廊通往書齋；畫閣可由棋軒北面小門前往。南邊石階回湖岸石門。',
+      exits: { south: 'meizhuang-gate', west: 'meizhuang-qin', east: 'meizhuang-qi', north: 'meizhuang-shu' },
+      flags: ['outdoor', 'safe'],
+      spawns: [{ npc: 'meizhuang-maid', max: 1 }],
+      details: {
+        '老梅|花影|月洞門': '四株老梅各有姿態：一株如龍探海，一株似鶴獨立，花瓣落在青石上，被風吹成四個淡淡的字。',
+        '迴廊|正廳|月洞門': '正廳門上掛著一把大銅鎖，迴廊的窗欞後隱約透出墨香與琴聲，卻聽不真切。',
+      },
+    },
+
+    'meizhuang-qin': {
+      name: '梅莊・琴室',
+      desc: '琴室臨湖而建，三面開窗，湖風帶著梅香穿堂而過。室中一張古琴橫陳案上，琴弦在日光下泛著微光，案邊香爐裡燃著一線沉香。東邊月洞門回中庭；琴聲似乎剛停不久，餘韻還留在樑間。',
+      exits: { east: 'meizhuang-courtyard' },
+      flags: ['city'],
+      spawns: [{ npc: 'huangzhonggong', max: 1 }],
+      details: {
+        '古琴|琴弦|香爐': '古琴的漆面已有細密裂紋，琴腹刻著「廣陵」二字；香爐裡的沉香燒到一半，灰燼彎彎的，像一筆未寫完的簪花小楷。',
+        '湖|窗|梅香': '透過臨湖的木窗，可以看見湖面薄霧中有一葉小舟輕輕划過，船尾拖出一道長長的水痕。',
+      },
+    },
+
+    'meizhuang-qi': {
+      name: '梅莊・棋軒',
+      desc: '棋軒的窗上糊著素紙，室內光線柔和。正中一方棋盤，黑白棋子錯落，似乎下到中盤；棋盤旁放著兩罐棋子與一本翻到一半的棋譜。西邊月洞門通中庭，北面小門通往畫閣。',
+      exits: { west: 'meizhuang-courtyard', north: 'meizhuang-hua' },
+      flags: ['city'],
+      spawns: [{ npc: 'heibaizi', max: 1 }],
+      details: {
+        '棋盤|黑白子|棋譜': '棋盤上的白子被黑子圍住一大片，卻在角落留著一個不起眼的劫；棋譜的頁角寫著一行小字：「棄子爭先，捨小就大。」',
+        '窗|素紙|棋子': '素紙窗欞上畫著幾枝墨梅，枝幹蒼勁，花瓣卻只點了一半，像是主人下棋下到興起便忘了畫完。',
+      },
+    },
+
+    'meizhuang-shu': {
+      name: '梅莊・書齋',
+      desc: '書齋裡四壁都是書架，架上古籍、字帖、琴譜與棋譜雜陳，案頭一方端硯，硯池裡的墨還泛著濕意。推開北窗，能看見梅莊後園的竹影與一角湖光。南邊月洞門回中庭。',
+      exits: { south: 'meizhuang-courtyard' },
+      flags: ['city'],
+      spawns: [{ npc: 'tubi-weng', max: 1 }],
+      details: {
+        '書架|古籍|字帖': '書架最上層擺著一部手抄的《棋經》，書頁裡夾著不少寫滿批註的紙條；旁邊卻又立著半排刀譜，書脊都磨得發亮。',
+        '端硯|墨|案': '端硯的墨池裡墨汁濃黑，旁邊的毛筆筆尖濕潤，筆架下的宣紙上寫著兩個狂放的大字：「破局」。',
+      },
+    },
+
+    'meizhuang-hua': {
+      name: '梅莊・畫閣',
+      desc: '畫閣建在湖面之上，四面垂著竹簾，透過竹簾的縫隙可以看到湖水在腳下輕輕晃動。閣中懸著一幅巨大的水墨山水，畫中湖心有一座小島，島上卻用朱砂點了一座沒有題名的樓閣。南邊通向棋軒，地上的木板有一道暗門，通往湖底地牢。',
+      exits: { south: 'meizhuang-qi', down: 'meizhuang-dungeon' },
+      flags: ['city'],
+      spawns: [{ npc: 'danqing-sheng', max: 1 }],
+      details: {
+        '山水|畫|朱砂': '水墨山水畫得極盡空靈，唯有湖心小島上那座朱砂樓閣格外鮮明，像是畫者刻意留下的一個破綻。',
+        '暗門|木板|湖底': '暗門藏在山水畫下的木板間，掀開來是一道向下的石階，水氣混著鐵銹味從地底湧上來。',
+      },
+    },
+
+    'meizhuang-dungeon': {
+      name: '梅莊・湖底地牢',
+      desc: '石階往下走了數十級，便到了梅莊的湖底地牢。這裡原是莊中藏酒的地方，如今四壁卻嵌著粗大的鐵環與半截生銹鎖鏈，空氣濕冷，隱約能聽見湖水在石壁外拍打的聲音。牢房深處的陰影裡坐著一個披頭散髮的人影。上邊石階回畫閣。',
+      exits: { up: 'meizhuang-hua' },
+      flags: ['dark', 'nomh'],
+      spawns: [{ npc: 'renwo-xing', max: 1 }],
+      details: {
+        '鐵環|鎖鏈|石壁': '鐵環深深嵌在石壁裡，鎖鏈卻早已被扯斷；斷口參差不齊，像是有人用極強的內力硬生生掙開的。',
+        '湖水|石壁|牢房': '地牢一角滲著湖水，水珠順著石縫滴落，在寂靜中一聲一聲，像誰在慢慢數著歲月。',
+      },
+    },
+
+    'xiangyang-alley': {
+      name: '福州・向陽巷',
+      desc: '臨安大街東南的巷口立著一塊褪色的木牌，上面寫著「向陽巷」。巷子窄而深，兩旁是青磚馬頭牆，牆頭探出幾枝石榴，石板路上卻有一道早已發黑的舊血漬。西北邊可回臨安大街，北面巷尾是一戶掛著白燈籠的老宅。',
+      exits: { northwest: 'street', north: 'fuwei-old-house' },
+      flags: ['outdoor', 'city'],
+      spawns: [{ npc: 'xiangyang-neighbor', max: 1 }],
+      details: {
+        '木牌|向陽巷|巷口': '木牌被風雨侵蝕得字跡模糊，只有「向陽」二字還看得清；牌角不知被誰用刀刻了一道深深的斜痕。',
+        '血漬|白燈籠|老宅': '巷尾老宅門上掛著兩盞白燈籠，燈籠紙上沒有寫字，只在中央點了一點朱砂，像是替誰戴著無聲的孝。',
+      },
+    },
+
+    'fuwei-old-house': {
+      name: '福威鏢局・向陽巷老宅',
+      desc: '老宅的大門虛掩著，門楣上「福威鏢局」的匾額已被人用刀劈成兩半，斜斜掛在一邊。院中一株老槐樹下落滿枯葉，正廳的一些家具被翻得亂七八糟，像是許久以前遭過一場大劫。西邊巷口可回向陽巷。',
+      exits: { south: 'xiangyang-alley' },
+      flags: ['city'],
+      spawns: [{ npc: 'lin-pingzhi', max: 1 }, { npc: 'ping-yizhi', max: 1 }, { npc: 'yu-canghai', max: 1 }],
+      details: {
+        '匾額|福威鏢局|刀痕': '斷成兩半的匾額上，「福威」二字尚存，「鏢局」的「鏢」字卻被刀鋒直直劈過，像是有人要把「福威」兩字硬生生從江湖上抹去。',
+        '老槐|枯葉|正廳': '老槐樹的枝幹粗得需兩人合抱，樹皮上刻著一道道劍痕；正廳地上散著翻倒的箱籠與半張燒焦的鏢旗。',
+      },
+    },
+
+    'wubagang-foot': {
+      name: '五霸岡・山腳',
+      desc: '長江北渡口東南有一片起伏的黃土岡地，岡下立著一塊缺了半邊的石碑，隱約可辨「五霸岡」三字。岡上竹林茂密，風穿竹林時發出低沉的嗚咽聲，像有人在暗處磨刀。西北邊可回長江北渡口，東邊山道通往岡頂。',
+      exits: { northwest: 'crossroads', east: 'wubagang-top' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'tian-boguang', max: 1 }],
+      details: {
+        '石碑|五霸岡|岡下': '石碑的斷口十分平整，像是被什麼利器一刀削斷；碑面其餘部分爬滿青苔，只能勉強辨出幾個模糊的名字。',
+        '竹林|山道|嗚咽': '竹林深處傳來隱隱的刀風聲；風一停，那聲音也跟著斷了，只剩下竹葉沙沙作響。',
+      },
+    },
+
+    'wubagang-top': {
+      name: '五霸岡・岡頂',
+      desc: '岡頂地勢開闊，幾塊巨大的青石被人削平，石上留著縱橫交錯的刀痕與劍孔。遠處可以看見長江像一條銀灰色的帶子蜿蜒向東，江風獵獵，吹得岡上野草伏倒一片。西邊山道可下山。',
+      exits: { west: 'wubagang-foot' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'mu-gaofeng', max: 1 }],
+      details: {
+        '青石|刀痕|劍孔': '青石平面上的刀痕深淺不一，最深的一道幾乎將石面劈成兩半；旁邊的劍孔卻細如針眼，像是另一個人以極快的劍法留下的。',
+        '長江|江風|野草': '江風從水面吹上岡頂，帶著潮濕的氣息；遠處有幾點帆影順流而下，轉眼便消失在煙波裡。',
+      },
+    },
+
+    'royal-vault-entry': {
+      name: '皇城密庫・甬道',
+      desc: '臨安武林廣場東面有一道不起眼的石階，走下去竟是一條青磚砌成的密道。甬道兩壁每隔幾步便嵌著一盞長明燈，燈火幽暗，隱約能聽見深處有滴水聲。西邊石階可回武林廣場，東面一扇鑄鐵大門通往藏寶密室。',
+      exits: { west: 'plaza', east: 'royal-vault-hall' },
+      flags: ['dark', 'nomh'],
+      spawns: [{ npc: 'vault-guard', max: 1 }],
+      details: {
+        '石階|青磚|長明燈': '青磚上刻著細密的防滑紋路，長明燈的火苗紋絲不動，像是剛有人添過燈油。',
+        '鑄鐵門|大門|滴水': '鑄鐵大門上鑄著兩條盤旋的龍，龍口各含一枚銅環；門縫裡滲出的風帶著一股陳舊的紙墨味。',
+      },
+    },
+
+    'royal-vault-hall': {
+      name: '皇城密庫・藏寶密室',
+      desc: '鑄鐵門後是一間寬敞的石室，四壁的鐵架上擺著一隻隻上了鎖的樟木箱，箱面貼著褪色的封條；地上的青磚被歲月磨得發亮。石室深處放著一張紫檀木案，案上攤著一幅未乾的水墨畫，畫的是臨安皇城的飛簷斗拱，旁邊用朱筆批了四個小字：「陰陽雙璧」。西邊鑄鐵門回甬道。',
+      exits: { west: 'royal-vault-entry' },
+      flags: ['dark', 'nomh'],
+      spawns: [{ npc: 'vault-captain', max: 1 }],
+      details: {
+        '樟木箱|封條|鐵架': '每隻木箱上都貼著封條，封條上的字跡有早有晚，最舊的一張已經發黃脆裂，隱約能辨出「先帝密詔」四字。',
+        '紫檀木案|水墨畫|批字': '水墨畫上的皇城飛簷畫得極為精細，唯有宮門處留了一點空白；朱筆批的「陰陽雙璧」四字力透紙背，墨跡未乾。',
+      },
+    },
+
   },
 
   npcs: {
@@ -717,7 +874,7 @@ const zoneData = {
         { item: 'common/neili-pill', chance: 0.3 },
         { item: 'common/zhuji-pill', chance: 0.08 },
       ],
-      flags: ['elite', 'aggressive'],
+      flags: ['elite', 'aggressive', 'spar'],
       abilities: [
         { name: '辟邪流星劍', kind: 'damage', mult: 2.1, chance: 0.15,
           msg: '$N身形驟然鬼魅般閃動，一招《辟邪劍法》「流星飛墮」，三道寒芒同時刺入$n要害！' },
@@ -818,7 +975,7 @@ const zoneData = {
         { item: 'common/jindan-pill', chance: 0.4 },
         { item: 'common/comet-crystal', chance: 0.5 },
       ],
-      flags: ['boss', 'aggressive'],
+      flags: ['boss', 'aggressive', 'spar'],
       abilities: [
         { name: '葵花飛針', kind: 'damage', mult: 1.8, chance: 0.22,
           msg: '$N紅影一閃，繡花針已在$n身上穿了個來回，紅線沾血！' },
@@ -858,7 +1015,7 @@ const zoneData = {
         { item: 'common/jindan-pill', chance: 0.3 },
         { item: 'common/comet-crystal', chance: 0.4 },
       ],
-      flags: ['boss', 'aggressive'],
+      flags: ['boss', 'aggressive', 'spar'],
       abilities: [
         { name: '寒冰封脈', kind: 'busy', rounds: 2, chance: 0.12, msg: '$N指尖凝出一縷白霜，點在$n的穴道上，寒氣順著經脈直竄，$n的手腳一時僵得動彈不得！' },
         {
@@ -1457,6 +1614,125 @@ const zoneData = {
       },
       chat: { chance: 0.02, lines: ['*掀開蒸籠蓋子，一團白氣迎面冒起。', '熱包子、剛出籠的熱包子！', '年輕人，走路慢點，別撞翻了我的擔子。'] },
     },
+
+    'meizhuang-steward': {
+      name: '梅莊老僕 梅福', title: '梅莊・守門老僕', ids: ['mei fu', 'meizhuang steward', '梅福', '梅莊老僕'], gender: 'male', level: 120,
+      desc: '在梅莊守了四十年的老僕，背有些駝，臉上總帶著和氣的笑。他認得每一位來訪的客人，也認得每一株老梅開花的時辰；問起莊中四位莊主，他只說「四位老爺各有各的雅興」。',
+      flags: ['nokill'], skills: { unarmed: 120, force: 120, dodge: 100, parry: 100 }, enable: { unarmed: 'unarmed', force: 'force' },
+      chat: { chance: 0.05, lines: ['四位莊主就在中庭東西兩側與北面迴廊，客人請隨意。', '湖底地牢年久失修，客人還是別往畫閣的暗門去。'] },
+      ask: { '梅莊|江南四友|四位莊主': '四位莊主分別愛琴、棋、書、畫，分別住在琴室、棋軒、書齋與畫閣。客人若是為琴棋書畫而來，可得先拿出點真本事。' },
+    },
+
+    'meizhuang-maid': {
+      name: '梅莊侍女 梅香', title: '梅莊・侍女', ids: ['mei xiang', 'meizhuang maid', '梅香', '梅莊侍女'], gender: 'female', level: 90,
+      desc: '梳著雙環髻的小侍女，手中端著一只青瓷茶盤，見了客人便抿嘴一笑。她說莊中四位莊主脾氣各異，唯有對真正懂行的人才會放下架子。',
+      flags: ['nokill'], skills: { unarmed: 90, force: 90, dodge: 85, parry: 80 }, enable: { unarmed: 'unarmed', force: 'force' },
+      chat: { chance: 0.05, lines: ['客人請用茶，這是我家莊主最愛的明前龍井。', '琴室在東邊月洞門那頭，棋軒在西邊；書齋與畫閣要從北面迴廊過去。'] },
+    },
+
+    'huangzhonggong': {
+      name: '黃鍾公', title: '梅莊・琴棋書畫・琴', ids: ['huang zhonggong', 'huangzhonggong', '黃鍾公', '琴癡'], gender: 'male', level: 210,
+      desc: '枯瘦如竹的老者，雙目微闔，懷中抱一張烏黑古琴。他自稱「琴癡」，一生只奉琴為師，琴音可柔可剛，據說一曲《廣陵散》能令聽者氣血翻湧；談起琴理時眼神凌厲，半點不肯讓人。',
+      flags: ['spar'], skills: { unarmed: 190, sword: 210, force: 210, dodge: 180, parry: 190 }, enable: { sword: 'sword', parry: 'sword', force: 'force' },
+      chat: { chance: 0.04, lines: ['琴者，心也；心不正則音不正。', '莊主以琴會友，客人若只為探聽，便請回吧。'] },
+      ask: { '琴|梅莊|書畫|四友': '老夫黃鍾公，梅莊四友之首。你若想見莊主，先過老夫這張琴；琴音一起，你可別被震出琴室去。' },
+    },
+
+    'heibaizi': {
+      name: '黑白子', title: '梅莊・琴棋書畫・棋', ids: ['heibaizi', 'heibai zi', '黑白子', '棋癡'], gender: 'male', level: 215,
+      desc: '面白無鬚的中年人，一雙眼睛黑白分明，像是永遠在盯棋盤。他常年穿一件黑白陰陽道袍，手指修長，指間總拈著一枚棋子轉個不停；據說他為了鑽研一局珍瓏，曾七日七夜不眠不休。',
+      flags: ['spar'], skills: { unarmed: 200, sword: 215, force: 215, dodge: 185, parry: 200 }, enable: { sword: 'sword', parry: 'sword', force: 'force' },
+      chat: { chance: 0.04, lines: ['一子錯，滿盤皆輸。', '世上沒有解不開的棋局，只有不肯多想的人。'] },
+      ask: { '棋|梅莊|黑白子|棋局': '棋盤就在眼前，莊主若要考你，便看你能不能看見那片棄子裡的劫。你若能破這局，黑白子自當讓路。' },
+    },
+
+    'tubi-weng': {
+      name: '禿筆翁', title: '梅莊・琴棋書畫・書', ids: ['tubi weng', 'tubiweng', '禿筆翁', '書癡'], gender: 'male', level: 205,
+      desc: '身材矮胖的中年漢子，頭頂微禿，手指與衣袖上沾滿墨漬。他左手拎著一只大酒葫蘆，右手提一支比尋常毛筆大了三倍的禿筆，說起書法便眉飛色舞，寫到興起時連字帶人一起倒在酒罈裡。',
+      flags: ['spar'], skills: { unarmed: 195, sword: 205, force: 205, dodge: 175, parry: 190 }, enable: { sword: 'sword', parry: 'sword', force: 'force' },
+      chat: { chance: 0.04, lines: ['字如其人，筆正則心正；你瞧我這筆，禿是禿了點，氣勢可半點不禿！', '老禿我喝醉了寫的字，比清醒時還好看三分。'] },
+      ask: { '書|梅莊|禿筆翁|字|琴棋書畫': '莊主留了一幅字在書齋，說要看得懂的人才配進畫閣。老禿我練了四十年，也只敢說看懂了一半；你若真有膽，便去書齋試試。' },
+    },
+
+    'danqing-sheng': {
+      name: '丹青生', title: '梅莊・琴棋書畫・畫', ids: ['danqing sheng', 'danqingsheng', '丹青生', '畫癡'], gender: 'male', level: 200,
+      desc: '白衣胜雪的年輕人，面如冠玉，腰間掛著一只裝滿朱砂與石青的錦囊。他最愛的便是畫，畫山水、畫花鳥、畫人，筆下無所不精；據說他曾為畫一幅《湖心樓閣圖》在梅莊湖上坐了三天三夜，只為等一場恰到好處的煙雨。',
+      flags: ['spar'], skills: { unarmed: 190, sword: 200, force: 200, dodge: 185, parry: 185 }, enable: { sword: 'sword', parry: 'sword', force: 'force' },
+      chat: { chance: 0.04, lines: ['畫畫最忌拘泥形似，要畫出那口氣、那股神。', '你瞧湖心那座樓閣，我畫了十遍，總覺得少了點什麼。'] },
+      ask: { '畫|梅莊|丹青生|山水|琴棋書畫': '畫閣裡掛著我一幅舊作，畫中湖心樓閣沒有題名；莊主說，誰能看出那樓閣為何是朱砂色的，誰就能進湖底地牢。你若有這個眼力，不妨來瞧瞧。' },
+    },
+
+    'renwo-xing': {
+      name: '任我行', title: '日月神教・前教主', ids: ['ren wo xing', 'renwoxing', '任我行', '任教主'], gender: 'male', level: 270,
+      desc: '披頭散髮的高大老者，身上的衣衫破爛卻仍掩不住那股睥睨天下的氣勢。他被囚在梅莊湖底地牢多年，手腳雖有舊傷，雙掌卻依然厚實如鐵；說起「吸星大法」時，眼中會亮起一種令人心驚的光。',
+      flags: ['spar'], skills: { unarmed: 270, force: 270, dodge: 235, parry: 250, sword: 220 }, enable: { unarmed: 'unarmed', parry: 'parry', force: 'force' },
+      chat: { chance: 0.03, lines: ['任我行縱橫江湖數十年，從未服過誰！', '小子，你若能接我三掌，我便把這畢生所學傳你。'] },
+      ask: { '任我行|梅莊|地牢|吸星大法|東方不敗': '東方不敗？那廝不過是撿了本殘缺的《葵花寶典》！老夫的吸星大法才是天下第一——你若能勝老夫一招半式，老夫便認你是個人物。' },
+    },
+
+    'xiangyang-neighbor': {
+      name: '向陽巷老鄰 陳伯', title: '向陽巷・老鄰', ids: ['chen bo', 'xiangyang neighbor', '陳伯', '向陽巷老鄰'], gender: 'male', level: 80,
+      desc: '在向陽巷住了一輩子的老漢，臉上的皺紋像巷口的石板一樣深。他每天都會在巷口坐上一會兒，看著那戶掛白燈籠的老宅發呆，偶爾嘆一口氣，像是在等一個不會回來的人。',
+      flags: ['nokill'], skills: { unarmed: 80, force: 80, dodge: 70, parry: 70 }, enable: { unarmed: 'unarmed' },
+      chat: { chance: 0.06, lines: ['那晚福威鏢局的血流了一整夜，巷口的石板洗了三天才洗出本色。', '林家的少鏢頭命大，可這老宅，怕是再也回不到從前了。'] },
+      ask: { '福威|林家|向陽巷|林平之|秘譜': '福威鏢局林老爺一世英雄，卻為了一本辟邪劍譜落得滿門遭殃。少鏢頭就在巷尾老宅裡；你若能替他討回這個公道，陳伯給你磕頭。' },
+    },
+
+    'lin-pingzhi': {
+      name: '福威少鏢頭 林平之', title: '福威鏢局・少鏢頭', ids: ['lin pingzhi', 'linpingzhi', '林平之', '福威少鏢頭'], gender: 'male', level: 120,
+      desc: '身穿素白孝服的年輕人，面容清秀卻帶著一股與年紀不相稱的陰鬱。他腰間懸著一柄家傳的辟邪劍，指節因用力而微微發白；自林家遭劫後，他日日夜夜守在老宅裡，只等一個能替他主持公道的人。',
+      flags: ['nokill', 'spar'], skills: { sword: 120, force: 120, dodge: 105, parry: 110 }, enable: { sword: 'sword', parry: 'sword', force: 'force' },
+      chat: { chance: 0.03, lines: ['林家的血債，總有一天要有人來還。', '這柄辟邪劍是爹留下的，我不能讓它落在余滄海那種人手裡。'] },
+      ask: { '辟邪|秘譜|林家|余滄海|向陽巷': '那夜青城派余滄海帶人闖進我家，逼問《辟邪劍譜》的下落。劍譜早已被爹藏在老宅一處暗格，余滄海不死心，至今還在附近徘徊……你若肯替我趕走他，林平之終生不忘。' },
+    },
+
+    'ping-yizhi': {
+      name: '神醫 平一指', title: '黃河老祖・神醫', ids: ['ping yizhi', 'pingyizhi', '平一指', '神醫'], gender: 'male', level: 160,
+      desc: '面色蠟黃的中年人，十根手指修長纖細，右手拇指與食指之間戴著一枚銅戒。他醫術通神，脾氣卻古怪得很，常說「醫一人，殺一人」，自稱醫好的人若沒殺夠，便是壞了自己的規矩；不過向陽巷一帶的窮苦百姓，倒不少受過他的恩惠。',
+      flags: ['nokill'], skills: { unarmed: 160, force: 160, dodge: 130, parry: 140 }, enable: { unarmed: 'unarmed', force: 'force' },
+      chat: { chance: 0.05, lines: ['你脈象還算平穩，就是氣血有點虧，少熬點夜。', '我這雙手只救人，不殺人——至少今天不殺。'] },
+      ask: { '醫|傷|毒|治療|平一指': '受了傷就坐下來讓我看看。江湖上打打殺殺的事我懶得管，不過你若在向陽巷附近傷重難行，可以來找我。' },
+    },
+
+    'yu-canghai': {
+      name: '青城掌門 余滄海', title: '青城派・掌門', ids: ['yu canghai', 'yucanghai', '余滄海', '青城掌門'], gender: 'male', level: 170,
+      desc: '身材瘦小、面容陰鷙的中年人，穿著一襲洗得發亮的青城派道袍，腰間懸著一柄窄長的松紋劍。他笑起來嘴角只動一邊，眼神像兩條冰冷的蛇；據說他為了《辟邪劍譜》佈局多年，不惜血洗福威鏢局。',
+      flags: ['spar'], skills: { sword: 170, force: 170, dodge: 140, parry: 150 }, enable: { sword: 'sword', parry: 'sword', force: 'force' },
+      chat: { chance: 0.04, lines: ['青城派的松紋劍，可不是擺著好看的。', '林家那本辟邪劍譜，遲早是我余滄海的囊中之物。'] },
+      ask: { '辟邪|福威|林平之|向陽巷': '哼，林平之那小子躲在老宅裡，以為我余滄海不敢進來？老夫只是不想被人說欺負晚輩。你若識相，就別插手青城派的事。' },
+    },
+
+    'tian-boguang': {
+      name: '田伯光', title: '萬里獨行・採花賊', ids: ['tian boguang', 'tianboguang', '田伯光', '萬里獨行'], gender: 'male', level: 150,
+      desc: '身形高大、濃眉闊口的漢子，背上負著一柄比普通單刀寬上許多的快刀，腰間卻掛著一只酒葫蘆與一枝折下的野花。他自稱「萬里獨行」，平生最愛兩件事：喝酒與快刀，嘴上沒個正經，刀卻快得驚人。',
+      flags: ['spar'], skills: { blade: 150, force: 150, dodge: 130, parry: 135 }, enable: { blade: 'blade', parry: 'blade', force: 'force' },
+      chat: { chance: 0.04, lines: ['刀快不如酒快，酒快不如我田伯光跑得快！', '五霸岡上風大，適合喝酒，也適合試刀。'] },
+      ask: { '五霸岡|刀|田伯光|飲酒': '五霸岡的風景不錯，就是石頭上的刀痕太多，看得人手癢。你要不要陪田某過兩招？點到為止，輸了請我喝酒。' },
+    },
+
+    'mu-gaofeng': {
+      name: '木高峰', title: '塞北明駝', ids: ['mu gaofeng', 'mugaofeng', '木高峰', '塞北明駝'], gender: 'male', level: 190,
+      desc: '身材矮胖、背負一只巨大駝囊的怪人，走路時囊中發出叮叮噹噹的鐵器聲。他臉上總掛著一副熱絡的笑，袖中卻藏著一對喂了劇毒的寒鐵短刺；江湖人稱「塞北明駝」，最擅長的便是在人背後遞刀子。',
+      flags: ['spar'], skills: { unarmed: 190, blade: 180, force: 190, dodge: 150, parry: 160 }, enable: { unarmed: 'unarmed', parry: 'parry', force: 'force' },
+      chat: { chance: 0.04, lines: ['嘿嘿，小兄弟面生得很，要不要駝某替你算一卦？', '岡頂風大，站穩了，別被吹下去。'] },
+      ask: { '五霸岡|辟邪|福威|木高峰': '余滄海那老小子想吃獨食，駝某可不答應。你說林家的劍譜？嘿嘿，誰先找到算誰的。' },
+    },
+
+    'vault-guard': {
+      name: '密庫守衛 鐵面人', title: '皇城密庫・守衛', ids: ['tie mian ren', 'vault guard', '鐵面人', '密庫守衛'], gender: 'male', level: 200,
+      desc: '臉覆一張生鐵面具的高大衛士，只露出一雙毫無感情的眼睛。他杵著一柄比人還高的斬馬刀立在甬道中央，呼吸沉穩得像一截石柱；據說他從不開口，只認令牌與命令。',
+      flags: ['spar'], skills: { blade: 200, force: 200, dodge: 160, parry: 180 }, enable: { blade: 'blade', parry: 'blade', force: 'force' },
+      chat: { chance: 0.03, lines: ['*鐵面具下傳來沉悶的一聲：「令牌。」', '*斬馬刀在地面輕輕一頓，石屑四濺。'] },
+    },
+
+    'vault-captain': {
+      name: '密庫統領 鐵衣侯', title: '皇城密庫・統領', ids: ['tie yi hou', 'vault captain', '鐵衣侯', '密庫統領'], gender: 'male', level: 300,
+      desc: '身披玄鐵重甲的統領，腰間掛著一枚皇城密庫的玄鐵令牌，眉目冷硬如刀削。他一手按著腰間長刀，一手負在身後，看著你的眼神像是在看一件已經被標好價的貨物；能在這藏寶密室守到今日，靠的從來不是運氣。',
+      flags: ['spar'], skills: { blade: 300, sword: 280, force: 300, dodge: 240, parry: 270 }, enable: { blade: 'blade', parry: 'blade', force: 'force' },
+      chat: { chance: 0.03, lines: ['密庫重地，擅入者死。', '候爺的客人，也得按規矩來。'] },
+      ask: { '密庫|童貫|皇城|陰陽雙璧': '童貫童大人？他不在密庫裡；你若想找他，得往黑木崖崖頂去。密庫裡只有候爺守著，還有滿室的舊帳。' },
+    },
+
   },
 
   items: {
@@ -2161,7 +2437,7 @@ const zoneData = {
       {
         title: '蒼龍誅偽',
         desc: '從長江北渡口往西北到華山思過崖下，沿石階往上（up）登上蒼龍嶺，擊敗暗通魔教的「岳不群」。',
-        goal: { type: 'kill', target: 'huashan-traitor', count: 1 },
+        goal: { type: 'duel', target: 'huashan-traitor', count: 1 },
         done: '岳不群長劍脫手，滿臉陰鷙終於化為灰敗。你拾起他身旁的「華山劍令」，回想起思過崖上風清揚前輩的嘆息，心中百感交集。',
         reward: { exp: 5400, pot: 1800, gold: 1350, items: ['huashan-token'] },
       },
@@ -2189,7 +2465,7 @@ const zoneData = {
       {
         title: '再戰東方',
         desc: '從風雷關往上經日月堂（小心楊蓮亭），再往上登上崖頂繡閣，擊敗天下第一高手「東方不敗」。當他拈針停手時立刻防禦或撤退！',
-        goal: { type: 'kill', target: 'dongfang', count: 1 },
+        goal: { type: 'duel', target: 'dongfang', count: 1 },
         done: '最後一縷紅霞散盡，東方不敗緩緩垂下捏針的手指，低頭望著那幅未竟的牡丹，留下一聲輕嘆。黑木崖頂重歸平靜，江湖浩劫終於告一段落。',
         reward: { exp: 46000, pot: 14000, gold: 11500, title: '笑傲俠客' },
       },
@@ -2262,7 +2538,7 @@ const zoneData = {
         {
           title: '封禪台',
           desc: '從峻極禪院往北登上封禪台，擊敗五嶽劍派盟主「左冷禪」。他運起寒冰真氣時記得 defend，可以組隊。',
-          goal: { type: 'kill', target: 'zuo-lengchan', count: 1 },
+          goal: { type: 'duel', target: 'zuo-lengchan', count: 1 },
           done: '左冷禪的寒冰真氣一散，封禪台上的白霜也跟著化了。衡山、恆山、泰山、華山的人陸續登台，沒有人再提併派的事——五嶽還是五嶽。',
           reward: {
             exp: 80000,
@@ -2363,7 +2639,7 @@ const zoneData = {
         {
           title: '蒼龍嶺上',
           desc: '從華山・思過崖往東回華山思過崖下，再往上（up）登上華山・蒼龍嶺，擊敗「岳不群」。他的劍氣會橫掃全場，組隊時要散開站。',
-          goal: { type: 'kill', target: 'w-jianghu/huashan-traitor', count: 1 },
+          goal: { type: 'duel', target: 'w-jianghu/huashan-traitor', count: 1 },
           done: '岳不群的劍尖在你眼前停住，再也遞不出去。他長嘆一聲，從懷中取出一冊舊書擲在巨石上。山風翻開書頁，扉頁的字跡端正，與他方才的劍路判若兩人。',
           reward: { exp: 20800, pot: 5200, gold: 6240, items: ['w-jianghu/zixia-manual'] },
         },
@@ -2378,6 +2654,168 @@ const zoneData = {
       finale: '華山正氣堂的燈又亮到深夜，蒼龍嶺上的詭異劍痕被山風慢慢磨平。你入定時，丹田裡隱隱升起一縷溫和的紫氣。',
       thanks: '藍止萍點頭道：「紫霞一路最忌心浮氣躁，你練得慢些，反倒快些。」',
     },
+
+    {
+      id: 'w-jianghu-meizhuang',
+      title: '西湖梅莊・地牢脫困',
+      giver: 'linghu',
+      topic: '梅莊|地牢|任我行|江南四友',
+      min: 150,
+      levels: '150–260',
+      intro: '春風樓裡，令狐沖壓低聲音道：「临安北郊西湖邊有座梅莊，莊中四位莊主琴棋書畫無一不精，卻把一位大人物囚在湖底地牢裡。那人自稱任我行，是日月神教的前教主。咱們若想對付東方不敗，得先把他請出來；可四位莊主脾氣古怪，你得一一過了他們的琴棋書畫四關。」',
+      steps: [
+        {
+          title: '春風樓聽秘',
+          desc: '在臨安春風樓向令狐沖打聽梅莊與任我行（ask 令狐沖 about 梅莊）。',
+          goal: { type: 'ask', npc: 'linghu', topic: '梅莊|地牢|任我行' },
+          done: '令狐沖把杯中酒一飲而盡：「出了春風樓往北，沿著梅堤走到湖岸石門就是梅莊。四位莊主各據一室，琴棋書畫你得逐一討教；他們若肯放行，湖底地牢的暗門才會為你打開。」',
+          reward: { exp: 14000, pot: 4000, gold: 4000 },
+        },
+        {
+          title: '琴室問琴',
+          desc: '從梅莊中庭往西進琴室，向黃鍾公請教琴理（ask 黃鍾公 about 琴）。',
+          goal: { type: 'ask', npc: 'huangzhonggong', topic: '琴|梅莊|四友' },
+          done: '黃鍾公十指在琴弦上一拂，錚然一聲如金鐵交鳴：「琴者心也。你既聽得出我這一聲裡有殺伐之意，算是過了第一關。去問問黑白子那棋癡吧。」',
+          reward: { exp: 18000, pot: 5000, gold: 5000 },
+        },
+        {
+          title: '棋軒問棋',
+          desc: '回中庭往東進棋軒，向黑白子請教棋局（ask 黑白子 about 棋）。',
+          goal: { type: 'ask', npc: 'heibaizi', topic: '棋|梅莊|黑白子' },
+          done: '黑白子拈起一枚白子，輕輕落在棋盤角落：「棄子爭先，捨小就大——你看出這步棋的用意，算是過了第二關。書齋裡那禿筆翁字醜人卻不醜，去會會他。」',
+          reward: { exp: 18000, pot: 5000, gold: 5000 },
+        },
+        {
+          title: '書齋問書',
+          desc: '從中庭往北進書齋，向禿筆翁請教書法（ask 禿筆翁 about 書）。',
+          goal: { type: 'ask', npc: 'tubi-weng', topic: '書|梅莊|禿筆翁' },
+          done: '禿筆翁提起那支比他巴掌還大的禿筆，往紙上重重一揮：「『破局』二字，講究的是力道與膽氣！你既然識貨，書齋便不攔你。畫閣裡丹青生那小子正等著呢。」',
+          reward: { exp: 18000, pot: 5000, gold: 5000 },
+        },
+        {
+          title: '畫閣問畫',
+          desc: '從書齋往東進畫閣，向丹青生請教山水畫中的奧妙（ask 丹青生 about 畫）。',
+          goal: { type: 'ask', npc: 'danqing-sheng', topic: '畫|梅莊|丹青生' },
+          done: '丹青生指著畫中那座朱砂色的湖心樓閣，眼睛發亮：「你瞧出來了！這樓閣不在山水之間，而在畫者的心裡——那是莊主留給來人的門。畫案下的暗門已開，往下便是湖底地牢。」',
+          reward: { exp: 20000, pot: 6000, gold: 6000 },
+        },
+        {
+          title: '湖底地牢',
+          desc: '從畫閣暗門往下進梅莊湖底地牢，尋找任我行。',
+          goal: { type: 'enter', room: 'w-jianghu/meizhuang-dungeon' },
+          done: '石階盡頭的陰影裡，一個披頭散髮的人影緩緩抬起頭，鎖鏈嘩啦作響：「終於來了個不像莊丁的。小子，你是誰派來的？」',
+          reward: { exp: 24000, pot: 7000, gold: 6000 },
+        },
+        {
+          title: '地牢論掌',
+          desc: '在湖底地牢與任我行切磋（fight 任我行 或 duel 任我行）；他會壓制功力與你相當，勝出即可帶他脫困。',
+          goal: { type: 'duel', target: 'renwo-xing', count: 1 },
+          done: '任我行收掌而立，仰天大笑：「好！好！老夫在這地牢裡住了這些年，總算遇到一個能接我三掌的後生。這枚七弦古琴是梅莊的鎮莊之寶，你拿走；待老夫養好舊傷，咱們再一同去會會東方不敗！」',
+          reward: { exp: 160000, pot: 40000, gold: 30000, title: '梅莊破局', items: ['w-jianghu/seven-string-qin'] },
+        },
+      ],
+      finale: '梅莊四位莊主在湖岸石門前並肩而立，目送任我行與你離去。琴聲、棋聲、書聲、畫意隨著湖風散開，西湖的霧氣裡，一場更大的風暴正在黑木崖上醞釀。',
+      thanks: '令狐沖拍著你的肩膀笑道：「任教主肯出山，東方不敗那廝的麻煩可就大了。來，先喝一杯！」',
+    },
+
+    {
+      id: 'w-jianghu-xiangyang',
+      title: '向陽巷秘譜',
+      giver: 'linghu',
+      topic: '向陽巷|福威|林家|辟邪|秘譜',
+      min: 90,
+      levels: '90–160',
+      intro: '令狐沖放下酒碗，神色少見地凝重：「福州福威鏢局林家，一夜之間滿門遭劫，只逃出少鏢頭林平之。有人說是青城派余滄海為了《辟邪劍譜》下的毒手。向陽巷那座老宅如今還掛著白燈籠，你若願意，替我去看看林平之，也替林家討個公道。」',
+      steps: [
+        {
+          title: '春風樓受託',
+          desc: '在臨安春風樓向令狐沖打聽向陽巷與福威鏢局（ask 令狐沖 about 向陽巷）。',
+          goal: { type: 'ask', npc: 'linghu', topic: '向陽巷|福威|林家' },
+          done: '令狐沖從懷裡摸出一塊碎銀推到你面前：「向陽巷在臨安大街東南，巷尾那戶掛白燈籠的老宅便是林家。余滄海那老賊多半還在那附近轉悠，你小心些。」',
+          reward: { exp: 8000, pot: 2500, gold: 2500 },
+        },
+        {
+          title: '向陽巷',
+          desc: '從臨安大街往東南進向陽巷。',
+          goal: { type: 'enter', room: 'w-jianghu/xiangyang-alley' },
+          done: '巷口的木牌褪了色，石板路上那道發黑的血漬卻洗不掉。巷尾老宅的門虛掩著，兩盞白燈籠在風裡輕輕晃動。',
+          reward: { exp: 10000, pot: 3000, gold: 2500 },
+        },
+        {
+          title: '林家老宅',
+          desc: '從向陽巷往北進福威鏢局向陽巷老宅。',
+          goal: { type: 'enter', room: 'w-jianghu/fuwei-old-house' },
+          done: '門楣上「福威鏢局」的匾額被人劈成兩半，院中老槐落葉滿地。廳裡一個素白孝服的年輕人正握著家傳辟邪劍，聽見腳步聲猛地轉過身來。',
+          reward: { exp: 12000, pot: 3500, gold: 3000 },
+        },
+        {
+          title: '少鏢頭的血債',
+          desc: '在向陽巷老宅向林平之打聽林家遭劫的經過（ask 林平之 about 辟邪）。',
+          goal: { type: 'ask', npc: 'lin-pingzhi', topic: '辟邪|秘譜|林家' },
+          done: '林平之眼眶發紅，卻強忍著不讓淚落下來：「余滄海逼我爹交出劍譜，爹不肯，他們就……如今余滄海還在老宅外徘徊，說要斬草除根。你若能替我趕走他，林平之這條命就是你的。」',
+          reward: { exp: 16000, pot: 4500, gold: 4000 },
+        },
+        {
+          title: '青城松紋劍',
+          desc: '在老宅與青城掌門余滄海交手（fight 余滄海 或 duel 余滄海）；他會壓制功力與你相當，勝出即可保住林家。',
+          goal: { type: 'duel', target: 'yu-canghai', count: 1 },
+          done: '余滄海手腕中劍，松紋劍噹的一聲落地。他捂著傷口倒退兩步，陰冷地笑道：「好，好！青城派記下這筆帳了！」說罷翻牆而去。林平之從懷中取出一本薄薄的劍譜抄本，雙手捧到你面前：「這是家父留下的《辟邪劍法》抄本，少俠若不嫌棄，請收下。」',
+          reward: { exp: 90000, pot: 22000, gold: 16000, title: '向陽巷秘聞', items: ['w-jianghu/bixie-jianfa-manual'] },
+        },
+      ],
+      finale: '向陽巷尾的白燈籠在夜風裡輕輕熄了一盞，另一盞卻亮得更久。林平之站在老宅門口，朝你離開的方向深深一揖；石板路上那道舊血漬，似乎也淡了一點。',
+      thanks: '令狐沖看完劍譜抄本，沉默半晌，才嘆道：「辟邪劍法……快是快，可這世上有些東西，比快更重要。你守住了。」',
+    },
+
+    {
+      id: 'w-jianghu-yinyang',
+      title: '陰陽雙璧・皇城殘影',
+      giver: 'linghu',
+      topic: '皇城密庫|童貫|陰陽雙璧|陰陽',
+      min: 350,
+      levels: '350–427',
+      intro: '令狐沖難得地收起了笑，將一只舊酒碗推到你面前：「臨安皇城底下有座密庫，是前朝留下的。近來有人在裡面翻出北宋年間的舊帳，還和一個叫童貫的人有關——傳說他是《辟邪劍譜》真正的原作者之一。那密庫的入口就在臨安武林廣場東邊的石階下；你若肯走一趟，或許能揭開陰陽雙璧的另一半真相。」',
+      steps: [
+        {
+          title: '春風樓密談',
+          desc: '在臨安春風樓向令狐沖打聽皇城密庫與童貫（ask 令狐沖 about 皇城密庫）。',
+          goal: { type: 'ask', npc: 'linghu', topic: '皇城密庫|童貫|陰陽雙璧' },
+          done: '令狐沖壓低聲音：「密庫甬道就在武林廣場東邊一道不起眼的石階下。裡面機關重重，還有個守庫的鐵衣侯；至於童貫，有人見他往黑木崖崖頂去了。你若要找他，得先活著走出密庫。」',
+          reward: { exp: 50000, pot: 12000, gold: 16000 },
+        },
+        {
+          title: '密庫甬道',
+          desc: '從臨安武林廣場往東下石階，進入皇城密庫甬道。',
+          goal: { type: 'enter', room: 'w-jianghu/royal-vault-entry' },
+          done: '甬道裡長明燈幽暗，青磚上刻著細密的防滑紋路。一名臉覆生鐵面具的衛士杵著斬馬刀立在中央，只從面具後冷冷吐出兩個字：「令牌。」',
+          reward: { exp: 60000, pot: 15000, gold: 18000 },
+        },
+        {
+          title: '藏寶密室',
+          desc: '從甬道往東進皇城密庫藏寶密室，查看紫檀木案上的舊畫。',
+          goal: { type: 'enter', room: 'w-jianghu/royal-vault-hall' },
+          done: '石室裡鐵架上的樟木箱封條層層疊疊，紫檀木案上攤著一幅未乾的水墨畫：畫的是臨安皇城飛簷斗拱，宮門處留了一點空白，旁邊朱筆批著四個小字——「陰陽雙璧」。',
+          reward: { exp: 70000, pot: 18000, gold: 20000 },
+        },
+        {
+          title: '黑木崖殘影',
+          desc: '帶著密庫中的舊畫往黑木崖崖頂，找童貫對質（擊敗或切磋童貫）；他會全力出手，請做好準備。',
+          goal: { type: 'duel', target: 'tong-guan', count: 1 },
+          done: '童貫的身影在月光下漸漸淡去，只留一柄細長的「辟邪繡針劍」插在繡閣的地板上。劍鞘上刻著兩行小字：「九陰為經，辟邪為緯；陰陽雙璧，同歸大道。」密庫舊畫宮門空白處，竟不知何時多了一點朱砂——那是童貫最後留下的印記。',
+          reward: { exp: 420000, pot: 100000, gold: 68000, title: '陰陽雙璧', items: ['w-jianghu/tongguan-sword'] },
+        },
+        {
+          title: '回稟令狐沖',
+          desc: '回臨安春風樓，向令狐沖回報黑木崖所見（ask 令狐沖 about 回報）。',
+          goal: { type: 'ask', npc: 'linghu', topic: '回報|陰陽雙璧|童貫' },
+          done: '令狐沖接過那柄辟邪繡針劍細細端詳，久久不語，最後把酒碗重重一放：「九陰為經，辟邪為緯……原來如此。這一趟你帶回的可不只是一柄劍，是把前朝和江湖連在一起的一段舊帳。來，喝完這碗，咱們慢慢說。」',
+          reward: { exp: 80000, pot: 20000, gold: 24000 },
+        },
+      ],
+      finale: '皇城密庫的長明燈在石壁上投下長長的影子，那幅水墨畫的宮門處已不再空白。黑木崖的月光照著崖頂的斷劍與殘譜，北宋年間的風雲，終於在數百年後有了另一個結局。',
+      thanks: '令狐沖把酒碗舉得高高的，笑道：「陰陽雙璧，總算湊齊了一回。往後這江湖若再有人拿辟邪劍法作惡，咱們就知道該去哪裡翻舊帳了。」',
+    },
+
   ],
 };
 

@@ -1,4 +1,5 @@
-export default {
+import { applyEastDreamExtras } from './extra-east-dream.js';
+const zoneData = {
   id: 'hasuha',
   name: '拉特蘭港',
   reset: 600,
@@ -691,3 +692,7 @@ export default {
     },
   },
 };
+
+applyEastDreamExtras('hasuha', zoneData);
+
+export default zoneData;

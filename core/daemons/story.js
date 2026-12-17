@@ -3,6 +3,8 @@
 
 const DEFAULT_TOPICS = '劇情|故事|任務|委託|quest';
 const match = (topic, keys) => String(keys).split('|').some((k) => k === topic || k.toLowerCase() === String(topic).toLowerCase());
+const STRIKE_GOALS = new Set(['kill', 'duel', 'survive']);
+const DUEL_GOALS = new Set(['duel', 'survive']);
 
 export default {
   init(world) {
@@ -67,6 +69,17 @@ export default {
     return e.count || 0;
   },
 
+  // 這位玩家目前是否有「檢定戰／撐招」步驟正指向這個 NPC。
+  // life.js 會用它在玩家帶著對應劇情時關閉 spar Boss 的主動攻擊，避免一進房就被真身打死。
+  isDuelTarget(p, targetId) {
+    if (!p || !targetId) return false;
+    for (const [line, st] of this.active(p)) {
+      const step = this.current(line, st);
+      if (step && DUEL_GOALS.has(step.goal.type) && step.goal.target === targetId) return true;
+    }
+    return false;
+  },
+
   // 新 kill／collect 步驟啟動後的自動認列：近期已殺足夠數量（或背包已有足夠物品）就立即 advance。
   // 用 __autoStepping 防止 showStep←→advance 互相遞迴；外層迴圈會接著處理新步驟。
   autoStep(p, line) {
@@ -79,7 +92,7 @@ export default {
         const step = this.current(line, st);
         if (!step) return;
         const need = step.goal.count || 1;
-        if (step.goal.type === 'kill') {
+        if (STRIKE_GOALS.has(step.goal.type)) {
           const recent = this.recentKills(p, step.goal.target);
           if (recent > (st.n || 0)) {
             const old = st.n || 0;
@@ -230,13 +243,15 @@ export default {
 
   onKill(p, npc) {
     // 先記錄近期擊殺，再推進目前步驟；這樣新步驟（含同一擊殺觸發的後續步驟）也能回溯認列。
-    this.recordKill(p, npc?.protoId);
+    const killedId = npc?.protoId || npc?.id;
+    this.recordKill(p, killedId);
     const wasAuto = !!p.__autoStepping;
     if (!wasAuto) p.__autoStepping = true;
     try {
       for (const [line, st] of this.active(p)) {
         const step = this.current(line, st);
-        if (!step || step.goal.type !== 'kill' || npc.protoId !== step.goal.target) continue;
+        // duel／survive 也保留擊殺相容：真身被殺死時一樣算完成，舊測試與後期玩家直接挑戰都適用。
+        if (!step || !STRIKE_GOALS.has(step.goal.type) || killedId !== step.goal.target) continue;
         st.n = (st.n || 0) + 1;
         const need = step.goal.count || 1;
         if (st.n >= need) this.advance(p, line);
@@ -248,6 +263,47 @@ export default {
     if (!wasAuto) {
       for (const [line] of this.active(p)) this.autoStep(p, line);
     }
+  },
+
+  // 切磋勝利（combat.endSpar 在玩家贏下 spar 時呼叫）：duel 目標推進，survive 也視為成功撐過。
+  onSparWin(p, npc) {
+    if (!p || !npc) return false;
+    const target = npc.protoId || npc.id;
+    if (!target) return false;
+    let advanced = false;
+    for (const [line, st] of this.active(p)) {
+      const step = this.current(line, st);
+      if (!step || !DUEL_GOALS.has(step.goal.type) || step.goal.target !== target) continue;
+      const need = step.goal.type === 'survive' ? 1 : (step.goal.count || 1);
+      st.n = (st.n || 0) + 1;
+      if (st.n >= need) this.advance(p, line);
+      else p.tell(`{HIM}【${line.title}】${step.title} ${st.n}/${need}（切磋獲勝）{NOR}\n`);
+      advanced = true;
+    }
+    return advanced;
+  },
+
+  // 撐招檢定：戰鬥每回合由 combat.round 呼叫；玩家仍站著且對手在場才計一回合，落敗／昏迷／逃跑不計。
+  onCombatRound(p, targets = []) {
+    if (!p || !Array.isArray(targets) || !targets.length) return false;
+    const ids = new Set(targets.map((t) => (typeof t === 'string' ? t : (t?.protoId || t?.id))).filter(Boolean));
+    if (!ids.size) return false;
+    let advanced = false;
+    for (const [line, st] of this.active(p)) {
+      const step = this.current(line, st);
+      if (!step || step.goal.type !== 'survive' || !ids.has(step.goal.target)) continue;
+      const rounds = Math.max(1, Math.round(Number(step.goal.rounds) || 3));
+      const n = (st.n || 0) + 1;
+      if (n >= rounds) {
+        st.n = n;
+        this.advance(p, line);
+      } else {
+        st.n = n;
+        p.tell(`{HIM}【${line.title}】${step.title} 撐過 ${n}/${rounds} 回合{NOR}\n`);
+      }
+      advanced = true;
+    }
+    return advanced;
   },
 
   onGive(p, npc, item) {
@@ -302,6 +358,7 @@ export default {
       if (g.type === 'enter') return g.room;
       if (g.type === 'ask' || g.type === 'give') return nav.spawnRoomOf(g.npc);
       if (g.type === 'kill') return nav.spawnRoomOf(g.target);
+      if (g.type === 'duel' || g.type === 'survive') return g.room || nav.spawnRoomOf(g.target);
       if (g.type === 'collect') return nav.spawnRoomOf(g.item) || nav.dropRoomOf(g.item);
     }
     return null;
@@ -363,6 +420,14 @@ export default {
       const r = at(nav.spawnRoomOf(g.target));
       return r ? `${name(g.target)}在「${r}」` : '';
     }
+    if (g.type === 'duel' || g.type === 'survive') {
+      const r = at(g.room || nav.spawnRoomOf(g.target));
+      const who = name(g.target);
+      if (!r) return '';
+      if (g.type === 'duel') return `${who}在「${r}」——劇情檢定戰，向${who}切磋（fight ${who} 或 duel ${who}）；對方會壓制功力與你相當，贏下即推進，不必擊殺真身`;
+      const rounds = Math.max(1, Math.round(Number(g.rounds) || 3));
+      return `${who}在「${r}」——劇情撐招檢定，與${who}交手並撐過 ${rounds} 回合（fight ${who}）；不可落敗，撐過即推進，不必擊殺真身`;
+    }
     if (g.type === 'ask' || g.type === 'give') {
       const r = at(nav.spawnRoomOf(g.npc));
       return r ? `${name(g.npc)}在「${r}」` : '';
@@ -389,7 +454,7 @@ export default {
         o += `{HIM}【劇情・${line.title}】{NOR} 存檔進度異常（第 ${(Number(st?.step) || 0) + 1} 步，共 ${line.steps.length} 步）；請向開始劇情的人重新打聽，或回報巫師。\n`;
         continue;
       }
-      const need = step.goal.count || 1;
+      const need = step.goal.type === 'survive' ? Math.max(1, Math.round(Number(step.goal.rounds) || 3)) : (step.goal.count || 1);
       const hint = this.stepHint(step);
       o += `{HIM}【劇情・${line.title} ${st.step + 1}/${line.steps.length}】${step.title}{NOR}\n  ${step.desc}${need > 1 ? `（${st.n || 0}/${need}）` : ''}\n${hint ? `  {CYN}去哪裡：${hint}（travel quest 自動帶路）{NOR}\n` : ''}`;
       o += this.world.d.require.text(this.extraHints(p, step));

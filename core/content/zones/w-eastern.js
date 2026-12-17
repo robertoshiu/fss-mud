@@ -1,4 +1,5 @@
-export default {
+import { applyEastDreamExtras } from './extra-east-dream.js';
+const zoneData = {
   id: 'w-eastern',
   name: '異界・東方故事',
   reset: 900,
@@ -1055,3 +1056,7 @@ export default {
     },
   ],
 };
+
+applyEastDreamExtras('w-eastern', zoneData);
+
+export default zoneData;

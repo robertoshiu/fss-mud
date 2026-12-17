@@ -21,8 +21,8 @@ const zoneData = {
 
     'tianxia-hall': {
       name: '天下會・風雲堂',
-      desc: '朱門之後是一座氣派森嚴的總壇大殿，紅毯直鋪階前，壁上懸著「雄霸天下」四個鎏金大字。幫主雄霸端坐主位，目光如鷹；二弟子步驚雲抱劍立於左首，三弟子聶風負手站在右側，義女孔慈與雄霸之女幽若在旁侍立，南麟劍首之子斷浪則斜倚門柱，神色陰晴不定。東邊回到南城門。',
-      exits: { east: 'entry' },
+      desc: '朱門之後是一座氣派森嚴的總壇大殿，紅毯直鋪階前，壁上懸著「雄霸天下」四個鎏金大字。幫主雄霸端坐主位，目光如鷹；二弟子步驚雲抱劍立於左首，三弟子聶風負手站在右側，義女孔慈與雄霸之女幽若在旁侍立，南麟劍首之子斷浪則斜倚門柱，神色陰晴不定。東邊回到南城門，北面穿過月洞門便是天下會三分校場。',
+      exits: { east: 'entry', north: 'sanfen-ground' },
       flags: [],
       spawns: [
         { npc: 'xiongba', max: 1 },
@@ -51,8 +51,8 @@ const zoneData = {
 
     'cloud-ladder': {
       name: '風雲城・城西長街',
-      desc: '寬闊的青石長街連接南城門與中心廣場，街角茶肆裡江湖人壓低嗓音談論著「月圓之夜，紫禁之巔」的決戰傳聞。往西城外小徑可達群盜盤踞的狼山黑松嶺，往上（up）登上中心廣場，南邊回南城門。往北有一條通往西郊荒渡的小路，越往深處對手越強，是練功的去處。',
-      exits: { south: 'entry', up: 'gate-plaza', west: 'roc-cliff', north: 'train-43' },
+      desc: '寬闊的青石長街連接南城門與中心廣場，街角茶肆裡江湖人壓低嗓音談論著「月圓之夜，紫禁之巔」的決戰傳聞。往西城外小徑可達群盜盤踞的狼山黑松嶺，往上（up）登上中心廣場，南邊回南城門。往北有一條通往西郊荒渡的小路，越往深處對手越強，是練功的去處。東面山壁不知何時裂開一道石隙，寒氣自裡頭滲出，通往凌雲窟。',
+      exits: { south: 'entry', up: 'gate-plaza', west: 'roc-cliff', north: 'train-43', east: 'lingyun-cave' },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'cloud-harpy', max: 2 }],
       details: {
@@ -95,8 +95,8 @@ const zoneData = {
 
     'stands': {
       name: '風雲閣',
-      desc: '朱漆大門兩側懸著一副響徹江湖的對聯：「一門七進士，父子三探花」。閣內酒香清冽，面容清癯、手中削著木像的「小李飛刀 李尋歡」與留著四條眉毛、眼神機靈的「陸小鳳」正對飲深談。東邊回中心廣場，西邊則通往無雙城劍聖殿。',
-      exits: { east: 'gate-plaza', west: 'wushuang-hall' },
+      desc: '朱漆大門兩側懸著一副響徹江湖的對聯：「一門七進士，父子三探花」。閣內酒香清冽，面容清癯、手中削著木像的「小李飛刀 李尋歡」與留著四條眉毛、眼神機靈的「陸小鳳」正對飲深談。東邊回中心廣場，西邊則通往無雙城劍聖殿，北面一扇不起眼的竹門通向拜劍山莊。',
+      exits: { east: 'gate-plaza', west: 'wushuang-hall', north: 'baijian-courtyard' },
       flags: ['outdoor', 'safe'],
       spawns: [{ npc: 'ling-suqiu', max: 1 }, { npc: 'duan', max: 1 }],
       details: {
@@ -241,8 +241,8 @@ const zoneData = {
 
     'tianmen': {
       name: '天門・天極殿',
-      desc: '紫禁皇城北苑深處，竟藏著一座以白玉與星鐵砌成的地下神殿，穹頂鑲著一整幅旋轉的星圖。天門之主帝釋天白衣如雪，負手立於星圖之下；破軍抱劍守在殿門旁，劍意如虹。南邊回太和殿階。',
-      exits: { south: 'wind-eye' },
+      desc: '紫禁皇城北苑深處，竟藏著一座以白玉與星鐵砌成的地下神殿，穹頂鑲著一整幅旋轉的星圖。天門之主帝釋天白衣如雪，負手立於星圖之下；破軍抱劍守在殿門旁，劍意如虹。南邊回太和殿階，北面寒霧繚繞的石階通往天門冰封神殿。',
+      exits: { south: 'wind-eye', north: 'ice-palace' },
       flags: [],
       spawns: [
         { npc: 'di-shitian', max: 1 },
@@ -262,6 +262,175 @@ const zoneData = {
       spawns: [{ npc: 'pass-lord', max: 1 }],
       details: {
         '明月|琉璃瓦': '滿月當空，劍意沖霄，這一劍「天外飛仙」，註定名垂武林青史！',
+      },
+    },
+
+    // ---------- 藍圖擴充：凌雲窟／拜劍山莊／天下會三分校場／天門冰封神殿 ----------
+    'lingyun-cave': {
+      name: '凌雲窟・九空無界入口',
+      desc: '城西長街東側山壁裂開一道石隙，穿過濕冷的岩道，眼前竟是一座深不見底的凌雲石窟。洞壁刻著古老的九空無界紋路，寒氣從地底深處湧出，石縫間偶有赤紅色的微光一閃而過。北邊是血菩提岩洞，西邊回城西長街。',
+      exits: { west: 'cloud-ladder', north: 'blood-bodhi' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'ni-pusa', max: 1 }],
+      details: {
+        '九空無界|紋路|石壁': '石壁上的九空無界紋路一圈圈向深處延伸，伸手觸摸時竟微微發熱，像是岩層下有什麼活物正在呼吸。',
+        '寒氣|赤紅|微光': '寒氣自岩縫滲出，與深處偶爾透出的赤紅微光交錯；泥菩薩說，那是火麒麟巢穴裡的熱氣被地脈帶了上來。',
+      },
+    },
+
+    'blood-bodhi': {
+      name: '凌雲窟・血菩提岩洞',
+      desc: '沿石階往北，洞壁由青黑轉為暗紅，一株狀如龍爪的老藤攀滿岩壁，藤上結著幾枚赤紅如血的菩提果，散著溫熱的甜香。洞頂垂下的石鐘乳滴著水，在水窪裡映出點點紅光。南邊回九空無界入口，北邊是十強武道石壁。',
+      exits: { south: 'lingyun-cave', north: 'ten-walls' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ item: 'blood-bodhi', max: 1 }],
+      details: {
+        '血菩提|老藤|菩提果': '老藤的根鬚深深扎進岩層，果實表面有細密的赤色紋路，聞著便覺氣血翻湧；泥菩薩說此物可遇不可求。',
+        '石鐘乳|水窪': '水窪裡浮著幾片紅葉，倒影中的血菩提竟像一團小小的火焰。',
+      },
+    },
+
+    'ten-walls': {
+      name: '凌雲窟・十強武道石壁',
+      desc: '一面天然形成的巨大石壁橫在洞中，壁上深深淺淺刻著十道劍痕、刀痕與掌印，痕跡旁各有留名，卻都只剩殘缺的姓氏。石壁前的地面被踩得極為平整，顯然常有高手在此參悟。南邊回血菩提岩洞，東邊是火麒麟巢穴。',
+      exits: { south: 'blood-bodhi', east: 'qilin-nest' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'wu-wudi', max: 1 }],
+      details: {
+        '十道劍痕|武道石壁|掌印': '第十道劍痕最深，幾乎將石壁劈成兩半，旁邊只刻了一個「武」字；武無敵說，那是他三十年前留下的。',
+        '留名|姓氏|石壁': '九道舊痕旁的名字大多模糊，只有最末一道「武」字仍清晰如新。',
+      },
+    },
+
+    'qilin-nest': {
+      name: '凌雲窟・火麒麟巢穴',
+      desc: '東面石徑越走越熱，盡頭是一座被地火映得通紅的巨大洞窟。洞壁裂縫中流著熔岩般的赤光，地面散落著焦黑的獸骨與折斷的兵器，熱浪撲面而來。一頭渾身覆鱗、四蹄踏火的火麒麟臥在洞心，聽見腳步聲便猛然抬起頭。西邊回十強武道石壁，北邊是火麒麟岩脊。',
+      exits: { west: 'ten-walls', north: 'qilin-ridge' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'huo-qilin', max: 1 }],
+      details: {
+        '熔岩|赤光|獸骨': '地面的獸骨被燒得發黑，卻仍能看出是某種巨大猛獸的肋骨；火麒麟的鼻息吹得骨堆輕輕滾動。',
+        '火麒麟|鱗片|火': '牠的鱗片邊緣泛著金紅色的火光，每踏一步便在石地上留下焦黑的蹄印。',
+      },
+    },
+
+    'qilin-ridge': {
+      name: '凌雲窟・火麒麟岩脊',
+      desc: '穿過火麒麟巢穴北面的裂口，是一道狹長的熔岩岩脊。腳下暗紅的岩漿緩緩流動，熱風把人的衣袍吹得獵獵作響；岩脊盡頭的裂隙裡，靜靜躺著一片巴掌大的火麒麟鱗，鱗面流轉著赤金色光華。南邊回火麒麟巢穴。',
+      exits: { south: 'qilin-nest' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ item: 'qilin-scale', max: 1 }],
+      details: {
+        '熔岩|岩漿|岩脊': '岩漿在腳下緩慢翻湧，時而冒起一個赤紅的氣泡；熱風裡帶著硫磺與焦土的氣味。',
+        '火麒麟鱗|鱗片': '鱗片入手溫熱，邊緣薄如刀鋒，映著岩漿的光像一片凝固的火焰。',
+      },
+    },
+
+    'baijian-courtyard': {
+      name: '拜劍山莊・問劍庭',
+      desc: '竹門之後是一方清幽的石庭，庭心立著一柄半人高的巨劍石雕，劍身纏滿青苔與乾枯的藤蔓。四周廂房的窗欞後隱約傳出鍛造與磨劍的聲音，空氣裡有松香與鐵屑的味道。南面回風雲閣，北面是拜劍山莊的鑄劍正廳，東面是鑄劍坊。',
+      exits: { south: 'stands', north: 'baijian-hall', east: 'baijian-forge' },
+      flags: ['outdoor', 'safe'],
+      spawns: [{ npc: 'ao-furen', max: 1 }],
+      details: {
+        '巨劍石雕|石雕|問劍': '石雕巨劍的劍柄上刻著「問劍於天，不如問心」八個小字；傲夫人每日清晨都會親自擦拭劍身上的露水。',
+        '廂房|鍛造|松香': '東廂的爐火整日不熄，西廂卻堆滿了未曾開刃的劍坯，每一柄劍坯上都繫著一張寫了日期的竹牌。',
+      },
+    },
+
+    'baijian-forge': {
+      name: '拜劍山莊・鑄劍坊',
+      desc: '鑄劍坊裡熱浪蒸騰，三座鍛爐一字排開，爐膛裡的炭火燒得發白。鐵砧上擱著一柄尚未開刃的長劍，劍身在水裡淬過之後泛著淡淡的青霜。牆上掛滿了各式各樣的劍坯與失敗的斷劍，每一柄都記著一次嘗試。西面是問劍庭。',
+      exits: { west: 'baijian-courtyard' },
+      flags: ['city'],
+      spawns: [{ npc: 'forge-master', max: 1 }],
+      details: {
+        '鍛爐|鐵砧|淬火': '爐火將鐵砧燒成暗紅色，一滴汗落在上面立刻化成一縷白煙；鑄劍師說，好劍得看火、看水、也看鑄劍人的心。',
+        '劍坯|斷劍|失敗': '牆上最好看的一柄斷劍只剩半截，旁邊寫著「火候過了三分」；再往下是一排更短的殘劍，像一行行檢討的註腳。',
+      },
+    },
+
+    'baijian-hall': {
+      name: '拜劍山莊・問劍正廳',
+      desc: '正廳的屋頂開著一道天窗，日光斜落在一座空著的劍架上。兩壁掛著拜劍山莊歷代莊主的名劍與畫像，廳中只擺著一張矮几、一壺清茶，與一柄侍立在架上的古劍。莊主傲天負手立在窗前，眉宇間帶著一絲不問世事的傲氣。南面回問劍庭，東面是劍塚。',
+      exits: { south: 'baijian-courtyard', east: 'sword-tomb' },
+      flags: ['city'],
+      spawns: [{ npc: 'ao-tian', max: 1 }, { npc: 'wen-chouchou', max: 1 }],
+      details: {
+        '劍架|古劍|天窗': '天窗的光恰好落在空劍架上，像有一柄看不見的劍仍懸在那裡；傲天說，那是拜劍山莊一直在等的一柄劍。',
+        '畫像|莊主|名劍': '歷代莊主的畫像旁都掛著他們生前所用的劍，唯獨最末一幅畫像旁空著。',
+      },
+    },
+
+    'sword-tomb': {
+      name: '拜劍山莊・劍塚',
+      desc: '正廳東面的石門後是一處圓形的劍塚，千柄斷劍插在地上，劍柄朝上，密密如林。塚心的石台上盤膝坐著一道半透明的劍影，周身劍氣流轉，四周的地面上散落著幾塊黑得發亮的玄鐵。西面回正廳。',
+      exits: { west: 'baijian-hall' },
+      flags: ['city'],
+      spawns: [{ npc: 'sword-tomb-spirit', max: 1 }],
+      details: {
+        '斷劍|劍塚|劍柄': '每一柄插在地上的斷劍都曾有名有姓，劍柄上繫著褪色的布條，風一吹便沙沙作響，像有千人在低聲報名。',
+        '劍影|劍氣|玄鐵': '劍影的輪廓像個年輕劍客，眉目模糊；散落的玄鐵在黑光中泛著冷色，入手卻極沉。',
+      },
+    },
+
+    'sanfen-ground': {
+      name: '天下會・三分校場',
+      desc: '月洞門後豁然開朗，一片黃土校場足足有半個街區寬，場邊立著十八般兵器架與三面大旗，旗上繡著天霜、飛雲、風神字樣。數十名天下會弟子正在場中操練，口號聲震得瓦片微顫。校場中央的高臺上，一名鐵甲統領按刀而立。南面回風雲堂，東面是議事三堂，北面是校場兵器庫。',
+      exits: { south: 'tianxia-hall', east: 'three-halls', north: 'sanfen-armory' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'sanfen-captain', max: 1 }],
+      details: {
+        '兵器架|大旗|天霜|飛雲|風神': '三面大旗在風裡獵獵作響，旗角都磨得起了毛邊；統領說那三面旗從未在風雲城裡倒下過。',
+        '弟子|操練|高臺': '場中弟子分成三隊，一隊練刀、一隊練劍、一隊赤手練掌；高臺上的統領只需一眼，就能叫出誰的步法亂了。',
+      },
+    },
+
+    'three-halls': {
+      name: '天下會・議事三堂',
+      desc: '校場東側是一排三進的議事廳，前廳懸著天霜堂、飛雲堂、風神堂三塊匾額，廳內擺著沙盤、輿圖與密函。一名三堂長老坐在案後翻著帳冊，聽見腳步聲抬起眼皮。西面回三分校場。',
+      exits: { west: 'sanfen-ground' },
+      flags: ['city'],
+      spawns: [{ npc: 'three-hall-elder', max: 1 }],
+      details: {
+        '沙盤|輿圖|密函': '沙盤上插滿了紅黑小旗，風雲城各處要道都標得清清楚楚；一封密函的封蠟上還印著天門的星紋。',
+        '匾額|天霜堂|飛雲堂|風神堂': '三塊匾額的字體各不相同，天霜堂沉穩、飛雲堂飄逸、風神堂凌厲，像是三位不同堂主的手筆。',
+      },
+    },
+
+    'sanfen-armory': {
+      name: '天下會・校場兵器庫',
+      desc: '校場北面是一座半地下的兵器庫，兩排木架上整齊插滿長刀、短劍與護臂，牆邊還堆著一箱箱軍餉。庫房盡頭的木架上供著一面刻有風雲紋的令牌，牌面泛著暗金色的光。南面回三分校場。',
+      exits: { south: 'sanfen-ground' },
+      flags: ['city'],
+      spawns: [{ item: 'fengyun-token', max: 1 }],
+      details: {
+        '兵器架|軍餉|木箱': '木箱的封條上蓋著天下會的印記，其中一箱已被撬開，裡面的銀兩剩了不到一半。',
+        '風雲令|令牌|木架': '令牌正面刻著風雲紋，背面是一個「合」字；掌心裡沉甸甸的，像是能調動整座校場。',
+      },
+    },
+
+    'ice-palace': {
+      name: '天門・冰封神殿',
+      desc: '沿寒霧石階往北，一座冰封的偏殿出現在眼前。殿柱由整塊寒玉雕成，壁上結著千年不化的霜花，連呼吸都在空氣裡凝成白霧。殿門前站著一名銀甲守將，手中長戟泛著冷光。南面回天極殿，北面是龍元密壇。',
+      exits: { south: 'tianmen', north: 'dragon-altar' },
+      flags: ['city'],
+      spawns: [{ npc: 'ice-palace-guard', max: 1 }],
+      details: {
+        '寒玉|霜花|冰封': '寒玉柱上凝著一層薄薄的霜，霜花在光下折出細碎的虹彩；用手一抹，霜花竟又緩緩長回原樣。',
+        '守將|長戟|白霧': '守將的銀甲上結了一層霜，長戟卻被握得異常穩當，戟尖連一絲顫抖都沒有。',
+      },
+    },
+
+    'dragon-altar': {
+      name: '天門・龍元密壇',
+      desc: '冰封神殿北面的石門後是一座圓形的密壇，壇心懸著一滴拳頭大小的金紅液體，在寒氣中靜靜旋轉，灑下溫暖的光。壇邊的石座上刻著天門歷代主的名字，最末一行卻空著。南面回冰封神殿。',
+      exits: { south: 'ice-palace' },
+      flags: ['city'],
+      spawns: [{ npc: 'longyuan-envoy', max: 1 }, { item: 'dragon-essence', max: 1 }],
+      details: {
+        '龍元|金紅液體|密壇': '那滴龍元像一團被凍住的火，光暈流轉間隱約可見龍形游動；使者說它已經等了千年，只為等到能承受它的人。',
+        '石座|名字|天門': '石座上的名字一筆一畫都刻得極深，唯有最末一行空著，旁邊留著一道未乾的刻痕。',
       },
     },
 
@@ -498,7 +667,7 @@ const zoneData = {
           msg: '$N目光如霜，純粹無匹的劍意壓得$n心神一震，一時難以出招！' },
       ],
       drops: [{ item: 'common/neili-pill', chance: 0.3 }, { item: 'common/jindan-pill', chance: 0.03 }],
-      flags: ['elite'],
+      flags: ['elite', 'spar'],
       chat: { chance: 0.02, lines: ['高手寂寞。想見葉孤城，先過吾這一劍。', '*拂去劍鋒上的白梅花瓣，神情清冷。'] },
       attackMsgs: [
         '$N手中$w輕揚，一線雪白劍光刺向$n的$l！',
@@ -568,7 +737,7 @@ const zoneData = {
         { item: 'common/jindan-pill', chance: 0.4 },
         { item: 'common/comet-crystal', chance: 0.2 },
       ],
-      flags: ['aggressive', 'boss'],
+      flags: ['aggressive', 'boss', 'spar'],
       chat: { chance: 0.02, lines: ['月圓之夜，紫禁之巔，可有人配接吾這一劍？'] },
       attackMsgs: [
         '$N身法飄逸如仙，$w如長虹貫日刺向$n的$l！',
@@ -1103,7 +1272,7 @@ const zoneData = {
         { item: 'common/jindan-pill', chance: 0.2 },
       ],
       gold: [6500, 9500],
-      flags: ['boss', 'main'],
+      flags: ['boss', 'main', 'spar'],
       chat: { chance: 0.04, lines: ['*端坐黑鐵王座，指節輕輕敲著扶手。', '「不滅金身已成，這世上還有誰能傷老夫？」'] },
       ask: {
         '無神絕功|不滅金身|武功': '無神絕功主攻，不滅金身主守；攻守合一，方為無神絕宮的至高境界。',
@@ -1163,7 +1332,7 @@ const zoneData = {
         { item: 'common/jindan-pill', chance: 0.15 },
       ],
       gold: [2500, 4000],
-      flags: ['elite', 'main'],
+      flags: ['elite', 'main', 'spar'],
       chat: { chance: 0.04, lines: ['*抱劍立在殿門旁，眼神銳利如刀。', '「無名，總有一天，我會用破軍劍法勝過你的萬劍歸宗。」'] },
       ask: {
         '破軍劍法|武功': '破軍劍法只有一個字：破。破盡萬法、破盡敵招，也破盡自己心中的那道坎。',
@@ -1202,13 +1371,218 @@ const zoneData = {
         { item: 'common/jindan-pill', chance: 0.2 },
       ],
       gold: [9000, 13000],
-      flags: ['boss', 'main'],
+      flags: ['boss', 'main', 'spar'],
       chat: { chance: 0.04, lines: ['*負手立於星圖之下，彷彿在數著千年來往的星辰。', '「凡人爭的是天下，本座爭的是天；你們眼裡的江湖，不過是本座棋盤上的一角。」'] },
       ask: {
         '聖心訣|天極劍法|武功': '聖心訣乃天門根本，天極劍法不過是它的影子；你若能參透聖心，才配談天極。',
         '無名|武林神話': '無名？他守著他那點可笑的正道；本座倒想看看，他的劍能不能斬斷天命。',
         '雄霸|天下會': '雄霸不過是池中物；他的天下會，在本座眼裡連一枚棋子都算不上。',
         '破軍|天門': '破軍有野心、有恨意，這正是本座用他的理由；至於他的忠誠，本座從不需要。',
+      },
+    },
+
+    // ---------- 藍圖擴充：凌雲窟／拜劍山莊／三分校場／冰封神殿人物 ----------
+    'ni-pusa': {
+      name: '泥菩薩',
+      ids: ['mud buddha', 'ni pusa', '泥菩薩', '泥菩萨', '菩薩'],
+      desc: '凌雲窟裡一位滿身泥塵的怪人，據說年輕時曾以一手泥塑替人算命，算得太準，反被天機反噬，從此躲在洞中不再替人看相。他對凌雲窟的一草一石卻熟悉得像自己的掌紋。',
+      gender: 'male',
+      level: 240,
+      flags: ['spar'],
+      skills: { force: 240, spells: 240, unarmed: 230, dodge: 200, parry: 210 },
+      enable: { force: 'force', spells: 'spells', parry: 'parry' },
+      drops: [{ item: 'common/comet-crystal', chance: 0.25 }],
+      chat: { chance: 0.04, lines: ['泥菩薩過江，自身難保；可這凌雲窟的劫，我還是想替它算一算。', '火麒麟守的不是血菩提，是牠自己都忘了的舊約。'] },
+      ask: {
+        '火麒麟|血菩提|凌雲窟': '火麒麟盤踞在凌雲窟最深處，性烈如火，等閒人近不得身。牠巢穴北面岩脊上凝著一片麒麟鱗，洞裡的石鐘乳下則生著血菩提。你若真要闖，記得先備足丹藥。',
+        '七武屠龍|屠龍|天門|帝釋天': '天門的龍元密壇裡封著一滴龍元，帝釋天想借它重塑天門；可龍元認主，不是誰都能碰。要破天門，得先過絕無神與帝釋天那兩關。',
+        '泥菩薩|算命|天機': '我替人算了一輩子命，卻算不出自己為何會留在這洞裡。也許是這窟裡的石頭，比外頭的人更懂得沉默。',
+      },
+    },
+
+    'huo-qilin': {
+      name: '火麒麟',
+      ids: ['fire qilin', 'huo qilin', '火麒麟', '麒麟'],
+      desc: '一頭渾身覆著赤金鱗片的異獸，四蹄踏著不滅的地火，額生獨角，雙目如兩顆燒紅的炭。牠已在凌雲窟深處守了不知多少年，據說只認得血菩提的氣味。',
+      gender: 'none',
+      level: 260,
+      flags: ['animal', 'boss', 'aggressive'],
+      skills: { unarmed: 260, dodge: 230, parry: 210, force: 260 },
+      attackMsgs: [
+        '$N低吼一聲，四蹄踏火撲向$n，灼熱的鼻息噴得$n衣袍焦卷！',
+        '$N額角一頂，角尖赤光暴射，直取$n的$l！',
+        '$N甩尾橫掃，帶著熔岩般的烈焰卷向$n的$l！',
+      ],
+      drops: [{ item: 'blood-bodhi', chance: 1 }, { item: 'qilin-scale', chance: 1 }, { item: 'common/jindan-pill', chance: 0.3 }],
+      chat: { chance: 0.03, lines: ['*火麒麟伏在洞心，赤金色的鱗片隨著呼吸一明一滅。', '*牠抬起頭，鼻孔噴出兩道灼熱的白氣。'] },
+    },
+
+    'wu-wudi': {
+      name: '武無敵',
+      ids: ['wu wudi', 'invincible wu', '武無敵', '武无敌', '十強武者'],
+      desc: '石壁前那名灰袍漢子便是武無敵，一身武功已至化境，曾以十強武道接連敗盡前來挑戰的高手。他背著一柄沒有劍鞘的鐵劍，劍身滿是缺口，卻仍隱隱透著逼人的鋒芒。',
+      gender: 'male',
+      level: 365,
+      flags: ['boss', 'spar'],
+      skills: { sword: 365, unarmed: 360, force: 365, parry: 350, dodge: 330 },
+      enable: { sword: 'sword', parry: 'parry', force: 'force' },
+      drops: [{ item: 'common/comet-core', chance: 0.5 }, { item: 'common/jindan-pill', chance: 0.5 }],
+      chat: { chance: 0.04, lines: ['石壁上的十道痕，前九道是別人留的，第十道是我留的。', '想過天門？先問問自己這身武功，能不能在帝釋天面前站滿十招。'] },
+      ask: {
+        '七武屠龍|屠龍|帝釋天|天門': '帝釋天不是靠人多就能贏的對手。無名、我、絕無神，再加上凌雲窟裡的泥菩薩，或許能湊出七武屠龍之局；但最後那一劍，仍得你自己去接。',
+        '十強|武道|石壁|武無敵': '十強武道不在招式多，而在每一擊都問心無愧。你若想切磋，我這柄缺口鐵劍從不手下留情。',
+      },
+    },
+
+    'ao-tian': {
+      name: '傲天',
+      ids: ['ao tian', 'aotian', '傲天', '拜劍山莊莊主', '莊主'],
+      desc: '拜劍山莊當代莊主，一襲青衫洗得發白，腰間不佩劍，腰後卻斜插著一柄以布條纏裹的長條物。他性子孤傲，從不為世俗名聲鑄劍，只肯為值得的劍客開一次爐。',
+      gender: 'male',
+      level: 260,
+      flags: ['spar'],
+      skills: { sword: 260, blade: 250, force: 260, dodge: 230, parry: 240 },
+      enable: { sword: 'sword', parry: 'parry', force: 'force' },
+      drops: [{ item: 'common/jindan-pill', chance: 0.4 }, { item: 'common/comet-crystal', chance: 0.1 }],
+      chat: { chance: 0.04, lines: ['劍未出鞘，不代表它不利；只是還沒遇到值得它出鞘的人。', '拜劍山莊鑄的是問心劍，不是殺人劍。'] },
+      ask: {
+        '拜劍山莊|絕世出世|神兵|開光': '山莊歷代只鑄一柄問天劍。劍坯已在劍塚裡睡了三十年，只差一塊九天玄鐵與一道劍魂。你若能從劍塚帶回玄鐵，我便替你開爐。',
+        '傲天|莊主|問劍': '我父親說，拜劍山莊不拜天、不拜地，只拜手中那柄無愧於心的劍。',
+      },
+    },
+
+    'ao-furen': {
+      name: '傲夫人',
+      ids: ['ao furen', 'lady ao', '傲夫人', '夫人'],
+      desc: '傲天的妻子，也是拜劍山莊如今真正的當家人。她說話輕聲細語，卻把山莊上下數十名鑄劍弟子與那一座老爐管得井井有條；庭中那柄巨劍石雕上的露水，每日都是她親手擦淨。',
+      gender: 'female',
+      level: 240,
+      flags: [],
+      skills: { unarmed: 200, force: 240, dodge: 220, parry: 220 },
+      enable: { unarmed: 'unarmed', force: 'force', parry: 'parry' },
+      chat: { chance: 0.04, lines: ['莊主脾氣倔，心卻比誰都軟；你若真心求劍，他不會為難你。', '庭裡那柄石劍，是他父親留下的最後一件東西。'] },
+      ask: {
+        '拜劍山莊|傲天|神兵|鑄劍': '莊主在正廳裡，東邊鑄劍坊的爐火整日不熄。劍塚在正廳東面，裡頭的劍魂守著歷代莊主的佩劍，你若沒有幾分本事，切勿強闖。',
+        '傲夫人|山莊|劍塚': '劍塚裡每一柄斷劍，都是拜劍山莊的一聲嘆息；可嘆息多了，也總該有一柄劍真正出鞘。',
+      },
+    },
+
+    'wen-chouchou': {
+      name: '文醜醜',
+      ids: ['wen chouchou', 'chouchou', '文醜醜', '文丑丑'],
+      desc: '拜劍山莊的記名弟子，身形瘦小、面容滑稽，一雙眼睛卻機靈得很。他負責替莊主整理各地送來的劍譜與鑄劍札記，嘴裡總閒不住。',
+      gender: 'male',
+      level: 220,
+      flags: [],
+      skills: { sword: 210, dodge: 230, parry: 200, force: 200 },
+      enable: { sword: 'sword', parry: 'parry', force: 'force' },
+      chat: { chance: 0.06, lines: ['莊主又讓我去擦石劍了，那上面的青苔擦了又長！', '玄鐵沉得要命，我搬一塊就喘半天，還是莊主自己扛得動。'] },
+    },
+
+    'forge-master': {
+      name: '鑄劍師 歐冶',
+      ids: ['ouye', 'forge master', '歐冶', '鑄劍師', '鑄劍師 歐冶'],
+      desc: '拜劍山莊的老鑄劍師，手臂上的舊燙傷一層疊一層，眼神卻比爐火還亮。他一生只鑄過三柄能讓自己點頭的劍，而那柄問天劍的劍坯，他已守了三十年。',
+      gender: 'male',
+      level: 220,
+      flags: [],
+      skills: { blade: 220, unarmed: 200, force: 220, dodge: 190, parry: 200 },
+      enable: { blade: 'blade', parry: 'parry', force: 'force' },
+      chat: { chance: 0.05, lines: ['鐵要百煉，劍要千捶；人嘛，得先熬得過自己的火。', '那塊九天玄鐵若真從劍塚帶回來，這爐火才總算沒有白燒。'] },
+      ask: {
+        '鑄劍|開光|玄鐵|劍塚': '玄鐵是天地間最沉的鐵，藏於劍塚最深的石縫，被歷代劍魂的劍氣養得極純。有了它，再加上血菩提的火氣，問天劍才算真正開光。',
+      },
+    },
+
+    'sword-tomb-spirit': {
+      name: '劍塚劍魂',
+      ids: ['sword tomb spirit', 'sword spirit', '劍塚劍魂', '劍魂'],
+      desc: '千柄斷劍的劍氣凝成一道半透明的劍客身影，面容模糊，唯獨一雙眼睛亮得驚人。他守著拜劍山莊歷代未竟的劍意，也守著劍塚深處那幾塊九天玄鐵。',
+      gender: 'male',
+      level: 245,
+      flags: ['elite', 'spar'],
+      skills: { sword: 245, parry: 240, dodge: 230, force: 240 },
+      enable: { sword: 'sword', parry: 'parry', force: 'force' },
+      attackMsgs: [
+        '$N身形一晃，化作一道劍光直刺$n的$l！',
+        '$N周遭斷劍齊鳴，千百道劍氣同時斬向$n的$l！',
+        '$N並指作劍，無聲無息地點向$n的$l！',
+      ],
+      drops: [{ item: 'xuantie', chance: 1 }, { item: 'common/jindan-pill', chance: 0.4 }],
+      chat: { chance: 0.03, lines: ['*劍魂立在萬劍之中，身影明滅不定。', '*千柄斷劍同時低鳴，像是在向來人問好。'] },
+    },
+
+    'sanfen-captain': {
+      name: '校場統領 雷震',
+      ids: ['lei zhen', 'sanfen captain', '雷震', '校場統領', '校場統領 雷震'],
+      desc: '天下會三分校場的統領，隨身一柄厚背大刀，刀背上鑄著一排銅環，揮動時嘩啦作響。他治軍極嚴，卻不是嗜殺之人；校場上每一名弟子都敬他三分。',
+      gender: 'male',
+      level: 280,
+      flags: ['elite', 'spar'],
+      skills: { blade: 280, force: 280, parry: 260, dodge: 240, unarmed: 260 },
+      enable: { blade: 'blade', parry: 'parry', force: 'force' },
+      attackMsgs: [
+        '$N手中厚背刀一翻，刀環嘩啦作響，刀光直劈$n的$l！',
+        '$N踏前一步，肩頭一沉，連人帶刀撞向$n的$l！',
+        '$N刀鋒一轉，以刀背拍向$n的$l，勁風颳得$n衣袍獵獵！',
+      ],
+      drops: [{ item: 'fengyun-token', chance: 1 }, { item: 'common/jindan-pill', chance: 0.4 }],
+      chat: { chance: 0.04, lines: ['三分校場只認實打實的本事，不認誰的嗓門大。', '雄霸幫主待人有時涼薄，可這校場上每一個兵，都是他自己練出來的。'] },
+      ask: {
+        '三分校場|雄霸|風雲|校場': '校場是天下會的根本，雄霸幫主每隔七日便親自來閱一次兵。你若想在校場上動手，先過我雷震這一關；若只是問路，風雲堂就在南面。',
+      },
+    },
+
+    'three-hall-elder': {
+      name: '三堂長老 鍾離',
+      ids: ['zhongli', 'three hall elder', '鍾離', '三堂長老', '三堂長老 鍾離'],
+      desc: '天霜、飛雲、風神三堂的總管事，頭髮花白，穿著一件洗得發舊的灰袍。他年輕時也是天下會的一名好手，如今退居幕後，替雄霸打理校場與各堂的帳冊文書。',
+      gender: 'male',
+      level: 240,
+      flags: [],
+      skills: { unarmed: 240, force: 240, dodge: 210, parry: 220 },
+      enable: { unarmed: 'unarmed', force: 'force', parry: 'parry' },
+      chat: { chance: 0.04, lines: ['帳冊上的銀子少了一半，那封密函卻多了天門的星紋，這事不尋常。', '雄霸幫主近來總在深夜獨自登上校場高臺，不許任何人靠近。'] },
+      ask: {
+        '天門|密函|三堂|帳冊': '這封密函是從校場兵器庫的軍餉箱裡搜出來的，封蠟上印著天門星紋。天門的人把手伸進天下會，絕不只是為了幾箱銀子。',
+        '鍾離|三堂|長老': '天霜堂管刑、飛雲堂管外務、風神堂管兵；三堂合起來，才撐得起天下會四個字。',
+      },
+    },
+
+    'ice-palace-guard': {
+      name: '冰封神殿守將 凌霜',
+      ids: ['ling shuang', 'ice palace guard', '凌霜', '冰封神殿守將', '冰封神殿守將 凌霜'],
+      desc: '天門冰封神殿的守將，一頭銀髮束在冰冠之下，臉色蒼白得像終年不化的雪。他手中長戟由寒玉打造成，戟刃上流轉著淡藍色的寒光；據說他已在冰殿中守了三百年。',
+      gender: 'male',
+      level: 390,
+      flags: ['elite', 'spar'],
+      skills: { blade: 390, force: 390, parry: 380, dodge: 350, unarmed: 370 },
+      enable: { blade: 'blade', parry: 'parry', force: 'force' },
+      attackMsgs: [
+        '$N長戟一抖，寒光如霜，直刺$n的$l！',
+        '$N戟刃橫掃，帶起一陣刺骨寒風，刮向$n的$l！',
+        '$N足下一錯，戟尾倒撞$n的$l，勁力沉得像整座冰殿壓下！',
+      ],
+      drops: [{ item: 'dragon-essence', chance: 1 }, { item: 'common/comet-core', chance: 0.4 }],
+      chat: { chance: 0.04, lines: ['冰封神殿只准天門之人踏入，擅闖者留下命來。', '龍元密壇就在北面，可那滴龍元，不是誰都能承受的。'] },
+      ask: {
+        '冰封神殿|龍元|天門|凌霜': '北面的龍元密壇封著一滴千年龍元，帝釋天每隔百年便來取一次龍元之氣。你想要它，先問過我手中這柄寒玉戟。',
+      },
+    },
+
+    'longyuan-envoy': {
+      name: '龍元使者 玄冥',
+      ids: ['xuanming', 'longyuan envoy', '玄冥', '龍元使者', '龍元使者 玄冥'],
+      desc: '守護龍元密壇的老使者，一身黑袍上繡著暗金色的龍紋，面容藏在兜帽的陰影裡，只露出一雙看透世情的眼睛。他守著龍元不知多少年，卻從未想過將它據為己有。',
+      gender: 'male',
+      level: 360,
+      flags: ['spar'],
+      skills: { spells: 360, force: 360, unarmed: 350, dodge: 330, parry: 330 },
+      enable: { spells: 'spells', force: 'force', parry: 'parry' },
+      drops: [{ item: 'common/comet-core', chance: 0.5 }],
+      chat: { chance: 0.04, lines: ['龍元認主，不認強；你的心若比它更冷，它便不會選你。', '帝釋天想以龍元重塑天門，可他忘了，龍元從來只屬於願意捨棄的人。'] },
+      ask: {
+        '龍元|天門|帝釋天|玄冥': '壇心那滴龍元是上古龍脈所凝，能重塑筋骨，也能焚盡貪念。帝釋天想借它突破天門最後一關；你若真要阻止他，便得先承受龍元的考驗。',
       },
     },
 
@@ -1838,6 +2212,74 @@ const zoneData = {
       value: 16000,
       weight: 1,
     },
+    // ---------- 藍圖擴充：凌雲窟／拜劍山莊／天下會／天門 ----------
+    'blood-bodhi': {
+      name: '血菩提',
+      ids: ['blood bodhi', 'bodhi', '血菩提', '菩提果'],
+      unit: '枚',
+      type: 'misc',
+      value: 18000,
+      weight: 1,
+      desc: '凌雲窟老藤上結出的赤紅果實，溫熱如火，聞之氣血翻湧。傳說服下可助人打通經脈，也是火麒麟最愛的吃食。',
+    },
+    'qilin-scale': {
+      name: '火麒麟鱗',
+      ids: ['qilin scale', 'fire qilin scale', '火麒麟鱗', '麒麟鱗'],
+      unit: '片',
+      type: 'misc',
+      value: 26000,
+      weight: 1,
+      desc: '火麒麟身上的赤金鱗片，入手溫熱，邊緣薄如刀鋒，映著光像一片凝固的火焰。',
+    },
+    'xuantie': {
+      name: '九天玄鐵',
+      ids: ['xuantie', 'black iron', '九天玄鐵', '玄鐵'],
+      unit: '塊',
+      type: 'misc',
+      value: 30000,
+      weight: 2,
+      desc: '埋在劍塚深處的沉重玄鐵，通體黑得發亮，千百年來被歷代劍魂的劍氣養得極純，是鑄造神兵的絕佳材料。',
+    },
+    'fengyun-token': {
+      name: '風雲令',
+      ids: ['fengyun token', 'fenghyun token', '風雲令', '校場令牌'],
+      unit: '面',
+      type: 'misc',
+      flags: ['quest'],
+      value: 0,
+      weight: 0,
+      desc: '天下會三分校場的暗金令牌，正面刻風雲紋，背面是一個「合」字；可調動校場兵馬。',
+    },
+    'dragon-essence': {
+      name: '龍元',
+      ids: ['dragon essence', 'longyuan', '龍元'],
+      unit: '滴',
+      type: 'misc',
+      flags: ['quest'],
+      value: 36000,
+      weight: 1,
+      desc: '龍元密壇裡凝聚千年的龍脈精華，金紅如流火，在寒氣中仍能溫暖人的四肢百骸。',
+    },
+    'baijian-sword': {
+      name: '拜劍問天劍',
+      ids: ['baijian sword', 'asking heaven sword', '拜劍問天劍', '問天劍'],
+      unit: '柄',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 165 },
+      value: 88000,
+      weight: 4,
+      desc: '拜劍山莊以九天玄鐵與血菩提之火開光的神兵，劍身清亮如秋水，出鞘時隱有問劍於天之聲。',
+    },
+    'tulong-saber': {
+      name: '屠龍寶刀',
+      ids: ['tulong saber', 'dragon slaying saber', '屠龍寶刀', '屠龍刀'],
+      unit: '柄',
+      type: 'weapon',
+      weapon: { skill: 'blade', damage: 185 },
+      value: 120000,
+      weight: 5,
+      desc: '以天門龍元之氣淬煉的寶刀，刀身暗金流轉，刀鳴如龍吟；傳說一刀可斷山河，亦可斬斷天門的千年棋局。',
+    },
   },
 
   story: {
@@ -1857,7 +2299,7 @@ const zoneData = {
       {
         title: '問劍萬梅莊',
         desc: '從探花詩台往東進入萬梅山莊・梅林劍台，與劍神「西門吹雪」切磋論劍，贏得他的認可。',
-        goal: { type: 'kill', target: 'man-champ', count: 1 },
+        goal: { type: 'duel', target: 'man-champ', count: 1 },
         done: '西門吹雪收劍入鞘，白梅飄落肩頭：「你的劍夠快，心夠靜。上官金虹正企圖染指紫禁之約，去黃金塔查明真相吧。」',
         reward: { exp: 10400, pot: 3900, gold: 2600 },
       },
@@ -1892,7 +2334,7 @@ const zoneData = {
       {
         title: '紫禁之巔',
         desc: '從黃金塔往上（或白雲島往西）到達紫禁皇城・太和殿階，再往上（up）登上紫禁之巔，與白雲城主「葉孤城」展開終極一戰！',
-        goal: { type: 'kill', target: 'pass-lord', count: 1 },
+        goal: { type: 'duel', target: 'pass-lord', count: 1 },
         done: '滿月清輝下，天外飛仙的絕世劍光終於散去。葉孤城按劍而立，望著腳下萬家燈火與金鑾殿宇，輕嘆一聲：「劍無愧於心，唯王圖終成一夢……」隨即化作一抹白雲消散於夜風之中，墨子劍靜靜留於琉璃瓦上。',
         reward: { exp: 81000, pot: 30000, gold: 20250, title: '風雲魁首' },
       },
@@ -1921,7 +2363,7 @@ const zoneData = {
         {
           title: '梅台試劍',
           desc: '從風雲閣往東回中心廣場，往北上探花詩台，再往東進萬梅山莊・梅林劍台，擊敗「西門吹雪」。他的劍意會壓得人一時出不了手，丹藥備足再去。',
-          goal: { type: 'kill', target: 'w-fengyun/man-champ', count: 1 },
+          goal: { type: 'duel', target: 'w-fengyun/man-champ', count: 1 },
           done: '西門吹雪收劍入鞘，白梅落了一肩。他解下腰間長劍拋給你：「這口寒天吹血，是照我少年時那柄打的。真正的劍，早就不在手上了。拿去，替它多找幾個好對手。」',
           reward: { exp: 28800, pot: 7200, gold: 8640, items: ['w-fengyun/shadowless-sword'] },
         },
@@ -2050,7 +2492,7 @@ const zoneData = {
           "title": "天門問罪",
           "desc": "往紫禁皇城北側的天門・天極殿，擊敗替帝釋天守路的破軍，逼他背後的棋手現身。",
           "goal": {
-            "type": "kill",
+            "type": "duel",
             "target": "po-jun",
             "count": 1
           },
@@ -2094,7 +2536,7 @@ const zoneData = {
           "title": "決戰絕無神",
           "desc": "在無神絕宮・絕神殿，正面擊敗絕無神，斬斷帝釋天插向風雲城最鋒利的一把刀。",
           "goal": {
-            "type": "kill",
+            "type": "duel",
             "target": "jue-wushen",
             "count": 1
           },
@@ -2191,7 +2633,7 @@ const zoneData = {
           "title": "天門決戰",
           "desc": "在天門・天極殿，擊敗帝釋天，讓風雲城真正走出他的棋局。",
           "goal": {
-            "type": "kill",
+            "type": "duel",
             "target": "di-shitian",
             "count": 1
           },
@@ -2210,7 +2652,234 @@ const zoneData = {
       ],
       "finale": "天門的鐘聲散入風雲城的夜色。雄霸親自封了天極殿，將星圖沉入紫禁皇城的地底；聶風與步驚雲並肩立於城頭，看著東方泛白的天色。帝釋天留下的最後一句話隨風散去，但風雲城的江湖仍在前行——而你的名字，已經與這一夜的鐘聲一同刻進了風雲城的傳說。",
       "thanks": "天門已封，星圖已沉，多虧你替風雲城掀了這盤棋。往後江湖若再有風浪，記得回風雲堂喝一杯。"
-    }
+    },
+    {
+      id: 'w-fengyun-hebi',
+      title: '風雲合璧・決戰三分校場',
+      giver: 'w-fengyun/tianxia-senior',
+      topic: '三分校場|風雲合璧|雄霸',
+      min: 220,
+      levels: '220–300',
+      intro: '三分校場連日操兵，雄霸卻在深夜密會一名天門使者。秦霜壓低聲音：「幫主近來越發不對勁，校場上多了許多生面孔，兵器庫的軍餉也少了一半。師弟們都在等一個能站出來的人——你願不願意隨我們走一趟？」',
+      steps: [
+        {
+          title: '校場點兵',
+          desc: '在天下會・風雲堂向秦霜打聽「三分校場」的近況。',
+          goal: { type: 'ask', npc: 'w-fengyun/tianxia-senior', topic: '三分校場|風雲合璧' },
+          done: '秦霜把一卷軍餉帳冊遞給你：「校場歸雷震統領管，可近來校場上多了一批不聽號令的人。你先去問問聶風師弟與步師兄，他們知道的比我多。」',
+          reward: { exp: 48000, pot: 12000, gold: 16000 },
+        },
+        {
+          title: '風神問策',
+          desc: '在風雲堂向聶風打聽「風雲合璧」的對策。',
+          goal: { type: 'ask', npc: 'w-fengyun/nie-feng', topic: '風雲合璧|合璧' },
+          done: '聶風按著腰間雪飲刀，眉心微蹙：「雄霸幫主當年傳我們三分歸元氣，從未想過他會被天門說動。若真要動手，風與雲缺一不可。」',
+          reward: { exp: 48000, pot: 12000, gold: 16000 },
+        },
+        {
+          title: '雲開見日',
+          desc: '在風雲堂向步驚雲確認「風雲合璧」的時機。',
+          goal: { type: 'ask', npc: 'w-fengyun/bu-jingyun', topic: '風雲合璧|合璧' },
+          done: '步驚雲沉默片刻，掌心排雲掌力一吐即收：「先取校場，再回風雲堂。雄霸幫主若真站在天門那一邊，這一掌，我來接。」',
+          reward: { exp: 48000, pot: 12000, gold: 16000 },
+        },
+        {
+          title: '踏入三分校場',
+          desc: '從風雲堂往北，穿過月洞門進入天下會・三分校場。',
+          goal: { type: 'enter', room: 'w-fengyun/sanfen-ground' },
+          done: '校場上旗影翻飛，數十名天下會弟子列成三陣。高臺上的鐵甲統領按刀而立，目光如刀：「來者何人，敢闖天下會校場？」',
+          reward: { exp: 32000, pot: 8000, gold: 12000 },
+        },
+        {
+          title: '校場統領',
+          desc: '在三分校場擊敗校場統領雷震，取得他身上的風雲令。',
+          goal: { type: 'kill', target: 'w-fengyun/sanfen-captain', count: 1 },
+          done: '雷震的厚背刀落地，刀環嘩啦滾了一地。他卻不怒反笑：「好身手……風雲令你拿去吧。雄霸幫主在風雲堂等你，他早就算到會有人來。」',
+          reward: { exp: 96000, pot: 28000, gold: 36000 },
+        },
+        {
+          title: '取得風雲令',
+          desc: '取得校場統領掉落的風雲令（也可在校場北面兵器庫找到一面）。',
+          goal: { type: 'collect', item: 'w-fengyun/fengyun-token', count: 1 },
+          done: '風雲令入手，暗金令牌上的「合」字涼絲絲地貼著掌心。校場上三面大旗齊齊一展，天下會弟子讓開一條通往風雲堂的路。',
+          reward: { exp: 40000, pot: 12000, gold: 14000 },
+        },
+        {
+          title: '風雲合璧',
+          desc: '回天下會・風雲堂，與雄霸決戰；聶風與步驚雲會在外圍替你牽制天下會弟子。',
+          goal: { type: 'kill', target: 'w-fengyun/xiongba', count: 1 },
+          done: '雄霸的鎏金座椅裂成兩半，他低頭看著掌心消散的三分歸元氣，忽然仰天大笑：「好一個風雲合璧！我算盡天下，卻沒算到自己的弟子會聯手掀了我的堂！」風雲堂的匾額在笑聲中落下，砸出一地金屑。',
+          reward: { exp: 160000, pot: 48000, gold: 64000, title: '風雲合璧', items: ['w-fengyun/tulong-saber', 'common/comet-core'] },
+        },
+      ],
+      finale: '風雲堂的門重新打開，聶風與步驚雲並肩立在階前，孔慈與幽若遠遠望著這一幕，誰也沒有說話。天下會的三面大旗被校場的風吹得獵獵作響，而「風雲合璧」四個字，從此成了風雲城新的傳說。',
+      thanks: '秦霜在風雲堂前拍了拍你的肩：「往後天下會的事，便是我們自家人之事。若天門再來，記得回風雲堂。」',
+    },
+    {
+      id: 'w-fengyun-baijian',
+      title: '拜劍山莊・絕世出世',
+      giver: 'w-fengyun/ao-tian',
+      topic: '拜劍山莊|絕世出世|神兵',
+      min: 180,
+      levels: '180–250',
+      intro: '風雲閣北面的竹門後藏著一座古樸山莊。莊主傲天負手立在問劍正廳的窗前：「拜劍山莊只鑄一柄問天劍，劍坯在劍塚裡睡了三十年。你若能帶回九天玄鐵與劍魂的認可，我便替你開爐，讓它絕世出世。」',
+      steps: [
+        {
+          title: '問劍山莊',
+          desc: '在拜劍山莊・問劍正廳向莊主傲天打聽「拜劍山莊」與神兵。',
+          goal: { type: 'ask', npc: 'w-fengyun/ao-tian', topic: '拜劍山莊|絕世出世' },
+          done: '傲天從袖中取出一張泛黃的劍圖，紙上只有一柄空劍的輪廓：「劍塚在正廳東面，歷代莊主的劍魂守在那裡。你若能取回九天玄鐵，便有資格看它開光。」',
+          reward: { exp: 36000, pot: 9000, gold: 12000 },
+        },
+        {
+          title: '踏入劍塚',
+          desc: '從問劍正廳往東，進入拜劍山莊・劍塚。',
+          goal: { type: 'enter', room: 'w-fengyun/sword-tomb' },
+          done: '石門之後千柄斷劍插在地上，劍柄如林。塚心石臺上，一道半透明的劍影緩緩睜開眼睛，四周劍氣齊鳴。',
+          reward: { exp: 30000, pot: 8000, gold: 10000 },
+        },
+        {
+          title: '劍魂試劍',
+          desc: '在劍塚中與劍塚劍魂交手，取得九天玄鐵。',
+          goal: { type: 'kill', target: 'w-fengyun/sword-tomb-spirit', count: 1 },
+          done: '劍魂的身影在劍氣中散成點點流光，臨散前只留下很輕的一句：「這一劍，總算有了傳人。」他方才立身之處，靜靜躺著一塊黑得發亮的九天玄鐵。',
+          reward: { exp: 68000, pot: 20000, gold: 26000 },
+        },
+        {
+          title: '取得九天玄鐵',
+          desc: '取得劍塚劍魂留下的九天玄鐵。',
+          goal: { type: 'collect', item: 'w-fengyun/xuantie', count: 1 },
+          done: '九天玄鐵入手極沉，黑亮的鐵面映出千柄斷劍的影子。有了它，問天劍的開光只差最後一步。',
+          reward: { exp: 30000, pot: 9000, gold: 10000 },
+        },
+        {
+          title: '問天開光',
+          desc: '回到問劍正廳，把九天玄鐵交給莊主傲天，讓問天劍開光出世。',
+          goal: { type: 'give', npc: 'w-fengyun/ao-tian', item: 'w-fengyun/xuantie' },
+          done: '傲天接過玄鐵，親自走進鑄劍坊。爐火轟然拔高，一道清越劍鳴穿雲裂石。他捧著那柄通體如秋水的長劍走出：「它叫拜劍問天劍。山莊等了三十年，總算沒有白等。」',
+          reward: { exp: 96000, pot: 26000, gold: 40000, title: '拜劍問天', items: ['w-fengyun/baijian-sword', 'common/comet-crystal'] },
+        },
+      ],
+      finale: '鑄劍坊的爐火熄了，問劍正廳裡卻多了一柄不滅的劍光。莊主傲天親自將「拜劍山莊」的舊匾重新漆過，從此江湖再提起神兵，便多了一個名字——拜劍問天劍。',
+      thanks: '傲天擦了擦手上的鐵屑，難得露出一點笑意：「劍已問天，餘下的路，看你要用它問什麼。」',
+    },
+    {
+      id: 'w-fengyun-tulong',
+      title: '七武屠龍・抗天門',
+      giver: 'w-fengyun/wu-ming',
+      topic: '七武屠龍|屠龍|抗天門',
+      min: 320,
+      levels: '320–400',
+      intro: '中華閣的燈火一夜未熄。無名將一卷天門密圖鋪在案上：「帝釋天以龍元為餌，意圖重整天門。我、武無敵、泥菩薩，與絕無神、破軍昔日的舊部，可湊成七武屠龍之局。但天門的守將與帝釋天本人，仍得由你親手去破。」',
+      steps: [
+        {
+          title: '無名問計',
+          desc: '在中華閣・無名居向無名打聽「七武屠龍」的計畫。',
+          goal: { type: 'ask', npc: 'w-fengyun/wu-ming', topic: '七武屠龍|屠龍' },
+          done: '無名指著密圖上的凌雲窟：「武無敵在凌雲窟的十強武道石壁參悟多年，他知道龍元密壇的破法。你去見他，再問問泥菩薩。」',
+          reward: { exp: 80000, pot: 24000, gold: 24000 },
+        },
+        {
+          title: '十強武者',
+          desc: '從城西長街往東進入凌雲窟，再到十強武道石壁請教武無敵。',
+          goal: { type: 'ask', npc: 'w-fengyun/wu-wudi', topic: '七武屠龍|屠龍' },
+          done: '武無敵背著那柄缺口鐵劍站起身：「帝釋天的聖心訣最怕龍元反噬。你若能取到密壇裡的龍元，我便替你在天門外拖住他的援兵。」',
+          reward: { exp: 80000, pot: 24000, gold: 24000 },
+        },
+        {
+          title: '泥菩薩指路',
+          desc: '在凌雲窟・九空無界入口向泥菩薩問明龍元密壇的去路。',
+          goal: { type: 'ask', npc: 'w-fengyun/ni-pusa', topic: '七武屠龍|屠龍' },
+          done: '泥菩薩用枯瘦的手指在泥地上畫出天門的星圖：「冰封神殿在帝釋天之後，守將凌霜最難纏。過了冰殿，北面便是龍元密壇。」',
+          reward: { exp: 80000, pot: 24000, gold: 24000 },
+        },
+        {
+          title: '踏入冰封神殿',
+          desc: '從天門・天極殿往北，踏入天門・冰封神殿。',
+          goal: { type: 'enter', room: 'w-fengyun/ice-palace' },
+          done: '寒霧撲面，冰殿的每一根柱子都結著千年不化的霜花。殿門前的銀甲守將橫戟而立，戟刃上的寒光比冰柱更冷。',
+          reward: { exp: 60000, pot: 16000, gold: 16000 },
+        },
+        {
+          title: '冰殿守將',
+          desc: '擊敗冰封神殿守將凌霜，為取龍元清開最後一道障礙。',
+          goal: { type: 'kill', target: 'w-fengyun/ice-palace-guard', count: 1 },
+          done: '凌霜的寒玉戟斷成兩截，他單膝跪在冰面上，臉色卻比方才更白：「三百年了……你竟真能走到這裡。龍元密壇在北面，去吧——但別讓它吞了你的心。」',
+          reward: { exp: 180000, pot: 52000, gold: 48000 },
+        },
+        {
+          title: '取龍元',
+          desc: '進入龍元密壇，取得那滴千年龍元。',
+          goal: { type: 'collect', item: 'w-fengyun/dragon-essence', count: 1 },
+          done: '龍元一入手，整座密壇的寒氣竟像被點燃般退開。金紅的光順著掌心流入四肢百骸，你聽見很遠的地方傳來一聲悠長的龍吟。',
+          reward: { exp: 80000, pot: 28000, gold: 24000 },
+        },
+        {
+          title: '無神絕宮之戰',
+          desc: '前往無神絕宮・絕神殿，以七武之力與絕無神一決勝負。',
+          goal: { type: 'duel', target: 'w-fengyun/jue-wushen', count: 1 },
+          done: '絕無神收掌退了一步，不滅金身上裂開一道細紋：「好一個七武屠龍……帝釋天，你這盤棋，怕是要被人掀了。」',
+          reward: { exp: 160000, pot: 48000, gold: 36000 },
+        },
+        {
+          title: '天門屠龍',
+          desc: '在天門・天極殿與帝釋天決一死戰，終結他重整天門的野心。',
+          goal: { type: 'duel', target: 'w-fengyun/di-shitian', count: 1 },
+          done: '帝釋天的聖心訣在龍元金光中寸寸崩解，天極殿的星圖碎成滿天流光。他低頭看著掌心的碎光，忽然笑了：「千年了……原來我也只是別人棋盤上的一枚棋子。」',
+          reward: { exp: 260000, pot: 84000, gold: 120000, title: '七武屠龍', items: ['w-fengyun/tulong-saber', 'common/comet-core'] },
+        },
+      ],
+      finale: '天門的星圖散盡，龍元密壇的寒霧也隨著那一滴龍元離去而消散。無名、武無敵與泥菩薩並肩走出天門，三人望著風雲城的萬家燈火，誰也沒有居功。從此「七武屠龍」四字傳遍江湖，而風雲城的天，終於真正亮了。',
+      thanks: '無名在無名居煮了一壺清茶：「七武屠龍，屠的不是龍，是人心裡的貪。你記著這一戰，往後的路就不會走偏。」',
+    },
+    {
+      id: 'w-fengyun-qilin',
+      title: '凌雲窟・火麒麟',
+      giver: 'w-fengyun/ni-pusa',
+      topic: '火麒麟|血菩提|凌雲窟',
+      min: 220,
+      levels: '220–280',
+      intro: '泥菩薩蹲在凌雲窟的石壁下，用樹枝撥弄著一堆焦黑的碎石：「火麒麟又在洞裡發狂了。牠守著血菩提，也守著這條地脈；再這樣下去，整座凌雲窟都要燒起來。你若有膽，就替我進去看看牠。」',
+      steps: [
+        {
+          title: '聽泥菩薩說火麒麟',
+          desc: '在凌雲窟・九空無界入口向泥菩薩打聽「火麒麟」與血菩提。',
+          goal: { type: 'ask', npc: 'w-fengyun/ni-pusa', topic: '火麒麟|血菩提' },
+          done: '泥菩薩用樹枝在泥地上畫出洞窟的走勢：「從血菩提岩洞往北到十強石壁，再往東就是牠的巢穴。牠性烈如火，可對血菩提有幾分舊情；你若能帶回一枚血菩提，或許能問出牠發狂的緣由。」',
+          reward: { exp: 48000, pot: 14000, gold: 12000 },
+        },
+        {
+          title: '踏入火麒麟巢穴',
+          desc: '穿過血菩提岩洞與十強武道石壁，往東踏入火麒麟巢穴。',
+          goal: { type: 'enter', room: 'w-fengyun/qilin-nest' },
+          done: '洞心那頭赤金鱗片的異獸猛然立起，四蹄下的地火燒得岩石噼啪作響。牠沒有立刻撲上來，只低頭嗅了嗅空氣中的血菩提氣味，喉間滾出一聲低沉的咆哮。',
+          reward: { exp: 36000, pot: 10000, gold: 10000 },
+        },
+        {
+          title: '火麒麟之怒',
+          desc: '在火麒麟巢穴擊敗火麒麟。',
+          goal: { type: 'kill', target: 'w-fengyun/huo-qilin', count: 1 },
+          done: '火麒麟的火焰漸漸熄滅，赤金鱗片黯淡下來。牠伏在地上喘息，最後看了你一眼，竟像卸下了什麼重擔。一枚赤紅的血菩提自牠爪邊滾落。',
+          reward: { exp: 120000, pot: 36000, gold: 28000 },
+        },
+        {
+          title: '取得血菩提',
+          desc: '取得火麒麟守護的血菩提。',
+          goal: { type: 'collect', item: 'w-fengyun/blood-bodhi', count: 1 },
+          done: '血菩提躺在掌心，溫熱的氣息順著經脈散開。泥菩薩說得不錯，牠守的從來不是這枚果實，而是那個早已不在的人。',
+          reward: { exp: 40000, pot: 12000, gold: 10000 },
+        },
+        {
+          title: '火麟舊約',
+          desc: '回到凌雲窟・九空無界入口，把血菩提交給泥菩薩。',
+          goal: { type: 'give', npc: 'w-fengyun/ni-pusa', item: 'w-fengyun/blood-bodhi' },
+          done: '泥菩薩接過血菩提，沉默了很久，才把它輕輕放回石縫的老藤旁：「牠守了這麼多年，也該歇歇了。這片麒麟鱗你留著，往後凌雲窟的風，不會再燒到你身上。」',
+          reward: { exp: 64000, pot: 20000, gold: 18000, title: '火麟行者', items: ['w-fengyun/qilin-scale', 'common/comet-core'] },
+        },
+      ],
+      finale: '凌雲窟的熱浪漸漸平息，血菩提老藤卻在新的地方抽出了嫩芽。泥菩薩重新坐回洞口，望著遠處城西長街的燈火，像是第一次覺得那燈火不再刺眼。',
+      thanks: '泥菩薩擺了擺手：「我替人算了一輩子命，今日總算算對一回。走吧，別耽誤了你的路。」',
+    },
   ],
 };
 

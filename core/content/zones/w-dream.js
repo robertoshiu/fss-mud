@@ -1,3 +1,4 @@
+import { applyEastDreamExtras } from './extra-east-dream.js';
 import { applyRouteFixes } from '../route-fixes.js';
 
 const zoneData = {
@@ -959,4 +960,6 @@ const zoneData = {
 };
 
 applyRouteFixes('w-dream', zoneData);
+applyEastDreamExtras('w-dream', zoneData);
+
 export default zoneData;

@@ -426,7 +426,7 @@ export default {
         { item: 'common/yuanying-fruit', chance: 0.5 },
         { item: 'common/comet-core', chance: 0.1 },
       ],
-      flags: ['aggressive', 'boss'],
+      flags: ['aggressive', 'boss', 'spar'],
       chat: {
         chance: 0.02,
         lines: [

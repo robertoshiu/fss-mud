@@ -35,6 +35,7 @@ export default {
     const who = l.mech ? `${l.name}駕駛的${l.mech.name}` : l.name;
     if (from && !opts.silent) from.broadcast(l.mech ? `${who}發出低沉的轟鳴，往${dname}邁步而去。\n` : `${who}往${dname}離開。\n`, l);
     l.moveTo(target);
+    if (l.isPlayer) w.d.formation?.onMove?.(l, from, target);
     if (!opts.silent) target.broadcast(l.mech ? `大地一陣震動，${who}走了過來。\n` : `${who}走了過來。\n`, l);
     if (l instanceof Player) {
       if (target.has('recall')) l.recall = target.id;
@@ -60,6 +61,7 @@ export default {
     const from = l.room();
     if (from && msgOut) from.broadcast(msgOut, l);
     l.moveTo(target);
+    if (l instanceof Player) this.world.d.formation?.onMove?.(l, from, target);
     if (msgIn) target.broadcast(msgIn, l);
     if (l instanceof Player) {
       if (target.has('recall')) l.recall = target.id;

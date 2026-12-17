@@ -133,7 +133,7 @@ export default {
     if (me.hp >= me.maxHp) return me.tell('你現在氣血充盈，不需要療傷。\n');
     me.neili -= cost;
     if (me.isFighting()) me.busy = Math.max(me.busy, 1);
-    const heal = 30 + eff * 2;
+    const heal = Math.round((30 + eff * 2) * (this.world.d?.jobtree?.healMult?.(me) || 1));
     me.hp = Math.min(me.maxHp, me.hp + heal);
     me.act(`${me.name}深吸一口氣，運功療傷，臉色紅潤了些。\n`, `你運起內力在體內流轉一周，恢復了 ${heal} 點氣血。\n`);
   },
@@ -141,7 +141,7 @@ export default {
   usePill(me, it) {
     const p = it.pill;
     if (p.effect === 'realm') return me.tell(`${it.name}要在突破境界時才派得上用場（輸入 breakthrough）。\n`);
-    if (p.effect === 'hp') me.hp = Math.min(me.maxHp, me.hp + p.amount);
+    if (p.effect === 'hp') me.hp = Math.min(me.maxHp, me.hp + Math.round(p.amount * (this.world.d?.jobtree?.healMult?.(me) || 1)));
     if (p.effect === 'jing') me.jing = Math.min(me.maxJing, me.jing + p.amount);
     if (p.effect === 'neili') me.neili = Math.min(me.maxNeili, me.neili + p.amount);
     me.act(`${me.name}服下一顆${it.name}。\n`, `你服下${it.name}，一股暖流在體內散開。\n`);

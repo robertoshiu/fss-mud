@@ -184,7 +184,8 @@ export default {
     const q = proto?.quality ? 1 : { fine: 1.6, rare: 2.8, legend: 5 }[it.quality] || 1;
     it.value = Math.round((proto?.value ?? it.value) * q * (1 + (it.plus || 0) * 0.2));
     const prefix = (it.affixNames || []).slice(0, 2).join('');
-    it.name = `${it.plus ? `+${it.plus} ` : ''}${prefix}${base}`;
+    const ench = it.enchant ? `【${it.enchant.name || it.enchant.title || '附魔'}】` : '';
+    it.name = `${it.plus ? `+${it.plus} ` : ''}${ench}${prefix}${base}`;
   },
 
   colorName(it) {
@@ -203,12 +204,15 @@ export default {
     if (it.book) parts.push(`${S.name(it.book.skill)}上限 ${it.book.max}`);
     if (it.pill) parts.push(it.pill.effect === 'realm' ? '突破材料' : `${{ hp: '氣血', jing: '精神', neili: '內力' }[it.pill.effect] || ''} +${it.pill.amount}`);
     for (const a of AFFIXES) if (it.mods?.[a.key]) parts.push(a.text(it.mods[a.key]));
+    const ench = this.world.d?.enchant?.label?.(it);
+    if (ench) parts.push(`附魔：${ench}`);
     return parts.join('・');
   },
 
   weaponDamage(it) {
     if (!it.weapon) return 0;
-    return Math.round(it.weapon.damage * (1 + (it.mods?.dmgPct || 0) / 100 + (it.plus || 0) * 0.06));
+    const em = this.world.d?.enchant?.weaponMult?.(it) || 1;
+    return Math.round(it.weapon.damage * (1 + (it.mods?.dmgPct || 0) / 100 + (it.plus || 0) * 0.06) * em);
   },
 
   armorAc(it) {
@@ -361,6 +365,7 @@ export default {
     if (it.mods && Object.keys(it.mods).length) o.m = it.mods;
     if (it.affixNames?.length) o.an = it.affixNames;
     if (it.plus) o.pl = it.plus;
+    if (it.enchant) o.en = it.enchant;
     return o;
   },
 
@@ -373,7 +378,8 @@ export default {
     if (d.m) it.mods = d.m;
     if (d.an) it.affixNames = d.an;
     if (d.pl) it.plus = d.pl;
-    if (d.q || d.pl || d.an) this.rename(it);
+    if (d.en) it.enchant = d.en;
+    if (d.q || d.pl || d.an || d.en) this.rename(it);
     return it;
   },
 

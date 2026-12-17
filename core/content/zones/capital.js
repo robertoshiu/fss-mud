@@ -1,4 +1,5 @@
-export default {
+import { applyEastDreamExtras } from './extra-east-dream.js';
+const zoneData = {
   id: 'capital',
   name: '格利斯王都',
   reset: 600,
@@ -1026,7 +1027,7 @@ export default {
         {
           title: '王座試煉',
           desc: '從記憶聖所往西到超帝國兵工廠，北上熔鑄線、下反應爐環廊入爐心，乘重力柱上王座前廳，再往北進超帝國王座擊敗阿爾卡。',
-          goal: { type: 'kill', target: 'abyss/arc-guardian', count: 1 },
+          goal: { type: 'duel', target: 'abyss/arc-guardian', count: 1 },
           done: '阿爾卡背後的光環一枚接一枚熄滅，最後一枚卻沒有落地，懸在你面前緩緩轉動。你伸手一握，環弧展開成劍柄，一道帶著星光的光刃無聲地抽了出來。',
           reward: { exp: 34000, pot: 8500, gold: 10200, items: ['abyss/arc-saber'] },
         },
@@ -1060,7 +1061,7 @@ export default {
         {
           title: '琉璃台渡劫',
           desc: '出洞府沿棧道往北過雷蛟澗，攀鐵索天梯上雲海斷崖，東行到渡劫坪再上琉璃台，擊敗守峰古修殘魂。沿路有墮修遊蕩，先補足丹藥。',
-          goal: { type: 'kill', target: 'peak/peak-elder', count: 1 },
+          goal: { type: 'duel', target: 'peak/peak-elder', count: 1 },
           done: '最後一道天雷劈落，殘魂身上的紫光一寸寸淡去。一冊薄銅片串成的手札從他寬袍裡滑出，落在琉璃地面上叮噹作響，篆字間還冒著細小的電火。',
           reward: { exp: 46000, pot: 11500, gold: 13800, items: ['capital/side-jiulian-leizhuan'] },
         },
@@ -1077,3 +1078,7 @@ export default {
     },
   ],
 };
+
+applyEastDreamExtras('capital', zoneData);
+
+export default zoneData;

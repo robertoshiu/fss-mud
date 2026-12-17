@@ -153,10 +153,15 @@ export default {
   startFight(a, t, mode = 'fight') {
     if (a.isPlayer) this.world.d.guide?.hint(a, 'firstFight');
     if (t.isPlayer) this.world.d.guide?.hint(t, 'firstFight');
+    // 新的一場戰鬥（尚未有其他對手）才重置同步共鳴的「本場已使用」紀錄；
+    // 已蓄勢的共鳴（_resonanceArmed）不受影響，可以在開戰前先蓄好。
+    if (a.isPlayer && !a.targets.length) a._resonanceUsedKey = null;
+    if (t.isPlayer && !t.targets.length) t._resonanceUsedKey = null;
     // 記住是誰先動手：怪物先撲向玩家（伏擊），之後被打倒時才會先昏倒；玩家自己先出手的，打倒就直接死
     if (a instanceof Npc && t instanceof Player && !t.targets.includes(a)) (a.ambushed ||= new Set()).add(t);
     if (!a.targets.includes(t)) a.targets.push(t);
     if (!t.targets.includes(a)) t.targets.push(a);
+    this.world.d.formation?.onCombatStart?.(a, t);
     if (mode === 'kill') {
       a.killers.add(t);
       if (t instanceof Npc) t.killers.add(a);
@@ -170,6 +175,7 @@ export default {
     t.targets = t.targets.filter((x) => x !== a);
     a.killers.delete(t);
     t.killers.delete(a);
+    this.world.d.formation?.onCombatEnd?.([a, t]);
     if (a.spar?.player === t) this.endSpar(a);
     else if (t.spar?.player === a) this.endSpar(t);
   },
@@ -203,12 +209,40 @@ export default {
   beginSpar(p, npc) {
     const w = this.world;
     const L = Math.max(5, Math.min(npc.level, w.d.skills.power(p)));
-    npc.spar = { player: p, L, level: npc.level, realm: npc.realm, dmgBonus: npc.dmgBonus, attrs: { ...npc.attrs } };
+    // 劇情檢定戰：壓制真身的功力時，也把武功與內力依等級比例壓到和玩家相當，
+    // 否則十階 Boss 的空手/內功仍是 350 級，氣血再低也能一掌打穿玩家，檢定戰無法取勝。
+    const duelCheck = !!w.d.story?.isDuelTarget?.(p, npc.protoId || npc.id);
+    const savedSkills = duelCheck ? { ...npc.skills } : null;
+    const savedMaxNeili = npc.maxNeili;
+    const savedNeili = npc.neili;
+    const savedBonusJing = npc.bonusJing;
+    const savedEquip = duelCheck ? { ...npc.equip } : null;
+    const savedAbilities = duelCheck ? npc.abilities : null;
+    const savedHpMult = npc.hpMult;
+    npc.spar = {
+      player: p, L, level: npc.level, realm: npc.realm, dmgBonus: npc.dmgBonus, attrs: { ...npc.attrs },
+      skills: savedSkills, maxNeili: savedMaxNeili, neili: savedNeili, bonusJing: savedBonusJing,
+      equip: savedEquip, abilities: savedAbilities, hpMult: savedHpMult,
+    };
     npc.level = L;
     npc.realm = this.sparRealm(L);
     npc.dmgBonus = Math.round(L * 0.4);
     const base = Math.min(40, 15 + Math.floor(L / 10));
     npc.attrs = { ...npc.attrs, str: base, int: base, con: base, dex: base };
+    if (duelCheck) {
+      const ratio = L / Math.max(1, npc.spar.level);
+      const scaled = {};
+      for (const [k, v] of Object.entries(npc.skills || {})) scaled[k] = typeof v === 'number' ? Math.max(1, Math.round(v * ratio)) : v;
+      npc.skills = scaled;
+      npc.bonusJing = Math.round((savedBonusJing || 0) * ratio);
+      npc.maxNeili = Math.max(10, Math.round(L * 10));
+      npc.neili = npc.maxNeili;
+      // 檢定戰只比功力與招式：收起真身的神兵、防具與 Boss 絕招加成，讓中段玩家有機會取勝。
+      npc.equip = {};
+      npc.abilities = [];
+      npc.hpMult = 1;
+      npc.dmgBonus = 0;
+    }
     npc.hp = npc.maxHp;
     p.act(`${p.name}對著${npc.name}抱拳說道：「請前輩指教！」\n`, `你對著${npc.name}抱拳說道：「請前輩指教！」\n`);
     npc.say(L < npc.spar.level ? '好，我只用與你相當的功力，你儘管出招。' : '好，讓我看看你的本事。');
@@ -228,6 +262,13 @@ export default {
     npc.realm = s.realm;
     npc.dmgBonus = s.dmgBonus;
     npc.attrs = s.attrs;
+    if (s.skills) npc.skills = s.skills;
+    if (s.maxNeili !== undefined) npc.maxNeili = s.maxNeili;
+    if (s.neili !== undefined) npc.neili = s.neili;
+    if (s.bonusJing !== undefined) npc.bonusJing = s.bonusJing;
+    if (s.equip) npc.equip = s.equip;
+    if (s.abilities) npc.abilities = s.abilities;
+    if (s.hpMult !== undefined) npc.hpMult = s.hpMult;
     npc.unconscious = 0;
     npc.busy = 0;
     npc.hp = npc.maxHp;
@@ -240,6 +281,8 @@ export default {
     }
     p.sparCd[npc.protoId] = w.pulses + this.SPAR_COOLDOWN;
     this.sparReward(p, npc, s.L, npcLost && !playerLost);
+    // 劇情檢定戰：玩家在切磋中獲勝才推進 duel 步驟（輸掉／中途逃走都不算）。
+    if (npcLost && !playerLost) w.d.story?.onSparWin?.(p, npc);
   },
 
   sparReward(p, npc, L, won) {
@@ -310,6 +353,11 @@ export default {
     if (t.dead || !a.env) return;
     const extra = (attrOf(a, 'dex') - attrOf(t, 'dex')) / 100 + (this.world.d.items?.bonus(a, 'extra') || 0) / 100;
     if (extra > 0 && this.world.rng.chance(extra) && t.unconscious <= 0 && a.targets.includes(t)) this.attack(a, t);
+    // 撐招檢定：玩家在自己的回合結束時仍站著、且對手仍在場，才計入一回合。
+    if (a instanceof Player && !a.unconscious && !a.dead && a.env) {
+      const live = a.targets.filter((x) => x && !x.dead && x.env);
+      if (live.length) this.world.d.story?.onCombatRound?.(a, live);
+    }
   },
 
   // 北冥神功、吸星大法、乾坤大挪移、斗轉星移的發動機率：功夫越高越容易，三成起、200 級時五成
@@ -451,6 +499,10 @@ export default {
     // 輕功、招架同時激發多門時成功率加總；由哪一門應對依各門成功率高低抽出（神功的發動也看這一門）
     const dodge = this.defenseChance(a, t, 'dodge', ap, atkBoost);
     const parry = this.defenseChance(a, t, 'parry', ap, atkBoost);
+    if (t.isPlayer) {
+      const jd = w.d.jobtree?.dodgeBonus?.(t) || 0;
+      if (jd) dodge.total = Math.min(0.95, dodge.total + jd);
+    }
     t.defending = { dodge: S.weightedPick(dodge.parts), parry: S.weightedPick(parry.parts) };
     const tpl = opts.tpl || S.attackAction(a, cat, sp);
     // 斗轉星移（防守方激發在輕功）：閃開對方的絕招，並用對方那一招的五成力道反擊回去（反彈的是對方的招式，不是自己的）
@@ -488,8 +540,10 @@ export default {
       base += a.enforce;
     }
     const I = w.d.items;
-    const crit = I && rng.chance((I.bonus(a, 'crit') || 0) / 100);
-    let dmg = this.mitigate(base * (opts.mult || 1) * (crit ? 2 : 1) * (0.7 + rng.random() * 0.6), t, I?.bonus(a, 'pierce') || 0);
+    const critChance = (I?.bonus(a, 'crit') || 0) / 100 + (a.isPlayer ? (w.d.jobtree?.critChance?.(a) || 0) : 0);
+    const crit = critChance > 0 ? rng.chance(Math.min(0.9, critChance)) : false;
+    const critFactor = crit ? 2 * (a.isPlayer ? (w.d.jobtree?.critMult?.(a) || 1) : 1) : 1;
+    let dmg = this.mitigate(base * (opts.mult || 1) * critFactor * (0.7 + rng.random() * 0.6), t, I?.bonus(a, 'pierce') || 0);
     const ward = I?.bonus(t, 'ward') || 0;
     if (ward) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(40, ward) / 100)));
     if (t.guard > 0) dmg = Math.max(1, Math.round(dmg / 2));
@@ -506,6 +560,11 @@ export default {
       dmg = Math.max(1, dmg - stored);
       t.nuoyi = Math.min(t.maxHp, (t.nuoyi || 0) + stored);
     }
+    const fm = w.d.formation?.attackDamage?.(a, t, dmg);
+    if (fm) {
+      dmg = fm.dmg;
+      if (fm.note) this.msg(room, fm.note, a, t, vars, { minor: true });
+    }
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
@@ -513,6 +572,8 @@ export default {
     if (a.isPlayer && rng.chance(0.25)) this.combatGain(a, cat, sp, (1 + rng.int(3)) * S.COMBAT_MULT);
     w.d.cultivate?.absorb(a, t);
     this.receiveDamage(t, dmg, a, { crit });
+    if (a.isPlayer) w.d.jobtree?.onDealDamage?.(a, t, dmg);
+    if (a.isPlayer) w.d.enchant?.onHit?.(a, t, dmg, { crit, cat });
     return { result, dmg };
   },
 
@@ -522,7 +583,8 @@ export default {
     const I = this.world.d.items;
     const wps = bare ? [] : a.weapons();
     const weaponDmg = wps.reduce((s, wp) => s + (I ? I.weaponDamage(wp) : wp.weapon.damage), 0) * (a.isPlayer ? 1 : 0.5);
-    const raw = weaponDmg + (cat === 'spells' ? attrOf(a, 'int') : attrOf(a, 'str')) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
+    let raw = weaponDmg + (cat === 'spells' ? attrOf(a, 'int') : attrOf(a, 'str')) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
+    if (a.isPlayer) raw *= this.world.d.jobtree?.damageMult?.(a, cat) || 1;
     return raw * (a.enraged || 1);
   },
 
@@ -542,6 +604,17 @@ export default {
   },
 
   receiveDamage(t, dmg, a, opts = {}) {
+    if (this.world.d.jobtree && t.isPlayer) dmg = this.world.d.jobtree.reduceDamage(t, dmg, a);
+    if (this.world.d.formation) dmg = this.world.d.formation.reduceDamage(t, dmg, a);
+    // 法提瑪共鳴代償防禦：玩家在 MH 上、已蓄勢 guard，且這一擊本來會令氣血歸零時，
+    // 由光盾承傷並保留 1 點氣血＋回復部分氣血（mecha.triggerGuard 會消耗共鳴與冷卻）。
+    if (t.isPlayer && t.mech && t.hp - dmg <= 0 && this.world.d.mecha?.armedResonance?.(t, 'guard')) {
+      const g = this.world.d.mecha.triggerGuard(t);
+      if (g) {
+        this.msg(t.room(), `{HIM}${g.label}！${t.name}的座機與法提瑪的共鳴化為光盾，致命傷被硬生生抵銷！{NOR}`, a, t, {}, { minor: true });
+        return;
+      }
+    }
     t.hp -= dmg;
     if (t.isPlayer) this.world.d.login.sendVitals(t);
     if (t.hp > 0) {
@@ -598,6 +671,7 @@ export default {
     const w = this.world;
     const room = t.room();
     if (t.dead) return;
+    w.d.formation?.onDeath?.(t);
     if (room) this.msg(room, '{HIR}$n慘叫一聲，倒在地上，死了。{NOR}', killer || t, t);
     this.stopAll(t);
     if (t instanceof Player) return w.d.death.playerDie(t, killer);

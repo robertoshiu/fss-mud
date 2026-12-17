@@ -32,6 +32,8 @@ test('各世界都有武器、防具、秘笈三條裝備支線，每一步都�
         const npc = w.clone(g.target);
         npc.moveTo(p.room());
         w.d.combat.die(npc, p);
+      } else if (g.type === 'duel' || g.type === 'survive') {
+        w.d.story.onSparWin(p, { protoId: g.target });
       }
     }
     assert.ok(p.quests.linesDone.includes(line.id), `${line.id} 走完`);

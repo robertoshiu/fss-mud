@@ -1,10 +1,14 @@
-// 單機外殼：在瀏覽器裡直接跑遊戲核心，存檔放在 localStorage。由 tools/bundle.mjs 打包進 dist/fss-mud.html。
+// 網頁外殼：在瀏覽器裡直接跑遊戲核心，存檔放在 localStorage。由 tools/bundle.mjs 打包進 dist/fss-mud.html。
 
 import { createWorld, restoreState } from '../core/index.js';
 import { Session } from '../core/session.js';
 import { MemoryStorage } from '../core/storage-memory.js';
+import {
+  SAVE_PREFIX, buildSavePackage, serializeSavePackage, buildSaveJson, parseSavePackage,
+  mergeSaveEntries, isManagedSaveKey, isPlayerSaveKey,
+} from './save-transfer.js';
 
-const PREFIX = 'fss-mud:';
+const PREFIX = SAVE_PREFIX;
 
 function hasLocalStorage() {
   try {
@@ -51,6 +55,105 @@ export class BrowserStorage extends MemoryStorage {
   }
 }
 
+// ---------- 單機 JSON 存檔匯出／匯入 ----------
+// 純格式／校驗邏輯在 web/save-transfer.js；這裡只負責 localStorage 快照、覆寫與重新載入。
+// 寫入前一定先完成 parseSavePackage（格式、角色 JSON、state JSON、checksum）驗證；
+// 驗證失敗時不呼叫任何 localStorage.setItem/removeItem，既有存檔完整保留。
+
+function snapshotManagedEntries() {
+  if (!hasLocalStorage()) return {};
+  const entries = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (typeof k === 'string' && isManagedSaveKey(k)) entries[k] = localStorage.getItem(k);
+    }
+  } catch {
+    return {};
+  }
+  return entries;
+}
+
+function writeManagedEntries(nextManaged) {
+  const before = snapshotManagedEntries();
+  try {
+    for (const k of Object.keys(before)) {
+      if (!Object.prototype.hasOwnProperty.call(nextManaged, k)) localStorage.removeItem(k);
+    }
+    for (const [k, v] of Object.entries(nextManaged)) {
+      if (typeof v === 'string') localStorage.setItem(k, v);
+    }
+  } catch (e) {
+    // localStorage 寫入中途失敗（配額／隱私模式）：盡力還原到匯入前的快照。
+    try {
+      for (const k of Object.keys(snapshotManagedEntries())) {
+        if (!Object.prototype.hasOwnProperty.call(before, k)) localStorage.removeItem(k);
+      }
+      for (const [k, v] of Object.entries(before)) localStorage.setItem(k, v);
+    } catch {}
+    throw new Error('無法寫入 localStorage，已保留原本存檔。');
+  }
+}
+
+// 同步匯出目前 localStorage 內的存檔為封包物件；沒有角色或 localStorage 不可用時丟錯（不產生空包）。
+export function exportSave() {
+  if (!hasLocalStorage()) throw new Error('此瀏覽器不允許 localStorage，無法匯出存檔。');
+  return buildSavePackage(snapshotManagedEntries(), { now: new Date() });
+}
+
+export function exportSaveJson() {
+  return serializeSavePackage(exportSave());
+}
+
+// 同步匯入：驗證失敗（格式／checksum／角色 JSON）直接 throw，且不會改動既有存檔。
+// 驗證成功才覆寫角色、state、last；fss-mud:ui:* 等偏好鍵不受影響。
+export function importSave(json, { reload = true } = {}) {
+  if (!hasLocalStorage()) throw new Error('此瀏覽器不允許 localStorage，無法匯入存檔。');
+  const pkg = parseSavePackage(json); // ← 先完整驗證；這裡丟錯時尚未寫入任何東西
+  const current = snapshotManagedEntries();
+  const next = mergeSaveEntries(current, pkg);
+  // 若封包沒有 last（例如手動整理過的存檔），以第一個角色作為上次登入角色。
+  if (!next[`${PREFIX}last`]) {
+    const first = Object.keys(next).filter(isPlayerSaveKey).sort()[0];
+    if (first) next[`${PREFIX}last`] = first.slice(`${PREFIX}p:`.length);
+  }
+  writeManagedEntries(next);
+  const result = {
+    ok: true,
+    exportedAt: pkg.exportedAt,
+    players: Object.keys(next).filter(isPlayerSaveKey).map((k) => k.slice(`${PREFIX}p:`.length)),
+    last: next[`${PREFIX}last`] || null,
+  };
+  if (reload && typeof window !== 'undefined' && typeof window.location?.reload === 'function') window.location.reload();
+  return result;
+}
+
+export const importSaveJson = importSave;
+
+function triggerDownload(filename, text) {
+  const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// UI 按鈕入口：先 flush 目前世界，再下載 .json。
+export async function downloadSaveFile() {
+  if (world) await world.saveAll().catch(() => {});
+  const json = exportSaveJson();
+  const d = new Date();
+  const p2 = (n) => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+  triggerDownload(`fss-mud-save-${stamp}.json`, json);
+  return json;
+}
+
 let world = null;
 let ready = null;
 
@@ -82,7 +185,7 @@ export function connect(onMessage) {
     session = new Session(world, conn);
     session.start();
     const last = world.storage.lastId();
-    if (last) conn.send(`{CYN}（單機模式：資料存在這個瀏覽器裡。上次的角色代號是 ${last}，直接輸入即可繼續。）{NOR}\n`);
+    if (last) conn.send(`{CYN}（單機模式：資料存在這個瀏覽器裡。上次的角色代號是 ${last}，直接登入即可繼續。若這是別台裝置的存檔，可用上方「匯入存檔」還原。）{NOR}\n`);
     else if (!world.storage.persistent) conn.send('{HIR}（這個瀏覽器不允許 localStorage，關掉頁面後進度不會保留。）{NOR}\n');
     for (const t of queue.splice(0)) session.input(t);
   });
@@ -97,4 +200,15 @@ export function connect(onMessage) {
   };
 }
 
-if (typeof window !== 'undefined') window.FSS_LOCAL = { connect };
+if (typeof window !== 'undefined') {
+  window.FSS_LOCAL = {
+    connect,
+    // 存檔匯出／匯入：按鈕、 console 或自動化測試都可直接呼叫。
+    exportSave,
+    exportSaveJson,
+    importSave,
+    importSaveJson,
+    downloadSaveFile,
+    exportSaveFile: downloadSaveFile,
+  };
+}

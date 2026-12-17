@@ -7,14 +7,14 @@ const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 const ROSTER = {
   'wu-ming': ['無名', 370, ['elite', 'main']],
   'jian-sheng': ['劍聖', 298, ['boss', 'main']],
-  'jue-wushen': ['絕無神', 355, ['boss', 'main']],
-  'di-shitian': ['帝釋天', 400, ['boss', 'main']],
+  'jue-wushen': ['絕無神', 355, ['boss', 'main', 'spar']],
+  'di-shitian': ['帝釋天', 400, ['boss', 'main', 'spar']],
   'di-er-meng': ['第二夢', 162, ['main']],
   'dugu-ming': ['獨孤鳴', 100, ['main']],
   'jian-chen': ['劍晨', 110, ['elite', 'main']],
   'huai-kong': ['懷空', 230, ['elite', 'main']],
   'jue-xin': ['絕心', 120, ['elite', 'main']],
-  'po-jun': ['破軍', 120, ['elite', 'main']],
+  'po-jun': ['破軍', 120, ['elite', 'main', 'spar']],
 };
 
 test('風雲正反派擴充：無名200、雄霸160、聶風／步驚雲／劍聖／斷浪120，角色、招式、裝備、秘笈與地圖齊備', () => {
@@ -173,7 +173,7 @@ test('風雲正反派擴充：無名200、雄霸160、聶風／步驚雲／劍�
   // 興雲莊不再與風雲閣相連：改由中心廣場往西北進出；風雲閣北邊不再通往興雲莊。
   assert.equal(exits('gate-plaza').northwest, 'w-fengyun/sutra-pavilion');
   assert.equal(exits('sutra-pavilion').southeast, 'w-fengyun/gate-plaza');
-  assert.equal(exits('stands').north, undefined);
+  assert.equal(exits('stands').north, 'w-fengyun/baijian-courtyard');
   assert.equal(exits('sutra-pavilion').south, undefined);
   assert.equal(exits('stands').west, 'w-fengyun/wushuang-hall');
   assert.equal(exits('wushuang-hall').east, 'w-fengyun/stands');

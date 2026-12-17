@@ -23,6 +23,8 @@ export default [
       o += ' ─────────────────────────────────────────\n';
       o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${t.name}{NOR}　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
       o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
+      const jobLine = w.d.jobtree?.scoreLine?.(me);
+      if (jobLine) o += L(jobLine);
       const regionHere = w.d.ui?.worldOf?.(me.room()?.zone) || R.regionOfZone(me.room()?.zone);
       const titleCount = R.titleCountInRegion(me, regionHere);
       if (titleCount.total) o += L(`區域稱號：${regionHere} 共 ${titleCount.total} 個（師門 ${titleCount.sect}＋其他 ${titleCount.story}）→ 複數型主動怪高出你 ${titleCount.total * 10} 級以內不主動出手`);
@@ -296,7 +298,7 @@ export default [
     },
   },
   {
-    name: 'top', aliases: ['排行', 'ranking', '兵器譜', '百曉生兵器譜'], free: true, usage: 'top [exp|realm|wealth|fame|tower]', help: '排行榜。ranking／兵器譜為百曉生兵器譜的別名，可查江湖前十。',
+    name: 'top', aliases: ['排行'], free: true, usage: 'top [exp|realm|wealth|fame|tower]', help: '排行榜（經驗／境界／財富／名望／試煉塔）。百曉生兵器譜的實力榜請輸入 ranking。',
     fn(me, arg, w) {
       const key = ['exp', 'realm', 'wealth', 'fame', 'tower'].includes(arg) ? arg : 'exp';
       const names = { exp: '經驗', realm: '境界', wealth: '財富', fame: '名聲', tower: '試煉塔' };

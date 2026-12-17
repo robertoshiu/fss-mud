@@ -11,6 +11,11 @@ export default {
   heartBeat(l) {
     const w = this.world;
     if (l.dead) return;
+    // 附魔燃燒：每次心跳結算；若燒死就不必再做這一回合。
+    if (l.burn) {
+      w.d.enchant?.heartBeat?.(l);
+      if (l.dead) return;
+    }
     // 模擬玩家自己、或正在和模擬玩家交手的人，這一回合用模擬玩家的亂數
     if (w.d.sim && !w.rngSwapped && (l.sim || l.targets.some((t) => t.sim))) {
       w.rngSwapped = true;
@@ -55,6 +60,11 @@ export default {
     } else {
       this.regen(l);
       if (l.charging) l.charging = null;
+    }
+    // 德魯伊被動「自然回春」：每次心跳額外回復 3% 氣血。
+    if (l.isPlayer && l.hp > 0) {
+      const heal = w.d.jobtree?.roundRegen?.(l) || 0;
+      if (heal) w.d.login.sendVitals(l);
     }
     // 別人給東西、戰鬥掉落、冷卻結束等不經過自己指令的變化，靠心跳補送面板
     if (l.isPlayer && l.session?.conn.panels && w.pulses % 8 === 0) w.d.ui?.push(l);
@@ -180,6 +190,9 @@ export default {
   // 有 aggressiveWhen 的 NPC 只在條件滿足時才算主動敵對（非條件式 aggressive 不再繞過條件）。
   canAggro(npc, p) {
     if (!npc) return false;
+    // 檢定戰／撐招目標：玩家帶著對應劇情步驟時，真身先不主動撲殺（允許進房後用 fight／duel 切磋）。
+    // 沒有對應劇情時仍保留原本 aggressive 行為（例如區域稱號威懾的 Boss 測試）。
+    if (this.hasFlag(npc, 'spar') && this.world.d.story?.isDuelTarget?.(p, npc.protoId || npc.id)) return false;
     const cond = npc.aggressiveWhen ?? npc.proto?.aggressiveWhen ?? null;
     if (!cond) return this.hasFlag(npc, 'aggressive');
     return this.aggroConditionMet(cond, npc, p);

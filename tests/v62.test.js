@@ -17,9 +17,9 @@ const NEW_SIGNS = ['village/lane-sign', 'starport/boarding-notice', 'hasuha/harb
 const NEW_ROOMS = ['w-xiuzhen/inn', 'mountains/cloud-inn'];
 const XIAKE_MAIN_ROADS = ['east-street', 'main-street', 'west-gate', 'east-dock', 'peach-maze', 'south-road', 'zhongnan-foot', 'jingshi-road', 'beijing-gate', 'shanhai-pass', 'wuliang-mountain'];
 
-test('地圖擴充：628 房／23 有房區、validate 乾淨、details 全覆蓋、LANDMARKS 全部指向存在的房間', () => {
+test('地圖擴充：740 房／23 有房區、validate 乾淨、details 全覆蓋、LANDMARKS 全部指向存在的房間', () => {
   const w = makeWorld();
-  assert.equal(w.rooms.size, 628, '599 + 兩間客棧 + 15 層新塔 + 費摩爾 12 房');
+  assert.equal(w.rooms.size, 740, '含全部藍圖新地圖');
   assert.equal([...w.zones.values()].filter((z) => z.rooms.length).length, 23);
   assert.deepEqual(w.validate(), [], '內容參照全部有效');
 
@@ -125,7 +125,7 @@ test('w-fengyun 正邪劇情線：未完成主線時鎖住；依序走完無神�
   const S = w.d.story;
   for (const id of ['w-fengyun-zhengyi', 'w-fengyun-tianmen']) assert.ok(S.lines.has(id), `${id} 已加入`);
   const zlines = [...S.lines.values()].filter((l) => l.zone === 'w-fengyun');
-  assert.equal(zlines.length, 6, '原有 4 條 + 新增 2 條');
+  assert.equal(zlines.length, 10, '原有 4 條 + 正邪 2 條 + 藍圖 4 條');
   assert.deepEqual(S.lines.get('w-fengyun-zhengyi').requires, ['w-fengyun']);
   assert.deepEqual(S.lines.get('w-fengyun-tianmen').requires, ['w-fengyun-zhengyi']);
 
@@ -159,6 +159,7 @@ test('w-fengyun 正邪劇情線：未完成主線時鎖住；依序走完無神�
       const g = line.steps[st.step].goal;
       if (g.type === 'ask') S.onAsk(p, npcIn(g.npc), String(g.topic).split('|')[0]);
       else if (g.type === 'kill') { const t = w.clone(g.target); t.moveTo(p.room()); w.d.combat.die(t, p); }
+      else if (g.type === 'duel' || g.type === 'survive') w.d.story.onSparWin(p, { protoId: g.target });
       else if (g.type === 'enter') goto(w, p, g.room);
     }
     assert.ok(p.quests.linesDone.includes(id), `${id} 走完（卡在第 ${(p.quests.lines[id]?.step ?? 0) + 1} 步）`);

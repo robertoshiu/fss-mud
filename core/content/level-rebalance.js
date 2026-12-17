@@ -304,7 +304,7 @@ export const NEW_LEGENDS = Object.freeze({
     zone: 'w-pili', key: 'qitiandi-true', room: 'w-pili/end-wilds',
     name: '棄天帝本體', title: '六天之界毀滅之神・本體', gender: 'male', level: 457,
     ids: ['qitiandi true', 'qitiandi-true', '棄天帝本體', '棄天帝真身', '六天之界', '毀滅之神本體'],
-    flags: ['boss', 'aggressive'],
+    flags: ['boss', 'aggressive', 'spar'],
     desc: '六天之界深處的真正本體，並非降臨神州的神性化身。祂白衣黑翼、金冠垂光，周身環繞著足以令星辰熄滅的毀滅神威；神州磐隱神宮的化身不過是祂投向人間的一縷神念，而此處天荒之境盡頭，才是六天毀滅之神親臨的真相。祂俯視人間，無喜無悲，只道萬物終歸虛無。',
     poem: ['六天之上神光冷，', '一念人間萬劫灰。'],
     copyFrom: 'w-pili/qitiandi',

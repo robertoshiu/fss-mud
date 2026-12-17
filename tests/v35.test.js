@@ -71,7 +71,7 @@ test('東方故事即使沒有進行中／可接任務（例如四條劇情都�
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
-  const all = ['w-eastern', 'w-eastern-side-book', 'w-eastern-side-weapon', 'w-eastern-side-armor'];
+  const all = ['w-eastern', 'w-eastern-side-book', 'w-eastern-side-weapon', 'w-eastern-side-armor', 'w-eastern-imperial-tide', 'w-eastern-norton-glory'];
   p.quests.lines = {};
   p.quests.linesDone = [...all];
   goto(w, p, 'w-eastern/ferry');
@@ -80,9 +80,9 @@ test('東方故事即使沒有進行中／可接任務（例如四條劇情都�
   assert.ok(q.worlds.includes('東方故事'), '就算沒有 entries，分類頁籤也要在');
   assert.ok(!q.entries.some((e) => e.world === '東方故事'), '四條都完成後，entries 沒有東方故事');
   const done = q.done.filter((e) => e.kind === 'done' && e.world === '東方故事');
-  assert.equal(done.length, 4, '四條完成的劇情都在 done，東方故事頁籤看得到');
+  assert.equal(done.length, 6, '六條完成的劇情都在 done，東方故事頁籤看得到');
   // 用戶端的世界頁籤規則是 entries + done 裡已完成的劇情（主線各步只放「已完成」）
-  assert.equal(done.filter((e) => !/^主線：/.test(e.title)).length, 4);
+  assert.equal(done.filter((e) => !/^主線：/.test(e.title)).length, 6);
 });
 
 test('進行中的劇情若存檔步數異常，不會被默默藏起來', async () => {

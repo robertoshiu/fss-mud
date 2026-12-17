@@ -151,6 +151,8 @@ test('七條異界劇情線都能從頭走到尾', async () => {
         const t = w.clone(g.target);
         t.moveTo(p.room());
         w.d.combat.die(t, p);
+      } else if (g.type === 'duel' || g.type === 'survive') {
+        w.d.story.onSparWin(p, { protoId: g.target });
       } else if (g.type === 'give') {
         const it = p.inv.find((o) => o.protoId === g.item) || w.clone(g.item);
         it.moveTo(p);

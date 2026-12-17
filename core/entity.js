@@ -211,7 +211,8 @@ export class Living extends Obj {
 
   get maxNeili() {
     if (!this.isPlayer) return this.maxNeiliBase;
-    return Math.round(this.maxNeiliBase * this.realmFactor);
+    const job = this.world.d?.jobtree?.maxNeiliMult?.(this) || 1;
+    return Math.round(this.maxNeiliBase * this.realmFactor * job);
   }
 
   set maxNeili(v) {
@@ -237,6 +238,7 @@ export class Living extends Obj {
     } else {
       v = 60 + this.attr('con') * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
     }
+    if (this.isPlayer) v *= this.world.d?.jobtree?.maxHpMult?.(this) || 1;
     if (this.deviation > 0) v = Math.floor(v * 0.8);
     return Math.max(1, Math.round(v));
   }
@@ -376,6 +378,10 @@ export class Player extends Living {
     this.fatima = data.fatima || null;
     this.mhOwned = data.mhOwned || [];
     this.mhLoan = data.mhLoan || null;
+    // MH 改裝等級（每台依機型分開保存：engine／armor／sword 各 0–3）。
+    this.mhTune = data.mhTune && typeof data.mhTune === 'object' && !Array.isArray(data.mhTune)
+      ? JSON.parse(JSON.stringify(data.mhTune))
+      : {};
     this.spouse = data.spouse || null;
     this.sworn = data.sworn || [];
     this.nation = data.nation || null;
@@ -389,10 +395,21 @@ export class Player extends Living {
     this.kills = data.kills || 0;
     this.ghost = data.ghost || false;
     this.titles = data.titles || [];
+    this.advClass = data.advClass || null;
     this.origin = data.origin || 'commoner';
     this.bank = data.bank || 0;
     this.contrib = data.contrib || 0;
     this.tower = data.tower || 0;
+    // 陰陽師式神槽（陣列，最多 3 隻；每筆記錄 protoId/name/level/kind/energy）與六扇門緝捕狀態。
+    this.shikigami = Array.isArray(data.shikigami) ? data.shikigami.map((x) => ({ ...x })) : [];
+    this.shikigamiActive = Number.isInteger(data.shikigamiActive) ? data.shikigamiActive : null;
+    this.shikigamiCooldown = data.shikigamiCooldown || 0;
+    this.shikigamiStarter = data.shikigamiStarter || false;
+    this.track = data.track && typeof data.track === 'object'
+      ? { ...data.track, clues: Array.isArray(data.track.clues) ? [...data.track.clues] : [] }
+      : null;
+    this.trackCooldown = data.trackCooldown || 0;
+    this.trackDone = data.trackDone || 0;
     this.cooldowns = {};
     this.storage = data.storage || [];
     this.friends = data.friends || [];
@@ -586,9 +603,11 @@ export class Player extends Living {
       family: this.family, master: this.master, contrib: this.contrib, families: this.families, betrayals: this.betrayals,
       food: this.food, water: this.water, enforce: this.enforce, deviation: this.deviation,
       fame: this.fame, wanted: this.wanted, kills: this.kills, deaths: this.deaths, ghost: this.ghost,
-      quests: this.quests, fatima: this.fatima, mhOwned: this.mhOwned, mhLoan: this.mhLoan,
+      quests: this.quests, fatima: this.fatima, mhOwned: this.mhOwned, mhLoan: this.mhLoan, mhTune: this.mhTune,
       spouse: this.spouse, sworn: this.sworn, nation: this.nation, wiz: this.wiz,
-      recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, tower: this.tower,
+      recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, advClass: this.advClass, tower: this.tower,
+      shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
+      shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
       storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,
       aliases: this.aliases, settings: this.settings, blocked: this.blocked, lostTo: this.lostTo,
       location: this.mech?.room || room?.id || this.recall,

@@ -231,7 +231,7 @@ const zoneData = {
     'peach-cave': {
       name: '桃花島・石洞',
       desc: '山壁下一個淺淺的石洞，洞口被藤蔓半掩，地上散落著啃剩的桃核、幾只竹編蟋蟀籠和一盤用石子擺成的棋局。洞壁被人以指力劃滿橫七豎八的刻痕，有的像在計日，有的像兩隻手在互相打架。鬚髮蓬亂、笑嘻嘻的老頭「周伯通」盤腿坐在洞口，正自己左手跟右手猜拳。北邊回桃林。',
-      exits: { north: 'peach-maze' },
+      exits: { north: 'peach-maze', south: 'baihua-valley', east: 'wanshou-cave' },
       flags: ['safe'],
       spawns: [{ npc: 'zhou-botong', max: 1 }],
       details: { '刻痕|洞壁': '刻痕一道接一道數也數不清，中間夾著幾行歪歪扭扭的字：「再一天」「再一天」「還是再一天」，看來洞主人在這裡耗了不少年頭。' },
@@ -532,7 +532,7 @@ const zoneData = {
     'jueqing-manor': {
       name: '絕情谷・水仙山莊',
       desc: '竹林盡頭是一座臨水而建的莊院，白牆灰瓦倒映在碧綠池水裡，池中種滿水仙，清冷的香氣一陣陣飄來。正廳陳設簡素，桌上只擺清茶素果，不見半點葷腥。廳中負手而立的是一位面容清臒、神色端肅的中年人「公孫止」；廊下一位綠衫少女「公孫綠萼」低頭整理花籃，眉間帶著淡淡愁色。北回情花坡，廳後地板上有一塊翻板，底下隱隱傳來水聲。',
-      exits: { north: 'jueqing-gate', down: 'croc-pit' },
+      exits: { north: 'jueqing-gate', down: 'croc-pit', east: 'jueqing-bottom' },
       flags: ['nomh'],
       spawns: [{ npc: 'gongsun-zhi', max: 1 }, { npc: 'gongsun-lve', max: 1 }],
       details: { '翻板|地板|水聲': '翻板邊緣被踩得光滑，縫隙裡透上一股潮冷的腥氣，底下不時傳來水波拍石與沉重身軀翻滾的聲響。莊裡的僕役經過這裡時，總會不自覺地放輕腳步。' },
@@ -568,7 +568,7 @@ const zoneData = {
     'blood-cave': {
       name: '雪谷・血刀洞',
       desc: '冰縫盡頭鑿出一座幽深石窟，洞頂垂著一排排冰錐，壁上幾盞酥油燈火光昏暗搖曳，把四周冰面映成一片暗紅。石壁被刀鋒劃滿深深淺淺的痕跡。洞底一張獸皮座上，盤坐著一位乾瘦如柴、目光陰鷙的老僧「血刀老祖」，膝上橫著一柄薄薄的紅刀，嘴角掛著一絲冷笑，靜靜望著洞口。北邊回冰川。',
-      exits: { north: 'snow-valley' },
+      exits: { north: 'snow-valley', west: 'xuedao-mainhall' },
       flags: ['dark', 'nomh'],
       spawns: [{ npc: 'blood-monk', max: 1 }, { npc: 'xuedao-laozu', max: 1 }],
       details: { '刀痕|石壁|冰錐': '刀痕一道疊著一道，每一刀都走得又快又刁，從不正面硬砍，專挑旁人想不到的角度斜削。看得久了，耳邊彷彿響起刀鋒破風的尖嘯。' },
@@ -1103,6 +1103,127 @@ const zoneData = {
       flags: ['outdoor', 'safe'],
       spawns: [{ npc: 'xiaoyaozi', max: 1 }],
     },
+
+    'baihua-valley': {
+      name: '百花谷',
+      desc: '桃花島石洞往南，穿過一片終年不謝的野花林，眼前豁然開朗：谷中遍生奇花異草，彩蝶成群，泉水叮咚。北邊回到桃花島石洞，東邊花叢深處有一間茅屋，屋前小徑通往蝶泉。',
+      exits: { north: 'peach-cave', east: 'baihua-hut' },
+      flags: ['outdoor', 'safe'],
+      spawns: [{ item: 'baihua-jade', max: 1 }],
+      details: {
+        '花|奇花|彩蝶': '花叢裡有幾株花瓣如雪的異種，蝴蝶停在上面時翅膀會泛起淡金色；谷中老人說那是百花谷獨有的「玉露花」。',
+        '泉水|叮咚|蝶泉': '泉水從石縫裡滲出，清冽甘甜，倒映著漫天蝶影，像把整片春天都收進了一面鏡子。',
+      },
+    },
+
+    'baihua-hut': {
+      name: '百花谷・周伯通茅屋',
+      desc: '茅屋搭在花谷深處，屋簷下掛著幾串曬乾的草藥與一隻編得歪歪扭扭的草蟋蟀。屋前空地上畫著兩個圓圈與一個大方框，像是有人天天在這裡左手畫圓、右手畫方。西邊通往百花谷，南面沿小徑可到蝶泉。',
+      exits: { west: 'baihua-valley', south: 'baihua-spring' },
+      flags: ['outdoor', 'safe'],
+      spawns: [{ npc: 'baihua-hermit', max: 1 }],
+      details: {
+        '茅屋|草蟋蟀|藥': '屋內陳設簡單，桌上卻擺滿了各式各樣的木頭小人與機關玩具，每一件都做得歪歪斜斜，看得出主人玩心極重。',
+        '圓圈|方框|空地': '空地上的圓圈與方框被踩得十分光滑，旁邊還有兩行歪歪扭扭的字：「左手畫圓，右手畫方；兩手一齊，天下無雙。」',
+      },
+    },
+
+    'baihua-spring': {
+      name: '百花谷・蝶泉',
+      desc: '一泓清泉從花坡間湧出，水面浮著粉白花瓣，數十隻彩蝶繞泉飛舞。泉邊石上刻著兩行小字，字跡已被青苔掩去一半。北邊沿小徑可回茅屋。',
+      exits: { north: 'baihua-hut' },
+      flags: ['outdoor', 'safe'],
+      spawns: [{ item: 'baihua-honey', max: 1 }],
+      details: {
+        '泉|蝶|花瓣': '泉水並不深，卻清澈見底；蝶群每隔一陣便會同時落在水面上，像是在照鏡子。',
+        '石|字|青苔': '石上刻字磨損得只剩「……分心……二用……」幾個字，苔痕間卻還留著一點甘甜的花蜜香。',
+      },
+    },
+
+    'jueqing-bottom': {
+      name: '絕情谷底',
+      desc: '鱷魚潭東面的石壁後竟別有洞天：深谷四面絕壁，谷底卻有一汪寒潭與幾株老梅，水氣氤氳，萬籟俱寂。西邊穿過石縫可回絕情谷鱷魚潭，北面寒潭旁有一處天然石洞。',
+      exits: { west: 'jueqing-manor', north: 'jueqing-coldpool' },
+      flags: ['outdoor', 'safe'],
+      spawns: [{ npc: 'jueqing-keeper', max: 1 }],
+      details: {
+        '絕壁|老梅|深谷': '絕壁高得看不見頂，崖縫裡卻長著一株枝幹如鐵的老梅，花開得冷冷清清，暗香浮動。',
+        '寒潭|水氣|石洞': '寒潭水面終年浮著一層薄霧，潭邊石洞裡有一張石床與幾件舊衣，像是曾有人在這裡獨居多年。',
+      },
+    },
+
+    'jueqing-coldpool': {
+      name: '絕情谷底・寒潭秘洞',
+      desc: '寒潭邊的石洞不大，洞口垂著藤蔓，洞內石壁上刻滿了密密麻麻的劍痕與幾個早已褪色的字。潭水由石縫間流出，寒氣逼人，據說潭底有奇花可解情花之毒。南邊回到絕情谷底。',
+      exits: { south: 'jueqing-bottom' },
+      flags: ['outdoor', 'safe', 'water'],
+      spawns: [{ item: 'jueqing-flower', max: 1 }],
+      details: {
+        '石壁|劍痕|字': '石壁上的劍痕深淺不一，最後一組卻刻得極慢，彷彿寫字的人把十六年的心事都刻進了石頭裡。',
+        '潭水|寒氣|奇花': '潭邊石縫裡長著一株淡紫色小花，花瓣上凝著細密的水珠，聞起來有股清苦的藥香。',
+      },
+    },
+
+    'wanshou-cave': {
+      name: '萬壽道藏・入口',
+      desc: '桃花島石洞東面的山壁不知何時裂開一道石門，門楣上刻著「萬壽道藏」四個古篆。走進去是一條乾燥的石道，兩旁壁龕裡擺著成排的經卷匣子，空氣中滿是陳年墨香與檀香。西邊回桃花島石洞，北面通往藏經廊。',
+      exits: { west: 'peach-cave', north: 'wanshou-library' },
+      flags: ['safe'],
+      spawns: [{ npc: 'wanshou-child', max: 1 }],
+      details: {
+        '石門|古篆|壁龕': '石門上的古篆已經有些剝落，卻仍能看出一筆一畫的端莊；壁龕裡每隻匣子都貼著小籤，寫著「道藏」「丹訣」「陰符」等字。',
+        '經卷|匣子|墨香': '其中幾隻匣子是空的，只剩下一層薄薄的灰；道童說那些書被人借走後，就再也沒還回來。',
+      },
+    },
+
+    'wanshou-library': {
+      name: '萬壽道藏・藏經廊',
+      desc: '石道兩側是高大的石架，架上經卷層層疊疊，從《萬壽道藏》到各種丹經、符籙、星象雜說應有盡有。廊頂嵌著幾顆夜明珠，淡淡的光照在書脊上，像一條流動的星河。南邊回入口，西面一道石階通往悟道石室。',
+      exits: { south: 'wanshou-cave', west: 'wanshou-altar' },
+      flags: ['safe'],
+      spawns: [{ item: 'wanshou-page', max: 1 }],
+      details: {
+        '石架|經卷|夜明珠': '最上層的書架積了厚厚的灰，有一卷《九陰真經》的抄本斜斜靠在一旁，頁角被人翻得起了毛邊。',
+        '書脊|星河|灰': '夜明珠的光落在石架上，照出無數細小的浮塵；有些經卷已經只剩半冊，像是被歲月或是某位讀者悄悄取走了。',
+      },
+    },
+
+    'wanshou-altar': {
+      name: '萬壽道藏・悟道石室',
+      desc: '藏經廊西面的石室不大，正中一方青石台，台面被歲月磨得光滑如鏡。石壁上沒有神像，只刻著一個盤坐的人影與滿牆經文，字跡時而工整、時而狂放，像是同一個人在漫長歲月裡反覆參悟留下的痕跡。東邊回藏經廊。',
+      exits: { east: 'wanshou-library' },
+      flags: ['safe'],
+      spawns: [{ item: 'jiuyin-essence', max: 1 }],
+      details: {
+        '石台|人影|經文': '石台上凹著兩個淺淺的膝痕；人影的右手作拈指狀，左手按在膝上，姿態平靜得像隨時會睜開眼睛。',
+        '牆|字跡|經文': '經文從《道藏》一路寫到「天之道，損有餘而補不足」，字體由端楷漸變為行草，墨色卻始終是一樣的濃黑。',
+      },
+    },
+
+    'xuedao-mainhall': {
+      name: '血刀門・總壇大殿',
+      desc: '雪谷血刀洞往西，山壁後藏著一座依崖而建的暗紅石殿，殿中燃著數盞牛油燈，血腥味與酥油味混在一起。正中供著一柄血色長刀，刀身隱隱流轉暗光。東邊回雪谷血刀洞，北面石梯通往地牢。',
+      exits: { east: 'blood-cave', north: 'xuedao-cell' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'xuedao-elder', max: 1 }],
+      details: {
+        '石殿|牛油燈|血刀': '供桌上的血刀比尋常刀刃更窄，刀背刻著細密經文；燈火一晃，刀身上像有血在慢慢流動。',
+        '經文|供桌|血味': '殿柱上刻著「血流成河，刀出無回」八個字，字縫裡黑沉沉的，像是乾涸多年的血跡。',
+      },
+    },
+
+    'xuedao-cell': {
+      name: '血刀門・地牢',
+      desc: '石梯盡頭是一間陰冷的地牢，鐵欄後散著幾副銹鎖與半截斷刀，地上有一攤早已乾透的暗褐痕跡。牆上掛著一盞快要熄滅的油燈，火苗被穿堂風吹得忽明忽暗。南邊石梯回總壇大殿。',
+      exits: { south: 'xuedao-mainhall' },
+      flags: ['dark', 'nomh'],
+      spawns: [{ item: 'xuedao-token', max: 1 }],
+      details: {
+        '鐵欄|銹鎖|斷刀': '鐵欄上掛著一只已經鎖死的銹鎖，鎖孔裡塞滿了泥；斷刀卻磨得鋒利，像是有人曾用它撬過鎖。',
+        '油燈|血痕|牆': '油燈下的牆上刻著一行小字：「血刀不出，雪山不寧。」字的下方被人用刀劃掉，隱約補上「總有一天」四個字。',
+      },
+    },
+
   },
 
   npcs: {
@@ -1411,7 +1532,7 @@ const zoneData = {
         { item: 'common/neili-pill', chance: 0.4 },
         { item: 'common/jindan-pill', chance: 0.08 },
       ],
-      flags: ['elite', 'aggressive'],
+      flags: ['elite', 'aggressive', 'spar'],
       abilities: [
         { name: '神駝雪山掌', kind: 'damage', mult: 2.2, chance: 0.15,
           msg: '$N摺扇一合，左掌輕飄拍出「神駝雪山掌」，陰寒掌勁震得$n胸口泛青！' },
@@ -1449,7 +1570,7 @@ const zoneData = {
         { item: 'common/comet-crystal', chance: 0.6 },
         { item: 'common/yuanying-fruit', chance: 0.05 },
       ],
-      flags: ['boss', 'aggressive'],
+      flags: ['boss', 'aggressive', 'spar'],
       abilities: [
         { name: '蛤蟆功', kind: 'damage', mult: 2.5, chance: 0.12, charge: true,
           warn: '$N雙膝一屈伏低在地，兩頰高鼓，喉間「咕、咕」悶響震裂腳下青石……',
@@ -1783,7 +1904,7 @@ const zoneData = {
         { item: 'common/comet-crystal', chance: 0.4 },
         { item: 'common/jindan-pill', chance: 0.3 },
       ],
-      flags: ['boss', 'aggressive'],
+      flags: ['boss', 'aggressive', 'spar'],
       abilities: [
         {
           name: '火焰刀',
@@ -2386,7 +2507,7 @@ const zoneData = {
         { item: 'common/comet-crystal', chance: 0.4 },
         { item: 'common/jindan-pill', chance: 0.3 },
       ],
-      flags: ['boss', 'aggressive'],
+      flags: ['boss', 'aggressive', 'spar'],
       abilities: [
         {
           name: '化功大法',
@@ -2535,7 +2656,7 @@ const zoneData = {
         { item: 'common/comet-crystal', chance: 0.4 },
         { item: 'common/jindan-pill', chance: 0.3 },
       ],
-      flags: ['boss', 'aggressive'],
+      flags: ['boss', 'aggressive', 'spar'],
       abilities: [
         {
           name: '英雄三招',
@@ -2737,7 +2858,7 @@ const zoneData = {
         { item: 'wulaoda-boots', chance: 0.2 },
         { item: 'lubo-antidote', chance: 0.28 },
       ],
-      flags: ['elite', 'aggressive'],
+      flags: ['elite', 'aggressive', 'spar'],
       abilities: [
         { name: '碧波斬', kind: 'damage', mult: 2.3, chance: 0.15, msg: '$N雙手握緊綠波香露刀，綠光如一道翻起的浪頭當頭斬落，重重劈在$n身上！' },
         { name: '香露迷魂', kind: 'busy', rounds: 2, chance: 0.12, msg: '$N刀身一抖，一股濃郁的甜香撲面而來，$n頭腦一陣發昏，手腳竟不聽使喚！' },
@@ -4868,6 +4989,99 @@ const zoneData = {
       },
       chat: { chance: 0.02, lines: ['*撥了兩下算盤，又往帳簿上添了一行。', '星團幣放在身上會長腳，存在我這裡會生根。', '揚州分號，童叟無欺。'] },
     },
+
+    'baihua-hermit': {
+      name: '百花谷隱士 阮清風',
+      title: '百花谷・隱世高人',
+      ids: ['ruan qingfeng', 'baihua hermit', '阮清風', '百花谷隱士', '阮隱士'],
+      desc: '鬢髮半白的中年隱士，一身洗得發白的青布長衫，袖口沾著花粉與草汁。他原是江湖上有名的劍客，二十年前忽然銷聲匿跡，帶著一柄沒有開刃的木劍隱居百花谷，終日養花、觀蝶、練氣，說起周伯通時卻兩眼發亮。',
+      gender: 'male',
+      level: 300,
+      flags: ['spar'],
+      skills: { sword: 300, unarmed: 280, force: 300, dodge: 265, parry: 285 },
+      enable: { sword: 'sword', parry: 'sword', force: 'force' },
+      chat: {
+        chance: 0.04,
+        lines: [
+          '花開花落自有時，劍快劍慢也一樣——急不得。',
+          '周伯通那老頑童啊，左手畫圓、右手畫方，畫了半輩子，倒真畫出點門道來。',
+        ],
+      },
+      ask: {
+        '百花谷|周伯通|左右互搏|試煉': '你要尋周伯通？他就在北邊桃花島石洞裡，整日一個人扮兩個打。若能學會分心二用，左右手各使一套劍法，威力可不只是多一倍。先把花谷的路走熟了，再去討教他吧。',
+        '劍|花|隱居': '我這柄木劍三十年沒沾過血了；你若真想試劍，改日去谷中蝶泉邊尋我，點到為止。',
+      },
+    },
+
+    'jueqing-keeper': {
+      name: '絕情谷底守谷人 柳寒煙',
+      title: '絕情谷・守谷人',
+      ids: ['liu hanyan', 'jueqing keeper', '柳寒煙', '守谷人', '柳婆婆'],
+      desc: '頭髮花白的瘦削婦人，披著一件補了又補的灰藍舊襖，腰間掛著一只裝滿乾花的小竹簍。她自稱在谷底守了十六年，每年花開時都會摘一籃花瓣放在潭邊石上，說是在等一個再也不會回來的人。',
+      gender: 'female',
+      level: 280,
+      flags: ['spar'],
+      skills: { sword: 280, unarmed: 260, force: 280, dodge: 255, parry: 270 },
+      enable: { sword: 'sword', parry: 'sword', force: 'force' },
+      chat: {
+        chance: 0.04,
+        lines: [
+          '寒潭深千尺，終究深不過人心。',
+          '你若見著一個獨臂的年輕人，替我告訴他，谷底的花又開了。',
+        ],
+      },
+      ask: {
+        '十六年|寒潭|楊過|絕情谷底|花': '十六年前那人躍下寒潭，我便在這谷底守著。潭邊石洞裡還留著他的舊衣；聽說他後來創了一套掌法，叫什麼「黯然銷魂」的。你要尋那本掌譜，得先有耐心在谷底走一走。',
+        '公孫|水仙山莊|絕情丹': '水仙山莊的事我不管，老夫人在時我就在這谷底了。你若要找公孫姑娘，往西邊石縫出去便是鱷魚潭。',
+      },
+    },
+
+    'wanshou-child': {
+      name: '萬壽道藏道童 清玄',
+      title: '萬壽道藏・守藏道童',
+      ids: ['qingxuan', 'wanshou child', '清玄', '道童', '守藏道童'],
+      desc: '十三四歲的小道童，頭梳雙髻，灰色的道袍洗得乾乾淨淨，腰間掛著一串黃銅鑰匙。他在萬壽道藏裡負責拂塵、曬書、添燈油，對每一架經卷放在哪裡都倒背如流，說起黃裳真人時更是滿臉崇拜。',
+      gender: 'male',
+      level: 180,
+      flags: ['nokill'],
+      skills: { unarmed: 180, force: 180, dodge: 160, parry: 160 },
+      enable: { unarmed: 'unarmed', force: 'force' },
+      chat: {
+        chance: 0.05,
+        lines: [
+          '真人說，書是給人讀的，不是給人供著的。',
+          '藏經廊西邊的悟道石室，真人以前常常一坐就是七天七夜。',
+        ],
+      },
+      ask: {
+        '道藏|九陰|本源|黃裳|悟道': '真人就在外頭桃花島石洞裡呢。他常說九陰真經的本源不在文字，在「天之道，損有餘而補不足」那句話裡。你若想明白，去藏經廊西邊的悟道石室坐一坐，或許能悟出點什麼。',
+        '經卷|書|藏經廊': '藏經廊裡什麼書都有，就是有些已經被借走了。真人說不必急，該回來的書，總有一天會自己回來。',
+      },
+    },
+
+    'xuedao-elder': {
+      name: '血刀門長老 血手屠',
+      title: '血刀門・護法長老',
+      ids: ['xueshou tu', 'xuedao elder', '血手屠', '血刀門長老', '屠長老'],
+      desc: '身形枯瘦如竹竿的老者，披著一件暗紅色喇嘛袍，左手五指齊根而斷，剩下一隻血紅的肉掌。據說他年輕時一人一刀屠了整座鏢局，如今卻常年坐在總壇大殿裡對著一柄血刀發呆，脾氣比刀還難測。',
+      gender: 'male',
+      level: 260,
+      flags: ['spar'],
+      skills: { blade: 260, unarmed: 250, force: 260, dodge: 230, parry: 245 },
+      enable: { blade: 'blade', parry: 'blade', force: 'force' },
+      chat: {
+        chance: 0.04,
+        lines: [
+          '屠刀在手，血流成河——老衲已經很久沒聽過那種聲音了。',
+          '雪谷的風太冷，冷得連刀都不想出鞘。',
+        ],
+      },
+      ask: {
+        '血刀|雪山|總壇|老祖': '老祖在血刀洞裡閉關；老夫守著這座總壇，誰想上山，先過老夫這關。你若只是來看看，西邊石梯下去便是地牢，別亂動裡面的東西。',
+        '地牢|令牌|雪山派': '地牢裡有一面血刀令牌，是雪山派的人留下的。老夫懶得去撿；你要拿便拿去，只是別讓老祖看見。',
+      },
+    },
+
   },
 
   items: {
@@ -8324,6 +8538,14 @@ const zoneData = {
       flags: ['noget'],
       desc: '一座立在劍湖畔的石碑，碑文半為風雨所蝕：「無量山，劍湖之畔；往南可下大理，往東入逍遙谷，往東南出山。湖畔石壁下有一處隱秘洞口，若見蒲團與帛書，便是琅嬛福地。」',
     },
+
+    'baihua-jade': { name: '百花玉露', ids: ['baihua jade', 'jade dew', '百花玉露', '玉露'], unit: '瓶', type: 'misc', value: 1800, weight: 1, desc: '百花谷玉露花的花瓣上凝成的露珠，清香撲鼻，據說一小瓶就能讓人心神清明。' },
+    'baihua-honey': { name: '百花蜜', ids: ['baihua honey', 'flower honey', '百花蜜', '花蜜'], unit: '罐', type: 'misc', value: 1200, weight: 1, desc: '蝶泉邊的蜂群釀的蜜，色如琥珀，甜而不膩，是谷中隱士最愛待客的點心。' },
+    'jueqing-flower': { name: '絕情花', ids: ['jueqing flower', 'cold flower', '絕情花', '寒潭花'], unit: '朵', type: 'misc', value: 2400, weight: 1, desc: '寒潭石縫裡長出的淡紫色小花，花瓣凝著細密水珠，清苦的藥香據說能解情花之毒。' },
+    'wanshou-page': { name: '萬壽道藏殘頁', ids: ['wanshou page', 'daoist page', '萬壽道藏殘頁', '道藏殘頁'], unit: '張', type: 'misc', value: 2600, weight: 1, desc: '從藏經廊舊卷中飄落的一頁手抄經文，字跡時而端楷、時而狂草，末尾寫著「損有餘而補不足」。' },
+    'jiuyin-essence': { name: '九陰本源玉', ids: ['jiuyin essence', 'yin jade', '九陰本源玉', '本源玉'], unit: '枚', type: 'misc', value: 6000, weight: 1, desc: '悟道石室青石台上凝結的一枚墨玉，觸手生涼，玉中似有極細的銀絲流轉，隱隱契合九陰真經總綱。' },
+    'xuedao-token': { name: '血刀門令牌', ids: ['xuedao token', 'blood token', '血刀門令牌', '血刀令牌'], unit: '面', type: 'misc', value: 2200, weight: 1, desc: '暗紅色的鐵牌，正面鑄著一柄滴血長刀，背面刻著「血刀門」三字與一圈細小經文，是雪山派與血刀門爭奪多年的信物。' },
+
   },
 
   story: {
@@ -8372,14 +8594,14 @@ const zoneData = {
       {
         title: '蛇谷闖關',
         desc: '從襄陽・古渡口往西北穿過白駝山莊莊門進入蛇谷，擊敗白駝山少莊主「歐陽克」。',
-        goal: { type: 'kill', target: 'ouyang-ke', count: 1 },
+        goal: { type: 'duel', target: 'ouyang-ke', count: 1 },
         done: '歐陽克鐵骨摺扇跌落蛇池，月洞門後的蛤蟆功悶響陡然震耳欲聾！',
         reward: { exp: 8700, pot: 2900, gold: 2200 },
       },
       {
         title: '決戰西毒',
         desc: '穿過蛇谷北邊月洞門進入白駝山莊大廳，擊敗西毒「歐陽鋒」奪回襄陽軍餉帳冊！他伏低鼓腮蓄勁蛤蟆功時切記 defend 或撤退！',
-        goal: { type: 'kill', target: 'ouyang-feng', count: 1 },
+        goal: { type: 'duel', target: 'ouyang-feng', count: 1 },
         done: '歐陽鋒終於單膝跪地，喉間咕咕聲漸歇，逆轉經脈的殺氣緩緩散去。你自石桌上完整奪回「揚州鹽運襄陽軍餉支用」帳冊，保住了襄陽防線！',
         reward: { exp: 60000, pot: 10000, gold: 15000, title: '俠之大者' },
       },
@@ -8424,7 +8646,7 @@ const zoneData = {
         {
           title: '天龍寺護經',
           desc: '從大理城往西進天龍寺・牟尼堂，擊敗吐蕃國師「鳩摩智」。他凝聚火焰刀時記得 defend。',
-          goal: { type: 'kill', target: 'jiumozhi', count: 1 },
+          goal: { type: 'duel', target: 'jiumozhi', count: 1 },
           done: '鳩摩智收掌退開，臉色陰晴不定，終於一言不發，帶著吐蕃武士下山而去。牟尼堂的老僧們向你深深一拜。',
           reward: { exp: 35000, pot: 9000, gold: 8000 },
         },
@@ -8452,7 +8674,7 @@ const zoneData = {
         {
           title: '少室山',
           desc: '出揚州西門沿官道往北上嵩山，到少林寺山門再往西登少室山峰頂，擊敗星宿老仙「丁春秋」（蕭峰與虛竹在山門）。',
-          goal: { type: 'kill', target: 'ding-chunqiu', count: 1 },
+          goal: { type: 'duel', target: 'ding-chunqiu', count: 1 },
           done: '星宿弟子的吹捧聲戛然而止。丁春秋被押下山時，虛竹低聲念了一句佛號，蕭峰只是重重拍了拍你的肩膀。',
           reward: { exp: 40000, pot: 10000, gold: 10000 },
         },
@@ -8509,7 +8731,7 @@ const zoneData = {
         {
           title: '神龍島',
           desc: '從東海舟行往東北登上神龍島，進神龍殿擊敗教主「洪安通」。',
-          goal: { type: 'kill', target: 'hong-antong', count: 1 },
+          goal: { type: 'duel', target: 'hong-antong', count: 1 },
           done: '洪安通倒在神龍殿的蛇紋地磚上，殿外的頌讚聲一句一句停了下來。教眾們面面相覷，有人開始捂著肚子發抖——豹胎易筋丸的藥性還在。',
           reward: { exp: 42000, pot: 11000, gold: 10000 },
         },
@@ -8537,7 +8759,7 @@ const zoneData = {
         {
           title: '宮門',
           desc: '到靈鷲宮宮門，擊敗帶頭圍山的「烏老大」。（李秋水在宮門西邊的斷崖看熱鬧，她的等級遠高於你，別去招惹。）',
-          goal: { type: 'kill', target: 'wu-laoda', count: 1 },
+          goal: { type: 'duel', target: 'wu-laoda', count: 1 },
           done: '烏老大重重摔倒在宮門前，三十六洞七十二島的人馬見帶頭的倒了，一哄而散。斷崖上傳來一聲冷笑，白色的面紗一閃，李秋水的身影隱進了雲裡。',
           reward: { exp: 45000, pot: 12000, gold: 11000 },
         },
@@ -8707,7 +8929,7 @@ const zoneData = {
         {
           title: '神龍殿',
           desc: '回神龍殿擊敗教主「洪安通」。教主身上有《四十二章經》與教主袍，蓄勢時記得 defend，可以組隊。',
-          goal: { type: 'kill', target: 'hong-antong', count: 1 },
+          goal: { type: 'duel', target: 'hong-antong', count: 1 },
           done: '洪安通的頌詞聲戛然而止，神龍殿裡一片寂靜。蘇荃理了理衣袖，淡淡地說：「從今天起，你就是白龍使。」',
           reward: { exp: 60000, pot: 15000, gold: 20000, items: ['common/comet-crystal'], title: '白龍使' },
         },
@@ -8825,6 +9047,154 @@ const zoneData = {
       finale: '黑龍江畔立起了界碑，雅克薩的城頭換了旗。北京城裡的茶館說書人，把這一仗說成了韋大將軍的功勞——你也懶得去糾正。',
       thanks: '康熙微笑：「朕的大將軍，隨時可以再來找朕喝茶。」',
     },
+
+    {
+      id: 'w-xiake-baihua',
+      title: '百花谷・左右互搏',
+      giver: 'baihua-hermit',
+      topic: '百花谷|周伯通|左右互搏|試煉',
+      min: 250,
+      levels: '250–335',
+      intro: '百花谷隱士阮清風指著谷中蝶泉笑道：「周伯通那老頑童在桃花島石洞裡悶了十五年，竟自創了一套左右互搏之術。你若真想學，先替我把百花谷的蝶泉走一遍，再去石洞向他討教——記住，老頑童最怕人掃他的興。」',
+      steps: [
+        {
+          title: '谷中問隱',
+          desc: '在百花谷・周伯通茅屋向「阮清風」打聽周伯通與左右互搏（ask 阮清風 about 百花谷）。',
+          goal: { type: 'ask', npc: 'baihua-hermit', topic: '百花谷|周伯通|左右互搏' },
+          done: '阮清風摘下一片花瓣放在掌心：「他左手畫圓、右手畫方，兩手各有一套章法；你若能一邊看花、一邊記路，大概就有點慧根了。先去百花谷與蝶泉走走吧。」',
+          reward: { exp: 24000, pot: 6000, gold: 6000 },
+        },
+        {
+          title: '百花谷',
+          desc: '從茅屋往西進百花谷，走一遍谷中花林。',
+          goal: { type: 'enter', room: 'w-xiake/baihua-valley' },
+          done: '百花谷裡蝶影繽紛，你一邊走一邊數著花叢的方位，竟真的左右手各記住了一條路。',
+          reward: { exp: 30000, pot: 8000, gold: 6000 },
+        },
+        {
+          title: '回到茅屋',
+          desc: '從百花谷往東回周伯通茅屋，再向谷中隱士請教下一步。',
+          goal: { type: 'enter', room: 'w-xiake/baihua-hut' },
+          done: '茅屋前的圓圈與方框在夕陽下拖出長影，阮清風拍拍石凳：「去吧，老頑童在桃花島石洞等你。」',
+          reward: { exp: 30000, pot: 8000, gold: 6000 },
+        },
+        {
+          title: '左右互搏',
+          desc: '從百花谷往北回桃花島石洞，向周伯通討教左右互搏（ask 周伯通 about 百花谷）。',
+          goal: { type: 'ask', npc: 'zhou-botong', topic: '百花谷|試煉|老頑童' },
+          done: '周伯通左手畫圓、右手畫方，笑嘻嘻地把你推到石壁前：「你也來試試！左手擋、右手攻，兩邊都不許出錯——成了成了！這下你一個人就能打兩個人的架啦！」他順手把腰間一只玉瓶塞給你，算是給新徒弟的見面禮。',
+          reward: { exp: 180000, pot: 42000, gold: 24000, title: '百花谷奇客', items: ['w-xiake/baihua-jade'] },
+        },
+      ],
+      finale: '桃花島石洞裡傳出周伯通拍腿大笑的聲音，你左手畫圓、右手畫方，兩手各自成招；谷中蝶群繞著你飛了三圈，像是在替你喝采。',
+      thanks: '阮清風瞇眼笑道：「左右互搏不在手快，在心靜；哪天你心亂了，就回百花谷聽聽蝶泉的水聲。」',
+    },
+
+    {
+      id: 'w-xiake-jueqing',
+      title: '絕情谷底・十六年之約',
+      giver: 'gongsun-lve',
+      topic: '絕情谷底|十六年|楊過|絕情',
+      min: 240,
+      levels: '240–330',
+      intro: '水仙山莊裡，公孫綠萼望著窗外黝黑的鱷魚潭，輕聲道：「鱷魚潭東面的石壁後有一處絕情谷底，谷底守谷的柳婆婆說，十六年前曾有人在寒潭邊留下過一套掌法的口訣。你若肯替我去看看她，也許能尋回那本《黯然銷魂掌》掌譜。」',
+      steps: [
+        {
+          title: '水仙山莊問約',
+          desc: '在絕情谷・水仙山莊向公孫綠萼打聽絕情谷底（ask 公孫綠萼 about 絕情谷底）。',
+          goal: { type: 'ask', npc: 'gongsun-lve', topic: '絕情谷底|十六年|楊過' },
+          done: '公孫綠萼遞給你一方乾淨的絹帕：「鱷魚潭東邊的石縫後就是谷底。柳婆婆守在那裡十六年了；她若問起花開沒開，你就說——開了，今年開得特別好。」',
+          reward: { exp: 20000, pot: 5000, gold: 5000 },
+        },
+        {
+          title: '鱷魚潭東',
+          desc: '從水仙山莊往下到鱷魚潭，再往東進絕情谷底。',
+          goal: { type: 'enter', room: 'w-xiake/jueqing-bottom' },
+          done: '石縫後的谷底寒氣撲面，一株老梅在絕壁下開得冷清，潭邊果然坐著一位灰衣婦人。',
+          reward: { exp: 26000, pot: 7000, gold: 5000 },
+        },
+        {
+          title: '寒潭秘洞',
+          desc: '從絕情谷底往北到寒潭秘洞，查看石壁上的舊劍痕。',
+          goal: { type: 'enter', room: 'w-xiake/jueqing-coldpool' },
+          done: '石壁上的劍痕深淺不一，最後一組卻刻得極慢，彷彿寫字的人把十六年的心事都刻進了石頭裡。',
+          reward: { exp: 30000, pot: 8000, gold: 6000 },
+        },
+        {
+          title: '守谷人',
+          desc: '回絕情谷底，向守谷人柳寒煙打聽十六年前的舊事（ask 柳寒煙 about 十六年）。',
+          goal: { type: 'ask', npc: 'jueqing-keeper', topic: '十六年|寒潭|楊過' },
+          done: '柳寒煙從竹簍裡取出那本用油布仔細包好的掌譜，輕聲說：「他走的時候說，這掌法太傷心，不必留給後人。可我想，若真有人能懂那種傷心，留著也無妨。」',
+          reward: { exp: 140000, pot: 32000, gold: 16000, title: '絕情谷情深', items: ['w-xiake/anran-xiaohun-zhang-manual'] },
+        },
+        {
+          title: '回稟綠萼',
+          desc: '回水仙山莊，向公孫綠萼回報谷底所見（ask 公孫綠萼 about 回報）。',
+          goal: { type: 'ask', npc: 'gongsun-lve', topic: '回報|絕情谷|黯然' },
+          done: '公孫綠萼接過掌譜，指尖在封面停了停，眼眶微紅，隨即笑了：「柳婆婆說花開了就好。謝謝你替我走這一趟。」她把一枝乾花別在你的衣襟上。',
+          reward: { exp: 50000, pot: 12000, gold: 10000 },
+        },
+      ],
+      finale: '十六年的花在谷底開了又落，落了又開。你帶著一身清苦的藥香離開絕情谷，掌心裡那本掌譜仿佛還留著寒潭的水氣。',
+      thanks: '公孫綠萼輕聲道：「黯然銷魂者，唯別而已矣。你練這掌法時，記得別讓自己太傷心。」',
+    },
+
+    {
+      id: 'w-xiake-wanshou',
+      title: '萬壽道藏・九陰真經本源',
+      giver: 'huang-shang',
+      topic: '萬壽道藏|九陰真經|黃裳|本源',
+      min: 380,
+      levels: '380–437',
+      intro: '桃花島石洞裡，一身道袍的黃裳負手望著石壁上的經文，緩緩開口：「貧道昔年奉旨雕版《萬壽道藏》，於經文中悟出武學至理；後來將所悟寫成《九陰真經》，卻始終覺得本源二字未盡。石洞東面藏著我當年的悟道石室，你可願隨我走一遭？」',
+      steps: [
+        {
+          title: '道藏本源',
+          desc: '在桃花島石洞向黃裳請教九陰真經本源（ask 黃裳 about 萬壽道藏）。',
+          goal: { type: 'ask', npc: 'huang-shang', topic: '萬壽道藏|九陰真經|黃裳' },
+          done: '黃裳抬手一指東面石壁：「那裡面有我當年逐卷校讀《萬壽道藏》留下的石室。經文不在字句，在你讀它時心裡生出的那一點明白。」',
+          reward: { exp: 60000, pot: 15000, gold: 20000 },
+        },
+        {
+          title: '萬壽道藏入口',
+          desc: '從桃花島石洞往東進萬壽道藏入口。',
+          goal: { type: 'enter', room: 'w-xiake/wanshou-cave' },
+          done: '石門後的墨香與檀香撲面而來，兩壁經卷匣子排得整整齊齊，一名小道童正拿著雞毛撣子拂塵。',
+          reward: { exp: 70000, pot: 18000, gold: 20000 },
+        },
+        {
+          title: '藏經廊',
+          desc: '從入口往北進萬壽道藏・藏經廊，尋找《九陰真經》的古抄本。',
+          goal: { type: 'enter', room: 'w-xiake/wanshou-library' },
+          done: '夜明珠的柔光落在滿架經卷上，最上層那本《九陰真經》抄本的頁角早已被翻得起毛；你小心抽出其中一頁，上面抄的正是「天之道，損有餘而補不足」。',
+          reward: { exp: 80000, pot: 20000, gold: 22000 },
+        },
+        {
+          title: '悟道石室',
+          desc: '從藏經廊往西進悟道石室，看一看黃裳當年的閉關之處。',
+          goal: { type: 'enter', room: 'w-xiake/wanshou-altar' },
+          done: '青石台上的膝痕與滿牆經文靜靜對著你，字體由端楷漸變為行草，像一個人把一生的疑問都寫在了石頭上。',
+          reward: { exp: 90000, pot: 22000, gold: 24000 },
+        },
+        {
+          title: '道童印證',
+          desc: '回入口向守藏道童清玄請教石室所見（ask 清玄 about 道藏）。',
+          goal: { type: 'ask', npc: 'wanshou-child', topic: '道藏|九陰|本源' },
+          done: '清玄合掌道：「真人說你已經看懂了『損有餘而補不足』。他讓你把石台上那枚本源玉帶走，說往後若有人問起九陰本源，你就把它給對方看。」',
+          reward: { exp: 100000, pot: 24000, gold: 26000, items: ['w-xiake/jiuyin-essence'] },
+        },
+        {
+          title: '印證真經',
+          desc: '回桃花島石洞，與黃裳印證九陰本源（擊敗或切磋黃裳）。',
+          goal: { type: 'duel', target: 'huang-shang', count: 1 },
+          done: '黃裳收指而立，望著石壁上的經文微微一笑：「你已得九陰本源。記住，武學之道，不在勝人，而在自勝。」說罷將一柄玄鐵爪與一枚玄玉交到你手中，身形漸淡，只餘石洞中經文映著天光。',
+          reward: { exp: 520000, pot: 120000, gold: 90000, title: '九陰本源', items: ['w-xiake/huangshang-charm'] },
+        },
+      ],
+      finale: '萬壽道藏的燈火在你的身後一盞盞亮起，藏經廊的墨香順著石道飄向桃花島的洞口。九陰真經的本源不在書頁，而在那顆歷經風霜仍不肯放棄追問的心。',
+      thanks: '黃裳負手立於石洞前，輕聲道：「貧道校讀道藏數十年，今日方知，經文終究要有人讀懂，才算真正傳了下去。」',
+    },
+
   ],
 };
 

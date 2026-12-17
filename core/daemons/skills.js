@@ -119,6 +119,7 @@ export default {
   // 加技能點，回傳升了幾級；超過上限就卡住
   improve(l, skill, amount) {
     if (!l.skills[skill]) l.skills[skill] = 0;
+    if (l.isPlayer) amount *= this.world.d?.jobtree?.learnMult?.(l) || 1;
     l.pts[skill] = (l.pts[skill] || 0) + amount;
     let up = 0;
     const before = l.skills[skill];
