@@ -1844,5 +1844,159 @@ const zoneData = {
   ],
 };
 
+// v80：w-kok side 尋寶線多樣化＋重複 Boss 去重（三族盟約終戰改黑龍守護者，主線藍達保持唯一）。
+{
+  const allLines = () => [zoneData.story, ...(zoneData.stories || [])].filter(Boolean);
+  const lineOf = (id) => allLines().find((l) => l.id === id);
+  const setLine = (id, patch) => { const l = lineOf(id); if (l) Object.assign(l, patch); };
+  const addSpawn = (roomKey, npcKey) => {
+    const r = zoneData.rooms?.[roomKey];
+    if (!r) return;
+    r.spawns ||= [];
+    if (!r.spawns.some((s) => s && (s.npc === npcKey || s.npc === `w-kok/${npcKey}`))) r.spawns.push({ npc: npcKey, max: 1 });
+  };
+
+  Object.assign(zoneData.items, {
+    'dragon-crystal-dust': { name: '邪龍晶粉', ids: ['dragon crystal dust', 'dragon dust', '邪龍晶粉', '晶粉'], unit: '包', type: 'misc', value: 2000, weight: 1, desc: '從龍焰谷地焦黑龍骨上刮下的細粉，在暗處會自行發出幽藍微光。蓋茲說，想重鑄摩亞達之杖，得靠它壓住杖裡那頭邪龍的凶性。' },
+    'arcane-thread': { name: '星紋法線', ids: ['arcane thread', 'star thread', '星紋法線', '法線'], unit: '束', type: 'misc', value: 2200, weight: 1, desc: '以星光與蠶絲交織成的細線，摸起來冰涼柔韌，在火光下會浮現細小的星紋；它是縫合老法師那件舊法袍的唯一材料。' },
+  });
+
+  Object.assign(zoneData.npcs, {
+    'tower-warden': {
+      name: '魔法塔守衛 星塵', title: '魔法塔・殘星守衛',
+      ids: ['tower warden', 'xingchen', '星塵', '魔法塔守衛', '魔法塔守衛 星塵'], gender: 'male', level: 180,
+      desc: '一名披著深藍星紋法袍的守衛，臉上蒙著半透明的星紗，手中托著一盞懸浮的銀燈。他原是魔法塔閣樓的掃階學徒，老法師離去後仍守著那件舊法袍與滿地散落的法術筆記，一守就是幾十年。',
+      flags: ['elite', 'spar'], skills: { spells: 180, parry: 170, force: 180, dodge: 165, unarmed: 150 },
+      enable: { spells: 'spells', parry: 'parry', force: 'force' },
+      abilities: [
+        { name: '殘星閃', kind: 'damage', mult: 2.5, chance: 0.16, msg: '$N托起銀燈，燈芯裡迸出一點慘白星光，拖著細長尾焰直射$n的$l！' },
+        { name: '法線纏縛', kind: 'busy', rounds: 2, chance: 0.1, msg: '$N指尖一彈，數道星紋法線自袖中飛出，像活蛇般纏住$n的手腳！' },
+      ],
+      drops: [{ item: 'arcane-thread', chance: 0.5 }, { item: 'common/neili-pill', chance: 0.35 }, { item: 'common/jindan-pill', chance: 0.04 }],
+      chat: { chance: 0.03, lines: ['老法師留下的法袍，不是誰都能穿。', '星燈不滅，閣樓便還在。'] },
+    },
+    'bone-warden': {
+      name: '白骨王座守衛 骸骨', title: '白骨王座・最後守衛',
+      ids: ['bone warden', 'haigu', '骸骨', '白骨王座守衛', '白骨王座守衛 骸骨'], gender: 'male', level: 200,
+      desc: '莫多拉地下城最深處的守衛，披著一件以獸骨片編成的蒼白長甲，臉上戴著半副骷髏面具。他並非亡靈，而是自願留在白骨王座前守著主人遺物的最後一名侍從；歲月把他的聲音磨得沙啞，骨甲卻仍擦得發亮。',
+      flags: ['elite', 'spar'], skills: { blade: 200, parry: 195, force: 200, dodge: 180, unarmed: 180 },
+      enable: { blade: 'blade', parry: 'parry', force: 'force' }, weapon: 'common/steel-saber',
+      abilities: [
+        { name: '骨甲衝撞', kind: 'damage', mult: 2.6, chance: 0.16, msg: '$N肩甲一沉，整副骨甲像一頭白獸般撞向$n，骨片摩擦發出令人牙酸的聲響！' },
+        { name: '白骨震懾', kind: 'busy', rounds: 2, chance: 0.1, msg: '$N低吼一聲，白骨面具後透出兩點幽光，$n只覺一股寒意順著背脊爬上來！' },
+      ],
+      drops: [{ item: 'common/neili-pill', chance: 0.35 }, { item: 'common/jindan-pill', chance: 0.04 }],
+      chat: { chance: 0.03, lines: ['王座空了，可守衛還在。', '主人留下的日記？……你打贏我，我便帶你去看。'] },
+    },
+    'black-dragon-warden': {
+      name: '黑龍守護者 冥淵', title: '龍焰谷地・黑龍將',
+      ids: ['black dragon warden', 'mingyuan', '冥淵', '黑龍守護者', '黑龍守護者 冥淵'], gender: 'male', level: 275,
+      desc: '龍焰谷地深處的黑甲守護者，盔上兩支彎角如黑曜石般泛著幽光，手中一柄長戟拖在地上，劃出長長的焦痕。他是黑暗之龍・藍達以龍血與黑焰塑成的守護者，替藍達守著龍焰谷地的最後一道關隘；只要他還在，任何想踏入龍焰谷地的人都要先問過那柄長戟。',
+      flags: ['boss', 'spar'], skills: { blade: 275, parry: 270, force: 275, dodge: 255, unarmed: 250 },
+      enable: { blade: 'blade', parry: 'parry', force: 'force' }, weapon: 'common/steel-saber',
+      abilities: [
+        { name: '黑焰龍戟', kind: 'damage', mult: 2.9, chance: 0.16, charge: true, warn: '$N的長戟拖過地面，漆黑龍焰順著戟刃攀上來，整座龍骨關的空氣都被燒得扭曲……', msg: '$N踏步刺出長戟，黑焰如龍般順著戟鋒撲向$n的$l！' },
+        { name: '龍骨壁壘', kind: 'heal', amount: 0.1, below: 0.5, chance: 0.18, msg: '$N將長戟插入地面，黑焰沿著龍骨關的石壁蔓延，替他補回一部分傷勢！' },
+      ],
+      drops: [{ item: 'common/comet-core', chance: 0.5 }, { item: 'common/neili-pill', chance: 0.35 }],
+      chat: { chance: 0.02, lines: ['藍達大人的龍焰，不是你們這些人能熄滅的。', '*長戟上的黑焰呼地一漲，映得角盔一片幽紅。'] },
+    },
+  });
+
+  addSpawn('redstone-gate', 'tower-warden');
+  addSpawn('trial-ground', 'bone-warden');
+  addSpawn('dragon-gate', 'black-dragon-warden');
+
+  setLine('w-kok-side-weapon', {
+    intro: '蓋茲把一柄燒得半熔的符文彎刀往鐵砧上一放，搖了搖頭：「多爾菲那時在塔裡玩黑火，這柄摩亞達之杖被他用邪龍晶粉餵得凶性大發；要重鑄，得用純一點的邪龍晶粉壓住它。你去問問烏里，他在綠色矮人酒吧裡藏了不少塔裡帶出來的東西。」',
+    steps: [
+      {
+        title: '酒吧問路', desc: '從冒險者之家往綠色矮人酒吧，問「烏里」摩亞達之塔與邪龍晶粉的事（ask 烏里 about 摩亞達之塔）。',
+        goal: { type: 'ask', npc: 'w-kok/uli', topic: '摩亞達之塔|摩亞達|廢墟' },
+        done: '烏里從吧台底下摸出一個小皮袋，倒出一撮泛著幽藍微光的細粉：「這是從龍焰谷地焦骨上刮下來的，比多爾菲塔裡那些雜粉純多了。拿去給蓋茲，這一下他的鐵砧該不會再被黑火燒穿了。」',
+        reward: { exp: 6400, pot: 2000, gold: 2000, items: ['w-kok/dragon-crystal-dust'] },
+      },
+      {
+        title: '邪龍晶粉', desc: '你已從烏里手中取得邪龍晶粉，帶著它回冒險者之家（collect 會自動認列）。',
+        goal: { type: 'collect', item: 'w-kok/dragon-crystal-dust', count: 1 },
+        done: '皮袋裡的晶粉透出細細藍光，像是一小撮被鎖住的龍焰。',
+      },
+      {
+        title: '鐵砧旁覆命', desc: '回到史坎布雷・冒險者之家，把邪龍晶粉交給鐵匠蓋茲（give 蓋茲 邪龍晶粉）。',
+        goal: { type: 'give', npc: 'w-kok/guts', item: 'w-kok/dragon-crystal-dust' },
+        done: '蓋茲把晶粉均勻撒進爐火，火舌頓時由赤轉藍，又被他一錘一錘敲回赤色。他夾起重鑄好的摩亞達之杖，杖頭寶石裡那頭邪龍的凶光平靜下來，像睡著了：「好了，這回它是根法杖，不是一頭會咬人的野獸。」',
+        reward: { exp: 38400, pot: 10000, gold: 11600, items: ['w-kok/dragon-wand'] },
+      },
+    ],
+    finale: '綠色矮人酒吧那晚多了一輪酒。蓋茲把重鑄的摩亞達之杖插在爐邊，說等它哪天又鬧脾氣，他再免費敲它兩錘。',
+    thanks: '蓋茲拍了拍你的肩：「冒險者之家的大門永遠開著，缺了兵器也別客氣！」',
+  });
+
+  setLine('w-kok-side-armor', {
+    intro: '烏里把一杯麥酒推到你面前，壓低聲音：「老法師那件法袍，可不是普通貨色。他走後，閣樓那位星塵小學徒還守著；那孩子認死理，你硬闖他只會跟你拼命。佩兒以前常去給他送飯，曉得怎麼讓他肯聽你說話。你先去問問她，順便帶束星紋法線——那件袍子的裂口，得靠它縫。」',
+    steps: [
+      {
+        title: '包紮過的傷', desc: '在冒險者之家向新手指導員「佩兒」打聽魔法塔與星塵的事（ask 佩兒 about 魔法塔）。',
+        goal: { type: 'ask', npc: 'w-kok/guide-peir', topic: '魔法塔|老法師|閣樓' },
+        done: '佩兒從醫藥箱裡取出一束星紋法線，遞到你手上：「星塵是個好孩子，只是太念舊。你帶著這束線去找他，他看見線，就知道老法師沒有被人忘了。他如今守在紅石城凱亞神殿前，替老法師看著那件法袍。」',
+        reward: { exp: 5760, pot: 1800, gold: 1800, items: ['w-kok/arcane-thread'] },
+      },
+      {
+        title: '星紋法線', desc: '你已從佩兒手中取得星紋法線，帶著它去紅石城・凱亞神殿前找星塵（collect 會自動認列）。',
+        goal: { type: 'collect', item: 'w-kok/arcane-thread', count: 1 },
+        done: '星紋法線在日光下浮起一層淡淡的銀紋，像是把一段舊時光縫在了掌心。',
+      },
+      {
+        title: '殘星試煉', desc: '到紅石城・凱亞神殿前，與魔法塔守衛「星塵」切磋（duel 星塵；fight／切磋）。他手中的銀燈會引星芒，先穩住腳步。',
+        goal: { type: 'duel', target: 'w-kok/tower-warden', count: 1 },
+        done: '星塵手中的銀燈漸漸黯淡，他看著你掌中那束星紋法線，眼眶微微發紅。半晌，他摘下臉上的星紗，從身後取出疊得整整齊齊的舊法袍：「老法師說，若有一天有人帶著這束線來，便把法袍交給他。你接住星燈了，也接住它吧。」',
+        reward: { exp: 34560, pot: 9000, gold: 10440, items: ['w-kok/worn-out-robe'] },
+      },
+    ],
+    finale: '紅石城神殿前，星塵把銀燈重新點亮。他說那件法袍有了新主人，老法師留在閣樓的燈，也該換他來點了。',
+    thanks: '烏里舉起麥酒大笑：「好小子，老法師那件破袍子，總算沒被埋在灰裡！」',
+  });
+
+  setLine('w-kok-side-book', {
+    intro: '佩兒合上記錄本，輕聲說：「莫多拉地下城的白骨王座前，還守著一位叫骸骨的侍從；據說他替主人保存著一本《骨邪日記》，裡頭記著地下城最深處的祕密。蓋茲以前替那副骨甲磨過刀，你去問他，該怎麼讓骸骨肯開口。」',
+    steps: [
+      {
+        title: '鐵匠的記憶', desc: '在冒險者之家問鐵匠「蓋茲」地下城與骸骨的事（ask 蓋茲 about 地下城）。',
+        goal: { type: 'ask', npc: 'w-kok/guts', topic: '地下城|莫多拉|骨廊' },
+        done: '蓋茲放下鐵鎚，想了想：「骸骨那傢伙啊……他只認骨甲與刀。你若要見他，得先到公會試煉場去，他現在替公會守著那些試煉傀儡。他是個死腦筋，你若能在試煉場勝過他，他便會把主人留下的日記交給你。」',
+      },
+      {
+        title: '公會試煉場', desc: '從冒險者之家往公會試煉場，去見白骨王座守衛「骸骨」。',
+        goal: { type: 'enter', room: 'w-kok/trial-ground' },
+        done: '試煉場的風捲起細沙，四具試煉傀儡靜立在一旁；骸骨披著骨甲站在場心，手中厚背刀斜斜指地，像在等你開口。',
+      },
+      {
+        title: '白骨王座', desc: '在公會試煉場與白骨王座守衛「骸骨」切磋（duel 骸骨；fight／切磋）。他的骨甲能回震，別被拖入久戰。',
+        goal: { type: 'duel', target: 'w-kok/bone-warden', count: 1 },
+        done: '骸骨退了一步，骨甲上的刀痕又多了兩道。他沉默地解下腰間一只以獸骨封口的皮囊，取出泛黃的日記，雙手遞來：「主人說過，能勝過這副骨甲的人，便有資格讀它。拿去吧……別讓白骨王座的故事，隨我一起埋在土裡。」',
+        reward: { exp: 41280, pot: 10750, gold: 12470, items: ['w-kok/side-bone-diary'] },
+      },
+    ],
+    finale: '試煉場的風停了。骸骨把刀插回骨鞘，對著空無一人的白骨王座方向微微躬身，像完成了一場遲了很多年的交差。',
+    thanks: '佩兒在你的冒險記錄上添了一筆，笑得很輕：「骸骨肯把日記交給你，說明他終於肯放下啦。」',
+  });
+
+  // 三族盟約終戰：改打龍骨關的黑龍守護者，主線的黑暗之龍・藍達保持唯一。
+  {
+    const l = lineOf('w-kok-alliance');
+    const i = l?.steps?.findIndex((s) => s.goal?.target === 'w-kok/landa') ?? -1;
+    if (i >= 0) {
+      l.steps[i] = {
+        ...l.steps[i],
+        title: '三族終戰・黑龍',
+        desc: '從龍焰谷地退回龍骨關，與黑暗之龍座下的黑龍守護者「冥淵」決一死戰（duel 冥淵；fight／切磋）。他是藍達最後的屏障，打敗他，三族盟約才算真正立下。',
+        goal: { type: 'duel', target: 'w-kok/black-dragon-warden', count: 1 },
+        done: '冥淵的長戟重重插進龍骨關的石地，戟上黑焰寸寸熄滅。他單膝跪地，角盔後的聲音沙啞：「藍達大人的龍焰……終究還是滅了。去吧，龍谷的風，從今往後屬於你們三族。」黑龍守護者倒下後，龍焰谷地的黑煙散開，露出久違的晴空。',
+        reward: { ...(l.steps[i].reward || {}), exp: (l.steps[i].reward?.exp || 0) + 12000, pot: (l.steps[i].reward?.pot || 0) + 3000, gold: (l.steps[i].reward?.gold || 0) + 3000 },
+      };
+    }
+  }
+}
+
 applyRouteFixes('w-kok', zoneData);
 export default zoneData;

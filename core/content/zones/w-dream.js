@@ -962,4 +962,323 @@ const zoneData = {
 applyRouteFixes('w-dream', zoneData);
 applyEastDreamExtras('w-dream', zoneData);
 
+
+// v79：任務去重＋尋寶支線多樣化（quest-dedupe-a：capital／w-eastern／w-dream／w-jianghu／w-xiake）
+{
+  const __P = {
+  "items": {
+    "blade-soul-iron": {
+      "name": "斷義刀魂鐵",
+      "ids": [
+        "blade soul iron",
+        "duanyi iron",
+        "斷義刀魂鐵",
+        "刀魂鐵"
+      ],
+      "unit": "塊",
+      "desc": "絕刀殿深處的刀魂凝結成一塊黑沉鐵胎，入手冰冷，耳邊似有斷刀悲鳴。用它重鑄妖刀，刀身會留下永不癒合的一線暗紅。",
+      "type": "misc",
+      "value": 2100,
+      "weight": 2
+    },
+    "sealgate-robe-shard": {
+      "name": "封門紫綬布片",
+      "ids": [
+        "sealgate robe shard",
+        "sealgate shard",
+        "封門紫綬布片",
+        "紫綬布片"
+      ],
+      "unit": "片",
+      "desc": "天劍派山門前拾到的一角紫綬布，金線勾著半個封門符印；布面殘留著封印深淵的冷香。",
+      "type": "misc",
+      "value": 1800,
+      "weight": 1
+    }
+  },
+  "npcs": {
+    "seal-robe-warden": {
+      "name": "封門紫綬衛 玄衣",
+      "title": "封印之地・封門紫綬衛",
+      "ids": [
+        "seal robe warden",
+        "warden xuanyi",
+        "玄衣",
+        "封門紫綬衛",
+        "紫綬衛"
+      ],
+      "gender": "male",
+      "level": 120,
+      "desc": "封印之地深處的守袍人，身披一襲繡滿封門符印的紫綬長袍，面容藏在兜帽陰影裡。她守著魔道深淵的衣冠封印，也守著封門紫綬袍不落凡俗。",
+      "flags": [
+        "spar"
+      ],
+      "skills": {
+        "unarmed": 120,
+        "sword": 120,
+        "dodge": 110,
+        "parry": 112,
+        "force": 115
+      },
+      "abilities": [
+        {
+          "name": "紫綬封門",
+          "kind": "damage",
+          "mult": 2.5,
+          "chance": 0.15,
+          "msg": "$N紫袖一揮，袖口符印亮起，一道封門紫氣如長綬般抽向$n的$l！"
+        },
+        {
+          "name": "玄衣縛魂",
+          "kind": "busy",
+          "rounds": 2,
+          "chance": 0.11,
+          "msg": "$N低聲誦咒，紫綬無風自揚，$n只覺神魂被輕輕一束，動作頓時澀滯！"
+        }
+      ],
+      "drops": [
+        {
+          "item": "common/salve",
+          "chance": 0.5
+        },
+        {
+          "item": "common/neili-pill",
+          "chance": 0.4
+        }
+      ],
+      "chat": {
+        "chance": 0.03,
+        "lines": [
+          "深淵的風，總想掀開這件袍子。",
+          "*兜帽下的目光微微抬起，紫綬上的符印閃了一閃。",
+          "站穩了，別讓影子先動。"
+        ]
+      },
+      "ask": {
+        "封門紫綬衛|玄衣|紫綬袍|封印": "封門紫綬袍不是一件衣裳，是一道符。穿上它的人，得先擋得住深淵的誘惑，再談守護。",
+        "魔道深淵|封印之地|深淵|試煉": "魔道深淵就在腳下；封印雖在，魔息從未斷過。你既然找到這件袍子的碎片，就來試試能否承接完整的紫綬。"
+      }
+    },
+    "jingzhe-warden": {
+      "name": "驚蟄拳衛 雷七",
+      "title": "皇極禁地・驚蟄拳衛",
+      "ids": [
+        "jingzhe warden",
+        "fist warden leiqi",
+        "雷七",
+        "驚蟄拳衛",
+        "驚蟄拳衛 雷七"
+      ],
+      "gender": "male",
+      "level": 125,
+      "desc": "皇極禁地看守拳譜的石傀衛士，關節間纏滿細小銅鏈，每動一拳便如春雷破土。它的拳路正是《驚蟄拳譜》的活註腳：不講花巧，只講一拳驚醒蟄伏的力道。",
+      "flags": [
+        "spar"
+      ],
+      "skills": {
+        "unarmed": 125,
+        "sword": 125,
+        "dodge": 115,
+        "parry": 117,
+        "force": 120
+      },
+      "abilities": [
+        {
+          "name": "驚蟄破土",
+          "kind": "damage",
+          "mult": 2.6,
+          "chance": 0.16,
+          "msg": "$N拳峰一沉，如春雷破土般自下而上轟出，直震$n的$l！"
+        },
+        {
+          "name": "連環震脈",
+          "kind": "busy",
+          "rounds": 2,
+          "chance": 0.1,
+          "msg": "$N雙拳連震，銅鏈嘩然作響，$n被震得氣血翻騰，一時難以站穩！"
+        }
+      ],
+      "drops": [
+        {
+          "item": "common/salve",
+          "chance": 0.5
+        },
+        {
+          "item": "common/neili-pill",
+          "chance": 0.4
+        }
+      ],
+      "chat": {
+        "chance": 0.03,
+        "lines": [
+          "春雷一響，百蟲皆驚。拳也一樣。",
+          "*銅鏈隨呼吸輕響，拳面泛起淡淡雷光。",
+          "出手要快，收手要更穩。"
+        ]
+      },
+      "ask": {
+        "驚蟄拳衛|雷七|拳譜|驚蟄": "拳譜不是給人背的，是給人打的。驚蟄一到，蟄伏的力道自會醒來；你準備好了嗎？",
+        "皇極禁地|禁地|拳衛|試煉": "這片禁地藏著皇極拳譜的真意；想帶走《驚蟄拳譜》，先接下我的驚蟄三震。"
+      }
+    }
+  },
+  "spawns": {
+    "hourglass": [
+      {
+        "item": "blade-soul-iron",
+        "max": 1
+      }
+    ],
+    "castle-gate": [
+      {
+        "item": "sealgate-robe-shard",
+        "max": 1
+      }
+    ],
+    "throne": [
+      {
+        "npc": "seal-robe-warden",
+        "max": 1
+      }
+    ],
+    "library-stacks": [
+      {
+        "npc": "jingzhe-warden",
+        "max": 1
+      }
+    ]
+  },
+  "lines": {
+    "w-dream-side-weapon": {
+      "finalItems": [
+        "w-dream/side-duanyi-blade"
+      ],
+      "steps": {
+        "1": {
+          "title": "絕刀殿取魂鐵",
+          "desc": "進入影魔塔的絕刀殿（hourglass），在斷刀堆中拾取「斷義刀魂鐵」。",
+          "goal": {
+            "type": "collect",
+            "item": "w-dream/blade-soul-iron",
+            "count": 1
+          },
+          "done": "你在斷刀堆底摸到一塊黑沉鐵胎，刀魂鐵在掌中發出一聲低沉的刀鳴。"
+        },
+        "2": {
+          "title": "藥舖覆命",
+          "desc": "回江津武館前院的藥舖，把「斷義刀魂鐵」交給藥舖掌櫃，請他轉交鑄刀師重鑄斷義妖刀。",
+          "goal": {
+            "type": "give",
+            "npc": "w-dream/merchant",
+            "item": "w-dream/blade-soul-iron"
+          },
+          "done": "藥舖掌櫃把刀魂鐵封進木匣，不一會兒鑄刀師便送來一柄斷義妖刀：刀身如墨，刃口卻泛著一線暗紅，像是不肯熄滅的刀魂。"
+        }
+      }
+    },
+    "w-dream-side-armor": {
+      "finalItems": [
+        "w-dream/side-sealgate-robe"
+      ],
+      "steps": {
+        "1": {
+          "title": "山門拾紫綬",
+          "desc": "到天劍派山門（castle-gate）拾取「封門紫綬布片」。",
+          "goal": {
+            "type": "collect",
+            "item": "w-dream/sealgate-robe-shard",
+            "count": 1
+          },
+          "done": "你在山門石階縫裡撿到一角紫綬布，金線符印依然清晰，布面透著封印深處的冷香。"
+        },
+        "2": {
+          "title": "深淵試袍",
+          "desc": "進入封印之地的魔道深淵（throne），與「封門紫綬衛 玄衣」切磋；勝出才能讓完整的封門紫綬袍認主。",
+          "goal": {
+            "type": "duel",
+            "target": "w-dream/seal-robe-warden",
+            "count": 1
+          },
+          "done": "玄衣解下身上的紫綬長袍，親手披到你肩頭：「深淵的冷，從今往後由你替它擋著。」"
+        }
+      }
+    },
+    "w-dream-side-book": {
+      "finalItems": [
+        "w-dream/side-jingzhe-fist-manual"
+      ],
+      "steps": {
+        "1": {
+          "title": "皇極禁地",
+          "desc": "自皇極藏書閣進入皇極禁地（library-stacks），追查《驚蟄拳譜》的真本。",
+          "goal": {
+            "type": "enter",
+            "room": "w-dream/library-stacks"
+          },
+          "done": "禁地深處書頁翻飛如蝶，一道纏著銅鏈的石傀身影自書架陰影間走出，拳面雷光隱現。"
+        },
+        "2": {
+          "title": "驚蟄三震",
+          "desc": "在皇極禁地與「驚蟄拳衛 雷七」切磋，接下驚蟄三震。",
+          "goal": {
+            "type": "duel",
+            "target": "w-dream/jingzhe-warden",
+            "count": 1
+          },
+          "done": "雷七收拳，銅鏈嘩然垂落；書架頂端飛下一冊泛黃拳譜，封面四個墨字如雷貫耳：《驚蟄拳譜》。"
+        }
+      }
+    }
+  }
+};
+  const __line = (id) => {
+    const line = (zoneData.stories || []).find((s) => s.id === id);
+    if (!line) throw new Error('[v79] side story missing: ' + id);
+    return line;
+  };
+  for (const [k, v] of Object.entries(__P.items || {})) {
+    if (zoneData.items[k]) throw new Error('[v79] item already exists: ' + k);
+    zoneData.items[k] = v;
+  }
+  for (const [k, v] of Object.entries(__P.npcs || {})) {
+    if (zoneData.npcs[k]) throw new Error('[v79] npc already exists: ' + k);
+    zoneData.npcs[k] = v;
+  }
+  for (const [roomKey, spawns] of Object.entries(__P.spawns || {})) {
+    const room = zoneData.rooms[roomKey];
+    if (!room) throw new Error('[v79] room missing: ' + roomKey);
+    room.spawns ||= [];
+    for (const entry of spawns) {
+      const id = entry.npc || entry.item;
+      if (!room.spawns.some((s) => (s.npc || s.item) === id)) room.spawns.push(entry);
+    }
+  }
+  for (const [npcKey, asks] of Object.entries(__P.askAdd || {})) {
+    const npc = zoneData.npcs[npcKey];
+    if (!npc) throw new Error('[v79] ask target missing: ' + npcKey);
+    npc.ask ||= {};
+    for (const [topic, ans] of Object.entries(asks)) if (!(topic in npc.ask)) npc.ask[topic] = ans;
+  }
+  for (const [id, patch] of Object.entries(__P.lines || {})) {
+    const line = __line(id);
+    for (const k of ['giver', 'topic', 'intro', 'thanks']) if (k in patch) line[k] = patch[k];
+    const finalItems = patch.finalItems || [];
+    if (finalItems.length) {
+      const s1 = line.steps[1];
+      const s2 = line.steps[2];
+      const old1 = s1.reward || {};
+      const old2 = s2.reward || {};
+      s1.reward = { ...old1, items: [] };
+      delete s1.reward.title;
+      s2.reward = { ...old2, items: [...(old2.items || []), ...finalItems] };
+      if (old1.title && !s2.reward.title) s2.reward.title = old1.title;
+    }
+    for (const [idx, patchStep] of Object.entries(patch.steps || {})) {
+      const st = line.steps[Number(idx)];
+      if (!st) throw new Error('[v79] step missing: ' + id + '#' + idx);
+      Object.assign(st, patchStep);
+    }
+  }
+}
+
 export default zoneData;

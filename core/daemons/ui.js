@@ -165,12 +165,14 @@ export default {
 
   quest(p) {
     const w = this.world;
+    const R = w.d.require;
     const entries = [];
     const main = MAIN[p.quests.main.step];
     if (main) {
       entries.push({
         kind: 'main', world: '星團', title: main.title, step: p.quests.main.step + 1, total: MAIN.length, desc: [main.desc, ...w.d.require.goalHints(p, main.goal)].join('　▸ '),
         progress: main.goal.count > 1 ? `${w.d.quest.progress(p, main)}/${main.goal.count}` : null,
+        guide: R?.questGuide?.(p, main.goal, { kind: 'main', step: main, title: main.title }),
       });
     }
     const s = p.quests.sect;
@@ -188,10 +190,11 @@ export default {
         kind: 'sect', world: this.worldOf(zoneId), title: `師門任務・${famName}`, step: null, total: null,
         desc: done ? `已完成，回去向${famName}的師父覆命（ask 師父 about 任務）。` : [label, ...w.d.require.sectHints(p, s)].join('　▸ '),
         progress: `${s.n}/${s.count}`,
+        guide: R?.questGuide?.(p, null, { kind: 'sect', sect: s }),
       });
     }
     const b = p.quests.bounty;
-    if (b) entries.push({ kind: 'bounty', world: this.worldOf(w.protos.get(b.target)?.zone), title: '懸賞', step: null, total: null, desc: [b.text, ...(b.n < b.count ? w.d.require.bountyHints(p, b) : [])].join('　▸ '), progress: `${b.n}/${b.count}` });
+    if (b) entries.push({ kind: 'bounty', world: this.worldOf(w.protos.get(b.target)?.zone), title: '懸賞', step: null, total: null, desc: [b.text, ...(b.n < b.count ? w.d.require.bountyHints(p, b) : [])].join('　▸ '), progress: `${b.n}/${b.count}`, guide: R?.questGuide?.(p, { type: 'kill', target: b.target, count: b.count }, { kind: 'bounty', bounty: b }) });
     for (const [line, st] of w.d.story?.active(p) || []) {
       const world = this.worldOf(line.zone);
       const step = w.d.story.current(line, st);
@@ -206,7 +209,7 @@ export default {
       }
       const need = step.goal.count || 1;
       const hint = w.d.story.stepHint(step);
-      entries.push({ kind: 'story', world, title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: [hint ? `${step.desc}（去哪裡：${hint}）` : step.desc, ...w.d.story.extraHints(p, step)].join('　▸ '), progress: need > 1 ? `${st.n || 0}/${need}` : null });
+      entries.push({ kind: 'story', world, title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: [hint ? `${step.desc}（去哪裡：${hint}）` : step.desc, ...w.d.story.extraHints(p, step)].join('　▸ '), progress: need > 1 ? `${st.n || 0}/${need}` : null, guide: R?.questGuide?.(p, step.goal, { kind: 'story', line, step, st, behindCombat: !!(line.behindCombat || step.behindCombat), levels: line.levels || w.zones.get(line.zone)?.world?.levels }) });
     }
     // 存檔裡有、但目前內容找不到的劇情代號也不無聲丟掉：盡量依代號前綴歸到對應世界並顯示異常
     const activeIds = new Set((w.d.story?.active(p) || []).map(([line]) => line.id));
@@ -237,7 +240,45 @@ export default {
       ...(p.quests.linesDone || []).map((id) => w.d.story?.lines.get(id)).filter(Boolean)
         .map((line) => ({ kind: 'done', world: this.worldOf(line.zone), title: line.title, desc: line.finale || line.thanks || '' })),
     ];
-    return { entries, done, worlds: this.questWorlds(p), here: this.worldOf(p.room()?.zone), canTravel, next: tips.find((t) => !/^(主線|劇情)「/.test(t)) || null };
+    // v83：escort／track 等外掛任務在 origQuest 回傳後才 push；用 push hook 也替它們補四欄導引。
+    if (R?.entryGuide) {
+      const basePush = entries.push.bind(entries);
+      entries.push = (...items) => basePush(...items.map((it) => {
+        try { return R.entryGuide(p, it); } catch { return it; }
+      }));
+    }
+    return { entries, done, worlds: this.questWorlds(p), here: this.worldOf(p.room()?.zone), canTravel, next: tips.find((t) => !/^①/.test(t)) || null };
+  },
+
+  // v83：房間 NPC 即時標記（! 可接新劇情／? 可覆命或下一步 ask）。回傳 { protoId: {accept, ask, mark} }。
+  npcMarks(p, room = null) {
+    const w = this.world;
+    const r = room || p?.room?.();
+    const out = {};
+    if (!p || !r) return out;
+    const add = (protoId, kind) => {
+      if (!protoId || !w.protos.has(protoId)) return;
+      const e = (out[protoId] ||= { accept: false, ask: false, mark: '' });
+      e[kind] = true;
+    };
+    const here = r.id;
+    for (const { line, locked } of w.d.story?.available?.(p, true) || []) {
+      if (locked) continue;
+      if (line.giver && w.d.nav.spawnRoomOf(line.giver) === here) add(line.giver, 'accept');
+    }
+    for (const [line, st] of w.d.story?.active?.(p) || []) {
+      const step = w.d.story.current(line, st);
+      if (step?.goal && ['ask', 'give'].includes(step.goal.type) && step.goal.npc && w.d.nav.spawnRoomOf(step.goal.npc) === here) add(step.goal.npc, 'ask');
+    }
+    const main = MAIN[p.quests.main.step];
+    if (main?.goal && ['ask', 'give'].includes(main.goal.type) && main.goal.npc && w.d.nav.spawnRoomOf(main.goal.npc) === here) add(main.goal.npc, 'ask');
+    if (p.quests.sect && p.quests.sect.n >= p.quests.sect.count) {
+      const s = p.quests.sect;
+      const giver = s.giver || p.masterForFamily?.(s.family) || p.master;
+      if (giver && w.d.nav.spawnRoomOf(giver) === here) add(giver, 'ask');
+    }
+    for (const e of Object.values(out)) e.mark = `${e.accept ? '!' : ''}${e.ask ? '?' : ''}`;
+    return out;
   },
 
   // ---------- 商店 ----------
@@ -264,8 +305,9 @@ export default {
 
   // ---------- 區域地圖 ----------
   // 以 BFS 從區域裡第一個房間攤開格子座標：x 往東、y 往南、z 往上
-  zoneMap(zoneId) {
-    if (this.mapCache.has(zoneId)) return this.mapCache.get(zoneId);
+  zoneMap(zoneId, player = null) {
+    const cached = this.mapCache.get(zoneId);
+    if (cached) return player ? this.zoneMapDynamic(cached, player) : cached;
     const w = this.world;
     const z = w.zones.get(zoneId);
     const questGivers = new Set();
@@ -336,17 +378,33 @@ export default {
         return {
           id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits },
           danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r),
-          safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, hasMaster, hasShop, hasQuest,
+          safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, hasMaster, hasShop, hasQuest, quest: hasQuest, questTarget: false,
         };
       }),
     };
     this.mapCache.set(zoneId, data);
-    return data;
+    return player ? this.zoneMapDynamic(data, player) : data;
+  },
+
+  // v83：依玩家目前主線／劇情／師門／懸賞／押鏢／緝捕目標動態標記「任」。
+  zoneMapDynamic(data, player) {
+    const w = this.world;
+    let targets = new Set();
+    try {
+      targets = w.d.require?.questTargetRooms?.(player) || new Set();
+    } catch {
+      targets = new Set();
+    }
+    if (!targets.size) return data;
+    return {
+      ...data,
+      rooms: data.rooms.map((r) => targets.has(r.id) ? { ...r, questTarget: true, hasQuest: true, quest: true } : r),
+    };
   },
 
   map(p) {
     const room = p.room();
-    return room ? this.zoneMap(room.zone) : null;
+    return room ? this.zoneMap(room.zone, p) : null;
   },
 
   // ---------- 推送 ----------

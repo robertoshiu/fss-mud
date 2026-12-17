@@ -10,34 +10,35 @@ const DUELS = [
   ['w-jianghu', 6, 'w-jianghu/dongfang', 350, '東方不敗'],
   ['w-jianghu', 2, 'w-jianghu/huashan-traitor', 280, '岳不群'],
   ['w-jianghu-wuyue', 7, 'w-jianghu/zuo-lengchan', 278, '左冷禪'],
-  ['w-jianghu-side-book', 1, 'w-jianghu/huashan-traitor', 280, '岳不群'],
+  ['w-jianghu-side-book', 2, 'w-jianghu/zixia-sword-warden', 150, '紫霞劍衛 明塵'],
   ['w-xiake', 5, 'w-xiake/ouyang-ke', 155, '歐陽克'],
   ['w-xiake', 6, 'w-xiake/ouyang-feng', 342, '歐陽鋒'],
-  ['w-xiake-shanfa', 4, 'w-xiake/hong-antong', 185, '洪安通'],
+  ['w-xiake-shanfa', 4, 'w-xiake/shenlong-protector', 150, '神龍教護法 黑龍使'],
   ['w-xiake-shanfa', 8, 'w-xiake/wu-laoda', 160, '烏老大'],
   ['w-xiake-bailong', 2, 'w-xiake/hong-antong', 185, '洪安通'],
   ['w-xiake-huashan', 3, 'w-xiake/jiumozhi', 325, '鳩摩智'],
   ['w-xiake-huashan', 7, 'w-xiake/ding-chunqiu', 258, '丁春秋'],
   ['w-fengyun', 1, 'w-fengyun/man-champ', 305, '西門吹雪'],
-  ['w-fengyun', 6, 'w-fengyun/pass-lord', 305, '葉孤城'],
-  ['w-fengyun-side-weapon', 1, 'w-fengyun/man-champ', 305, '西門吹雪'],
+  ['w-fengyun', 6, 'w-fengyun/pass-lord', 300, '葉孤城'],
+  ['w-fengyun-side-armor', 2, 'w-fengyun/shi-guanyin', 285, '石觀音'],
+  ['w-fengyun-side-book', 2, 'w-fengyun/gong-jiu', 290, '宮九'],
   ['w-fengyun-zhengyi', 2, 'w-fengyun/po-jun', 120, '破軍'],
   ['w-fengyun-zhengyi', 5, 'w-fengyun/jue-wushen', 355, '絕無神'],
   ['w-fengyun-tianmen', 4, 'w-fengyun/di-shitian', 400, '帝釋天'],
   ['w-pili', 3, 'w-pili/tunfo', 135, '吞佛童子'],
-  ['w-pili', 6, 'w-pili/qitiandi', 405, '棄天帝'],
+  ['w-pili', 6, 'w-pili/qitiandi-early', 160, '棄天帝・初影'],
   ['w-xiuzhen', 6, 'w-xiuzhen/wang-tianya', 130, '望天涯'],
-  ['w-xiuzhen-side-book', 1, 'w-xiuzhen/dugu-qiubai', 432, '獨孤求敗'],
+  ['w-xiuzhen-side-book', 2, 'w-xiuzhen/dugu-qiubai', 432, '獨孤求敗'],
   ['w-lost', 6, 'w-lost/crownless-king', 285, '黑暗邪神'],
   ['w-kok', 6, 'w-kok/landa', 275, '黑暗之龍・藍達'],
-  ['capital-side-weapon', 1, 'abyss/arc-guardian', 150, '超帝國守護神「阿爾卡」'],
-  ['capital-side-book', 1, 'peak/peak-elder', 175, '守峰古修殘魂'],
+  ['capital-side-armor', 2, 'capital/ironwolf-warden', 110, '鐵狼衛 沃坦'],
+  ['capital-side-book', 2, 'capital/leizhuan-guardian', 130, '雷篆書靈'],
 ];
 
 const CASES = [
   ['w-jianghu', 6, 'w-jianghu/dongfang', 350, '東方不敗', 'duel'],
-  ['w-fengyun', 6, 'w-fengyun/pass-lord', 305, '葉孤城', 'fight'],
-  ['w-pili', 6, 'w-pili/qitiandi', 405, '棄天帝', 'duel'],
+  ['w-fengyun', 6, 'w-fengyun/pass-lord', 300, '葉孤城', 'fight'],
+  ['w-pili', 6, 'w-pili/qitiandi-early', 160, '棄天帝・初影', 'duel'],
 ];
 
 function armStory(w, p, lineId, step) {
@@ -56,7 +57,7 @@ function enterBoss(w, p, roomId, targetId) {
 test('關鍵主線 Boss 步驟已改為 duel：25 步、真身等級不變、Boss 帶 spar、提示顯示切磋', () => {
   const w = makeWorld();
   const S = w.d.story;
-  assert.equal(DUELS.length, 25, '本測試盤點的檢定步驟數');
+  assert.equal(DUELS.length, 26, '本測試盤點的檢定步驟數');
   for (const [id, idx, target, level, name] of DUELS) {
     const line = S.lines.get(id);
     assert.ok(line, `${id} 存在`);
@@ -73,7 +74,7 @@ test('關鍵主線 Boss 步驟已改為 duel：25 步、真身等級不變、Bos
     assert.ok(hint.includes(name), `${name} 提示含名字`);
   }
   const duelGoals = [...S.lines.values()].flatMap((l) => l.steps).filter((s) => s.goal?.type === 'duel');
-  assert.equal(duelGoals.length, 48, '全劇情共 48 個 duel 步驟（含藍圖新劇情與古龍線）');
+  assert.equal(duelGoals.length, 62, '全劇情共 62 個 duel 步驟（含藍圖新劇情、古龍線、v80 與 v81 古龍新故事）');
   for (const st of duelGoals) {
     const p = w.protos.get(st.goal.target);
     assert.ok(p && (p.flags || []).includes('spar'), `${st.goal.target} 有 spar`);
@@ -147,8 +148,8 @@ test('沒有對應劇情時，原 aggressive／稱號威懾規則維持；有 sp
   const q = enterBoss(w, p, w.d.nav.spawnRoomOf('w-pili/qitiandi'), 'w-pili/qitiandi');
   assert.equal(w.d.life.canAggro(q, p), true, '未接劇情時，棄天帝化身仍會主動出手');
   assert.equal(w.d.combat.isPluralTarget(q), false, 'spar 的 Boss 仍是非複數型');
-  armStory(w, p, 'w-pili', 6);
-  assert.equal(w.d.life.canAggro(q, p), false, '接了棄天帝化身 duel 步驟後才不主動攻擊');
+  armStory(w, p, 'w-pili-shenzhou-finale', 3);
+  assert.equal(w.d.life.canAggro(q, p), false, '接了神州終戰化身 duel 步驟後才不主動攻擊');
   // 葉孤城（原 aggressive Boss）在無劇情時仍可被 npcAct 主動攻擊（v60 規則）。
   const w2 = makeWorld({ seed: 7 });
   const c2 = await newChar(w2, 'duelprobe', '決鬥測');
@@ -172,7 +173,7 @@ test('onKill 相容：直接擊殺 duel 真身仍可推進並完成主線', asyn
   t.moveTo(p.room());
   w.d.combat.die(t, p);
   assert.ok(p.quests.linesDone.includes('w-fengyun'), '擊殺葉孤城真身也完成王圖一夢');
-  assert.equal(w.protos.get('w-fengyun/pass-lord').level, 305, '真身等級仍 305');
+  assert.equal(w.protos.get('w-fengyun/pass-lord').level, 300, '真身等級仍 300');
 });
 
 test('survive 撐招檢定：每回合累計，撐滿指定回合才推進；不足回合不算', async () => {

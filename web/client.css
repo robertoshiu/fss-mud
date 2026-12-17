@@ -233,6 +233,12 @@ button.wide { width: 100%; padding: 9px 10px; }
 .fill.wt.heavy { background: linear-gradient(90deg, #8e2a2a, #ff5c5c); }
 .num.bad { color: #ff6b6b; }
 .qdesc { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink); }
+.qguide { margin-top: 2px; padding-top: 6px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 4px; }
+.qguide-row { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 1.55; }
+.qguide-k { flex: 0 0 auto; color: var(--gold); font-weight: 700; white-space: nowrap; }
+.qguide-v { flex: 1 1 auto; color: var(--ink); overflow-wrap: anywhere; }
+.qguide-command .qguide-v { font-family: var(--mono); color: #c8f7ff; }
+.qguide-prerequisite .qguide-v { color: #d7dceb; }
 .next p { margin: 0; font-size: 13px; line-height: 1.6; }
 
 /* 圖形地圖 */
@@ -256,6 +262,7 @@ button.wide { width: 100%; padding: 9px 10px; }
 .m-room.deadly .box { stroke: #ff4d4d; stroke-width: 2.4; fill: #3a1418; }
 .m-room.risky .box { stroke: #ffae42; stroke-width: 2; }
 .m-room.inn:not(.cur) .box { stroke: #6fe08a; }
+.m-room.quest-target:not(.cur) .box { stroke: var(--gold); stroke-width: 2; fill: #2b2718; }
 .m-room.faint { opacity: 0.16; }
 .m-badges { pointer-events: none; }
 .m-badges text { font-family: var(--sans); font-size: 5.5px; font-weight: 700; fill: #d9ecff; paint-order: stroke; stroke: #08101d; stroke-width: 1.2px; stroke-linejoin: round; }

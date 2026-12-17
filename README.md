@@ -288,7 +288,7 @@ tests/     node:test 測試
 - **78 個可拜師門派**：原 56 派＋7 個俠客 sim 轉正（峨嵋、崆峒、白駝山、星宿、神龍、大理段氏、雪山）＋15 個新派（AP 騎士團、費摩爾騎士團、諾頓聖騎士團、雪吟莊、絕刀盟、福威鏢局、江南梅莊、慕容世家、拜劍山莊、金錢幫、精靈遊俠團、死靈議會、暗影議會、崑崙派、天都）。全部 78 派各有 rank1 入門師父＋rank2 掌門（共 156 位）、至少 2 門特殊功夫、專屬兵器／防裝／秘笈／信物、師門問答與詩號。
 - **168 名模擬玩家（84 團）**：78 派各 1 團＋6 個星團非拜師勢力團（原 5 團＋星際賞金獵人團 `bountyhunter`）；新增 16 團 32 名，命名通過不互含檢查；`SECT_GEAR` 420、`SECT_ITEMS` 728。
 - **任務路線倒置根治**：`life.js` 支援 `aggressiveWhen` 條件式敵對；`story.js` 新增 10 分鐘近期擊殺快取 `p._recentKills`，新 kill／collect 步驟自動回溯認列；修正五嶽／衡山／神龍島／靈鷲宮／五毒教／苦境主幹道／失落／風雲城／異想／修真等處；新增 `tests/quest-route.test.js` 9 條 CI 規則（同房衝突、安全問話 BFS、動線倒置、等級梯度等）。
-- **第二行星費摩爾（fillmore）**：新增 `core/content/zones/fillmore.js` 12 房（皇都星港、皇都廣場、諾耶・希爾提斯騎士館、帝國競技場、王宮白銀門、皇都大道、觀星台、技師工坊、紅岩市集、斷劍酒館、紅岩旅店、紅岩高地）與 12 位 NPC；`starport/dock ↔ fillmore/port` 航線（fly）、地標、`PLANET_OF_ZONE`／`PORT_OF_PLANET` 與 `AREAS` 已接入；全圖 **740 房／23 有房區**（後續藍圖階段新增 112 房）。
+- **第二行星費摩爾（fillmore）**：新增 `core/content/zones/fillmore.js` 12 房（皇都星港、皇都廣場、諾耶・希爾提斯騎士館、帝國競技場、王宮白銀門、皇都大道、觀星台、技師工坊、紅岩市集、斷劍酒館、紅岩旅店、紅岩高地）與 12 位 NPC；`starport/dock ↔ fillmore/port` 航線（fly）、地標、`PLANET_OF_ZONE`／`PORT_OF_PLANET` 與 `AREAS` 已接入；全圖 **748 房／23 有房區**（後續階段累計新增 120 房）。
 - **公開決鬥**：`fight` 新增 `duel`／`決鬥`／`公證決鬥` 別名（不觸發通緝）。
 - **測試**：新增 `tests/quest-route.test.js`（9）、`tests/v63.test.js`（5）、`tests/v64.test.js`、`tests/v65.test.js`；全量 **335 tests / 335 pass**；`node tools/bundle.mjs` 後 bundle 測試 2/2 pass。
 
@@ -349,7 +349,7 @@ tests/     node:test 測試
 - `core/daemons/story.js` 新增 `goal.type = 'duel'`（在對方壓制功力下切磋勝利即推進）與 `'survive'`（撐過 `goal.rounds` 回合）；`combat.endSpar` 玩家勝利呼叫 `story.onSparWin`，`combat.round` 支援 survive 回合累積；`life.canAggro` 在玩家有對應劇情時不讓 `spar` 真身主動攻擊。
 - **25 個原主線／支線步驟（22 位 Boss）改為 duel**：東方不敗、岳不群、左冷禪、歐陽克、歐陽鋒、洪安通、烏老大、鳩摩智、丁春秋、西門吹雪、葉孤城、破軍、絕無神、帝釋天、吞佛童子、棄天帝化身、望天涯、獨孤求敗、黑暗邪神、黑暗之龍・藍達、阿爾卡、守峰古修殘魂；全部加上 `spar`，`beginSpar` 會壓制真身武功／神兵／能力與氣血倍率，打完完整還原。`onKill` 仍相容（真身被殺也能推進）。真身等級維持 350／305／405／432 等不變。`tests/v66.test.js` 7 tests。
 
-### 新地圖與劇情（本階段新增 112 房；全圖 **740 房／23 有房區、87 條 story、44 個 duel 步驟**）
+### 新地圖與劇情（本階段新增 112 房；當時全圖 740 房／23 有房區、87 條 story、44 個 duel 步驟）
 - **w-xiake**（+10 房）：百花谷／茅屋／蝶泉、絕情谷底／寒潭、萬壽道藏／藏經廊／悟道石室、血刀門總壇／地牢；《百花谷・左右互搏》《絕情谷底・十六年之約》《萬壽道藏・九陰真經本源》（duel 黃裳 L437）。
 - **w-jianghu**（+13 房）：梅莊七房（琴／棋／書／畫／湖底地牢）、向陽巷老宅、五霸岡、皇城密庫；《西湖梅莊・地牢脫困》（duel 任我行）《向陽巷秘譜》《陰陽雙璧・皇城殘影》（duel 童貫 L427）。
 - **w-fengyun**（+14 房）：凌雲窟（血菩提／十強石壁／火麒麟巢穴）、拜劍山莊（問劍庭／鑄劍坊／劍塚）、天下會三分校場／三堂、天門冰封神殿／龍元密壇；《風雲合璧・決戰三分校場》《拜劍山莊・絕世出世》《七武屠龍・抗天門》《凌雲窟・火麒麟》。
@@ -371,7 +371,7 @@ tests/     node:test 測試
 - **公開決鬥**：`fight` 的 `duel`／`決鬥`／`公證決鬥` 別名（先前階段）。
 
 ### 驗證
-- `node --test tests/*.test.js` → **425 tests / 425 pass / 0 fail**（新增 v66–v77）。
+- 當時 `node --test tests/*.test.js` → **425 tests / 425 pass / 0 fail**（新增 v66–v77）。
 - `world.validate() == []`；`git diff --check` 乾淨。
 - 藍圖尚未完整實作部分：部分支線地圖（如蓬萊以外的鎖妖塔深層 Boss 機制、KOK 國戰、古神試煉、更多主線 survive 橋段）與少數系統細節仍可再擴充；本階段已交付以上 112 房、87 條 story、44 個 duel 與 10 套系統。
 
@@ -396,3 +396,70 @@ tests/     node:test 測試
 ### 驗證
 - `node --test tests/*.test.js` → **431 tests / 431 pass / 0 fail**（v78 6/6）。
 - `world.validate() == []`；`v45`／`v64` 命名不互含通過；`v62`／`v65`／`v66`／`v74`／`v75`／`v77` 等相關測試全過。
+
+## MAIN 第三章「萬界歸一」#13–#18 與懸賞池分流（v82）
+
+### MAIN 12 → 18 步
+`core/content/quests.js` 的 `MAIN` 新增第三章；原 12 步不變，`MAIN.length === 18`。
+
+| # | id | 標題 | goal／完成條件 | 獎勵重點 |
+|---|---|---|---|---|
+| 13 | `fillmore-restart` | 星團再啟 | `chapter:'fillmore-restart'`：到費摩爾，MH 改裝至少一階（`refit engine／armor／sword`），並在 `fillmore/arena` 與競技場主巴洛切磋勝利（`onSparWin` 或殘留 `p.sparCd['fillmore/arena-master']`）；`quest` 即時確認 | 180k exp、50k 潛能、60k 星團幣、2×彗星核 |
+| 14 | `sect-legacy` | 師門真傳 | `chapter:'sect-legacy'`：任一師門貢獻 ≥50，且（拜入二階掌門／`onSectRank2`／`progress.rank2`）或（本派 `*-token` 信物／`onSectExchange`／`progress.exchange`） | 200k exp、60k 潛能、80k 星團幣 |
+| 15 | `scholars` | 名家論道 | `lines`＋`onlyWorlds:true`：`p.quests.linesDone` 中異界故事 ≥10 條且涵蓋 ≥4 個 world key（`storyWorldOf` 依 story line 的 zone→zone.world，容許 `w-xxx` 前綴） | 220k exp、70k 潛能、90k 星團幣 |
+| 16 | `realm-ascend` | 境界破關 | `realm`：`p.realm >= 7`（合體）**或**完成 `w-xiuzhen-heaven-trial`《九重天劫・問道凌霄》 | 260k exp、90k 潛能、110k 星團幣 |
+| 17 | `grandmaster` | 宗師之證 | `trial`：`p.tower >= 30`（試煉塔 30 層）**或**完成 `w-fengyun`／`w-xiuzhen-heaven-trial`／`w-pili-shenzhou-finale` 任一宗師檢定劇情；只認對應稱號（凌霄問道者／六天終焉／登塔者），舊「萬界行者」不算 | 320k exp、120k 潛能、150k 星團幣 |
+| 18 | `peak` | 萬界巔峰 | `kill`：`fillmore/comet-overlord`「彗星本源・超維星影」L420（`fillmore/red-rock`）；獎勵終極稱號「星海傳說」＋星海遺冠 | 500k exp、150k 潛能、200k 星團幣、星海遺冠、3×彗星核 |
+
+- `core/daemons/quest.js`：新增 `isCheckGoal`／`goalMet`／`chapterReady`／`storyProgress`／`storyWorldOf`／`checkMain`，`current(p)` 會先檢查可即時判定的 goal（章節／境界／宗師／lines／join／fatima／world）；`complete()` 後立即呼叫 `checkMain` 接續下一步。新增 hooks：`onRefit`、`onRealm`、`onTower`、`onSectExchange`、`onSectRank2`、`onSparWin`；`onLogin`／`onEnter`／`onKill`／`onGet`／`onJoin`／`onFatima`／`onLineDone` 亦會檢查。`lines` goal 新增 `worlds`／`onlyWorlds` 判定；`onLineDone` 會顯示「N/10 條、M/4 個世界」。
+- 終盤 Boss 與 4 位高階副將由 `core/content/main-expansion.js` 的 `installMainExpansion(world)` 在 `world.load` 後注入（`quest.init` 包一層 load；不改任何 zone 原檔）：Boss `fillmore/comet-overlord` L420 生成於 `fillmore/red-rock`；副將 `comet-herald` L420、`comet-warden` L390、`comet-stalker` L301、`comet-beast` L230 生成於 `fillmore/red-rock`／`fillmore/arena-undercroft`。Boss 100% 掉 `fillmore/star-sea-crown`（星海遺冠）、`fillmore/comet-source`（彗星本源）、`fillmore/comet-blade`（彗星殘刃）、`common/comet-core`；副將依 v48 掉落規範配置新防具＋既有防具＋材料。
+
+### 懸賞池分流
+- **靜態去重**：`BOUNTIES` 原 106 筆，依全故事 `kill`／`duel`／`survive` 掃描移除 25 筆重疊目標（含阿爾卡、守峰古修、上官金虹、闇黑騎士、莫多拉、秦廣王、望天涯、費彬、丁勉、陸柏、歐陽克、烏老大、瘦頭陀、`hasuha/warlord-mh`、`w-fengyun/jue-wushen`、`w-fengyun/di-shitian` 等；完整名單見 `STORY_ONLY_BOUNTY_TARGETS`）。106→81 筆後再加 4 筆替補 = **85 筆**。新增 4 筆非故事高階替補：`fillmore/comet-beast`、`fillmore/comet-stalker`、`fillmore/comet-warden`、`fillmore/comet-herald`；L180–449 每 30 級帶維持 4–6 個目標（180 帶 4 個，210／300／390／420 帶各 6 個，其餘 5 個）。
+- **動態排除**：`activeStoryTargets(p)` 掃 `p.quests.lines` 目前步驟的 `kill`／`duel`／`survive` target（含主線與支線、數字 step 亦支援），`bounty()` 抽籤時把這些目標與既有「自己門派師父」一併排除。測試以暫時塞入的葉孤城懸賞驗證 active 排除、非 active 可抽中。
+- 新增 `tests/v82.test.js`（9 tests）：MAIN 18 步與欄位、#13–#18 各自正反例／hooks、Boss L420 可擊敗與獎勵、BOUNTIES 零重疊／帶寬、activeStoryTargets 與 bounty 抽籤排除、`world.validate()`。
+- 更新 `tests/v61.test.js`（HIGH_BOUNTIES 13→11、總數 106→85、懸賞高階反派示例改 `fillmore/comet-beast`）與 `tests/v5.test.js`（source 後改接第三章，不再把 12 當總長）。
+
+## 任務去重、MAIN 第三章、導引總覽與古龍群俠（v79–v83）
+
+### 一、任務重複盤點與去重（v79／v80）
+- **重複擊殺目標由 21 個降為 0**：除原盤點的 16 個 side-* 重複外，一併清掉新舊故事互撞（w-fengyun 絕無神／帝釋天、w-lost 黑暗邪神、w-pili 棄天帝、w-kok 藍達、w-xiake 洪安通），全故事 kill／duel／survive 目標掃描 **0 重複**。
+- **27 條尋寶支線全面改版**（9 區 × 3；保留原武器／防具／秘笈獎勵與最終稱號）：
+  - 武器線：`ask → collect 材料 → give 鐵匠／發放者`（不再擊殺主線 Boss）。
+  - 防具線：`ask → collect 秘寶 → duel 新機關守衛`（新守護者 L110–220，全部 spar、唯一目標）。
+  - 秘笈線：`ask → enter 隱密地標 → duel 新守護者`。
+  - 新守護者例：鐵狼衛 沃坦、雷篆書靈、深淵守誓衛 奧德里克、地氣塔護錄衛 葛溫、封門紫綬衛 玄衣、驚蟄拳衛 雷七、嵩陽鐵衛 關鐵山、紫霞劍衛 明塵、魔殿鐵衛 骨鐸、星象守衛 黯星、天都衛將 玄戈、永夜守衛 幽燈、魔法塔守衛 星塵、白骨王座守衛 骸骨、森羅判官 鬼筆、石觀音、宮九、神龍教護法 黑龍使、古神守衛 寂淵、棄天帝・初影 L160、黑龍守護者 冥淵等。
+  - 武器材料與防具秘寶多為新物品，放在既有房間 `spawns` 或 ask 步驟獎勵；全部可在不新增房間下走完，v79／v80 以 walker 實走全部 27 條。
+- **重複 giver 分流**：《韋家七美》改由 **雙兒**（`w-xiake/shuang-er`）發放，韋小寶保留《四十二章經》；《學海無涯》改由 **曲懷殤**（`w-pili/qu-huai-shang`）發放，素還真保留《神州天罪》／《神州終戰》。
+- **懸賞池分流**（`quest.js`／`quests.js`）：BOUNTIES 由 106 筆移除 25 筆故事唯一目標（`STORY_ONLY_BOUNTY_TARGETS`），補 4 筆非故事高階副將（彗星系列）後為 **85 筆**；`activeStoryTargets(p)` 在 `bounty()` 抽籤時排除玩家目前 `p.quests.lines` 的 kill／duel／survive 目標。BOUNTIES 與全故事目標重疊 **0**；L180–449 每 30 級帶維持 4–6 個目標。
+- 新增 `tests/v79.test.js`（6 tests）、`tests/v80.test.js`（7 tests）。
+
+### 二、MAIN 第三章「萬界歸一」#13–#18（v82）
+- `MAIN` 12 → **18 步**：13 星團再啟（費摩爾 MH 改裝＋競技場檢定）、14 師門真傳（貢獻 ≥50＋二階掌門／本派信物）、15 名家論道（10 條異界劇情、≥4 世界）、16 境界破關（合體以上或完成九重天劫）、17 宗師之證（試煉塔 30 層或 T7/T8 宗師檢定）、18 萬界巔峰（擊敗 **彗星本源・超維星影** L420，`fillmore/red-rock`；終極稱號 **星海傳說**）。
+- `quest.js` 新增 `chapter`／`realm`／`trial`／`lines(worlds)` 等 goal 判定、`checkMain`、`activeStoryTargets`、hooks（onRefit／onSparWin／onRealm／onTower／onSectExchange／onSectRank2）；`main-expansion.js` 以 runtime installer 注入終盤 Boss、4 位彗星副將與星海遺冠／彗星本源等掉落，不改 zone 原檔。
+- 新增 `tests/v82.test.js`（9 tests）；v61／v63 懸賞計數已同步。
+
+### 三、任務四欄導引與原版復刻系統導覽（v83）
+- **四欄任務卡**（`require.js`／`ui.js`／CLI `quest`／網頁任務分頁）：位置與導航（房間＋世界＋`travel`／`portal`）、建議實力與隊伍（目標等級／玩家實力／差距 >15 提示／behindCombat 敵區）、執行指令（ask／give／kill／duel／collect／enter 等精確指令）、前置與替代解（師門貢獻、MH、Fatima、正邪值、duel／survive「切磋檢定：打掉 30% 血量／撐過 N 回合，非擊殺真身」）。`ui.quest()` 每筆 entry 增加 `guide:{location,level,command,prerequisite}`，escort／track／wanted 亦自動補齊。
+- **NPC 即時標記**：`ui.npcMarks(p, room)`＋look：黃色 `!` 可接新劇情、綠色 `?` 可覆命／下一步 ask／師門達標。
+- **小地圖圖示**：`zoneMap(zone, p)` 支援 `safe`／`hasMaster`／`hasShop`／`hasQuest` 與動態 `questTarget`（目前任務目標房）；web 小地圖加「師／店／任／安／宿」badge 與圖例。
+- **`next` 智慧升級**：固定三項—① 主線下一步 ② 最適合目前等級的未解支線 ③ 下一個可解鎖／未體驗的原版復刻系統（依 power 門檻）。
+- **`features`（功能／系統總覽／feature）**：已解鎖／未解鎖／規劃中三分類，附入口指令、`travel` 地點與 `features <代號>` 詳情；`help guide`／`help features` 專頁與目錄；`web` 頂部「系統」「攻略總覽」按鈕。
+- **HINTS 首次提示**：`guide.js` 擴充 18 條可觸發提示（features、duel、sectContrib、forge、escort、hubo、meridian、shikigami、track、treasure、jobtree、enchant、refit、formation、resonance、ranking、gulong、poem），另列規劃中系統（exam／alchemy／kaiguang／demonize／pray／build／promote／avatar／play／arts／alignment／mine）；`tick`／`enter`／`onCommand` 首次觸發一次，`set hints off` 可關。
+- 新增 `tests/v83.test.js`（9 tests）。
+
+### 四、古龍群俠補完（v81）
+- **古龍線共 29 位**：既有 7 位＋花滿樓／阿飛／孫小紅，新增 18 位：郭嵩陽 240、林仙兒 135、龍嘯雲 175、司空摘星 220、宮九 290、木道人 275、老實和尚 275、霍休 265、楚留香 295、胡鐵花 240、水母宮主（水母陰姬）310、石觀音 285、原隨雲 270、燕南天 335、邀月 315、憐星 295、小魚兒 235、花無缺 245、孟星魂 220；全部有專屬武功／2 招以上能力／兵器／掉落／ask／詩號／spawn。
+- **等級校正**：天機老人 310、李尋歡 305、上官金虹 295、荊無命 265、西門吹雪 305、葉孤城 300、陸小鳳 285、花滿樓 255、阿飛 260、孫小紅 230。
+- **新增 8 間特色房**（w-fengyun 30→52 房；全圖 **748 房／23 有房區**）：興雲莊內堂、東海畫舫、移花宮、蝙蝠島內殿、神水宮、大漠魔宮、太平王府、金鵬王朝別院；全部 details／spawn／互逆／可達；`atlas.js` 補 8 個地標。
+- **新增 3 條古龍劇情**（stories 87→**90**）：《小李飛刀・興雲莊迷局》（李尋歡，6 步，終戰龍嘯雲）、《四條眉毛・金鵬王朝》（陸小鳳，6 步，終戰霍休）、《蝙蝠島・香帥夜航》（楚留香，5 步，終戰原隨雲）。
+- **新武學／秘笈**：`gulong-arts.js` 注入嫁衣神功（`jiayi-shengong`）、明玉功（`mingyu-gong`）、移花接玉（`yihua-jieyu`）與對應秘笈；沿用《小李飛刀》《天外飛仙》《靈犀一指》並補對應手冊。可 study／enable／perform。
+- **w-fengyun side 去重＋多樣化**：武器線「萬梅寒鐵」ask→collect→give、防具線「神水寶甲」ask→collect→duel 石觀音、秘笈線「太平王府秘譜」ask→enter→duel 宮九；不再重複荊無命／西門吹雪／上官金虹；主線仍為荊無命 265→西門吹雪 305→上官金虹 295→葉孤城 300。
+- 全故事 duel 步驟 **62**；全故事擊殺／檢定目標 **0 重複**。
+- 新增 `tests/v81.test.js`（8 tests）；v62／v65／v66／v75／v78 等相關斷言已同步。
+
+### 五、目前總覽與驗證
+- 全圖 **748 房／23 有房區、90 條 story、62 個 duel 步驟、MAIN 18 步、BOUNTIES 85 筆、470 tests**。
+- `node --test tests/*.test.js` → **470 tests / 470 pass / 0 fail**（新增 v79–v83）。
+- `world.validate() == []`；`git diff --check` 乾淨；bundle `dist/fss-mud.html` 重建。
+- 尚未深化：部分規劃中系統（科舉、煉丹、入魔／開光、祈禱、建城、化身、雅藝、正邪值等）仍列 features 規劃中；其他未點名的重複 giver（如令狐沖、無名等）保留原有故事發放。

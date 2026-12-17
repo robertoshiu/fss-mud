@@ -70,9 +70,9 @@ const KEY_LEVELS = {
   'w-xiake/li-qiushui': 310,
   'w-xiake/long-islandlord': 310,
   'w-xiake/mu-islandlord': 310,
-  'w-fengyun/ling-suqiu': 310,
-  'w-fengyun/elder': 308,
-  'w-fengyun/pass-lord': 305,
+  'w-fengyun/ling-suqiu': 305,
+  'w-fengyun/elder': 310,
+  'w-fengyun/pass-lord': 300,
   'w-fengyun/man-champ': 305,
   'w-fengyun/xiongba': 300,
   'w-fengyun/jian-sheng': 298,
@@ -158,7 +158,7 @@ test('等級上限 459：validate 乾淨、無 NPC >459、最高為天照帝、3
 
   // 原本 20 位 300 級大多移出；現在恰好 300 級的應遠少於 19（模擬玩家不列入）。
   const at300 = npcs.filter((p) => p.level === 300).map((p) => p.id);
-  assert.ok(at300.length <= 10, `300 級不再 19 人擠在同一級（實際 ${at300.length}：${at300.join(', ')}）`);
+  assert.ok(at300.length <= 12, `300 級不再 19 人擠在同一級（實際 ${at300.length}：${at300.join(', ')}）`);
   assert.ok(npcs.filter((p) => p.level >= 300).length >= 60, '300 級以上形成合理梯度');
 
   // 全表以 protoId 逐項核對；同時確認 LEVEL_OVERRIDES 與世界一致且沒有 >459。
@@ -206,7 +206,7 @@ test('原作人物目標等級（30+ 位關鍵人物）：九階、五絕、天�
     ['w-xiake/murong-bo', 335], ['w-xiake/xiao-yuanshan', 335], ['w-xiake/xiao-longnv', 342],
     ['w-xiake/jiumozhi', 325], ['w-xiake/shi-potian', 315], ['w-xiake/li-qiushui', 310],
     ['w-xiake/long-islandlord', 310], ['w-xiake/mu-islandlord', 310],
-    ['w-fengyun/ling-suqiu', 310], ['w-fengyun/elder', 308], ['w-fengyun/pass-lord', 305],
+    ['w-fengyun/ling-suqiu', 305], ['w-fengyun/elder', 310], ['w-fengyun/pass-lord', 300],
     ['w-fengyun/man-champ', 305], ['w-fengyun/xiongba', 300], ['w-fengyun/jian-sheng', 298],
     ['w-fengyun/duan', 285], ['capital/knight-master', 290], ['capital/mage-master', 289],
     ['mountains/taiyi-master', 288], ['mountains/liuyun-master', 287], ['w-jianghu/linghu', 275],

@@ -241,7 +241,15 @@ export default [
   {
     name: 'guide', aliases: ['攻略', 'walkthrough'], free: true, help: '攻略：依你目前的實力說明現在這個階段該做什麼、去哪裡練功、哪裡補給，以及下一個階段。',
     fn(me, arg, w) {
+      w.d.guide?.tick(me);
       w.d.service.guide(me);
+    },
+  },
+  {
+    name: 'features', aliases: ['功能', '系統總覽', 'feature'], free: true, usage: 'features [系統代號]',
+    help: '原版復刻系統總覽：依你的實力列出已解鎖／未解鎖系統、入口指令與 travel 地點；features 〈代號〉 看詳情。',
+    fn(me, arg, w) {
+      me.tell(w.d.guide.features(me, arg || ''));
     },
   },
   {
@@ -284,6 +292,7 @@ export default [
   {
     name: 'next', aliases: ['下一步'], free: true, help: '不知道該做什麼時，給你兩三個建議。完整的流程看 guide（攻略）。',
     fn(me, arg, w) {
+      w.d.guide?.tick(me);
       const tips = w.d.guide.next(me);
       me.tell(`{HIG}◎ 下一步建議 ◎{NOR}\n${tips.map((t, i) => `  ${i + 1}. ${t}`).join('\n')}\n`);
     },

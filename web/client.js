@@ -983,6 +983,9 @@
   let questHere = null;
 
   function questCard(e) {
+    const g = e.guide && typeof e.guide === 'object' ? e.guide : null;
+    const gRow = (label, key, text) => (text ? h('div', { class: `qguide-row qguide-${key}` },
+      h('span', { class: 'qguide-k' }, label), h('span', { class: 'qguide-v' }, text)) : null);
     return h('li', { class: 'card' },
       h('div', { class: 'row-main' },
         h('span', { class: `tag k-${KIND[e.kind] ? e.kind : 'other'}` }, KIND[e.kind] || (e.kind === 'done' ? '完成' : '任務')),
@@ -990,6 +993,11 @@
         e.world ? h('span', { class: 'lv' }, e.world) : null,
         e.step != null && e.total != null ? h('span', { class: 'lv' }, `第 ${e.step}／${e.total} 步`) : null),
       e.desc ? h('p', { class: 'qdesc' }, e.desc) : null,
+      g ? h('div', { class: 'qguide' },
+        gRow('位置與導航', 'location', g.location),
+        gRow('建議實力與隊伍', 'level', g.level),
+        gRow('執行指令', 'command', g.command),
+        gRow('前置與替代解', 'prerequisite', g.prerequisite)) : null,
       e.progress ? h('div', null, h('span', { class: 'tag on' }, `進度 ${e.progress}`)) : null);
   }
 
@@ -1215,13 +1223,14 @@
     const flags = [];
     if (r.hasMaster) flags.push(['師', '有師父可拜師／學藝']);
     if (r.hasShop) flags.push(['店', '有商店']);
-    if (r.hasQuest) flags.push(['任', '有任務可接']);
+    if (r.questTarget) flags.push(['任', '目前任務目標']);
+    else if (r.hasQuest) flags.push(['任', '有任務可接']);
     if (r.safe) flags.push(['安', '安全區']);
     if (r.inn) flags.push(['宿', '可休息']);
     const badges = faint ? null : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
       sv('text', { x: x - RS / 2 + 3 + (i % 2) * 7, y: y - RS / 2 + 6 + Math.floor(i / 2) * 6 }, ch)));
     const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${flags.length ? `　${flags.map(([, t]) => t).join('、')}` : ''}`;
-    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}`, 'data-id': id },
+    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.questTarget ? ' quest-target' : ''}`, 'data-id': id },
       sv('title', null, tip),
       sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
       cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
@@ -1359,6 +1368,7 @@
             ? h('span', { class: 'map-here' }, `${r.name}（你在這裡）`)
             : h('button', { type: 'button', 'data-fk': `map:${id}`, 'aria-label': `走到${r.name}`, onclick: () => act(`travel ${id}`, true) }, r.name),
           multi ? h('span', { class: 'tag' }, floorName(zOf(r))) : null,
+          r.questTarget ? h('span', { class: 'tag on' }, '目前任務目標') : null,
           h('span', { class: 'exits' }, ex ? `出口：${ex}` : '沒有出口'));
       })),
     ]);

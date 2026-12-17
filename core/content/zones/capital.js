@@ -1081,4 +1081,321 @@ const zoneData = {
 
 applyEastDreamExtras('capital', zoneData);
 
+
+// v79：任務去重＋尋寶支線多樣化（quest-dedupe-a：capital／w-eastern／w-dream／w-jianghu／w-xiake）
+{
+  const __P = {
+  "items": {
+    "starforge-ore": {
+      "name": "星隕礦",
+      "ids": [
+        "starforge ore",
+        "star ore",
+        "星隕礦",
+        "星隕鐵礦"
+      ],
+      "unit": "塊",
+      "desc": "王都外環星隕坑中凝成的暗銀礦石，握在掌中仍透著絲絲星輝。霍鐵匠說，只要摻進百煉精鋼，就能重鑄出星環王劍的鋒芒。",
+      "type": "misc",
+      "value": 2200,
+      "weight": 2
+    },
+    "wolfking-fang": {
+      "name": "狼王鐵牙",
+      "ids": [
+        "wolfking fang",
+        "ironwolf fang",
+        "狼王鐵牙",
+        "鐵牙"
+      ],
+      "unit": "枚",
+      "desc": "從隕鐵狼王口中取得的鐵牙，牙根泛著隕鐵獨有的青黑冷光。騎士練武場的教頭說，只有經過鐵狼衛試煉的人，才配把它嵌上新的狼王鐵鬃披風。",
+      "type": "misc",
+      "value": 1800,
+      "weight": 1
+    }
+  },
+  "npcs": {
+    "ironwolf-warden": {
+      "name": "鐵狼衛 沃坦",
+      "title": "騎士練武場・鐵狼衛",
+      "ids": [
+        "ironwolf warden",
+        "warden watan",
+        "沃坦",
+        "鐵狼衛",
+        "鐵狼衛 沃坦"
+      ],
+      "gender": "male",
+      "level": 110,
+      "desc": "王都騎士練武場的鐵狼衛教頭，一身舊狼皮重甲磨得發亮，肩頭垂著半截鐵鬃。他話不多，出手卻像荒原上的孤狼：先試你的膽，再試你的骨。能在他手上撐過三招，才有資格承接狼王鐵鬃。",
+      "flags": [
+        "spar"
+      ],
+      "skills": {
+        "unarmed": 110,
+        "sword": 110,
+        "dodge": 100,
+        "parry": 102,
+        "force": 105
+      },
+      "abilities": [
+        {
+          "name": "鐵狼撲",
+          "kind": "damage",
+          "mult": 2.4,
+          "chance": 0.15,
+          "msg": "$N身形一沉，如鐵狼撲食般欺近$n，一爪直取$n的$l！"
+        },
+        {
+          "name": "鬃甲反震",
+          "kind": "busy",
+          "rounds": 2,
+          "chance": 0.1,
+          "msg": "$N肩甲一震，金屬嗡鳴迴盪，$n一時氣息翻湧，竟緩了半拍！"
+        }
+      ],
+      "drops": [
+        {
+          "item": "common/salve",
+          "chance": 0.5
+        },
+        {
+          "item": "common/neili-pill",
+          "chance": 0.4
+        }
+      ],
+      "chat": {
+        "chance": 0.03,
+        "lines": [
+          "狼的規矩很簡單：看準喉嚨，一擊便退。",
+          "*拍了拍肩甲，鐵鬃上的鈴鐺叮噹響了一聲。",
+          "你的腳步太輕了，再穩一點。"
+        ]
+      },
+      "ask": {
+        "鐵狼衛|沃坦|試煉|練武場": "騎士練武場不是擺設。想披狼王鐵鬃，先在我手下走過三招；過不了，就回去再練。",
+        "狼王鐵牙|狼王|鐵鬃|披風": "狼王鐵牙在那枚披風的舊扣環上；你去練武場一角拾起它，再來向我的鐵狼衛試煉。贏了我，才有資格讓人替你縫上新披風。"
+      }
+    },
+    "leizhuan-guardian": {
+      "name": "雷篆書靈",
+      "title": "魔導圖書室・雷篆守衛",
+      "ids": [
+        "leizhuan guardian",
+        "thunder script spirit",
+        "雷篆書靈",
+        "書靈",
+        "雷篆守衛"
+      ],
+      "gender": "male",
+      "level": 130,
+      "desc": "魔導圖書室最深處的古老書靈，由九鏈雷篆的墨痕與星輝凝成。它沒有人形溫度，只有一雙由雷光構成的眼；凡想讀懂《九鏈雷篆》的人，都得先通過它這一關。",
+      "flags": [
+        "spar"
+      ],
+      "skills": {
+        "unarmed": 130,
+        "sword": 130,
+        "dodge": 120,
+        "parry": 122,
+        "force": 125
+      },
+      "abilities": [
+        {
+          "name": "雷篆縛",
+          "kind": "busy",
+          "rounds": 2,
+          "chance": 0.12,
+          "msg": "$N在空中疾書一道雷篆，字符一亮，$n周身電弧亂竄，動作頓時一滯！"
+        },
+        {
+          "name": "九鏈雷擊",
+          "kind": "damage",
+          "mult": 2.7,
+          "chance": 0.16,
+          "msg": "$N指尖連點，九道雷鏈自書頁間飛出，交錯纏向$n的$l！"
+        }
+      ],
+      "drops": [
+        {
+          "item": "common/salve",
+          "chance": 0.5
+        },
+        {
+          "item": "common/neili-pill",
+          "chance": 0.4
+        }
+      ],
+      "chat": {
+        "chance": 0.03,
+        "lines": [
+          "星輝落在書頁上，字跡自己會動。",
+          "*翻過一頁無字天書，雷光在書脊一閃而逝。",
+          "別用手指直接碰那些墨痕。"
+        ]
+      },
+      "ask": {
+        "雷篆|九鏈雷篆|手札|雷篆手札": "九鏈雷篆不在紙上，在讀懂它的人心裡。你既尋到這裡，便該知道：雷篆可以鎮邪，也可以傷人。",
+        "魔導圖書室|書靈|守衛|試煉": "我守著這些書頁已有百年。想抄走《九鏈雷篆》，先讓我看看你的手夠不夠穩、心夠不夠定。"
+      }
+    }
+  },
+  "spawns": {
+    "palace-court": [
+      {
+        "item": "starforge-ore",
+        "max": 1
+      }
+    ],
+    "training-yard": [
+      {
+        "item": "wolfking-fang",
+        "max": 1
+      },
+      {
+        "npc": "ironwolf-warden",
+        "max": 1
+      }
+    ],
+    "mage-library": [
+      {
+        "npc": "leizhuan-guardian",
+        "max": 1
+      }
+    ]
+  },
+  "lines": {
+    "capital-side-weapon": {
+      "finalItems": [
+        "abyss/arc-saber"
+      ],
+      "steps": {
+        "1": {
+          "title": "王宮拾礦",
+          "desc": "到王都王宮前庭（palace-court）拾取「星隕礦」。星隕礦就散落在前庭一角，不被注意的暗銀碎石間。",
+          "goal": {
+            "type": "collect",
+            "item": "capital/starforge-ore",
+            "count": 1
+          },
+          "done": "前庭石縫間果然嵌著一塊暗銀礦石，入手微涼，卻有星輝在石心流轉。"
+        },
+        "2": {
+          "title": "鐵火重鑄",
+          "desc": "回到王都鐵火兵器舖，把「星隕礦」交給鐵匠霍鐵匠，請他重鑄星環王劍。",
+          "goal": {
+            "type": "give",
+            "npc": "capital/smith",
+            "item": "capital/starforge-ore"
+          },
+          "done": "霍鐵匠把星隕礦投進爐中，星火四濺；再開爐時，一柄星環王劍已靜靜躺在砧上，劍脊流轉著星環般的冷光。"
+        }
+      }
+    },
+    "capital-side-armor": {
+      "finalItems": [
+        "eastwood/ironwolf-cloak"
+      ],
+      "steps": {
+        "1": {
+          "title": "練武場取牙",
+          "desc": "到王都騎士練武場（training-yard）一角拾取「狼王鐵牙」。老騎士說，那枚鐵牙一直留在練武場的舊木樁旁。",
+          "goal": {
+            "type": "collect",
+            "item": "capital/wolfking-fang",
+            "count": 1
+          },
+          "done": "你在練武場舊木樁下摸到一截青黑鐵牙，牙根還凝著隕鐵的冷光。"
+        },
+        "2": {
+          "title": "鐵狼衛試煉",
+          "desc": "在騎士練武場向「鐵狼衛 沃坦」發起切磋（duel 鐵狼衛沃坦）；通過試煉，才能領取新縫的狼王鐵鬃披風。",
+          "goal": {
+            "type": "duel",
+            "target": "capital/ironwolf-warden",
+            "count": 1
+          },
+          "done": "沃坦收勢退開，拍了拍你的肩：「步伐穩了，膽子也夠了。這件狼王鐵鬃披風，從今日起歸你。」"
+        }
+      }
+    },
+    "capital-side-book": {
+      "finalItems": [
+        "capital/side-jiulian-leizhuan"
+      ],
+      "steps": {
+        "1": {
+          "title": "魔導書庫",
+          "desc": "走進王都星詠塔下的魔導圖書室（mage-library），追尋《九鏈雷篆》的真本。",
+          "goal": {
+            "type": "enter",
+            "room": "capital/mage-library"
+          },
+          "done": "推開沉重的書庫門，塵封的書頁無風自動，最深處有一雙雷光構成的眼睛正靜靜望來。"
+        },
+        "2": {
+          "title": "雷篆書靈",
+          "desc": "在魔導圖書室與「雷篆書靈」切磋，讓它認可你有資格抄錄《九鏈雷篆》。",
+          "goal": {
+            "type": "duel",
+            "target": "capital/leizhuan-guardian",
+            "count": 1
+          },
+          "done": "雷篆書靈散去光芒，九道雷鏈落在你掌心，凝成薄薄一冊《九鏈雷篆》手札。"
+        }
+      }
+    }
+  }
+};
+  const __line = (id) => {
+    const line = (zoneData.stories || []).find((s) => s.id === id);
+    if (!line) throw new Error('[v79] side story missing: ' + id);
+    return line;
+  };
+  for (const [k, v] of Object.entries(__P.items || {})) {
+    if (zoneData.items[k]) throw new Error('[v79] item already exists: ' + k);
+    zoneData.items[k] = v;
+  }
+  for (const [k, v] of Object.entries(__P.npcs || {})) {
+    if (zoneData.npcs[k]) throw new Error('[v79] npc already exists: ' + k);
+    zoneData.npcs[k] = v;
+  }
+  for (const [roomKey, spawns] of Object.entries(__P.spawns || {})) {
+    const room = zoneData.rooms[roomKey];
+    if (!room) throw new Error('[v79] room missing: ' + roomKey);
+    room.spawns ||= [];
+    for (const entry of spawns) {
+      const id = entry.npc || entry.item;
+      if (!room.spawns.some((s) => (s.npc || s.item) === id)) room.spawns.push(entry);
+    }
+  }
+  for (const [npcKey, asks] of Object.entries(__P.askAdd || {})) {
+    const npc = zoneData.npcs[npcKey];
+    if (!npc) throw new Error('[v79] ask target missing: ' + npcKey);
+    npc.ask ||= {};
+    for (const [topic, ans] of Object.entries(asks)) if (!(topic in npc.ask)) npc.ask[topic] = ans;
+  }
+  for (const [id, patch] of Object.entries(__P.lines || {})) {
+    const line = __line(id);
+    for (const k of ['giver', 'topic', 'intro', 'thanks']) if (k in patch) line[k] = patch[k];
+    const finalItems = patch.finalItems || [];
+    if (finalItems.length) {
+      const s1 = line.steps[1];
+      const s2 = line.steps[2];
+      const old1 = s1.reward || {};
+      const old2 = s2.reward || {};
+      s1.reward = { ...old1, items: [] };
+      delete s1.reward.title;
+      s2.reward = { ...old2, items: [...(old2.items || []), ...finalItems] };
+      if (old1.title && !s2.reward.title) s2.reward.title = old1.title;
+    }
+    for (const [idx, patchStep] of Object.entries(patch.steps || {})) {
+      const st = line.steps[Number(idx)];
+      if (!st) throw new Error('[v79] step missing: ' + id + '#' + idx);
+      Object.assign(st, patchStep);
+    }
+  }
+}
+
 export default zoneData;

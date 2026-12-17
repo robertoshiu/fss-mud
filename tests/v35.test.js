@@ -25,7 +25,7 @@ test('在東方故事接了亂葬崗兩件劇情後，接再戰江湖任務與�
   await ask(w, c, 'w-eastern/castle-yard', 'w-eastern/healer', '秘笈情報');
   assert.ok(p.quests.lines['w-eastern'] && p.quests.lines['w-eastern-side-book']);
   p.quests.lines['w-eastern'].step = 3; // 地氣混沌之印
-  p.quests.lines['w-eastern-side-book'].step = 1; // 塔心奪錄
+  p.quests.lines['w-eastern-side-book'].step = 1; // 地氣塔
 
   // 接再戰江湖任務，完成它推進星團主線（異界的回聲）
   await ask(w, c, 'w-jianghu/inn', 'w-jianghu/linghu', '東方不敗');
@@ -44,7 +44,7 @@ test('在東方故事接了亂葬崗兩件劇情後，接再戰江湖任務與�
   const story = q.entries.filter((e) => e.kind === 'story' && e.world === '東方故事');
   assert.equal(story.length, 2);
   assert.ok(story.some((e) => e.title.includes('地氣混沌之印') && e.step === 4 && e.total === 5));
-  assert.ok(story.some((e) => e.title.includes('塔心奪錄') && e.step === 2 && e.total === 3));
+  assert.ok(story.some((e) => e.title.includes('地氣塔') && e.step === 2 && e.total === 3));
   // 用戶端「進行中」頁籤的規則（已接的 story 不分世界都會列出）：在別的世界也看得到
   const active = q.entries.filter((e) => e.kind !== 'side' || e.world === q.here);
   assert.equal(active.filter((e) => e.world === '東方故事' && e.kind === 'story').length, 2);

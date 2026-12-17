@@ -2,6 +2,7 @@
 
 import { MAIN, SECT_TARGETS, BOUNTIES, SECT_ERRANDS, SECT_CONTACTS } from '../content/quests.js';
 import { FAMILIES } from '../realms.js';
+import { installMainExpansion } from '../content/main-expansion.js';
 
 const match = (topic, keys) => keys.split('|').some((k) => k === topic || k.toLowerCase() === String(topic).toLowerCase());
 const ERRAND_CHANCE = 0.3;
@@ -10,13 +11,29 @@ const CONTACT_GAP = 25;
 export default {
   init(world) {
     this.world = world;
+    this._checkingMain = false;
+    // MAIN 第三章的終盤 Boss／物品需在 zone 載入後注入（不修改任何 zone 原檔）。
+    // quest.init 發生在 world.load 之前，因此包一層 load，載入完成後才安裝並生成實體。
+    if (world && typeof world.load === 'function' && !world._mainExpansionLoadWrapped) {
+      world._mainExpansionLoadWrapped = true;
+      const origLoad = world.load.bind(world);
+      world.load = (content) => {
+        const out = origLoad(content);
+        try { installMainExpansion(world); } catch (e) { world.log?.(`main-expansion 安裝失敗：${e?.message || e}`); }
+        return out;
+      };
+    }
   },
 
   current(p) {
+    // 第三章的自訂條件（章節／境界／宗師）與即時完成：任何讀取當前主線的地方都會先檢查一次。
+    // _checkingMain 防止 complete() 內再次呼叫 current() 造成遞迴。
+    if (p?.quests?.main && !this._checkingMain) this.checkMain(p);
     return MAIN[p.quests.main.step] || null;
   },
 
   onLogin(p, isNew) {
+    this.checkMain(p);
     const q = this.current(p);
     if (isNew && q) p.tell(`{HIY}【主線】${q.title}{NOR}：${q.desc}\n`);
   },
@@ -27,7 +44,10 @@ export default {
     const q = this.current(p);
     if (q) {
       o += `{HIY}【主線・星墜之子 ${p.quests.main.step + 1}/${MAIN.length}】${q.title}{NOR}\n  ${q.desc}\n`;
-      if (q.goal.count > 1) o += `  進度：${this.progress(p, q)}/${q.goal.count}\n`;
+      if (q.goal.type === 'lines' && q.goal.onlyWorlds) {
+        const sp = this.storyProgress(p, q.goal);
+        o += `  進度：${sp.lines}/${q.goal.count} 條異界劇情、${sp.worlds}/${q.goal.worlds || 1} 個世界\n`;
+      } else if (q.goal.count > 1) o += `  進度：${this.progress(p, q)}/${q.goal.count}\n`;
       o += w.d.require.text(w.d.require.goalHints(p, q.goal));
     } else o += '{HIG}【主線】星墜之子 已完成。{NOR}\n';
     const s = p.quests.sect;
@@ -50,7 +70,9 @@ export default {
 
   complete(p) {
     const w = this.world;
-    const q = this.current(p);
+    // 直接取目前步驟，不經過 current() 的自動檢查：避免在「已完成條件」的章節上手動呼叫
+    // complete() 時先被 current() 自動完成一次、又重複完成下一步。
+    const q = MAIN[p.quests.main.step] || null;
     if (!q) return;
     p.tell(`\n{HIY}◆ 主線任務「${q.title}」完成！{NOR}\n${q.done}\n`);
     const r = q.reward || {};
@@ -69,11 +91,141 @@ export default {
     const next = this.current(p);
     if (next) p.tell(`\n{HIY}【主線】${next.title}{NOR}：${next.desc}\n`);
     else p.tell('\n{HIW}史坦德彗星漸漸遠去，萬界星門的九重光環卻依然亮著。主線「星墜之子」全部完成——往後的路，由你自己決定。{NOR}\n');
-    if (next?.goal.type === 'join' && (p.sectList?.().length || p.family)) this.complete(p);
-    if (next?.goal.type === 'fatima' && p.fatima) this.complete(p);
-    if (next?.goal.type === 'lines' && this.progress(p, next) >= next.goal.count) this.complete(p);
-    if (next?.goal.type === 'world' && w.zones.get(p.room()?.zone)?.world) this.complete(p);
+    // 完成後立即檢查下一步是否已滿足（join／fatima／lines／world，以及第三章的章節／境界／宗師條件）。
+    this.checkMain(p);
     w.d.login.save(p);
+  },
+
+  // ---------- 第三章「萬界歸一」：自訂條件與即時推進 ----------
+  // 會由 current／各 hook 自動檢查的 goal 型別；ask／kill／give／mhkill 只能由對應事件推進。
+  isCheckGoal(goal) {
+    return !!goal && ['chapter', 'realm', 'trial', 'join', 'fatima', 'lines', 'world', 'enter'].includes(goal.type);
+  },
+
+  // 一個已完成的異界故事線所屬世界（用 story line 的 zone 對應 zone.world；
+  // 找不到 line 時容許以 w-xxx 前綴辨識，方便直接設定 linesDone 的存檔／測試）。
+  storyWorldOf(id) {
+    const line = this.world.d.story?.lines?.get?.(id);
+    if (line?.zone) {
+      const z = this.world.zones.get(line.zone);
+      if (z?.world) return z.world.key || z.id;
+    }
+    const m = /^(w-(?:eastern|dream|jianghu|xiake|fengyun|kok|lost|xiuzhen|pili))(?:-|$)/.exec(String(id));
+    return m ? m[1].slice(2) : null;
+  },
+
+  // 異界劇情進度：只計有 world 的 line（可要求 worlds 個不同世界）。
+  storyProgress(p, goal = {}) {
+    const ids = [...new Set(p.quests.linesDone || [])];
+    const worlds = new Set();
+    let lines = 0;
+    for (const id of ids) {
+      const world = this.storyWorldOf(id);
+      if (!world) continue;
+      lines++;
+      worlds.add(world);
+    }
+    if (goal.onlyWorlds) return { lines, worlds: worlds.size };
+    return { lines: ids.length, worlds: worlds.size };
+  },
+
+  // 章節條件是否達成（#13–#17 的自訂條件）。
+  chapterReady(p, goal) {
+    const id = goal.chapter || goal.id;
+    const pr = p.quests.main.progress || {};
+    if (id === 'fillmore-restart') {
+      const tuned = Object.values(p.mhTune || {}).some((t) => t && ((Number(t.engine) || 0) + (Number(t.armor) || 0) + (Number(t.sword) || 0) > 0));
+      const refit = !!pr.refit || tuned;
+      const fillmoreDuel = Object.keys(p.sparCd || {}).some((k) => String(k).startsWith('fillmore/')) && Object.values(p.sparCd || {}).some((v) => Number(v) > (this.world.pulses || 0));
+      const duel = (Number(pr.duel) || 0) > 0 || !!pr.fillmoreDuel || fillmoreDuel;
+      return refit && duel;
+    }
+    if (id === 'sect-legacy') {
+      const sects = p.sectList?.() || [];
+      const legacyContrib = Number(p.contrib) || 0;
+      const has50 = sects.some((s) => (Number(s.contrib) || 0) >= 50) || legacyContrib >= 50;
+      const masterIsRank2 = (mid) => {
+        const m = mid && this.world.protos.get(mid);
+        return m?.master?.rank === 2;
+      };
+      let rank2 = !!pr.rank2 || masterIsRank2(p.master);
+      for (const s of sects) if (masterIsRank2(s.master)) { rank2 = true; break; }
+      for (const s of Object.values(p.families || {})) if (s && masterIsRank2(s.master)) { rank2 = true; break; }
+      // 兌換鎮派信物：師門 token 物品（*-token）或 hook 標記。
+      const token = !!pr.exchange || (p.inv || []).some((o) => /-token$/.test(o?.protoId || ''));
+      return has50 && (rank2 || token);
+    }
+    return false;
+  },
+
+  goalMet(p, goal) {
+    if (!goal) return false;
+    const w = this.world;
+    switch (goal.type) {
+      case 'chapter': return this.chapterReady(p, goal);
+      case 'realm': return (Number(p.realm) || 0) >= (goal.minRealm ?? 7) || (!!goal.story && (p.quests.linesDone || []).includes(goal.story));
+      case 'trial': {
+        if ((Number(p.tower) || 0) >= (goal.tower ?? 30)) return true;
+        if ((goal.stories || []).some((id) => (p.quests.linesDone || []).includes(id))) return true;
+        // 只認試煉塔／宗師檢定對應的稱號；第二章的「萬界行者」不算宗師之證。
+        return (p.titles || []).some((t) => ['凌霄問道者', '六天終焉', '登塔者'].includes(t));
+      }
+      case 'lines': {
+        if (goal.onlyWorlds) {
+          const sp = this.storyProgress(p, goal);
+          return sp.lines >= goal.count && sp.worlds >= (goal.worlds || 1);
+        }
+        return (p.quests.linesDone?.length || 0) >= goal.count;
+      }
+      case 'join': return !!(p.sectList?.().length || p.family);
+      case 'fatima': return !!p.fatima;
+      case 'world': return !!w.zones.get(p.room()?.zone)?.world;
+      case 'enter': return p.room()?.id === goal.room;
+      default: return false;
+    }
+  },
+
+  // 檢查目前主線：對可即時判定的 goal，若已達成則自動完成並繼續看下一步。
+  checkMain(p) {
+    if (!p?.quests?.main || this._checkingMain) return false;
+    this._checkingMain = true;
+    let changed = false;
+    try {
+      for (let guard = 0; guard < MAIN.length + 2; guard++) {
+        const q = MAIN[p.quests.main.step];
+        if (!q || !this.isCheckGoal(q.goal) || !this.goalMet(p, q.goal)) break;
+        this.complete(p);
+        changed = true;
+      }
+    } finally {
+      this._checkingMain = false;
+    }
+    return changed;
+  },
+
+  // ---------- 第三章 hooks（由各系統／測試呼叫；有的僅作即時檢查入口） ----------
+  onRefit(p) { return this.checkMain(p); },
+  onRealm(p) { return this.checkMain(p); },
+  onTower(p) { return this.checkMain(p); },
+  onSectExchange(p) {
+    if (p?.quests?.main) p.quests.main.progress.exchange = true;
+    return this.checkMain(p);
+  },
+  onSectRank2(p) {
+    if (p?.quests?.main) p.quests.main.progress.rank2 = true;
+    return this.checkMain(p);
+  },
+  onSparWin(p, npc) {
+    if (!p?.quests?.main) return false;
+    const protoId = String(npc?.protoId || npc?.id || '');
+    const fillmore = protoId.startsWith('fillmore/') || p.room()?.zone === 'fillmore';
+    const q = MAIN[p.quests.main.step];
+    if (fillmore || q?.id === 'fillmore-restart') {
+      const pr = p.quests.main.progress;
+      pr.duel = (Number(pr.duel) || 0) + 1;
+      if (fillmore) pr.fillmoreDuel = true;
+    }
+    return this.checkMain(p);
   },
 
   onAsk(p, npc, topic) {
@@ -151,10 +303,12 @@ export default {
         p.quests.bounty = null;
       } else p.tell(`{HIC}【懸賞】${b.n}/${b.count}{NOR}\n`);
     }
+    this.checkMain(p);
   },
 
   onEnter(p, room) {
     this.world.d.story?.onEnter(p, room);
+    this.checkMain(p);
     const q = this.current(p);
     if (q && q.goal.type === 'enter' && room.id === q.goal.room) this.complete(p);
     if (q && q.goal.type === 'world' && this.world.zones.get(room.zone)?.world) this.complete(p);
@@ -162,26 +316,37 @@ export default {
 
   // 完成一條異界劇情線之後
   onLineDone(p) {
+    this.checkMain(p);
     const q = this.current(p);
     if (!q || q.goal.type !== 'lines') return;
+    if (this.goalMet(p, q.goal)) { this.complete(p); return; }
     const n = this.progress(p, q);
-    if (n >= q.goal.count) this.complete(p);
-    else p.tell(`{HIY}【主線】${q.title}：${n}/${q.goal.count}{NOR}\n`);
+    if (q.goal.onlyWorlds) {
+      const sp = this.storyProgress(p, q.goal);
+      p.tell(`{HIY}【主線】${q.title}：${sp.lines}/${q.goal.count} 條異界劇情、${sp.worlds}/${q.goal.worlds || 1} 個世界{NOR}\n`);
+    } else p.tell(`{HIY}【主線】${q.title}：${n}/${q.goal.count}{NOR}\n`);
   },
 
   // 目前主線步驟的進度數字
   progress(p, q = this.current(p)) {
     if (!q) return 0;
-    if (q.goal.type === 'lines') return p.quests.linesDone?.length || 0;
+    if (q.goal.type === 'lines') {
+      if (q.goal.onlyWorlds) return this.storyProgress(p, q.goal).lines;
+      return p.quests.linesDone?.length || 0;
+    }
+    if (q.goal.type === 'realm' || q.goal.type === 'trial') return this.goalMet(p, q.goal) ? 1 : 0;
+    if (q.goal.type === 'chapter') return this.goalMet(p, q.goal) ? 1 : 0;
     return p.quests.main.progress.n || 0;
   },
 
   onJoin(p) {
+    this.checkMain(p);
     const q = this.current(p);
     if (q && q.goal.type === 'join') this.complete(p);
   },
 
   onFatima(p) {
+    this.checkMain(p);
     const q = this.current(p);
     if (q && q.goal.type === 'fatima') this.complete(p);
   },
@@ -196,6 +361,7 @@ export default {
     }
     if (it?.quality && it.quality !== 'common') w.d.guide?.hint(p, 'gear');
     if (w.d.items && w.d.items.carried(p) > w.d.items.maxWeight(p) * 0.85) w.d.guide?.hint(p, 'heavy');
+    this.checkMain(p);
   },
   onSay() {},
 
@@ -375,15 +541,36 @@ export default {
     p.tell('你放棄了師門任務，師門貢獻減少 1 點。\n');
   },
 
+  // 玩家目前進行中劇情線（p.quests.lines）的下一個 kill／duel／survive 目標。
+  // 懸賞抽籤時排除，避免同一隻人物同時被主線與懸賞要求擊殺（或已擊殺後懸賞卡住）。
+  activeStoryTargets(p) {
+    const out = new Set();
+    const story = this.world?.d?.story;
+    const active = p?.quests?.lines;
+    if (!active || !story?.lines) return out;
+    for (const [lineId, st] of Object.entries(active)) {
+      const line = story.lines.get(lineId)
+        || (st && typeof st === 'object' && (story.lines.get(st.id) || story.lines.get(st.lineId)));
+      if (!line || !Array.isArray(line.steps)) continue;
+      const rawStep = st && typeof st === 'object' ? (st.step ?? st.i ?? 0) : (typeof st === 'number' ? st : 0);
+      const step = line.steps[Number(rawStep) || 0];
+      const g = step?.goal;
+      if (g && ['kill', 'duel', 'survive'].includes(g.type) && g.target) out.add(g.target);
+    }
+    return out;
+  },
+
   bounty(p, npc) {
     const w = this.world;
     if (p.quests.bounty) return npc.say(`你手上還有一張懸賞單沒完成呢：${p.quests.bounty.text}`);
     const power = w.d.skills.power(p);
     // 懸賞目標若是玩家自己門派的師父（含 rank 2），不派他去殺自己師父／同門長輩。
     const ownFamilies = this.ownSectFamilies(p);
+    // 目前進行中劇情線的目標（kill／duel／survive）一律不抽，避免懸賞與劇情互相卡住。
+    const activeTargets = this.activeStoryTargets(p);
     const all = BOUNTIES.filter((b) => {
       const proto = w.protos.get(b.target);
-      return proto && !(proto.master && ownFamilies.has(proto.master.family));
+      return proto && !activeTargets.has(b.target) && !(proto.master && ownFamilies.has(proto.master.family));
     });
     const fit = all.filter((b) => power >= (b.min ?? 0) && power <= (b.max ?? Infinity));
     // 超過所有 max 時，優先挑 min 最高的幾張，不要回頭抽低階懸賞。

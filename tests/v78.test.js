@@ -1,4 +1,4 @@
-// v78：古龍線人物補完（花滿樓／阿飛／孫小紅、西門吹雪／上官金虹／荊無命等）
+// v78（v81 更新）：古龍線人物補完（花滿樓／阿飛／孫小紅、西門吹雪／上官金虹／荊無命等）
 // 與苦境武林缺 ask 人物補問。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,12 +7,12 @@ import { makeWorld, newChar, goto } from './helpers.js';
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 const hasAsk = (p, re) => Object.keys(p.ask || {}).some((k) => re.test(k));
 
-test('古龍線新人物：花滿樓、阿飛、孫小紅存在，等級／房間／武功／裝備／掉落齊備', () => {
+test('古龍線既有新人物：花滿樓 255、阿飛 260、孫小紅 230，房間／武功／裝備／掉落齊備', () => {
   const w = makeWorld();
   assert.deepEqual(w.validate(), [], 'world.validate() 乾淨');
   const rows = [
-    ['w-fengyun/hua-manlou', '花滿樓', 285, 'w-fengyun/stands'],
-    ['w-fengyun/afei', '阿飛', 301, 'w-fengyun/ring-man'],
+    ['w-fengyun/hua-manlou', '花滿樓', 255, 'w-fengyun/stands'],
+    ['w-fengyun/afei', '阿飛', 260, 'w-fengyun/ring-man'],
     ['w-fengyun/sun-xiaohong', '孫小紅', 230, 'w-fengyun/stands'],
   ];
   for (const [id, name, level, room] of rows) {
@@ -37,15 +37,15 @@ test('古龍線新人物：花滿樓、阿飛、孫小紅存在，等級／房�
   }
 });
 
-test('古龍線既有高手：西門吹雪 305、上官金虹 299、荊無命 298，連同葉孤城／李尋歡／天機老人／陸小鳳都有問答', () => {
+test('古龍線既有高手（v81 等級表）：天機老人 310、李尋歡 305、上官金虹 295、荊無命 265、西門吹雪 305、葉孤城 300、陸小鳳 285', () => {
   const w = makeWorld();
   const expect = {
     'w-fengyun/man-champ': ['西門吹雪', 305, /劍神|無劍|葉孤城|紫禁之巔/],
-    'w-fengyun/heaven-champ': ['上官金虹', 299, /金錢幫|龍鳳雙環|兵器譜|荊無命/],
-    'w-fengyun/earth-champ': ['荊無命', 298, /左手劍|右手|上官金虹|西門吹雪/],
-    'w-fengyun/pass-lord': ['葉孤城', 305, /白雲城主|天外飛仙|西門吹雪/],
-    'w-fengyun/ling-suqiu': ['李尋歡', 310, /小李飛刀|花滿樓|阿飛/],
-    'w-fengyun/elder': ['天機老人', 308, /兵器譜|花滿樓|阿飛/],
+    'w-fengyun/heaven-champ': ['上官金虹', 295, /金錢幫|龍鳳雙環|兵器譜|荊無命/],
+    'w-fengyun/earth-champ': ['荊無命', 265, /左手劍|右手|上官金虹|西門吹雪/],
+    'w-fengyun/pass-lord': ['葉孤城', 300, /白雲城主|天外飛仙|西門吹雪/],
+    'w-fengyun/ling-suqiu': ['李尋歡', 305, /小李飛刀|花滿樓|阿飛/],
+    'w-fengyun/elder': ['天機老人', 310, /兵器譜|花滿樓|阿飛/],
     'w-fengyun/duan': ['陸小鳳', 285, /花滿樓|阿飛|西門吹雪|靈犀一指/],
   };
   for (const [id, [name, level, re]] of Object.entries(expect)) {
@@ -62,7 +62,7 @@ test('古龍線既有高手：西門吹雪 305、上官金虹 299、荊無命 29
   assert.ok(w.protos.get('w-fengyun/heaven-champ').ask['荊無命|左手劍']?.includes('左手'));
 });
 
-test('古龍線人物可用 ask 指令對話（花滿樓／阿飛），且不會被既有故事 ask 搶走', async () => {
+test('古龍線人物可用 ask 指令對話（花滿樓／阿飛／孫小紅），且不會被既有故事 ask 搶走', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
@@ -100,14 +100,13 @@ test('苦境問答可用 ask 指令對話，且既有 NPC 的原問答沒有被�
   const c = await newChar(w);
   const p = c.player;
   goto(w, p, 'w-pili/tiandu-gate');
-  let out = strip(await c.cmd('ask 黃泉 about 月族'));
+  const out = strip(await c.cmd('ask 黃泉 about 月族'));
   assert.match(out, /黃泉|月族|羅喉/);
-  // 既有 NPC 的 ask 保留（例如一頁書的魔氣問答）
   const yiyeshu = w.protos.get('w-pili/yiyeshu');
   assert.ok(yiyeshu && Object.keys(yiyeshu.ask || {}).length > 0, '既有角色一頁書的 ask 保留');
 });
 
-test('古龍線主線／支線改為 duel：荊無命、西門吹雪、上官金虹皆可切磋推進，真身等級不變', async () => {
+test('古龍線主線維持荊無命→西門吹雪→上官金虹 duel；side 已改用新守護者石觀音／宮九', async () => {
   const w = makeWorld();
   const S = w.d.story;
   const line = S.lines.get('w-fengyun');
@@ -117,11 +116,11 @@ test('古龍線主線／支線改為 duel：荊無命、西門吹雪、上官金
     ['duel', 'w-fengyun/heaven-champ'],
   ]);
   const sideArmor = S.lines.get('w-fengyun-side-armor');
-  assert.equal(sideArmor.steps[1].goal.type, 'duel');
-  assert.equal(sideArmor.steps[1].goal.target, 'w-fengyun/earth-champ');
+  assert.equal(sideArmor.steps[2].goal.type, 'duel');
+  assert.equal(sideArmor.steps[2].goal.target, 'w-fengyun/shi-guanyin');
   const sideBook = S.lines.get('w-fengyun-side-book');
-  assert.equal(sideBook.steps[1].goal.type, 'duel');
-  assert.equal(sideBook.steps[1].goal.target, 'w-fengyun/heaven-champ');
+  assert.equal(sideBook.steps[2].goal.type, 'duel');
+  assert.equal(sideBook.steps[2].goal.target, 'w-fengyun/gong-jiu');
 
   const c = await newChar(w);
   const p = c.player;
@@ -135,10 +134,10 @@ test('古龍線主線／支線改為 duel：荊無命、西門吹雪、上官金
   S.onSparWin(p, { protoId: 'w-fengyun/heaven-champ' });
   assert.equal(p.quests.lines['w-fengyun'].step, 3, '上官金虹切磋勝出→陸小鳳');
   // 輸掉／打錯人不會推進
-  p.quests.lines['w-fengyun-side-armor'] = { step: 1, n: 0 };
+  p.quests.lines['w-fengyun-side-armor'] = { step: 2, n: 0 };
   S.onSparWin(p, { protoId: 'w-fengyun/man-champ' });
-  assert.equal(p.quests.lines['w-fengyun-side-armor'].step, 1, '打錯人不會推進');
+  assert.equal(p.quests.lines['w-fengyun-side-armor'].step, 2, '打錯人不會推進');
   assert.equal(w.protos.get('w-fengyun/man-champ').level, 305);
-  assert.equal(w.protos.get('w-fengyun/heaven-champ').level, 299);
-  assert.equal(w.protos.get('w-fengyun/earth-champ').level, 298);
+  assert.equal(w.protos.get('w-fengyun/heaven-champ').level, 295);
+  assert.equal(w.protos.get('w-fengyun/earth-champ').level, 265);
 });

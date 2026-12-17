@@ -1970,5 +1970,115 @@ const zoneData = {
   ],
 };
 
+// v80：w-xiuzhen side 尋寶線多樣化＋重複 Boss 去重（獨孤求敗仍為劍塚線唯一目標）。
+{
+  const allLines = () => [zoneData.story, ...(zoneData.stories || [])].filter(Boolean);
+  const lineOf = (id) => allLines().find((l) => l.id === id);
+  const setLine = (id, patch) => { const l = lineOf(id); if (l) Object.assign(l, patch); };
+  const addSpawn = (roomKey, npcKey) => {
+    const r = zoneData.rooms?.[roomKey];
+    if (!r) return;
+    r.spawns ||= [];
+    if (!r.spawns.some((s) => s && (s.npc === npcKey || s.npc === `w-xiuzhen/${npcKey}`))) r.spawns.push({ npc: npcKey, max: 1 });
+  };
+
+  Object.assign(zoneData.items, {
+    'phantom-thunder-iron': { name: '陰雷玄鐵', ids: ['phantom thunder iron', 'thunder iron', '陰雷玄鐵', '玄鐵'], unit: '塊', type: 'misc', value: 2200, weight: 2, desc: '古劍塚地脈深處凝成的玄黑鐵塊，表面總有一線細微雷光游走。干將莫邪說，露露神劍的九孔劍身缺的正是這一口陰雷玄鐵。' },
+    'samsara-jade': { name: '森羅佛光玉', ids: ['samsara jade', 'buddha light jade', '森羅佛光玉', '佛光玉'], unit: '枚', type: 'misc', value: 2400, weight: 1, desc: '森羅殿輪迴司供奉多年的佛光玉，玉中封著一線不滅的往生佛光，觸手溫潤，能讓人心神安定；它是七色瓔珞最關鍵的一顆主珠。' },
+  });
+
+  Object.assign(zoneData.npcs, {
+    'samsara-warden': {
+      name: '森羅判官 鬼筆', title: '森羅殿・輪迴司判官',
+      ids: ['samsara warden', 'guibi', '鬼筆', '森羅判官', '森羅判官 鬼筆'], gender: 'male', level: 220,
+      desc: '一名身穿玄青官袍、頭戴高冠的判官，手中一支朱砂大筆比人還高，筆尖不沾墨卻時時滴著暗紅朱砂。他曾是秦廣王座下最鐵面無私的判官，如今守著那枚森羅佛光玉，等著真正能承受七色瓔珞佛光的人。',
+      flags: ['elite', 'spar'], skills: { spells: 220, blade: 215, parry: 210, force: 220, dodge: 195 },
+      enable: { spells: 'spells', blade: 'blade', parry: 'parry', force: 'force' },
+      abilities: [
+        { name: '朱筆勾魂', kind: 'damage', mult: 2.6, chance: 0.16, msg: '$N手中朱筆一揮，暗紅筆鋒在半空勾出一道森羅符文，朝$n的$l重重劃落！' },
+        { name: '輪迴判', kind: 'busy', rounds: 2, chance: 0.1, msg: '$N高舉朱筆宣判，$n只覺眼前閃過無數前塵舊影，腳步不由得慢了半分！' },
+      ],
+      drops: [{ item: 'samsara-jade', chance: 0.5 }, { item: 'common/neili-pill', chance: 0.35 }],
+      chat: { chance: 0.03, lines: ['善惡到頭終有報，只是時候未到。', '佛光玉不是誰都能拿；心若不正，玉會先燙手。'] },
+    },
+  });
+
+  addSpawn('shaolin', 'samsara-warden');
+
+  setLine('w-xiuzhen-side-weapon', {
+    intro: '張三豐拂塵一擺，望向蘇州方向：「露露神劍的九孔劍身，是干將莫邪一生心血；可劍成之後鋒芒太盛，反傷持劍人的靈台。要重鑄它，需以古劍塚地脈深處的陰雷玄鐵為引，再經干將爐火淬鍊。你先去蘇州劍池問干將莫邪，他手裡還留著一塊玄鐵。」',
+    steps: [
+      {
+        title: '劍池問劍', desc: '到蘇州劍池・干將爐，向干將莫邪打聽露露神劍與陰雷玄鐵的事（ask 干將莫邪 about 露露神劍）。',
+        goal: { type: 'ask', npc: 'w-xiuzhen/ganjiang', topic: '露露神劍|九孔神兵' },
+        done: '干將莫邪自爐底夾出一塊玄黑鐵塊，鐵面上細微雷光一跳一跳：「這正是陰雷玄鐵。你拿去回報張真人，就說露露神劍缺的九孔，我會用這塊玄鐵與他的太極勁一起補上。」',
+        reward: { exp: 7040, pot: 2200, gold: 2200, items: ['w-xiuzhen/phantom-thunder-iron'] },
+      },
+      {
+        title: '陰雷玄鐵', desc: '你已從干將莫邪手中取得陰雷玄鐵，帶著它回武當山・凌霄宮（collect 會自動認列）。',
+        goal: { type: 'collect', item: 'w-xiuzhen/phantom-thunder-iron', count: 1 },
+        done: '陰雷玄鐵握在掌中，一線雷光順著指尖一閃而沒，像劍在輕輕呼吸。',
+      },
+      {
+        title: '凌霄覆命', desc: '回武當山・凌霄宮，把陰雷玄鐵交給張三豐（give 張三豐 陰雷玄鐵）。',
+        goal: { type: 'give', npc: 'w-xiuzhen/zhang-sanfeng', item: 'w-xiuzhen/phantom-thunder-iron' },
+        done: '張三豐接過玄鐵，拂塵一揮，太極勁勻勻裹住鐵塊。他與干將莫邪合力將玄鐵嵌入露露神劍的九孔之中，雷光沿劍身游走一圈，終於安靜下來。他將劍遞還：「劍鋒仍在，靈台已清。往後它傷的，只會是該傷之人。」',
+        reward: { exp: 42240, pot: 11000, gold: 12760, items: ['w-xiuzhen/lulu-sword'] },
+      },
+    ],
+    finale: '蘇州劍池的水面連續震了三下，又歸於平靜。干將莫邪說，隔著爐火都能聽見露露神劍的劍鳴，比從前清亮多了。',
+    thanks: '張三豐撫鬚而笑：「劍者，心之器也；心清則劍正。真人這回不只在鑄劍，也在鑄心。」',
+  });
+
+  setLine('w-xiuzhen-side-armor', {
+    intro: '東嶽泰山府君負手站在祭壇前，望著天邊：「七色瓔珞原是大雷音寺的佛寶，以七枚佛光玉串成，能安神定魄。秦廣王故去後，其中的森羅佛光玉被森羅殿判官鬼筆帶走，如今他守著那枚玉在少林藏經閣掛單。你先去大雷音寺問釋迦牟尼佛，佛光玉的來歷，他比誰都清楚。」',
+    steps: [
+      {
+        title: '雷音問寶', desc: '前往西方極樂・大雷音寺，向釋迦牟尼佛打聽七色瓔珞與森羅佛光玉的事（ask 釋迦牟尼 about 七色瓔珞）。',
+        goal: { type: 'ask', npc: 'w-xiuzhen/shakyamuni', topic: '七色瓔珞|佛寶' },
+        done: '釋迦牟尼佛垂目微笑：「森羅佛光玉本是輪迴司的一點佛光，鬼筆執念太重，把它帶在身上太久，反倒不肯交給旁人。你且帶這枚佛光玉的玉芯去，讓他看看佛光本來的樣子；再以武會他，他自會明白。」佛前一枚溫潤的玉芯落入你掌心。',
+        reward: { exp: 8400, pot: 2625, gold: 2625, items: ['w-xiuzhen/samsara-jade'] },
+      },
+      {
+        title: '森羅佛光玉', desc: '你已從釋迦牟尼佛處取得森羅佛光玉，帶著它前往嵩山少林・藏經閣（collect 會自動認列）。',
+        goal: { type: 'collect', item: 'w-xiuzhen/samsara-jade', count: 1 },
+        done: '佛光玉在掌中泛起一層柔和的暖光，四周的風好像都輕了下來。',
+      },
+      {
+        title: '藏經閣試筆', desc: '到嵩山少林・藏經閣，與森羅判官「鬼筆」切磋（duel 鬼筆；fight／切磋）。他的朱筆能勾魂，穩住心神再接招。',
+        goal: { type: 'duel', target: 'w-xiuzhen/samsara-warden', count: 1 },
+        done: '朱筆在半空劃出一道暗紅痕跡，終於重重落在青石地上。鬼筆單膝跪倒，伸手按住胸口那枚發燙的佛光玉，又看向你掌中的玉芯，沉默良久，才將玉遞出：「判官只判生死，不該扣著這點佛光不肯放。拿去吧……七色瓔珞少了它，終究不圓滿。」',
+        reward: { exp: 50400, pot: 13125, gold: 16380, items: ['w-xiuzhen/seven-color-necklace'] },
+      },
+    ],
+    finale: '藏經閣的經聲停了一拍。鬼筆把朱筆插回腰後，對著佛光玉消失的方向合掌一禮；泰山府君說，森羅殿的判官終於判了自己一回。',
+    thanks: '東嶽泰山府君微微頷首：「七色瓔珞圓滿了，森羅殿的執念也散了。這回你渡的不只是寶，還是人。」',
+  });
+
+  setLine('w-xiuzhen-side-book', {
+    intro: '掃地僧放下掃帚，望向蓬萊方向：「劍魔獨孤求敗一生求敗，最後留下『劍魂殘卷』藏在劍塚深處。書中仙曾與他論劍，最清楚那卷劍譜藏在哪裡。要取此卷，得先入劍塚，勝過守塚的那道不敗劍魂——獨孤求敗本人。」',
+    steps: [
+      {
+        title: '蓬萊問字', desc: '到蓬萊仙島・醉仙亭，向書中仙打聽劍魂殘卷與不敗劍魂的事（ask 書中仙 about 劍魂殘卷）。',
+        goal: { type: 'ask', npc: 'w-xiuzhen/book-immortal', topic: '劍魂殘卷|不敗劍魂' },
+        done: '書中仙放下手中書卷，眼神忽然清亮：「獨孤求敗的劍魂，就守在那座無人敢入的劍塚裡。他一生求一敗而不可得，你若能接下他的劍，他便會把劍魂殘卷交給你。去吧，先踏入劍塚，才有資格向他問劍。」',
+      },
+      {
+        title: '劍塚試劍', desc: '前往深谷・獨孤劍塚，踏入劍魂所在的劍塚深處（enter 獨孤劍塚）。',
+        goal: { type: 'enter', room: 'w-xiuzhen/sword-tomb' },
+        done: '劍塚裡插滿了無名古劍，風穿過劍身發出細細的低鳴。最深處那道披著舊袍的身影緩緩抬起頭，眼裡沒有戰意，只有一線等待了很久的孤寂。',
+      },
+      {
+        title: '不敗劍魂', desc: '在獨孤劍塚與獨孤求敗切磋（duel 獨孤求敗；fight／切磋）。他的劍道無招無式，勝在一個「悟」字。',
+        goal: { type: 'duel', target: 'w-xiuzhen/dugu-qiubai', count: 1 },
+        done: '最後一劍擦著你肩頭而過，獨孤求敗卻收回了劍。他看了你許久，忽然笑了：「三十年了，總算有人肯站到這裡，接下我這一劍。劍魂殘卷在這裡，拿去吧。劍道沒有不敗，只有不斷求敗的人。」',
+        reward: { exp: 48000, pot: 12500, gold: 14500, items: ['w-xiuzhen/dugu-sword-manual'] },
+      },
+    ],
+    finale: '劍塚裡的古劍在暮色中各自輕鳴，像替那個一生求敗的劍魔送行。掃地僧說，獨孤求敗這次敗了，卻敗得比從前都高興。',
+    thanks: '掃地僧合掌一禮：「劍魂有繼，殘卷有主。施主這回入塚，帶走的不只是一部劍譜。」',
+  });
+}
+
 applyRouteFixes('w-xiuzhen', zoneData);
 export default zoneData;

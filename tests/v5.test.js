@@ -55,7 +55,8 @@ test('主線第二章：星門異動 → 初入異界 → 三條、六條劇情 
   const shade = p.room().livings().find((l) => l.protoId === 'gate/comet-shade');
   assert.ok(shade, '星門深處有彗星之影');
   w.d.combat.die(shade, p);
-  assert.equal(p.quests.main.step, MAIN.length, '主線全部完成');
+  assert.equal(p.quests.main.step, stepIndex('source') + 1, '第二章「彗星之源」完成，接續第三章「萬界歸一」');
+  assert.equal(MAIN[p.quests.main.step].id, 'fillmore-restart', '下一步是星團再啟');
   assert.ok(p.titles.includes('萬界行者'));
   const ring = p.inv.find((o) => o.protoId === 'gate/comet-heart');
   assert.ok(ring, '拿到彗心星環');

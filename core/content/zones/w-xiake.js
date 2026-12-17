@@ -9199,4 +9199,176 @@ const zoneData = {
 };
 
 applyRouteFixes('w-xiake', zoneData);
+
+// v79：任務去重＋尋寶支線多樣化（quest-dedupe-a：capital／w-eastern／w-dream／w-jianghu／w-xiake）
+{
+  const __P = {
+  "items": {
+    "black-dragon-token": {
+      "name": "黑龍令",
+      "ids": [
+        "black dragon token",
+        "black dragon order",
+        "黑龍令",
+        "黑龍令牌"
+      ],
+      "unit": "面",
+      "desc": "神龍教護法黑龍使隨身令牌，正面盤著一條張牙舞爪的黑龍，背面刻著「神龍」二字。見令如見護法，島上教眾莫敢不從。",
+      "type": "misc",
+      "value": 4200,
+      "weight": 1
+    }
+  },
+  "npcs": {
+    "shenlong-protector": {
+      "name": "神龍教護法 黑龍使",
+      "title": "神龍教左右護法・黑龍使",
+      "ids": [
+        "shenlong protector",
+        "black dragon envoy",
+        "heila longshi",
+        "神龍教護法",
+        "黑龍使",
+        "神龍教護法 黑龍使"
+      ],
+      "gender": "male",
+      "level": 150,
+      "desc": "神龍教中地位僅次於洪安通的護法，終年一襲黑水蟒紋長袍，面戴黑鐵面具。他掌法陰沉，出手如黑龍探爪；教中傳言，若洪教主不在，神龍島便由黑龍使說了算。",
+      "flags": [
+        "spar"
+      ],
+      "skills": {
+        "unarmed": 150,
+        "sword": 150,
+        "dodge": 140,
+        "parry": 142,
+        "force": 145
+      },
+      "abilities": [
+        {
+          "name": "黑龍探爪",
+          "kind": "damage",
+          "mult": 2.6,
+          "chance": 0.16,
+          "msg": "$N五指成爪，黑氣自袖底湧出，如黑龍探海般直取$n的$l！"
+        },
+        {
+          "name": "神龍擺尾",
+          "kind": "busy",
+          "rounds": 2,
+          "chance": 0.11,
+          "msg": "$N身形一旋，黑水蟒袍翻捲如浪，$n被那股陰沉勁風逼得後退半步、招式一亂！"
+        }
+      ],
+      "drops": [
+        {
+          "item": "w-xiake/black-dragon-token",
+          "chance": 1
+        },
+        {
+          "item": "common/neili-pill",
+          "chance": 0.4
+        }
+      ],
+      "chat": {
+        "chance": 0.03,
+        "lines": [
+          "神龍島的規矩，只有教主與護法能定。",
+          "*黑鐵面具後傳來一聲低笑，袖口黑氣一閃而沒。",
+          "識相的就別在神龍殿前放肆。"
+        ]
+      },
+      "ask": {
+        "神龍教|黑龍使|護法|面具": "神龍教能在海外立足，不只靠洪教主的威名，也靠我們這些護法替他守住每一道門。",
+        "洪安通|教主|神龍島|神龍殿": "教主正在神龍殿閉關；你若想插手神龍島的事，先過我黑龍使這一關，否則連殿門都別想靠近。",
+        "黑龍令|令牌|賞善罰惡|神龍": "黑龍令見令如見護法；不過想要它，你得先在切磋中贏過我，否則拿了也壓不住島上教眾。"
+      }
+    }
+  },
+  "spawns": {
+    "shenlong-hall": [
+      {
+        "npc": "shenlong-protector",
+        "max": 1
+      }
+    ]
+  },
+  "askAdd": {
+    "shuang-er": {
+      "韋家七美|七美|七位夫人|夫人": "小寶那沒良心的，把七位姊妹散在天南地北，自己倒躲在麗春院。你若要替他跑這一趟，先問問我雙兒；我這就把七位夫人的近況一一說給你聽。"
+    }
+  },
+  "lines": {
+    "w-xiake-shanfa": {
+      "steps": {
+        "4": {
+          "title": "神龍殿護法",
+          "desc": "從麗春院向韋小寶打聽神龍教後，前往神龍島神龍殿；與「神龍教護法 黑龍使」切磋（duel 黑龍使），從他口中逼問解藥下落。",
+          "goal": {
+            "type": "duel",
+            "target": "w-xiake/shenlong-protector",
+            "count": 1
+          },
+          "done": "黑龍使的黑鐵面具被掌風震落，露出一張蒼白陰沉的臉。他捂著胸口冷笑：「解藥？那得問教主……不過你贏了我，神龍島上總算還有人肯聽你說話。」"
+        }
+      }
+    },
+    "w-xiake-qimei": {
+      "giver": "w-xiake/shuang-er",
+      "topic": "韋家七美|七美|七位夫人|夫人",
+      "intro": "雙兒放下手中的針線，輕聲嘆了口氣：「小寶把七位姊妹散在天南地北，自己卻躲在麗春院裡。你若要替他跑這一趟，先從我這兒問起吧——我這就把七位夫人的近況一一告訴你。」",
+      "thanks": "雙兒抿嘴一笑，把一包親手做的點心塞進你手裡：「多謝你替小寶跑這一趟。往後到莊家來，雙兒再給你沏茶。」"
+    }
+  }
+};
+  const __line = (id) => {
+    const line = (zoneData.stories || []).find((s) => s.id === id);
+    if (!line) throw new Error('[v79] side story missing: ' + id);
+    return line;
+  };
+  for (const [k, v] of Object.entries(__P.items || {})) {
+    if (zoneData.items[k]) throw new Error('[v79] item already exists: ' + k);
+    zoneData.items[k] = v;
+  }
+  for (const [k, v] of Object.entries(__P.npcs || {})) {
+    if (zoneData.npcs[k]) throw new Error('[v79] npc already exists: ' + k);
+    zoneData.npcs[k] = v;
+  }
+  for (const [roomKey, spawns] of Object.entries(__P.spawns || {})) {
+    const room = zoneData.rooms[roomKey];
+    if (!room) throw new Error('[v79] room missing: ' + roomKey);
+    room.spawns ||= [];
+    for (const entry of spawns) {
+      const id = entry.npc || entry.item;
+      if (!room.spawns.some((s) => (s.npc || s.item) === id)) room.spawns.push(entry);
+    }
+  }
+  for (const [npcKey, asks] of Object.entries(__P.askAdd || {})) {
+    const npc = zoneData.npcs[npcKey];
+    if (!npc) throw new Error('[v79] ask target missing: ' + npcKey);
+    npc.ask ||= {};
+    for (const [topic, ans] of Object.entries(asks)) if (!(topic in npc.ask)) npc.ask[topic] = ans;
+  }
+  for (const [id, patch] of Object.entries(__P.lines || {})) {
+    const line = __line(id);
+    for (const k of ['giver', 'topic', 'intro', 'thanks']) if (k in patch) line[k] = patch[k];
+    const finalItems = patch.finalItems || [];
+    if (finalItems.length) {
+      const s1 = line.steps[1];
+      const s2 = line.steps[2];
+      const old1 = s1.reward || {};
+      const old2 = s2.reward || {};
+      s1.reward = { ...old1, items: [] };
+      delete s1.reward.title;
+      s2.reward = { ...old2, items: [...(old2.items || []), ...finalItems] };
+      if (old1.title && !s2.reward.title) s2.reward.title = old1.title;
+    }
+    for (const [idx, patchStep] of Object.entries(patch.steps || {})) {
+      const st = line.steps[Number(idx)];
+      if (!st) throw new Error('[v79] step missing: ' + id + '#' + idx);
+      Object.assign(st, patchStep);
+    }
+  }
+}
+
 export default zoneData;

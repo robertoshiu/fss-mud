@@ -45,7 +45,8 @@ test('賞善罰惡：十步走完得到稱號與玄鐵令，劇情物品收回',
   assert.equal(step(), '麗春院打聽');
   goto(w, p, 'w-xiake/lichun');
   await c.cmd('ask 韋小寶 about 神龍教');
-  kill('hong-antong');
+  // v79：神龍島改由新護法黑龍使把關（洪安通留給 w-xiake-bailong）；切磋勝利推進。
+  w.d.story.onSparWin(p, { protoId: 'w-xiake/shenlong-protector' });
   goto(w, p, 'w-xiake/wudu-altar');
   await c.cmd('ask 何鐵手 about 解藥');
   assert.equal(step(), '瘴林金蠍');

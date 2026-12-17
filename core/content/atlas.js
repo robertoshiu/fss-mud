@@ -1645,3 +1645,14 @@ LANDMARKS.push(
   ['費摩爾貴族區', 'fillmore/noble-quarter'],
   ['帝國競技場地下', 'fillmore/arena-undercroft'],
 );
+// v81 古龍線新場景地標。
+LANDMARKS.push(
+  ['興雲莊內堂', 'w-fengyun/xingyun-hall'],
+  ['東海畫舫', 'w-fengyun/hua-fang'],
+  ['移花宮', 'w-fengyun/yihua-palace'],
+  ['蝙蝠島內殿', 'w-fengyun/bat-island-hall'],
+  ['神水宮', 'w-fengyun/shenshui-palace'],
+  ['大漠魔宮', 'w-fengyun/damo-palace'],
+  ['太平王府', 'w-fengyun/taiping-mansion'],
+  ['金鵬王朝別院', 'w-fengyun/jinpeng-hall'],
+);

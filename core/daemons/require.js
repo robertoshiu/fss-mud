@@ -3,6 +3,7 @@
 
 import { FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS } from '../realms.js';
 import MODELS from '../content/mecha.js';
+import { MAIN } from '../content/quests.js';
 
 export default {
   init(world) {
@@ -182,6 +183,285 @@ export default {
       return out;
     }
     return this.killHint(p, s.target);
+  },
+
+  // ---------- v83：四欄任務導引（位置／等級／指令／前置） ----------
+  worldKeyOf(zone) {
+    const list = this.world.d.nav?.worlds?.() || [];
+    return list.find((x) => x.zone === zone)?.key || null;
+  },
+
+  roomLocation(p, room) {
+    if (!room) return '';
+    const w = this.world;
+    const world = w.d.ui?.worldOf?.(room.zone) || room.zone || '星團';
+    let s = `「${room.name}」（${world}）；travel ${room.name}`;
+    const here = p?.room?.() ? w.d.nav.planet(p.room().id) : null;
+    const there = w.d.nav.planet(room.id);
+    if (here && there && here !== there) {
+      if (String(there).startsWith('world:')) {
+        const key = this.worldKeyOf(room.zone);
+        if (key) s += `（或先 portal ${key}，再 travel ${room.name}）`;
+      } else {
+        s += `（跨行星：先到星港 fly，再 travel ${room.name}）`;
+      }
+    }
+    return s;
+  },
+
+  goalRoomId(p, goal, ctx = {}) {
+    const w = this.world;
+    const nav = w.d.nav;
+    if (ctx.roomId) return ctx.roomId;
+    if (ctx.sect) return this.sectRoomId(p, ctx.sect);
+    if (ctx.bounty) return nav.spawnRoomOf(ctx.bounty.target);
+    if (!goal) return null;
+    switch (goal.type) {
+      case 'kill': case 'mhkill': case 'duel': case 'survive':
+        return goal.room || nav.spawnRoomOf(goal.target);
+      case 'ask': case 'give':
+        return goal.room || nav.spawnRoomOf(goal.npc);
+      case 'collect':
+        return goal.room || nav.spawnRoomOf(goal.item) || nav.dropRoomOf(goal.item);
+      case 'enter': return goal.room;
+      case 'join': return 'capital/training-yard';
+      case 'fatima': return 'capital/fatima-workshop';
+      case 'world': case 'lines': return 'gate/hall';
+      case 'trial': return 'tower/hall';
+      case 'chapter': {
+        if (goal.room) return goal.room;
+        const cid = goal.chapter || goal.id;
+        if (cid === 'sect-legacy') {
+          const mid = p.master || p.sectList?.()[0]?.master;
+          return mid ? nav.spawnRoomOf(mid) : null;
+        }
+        if (cid === 'fillmore-restart') return 'fillmore/arena';
+        if (cid === 'realm-ascend' || cid === 'grandmaster') return 'tower/hall';
+        return null;
+      }
+      case 'realm': return null;
+      default: return null;
+    }
+  },
+
+  sectRoomId(p, s) {
+    const w = this.world;
+    const nav = w.d.nav;
+    if (!s) return null;
+    if (s.n >= s.count) {
+      const giverId = s.giver || p.masterForFamily?.(s.family) || p.master;
+      return giverId ? nav.spawnRoomOf(giverId) : null;
+    }
+    if ((s.kind || 'kill') === 'deliver') return nav.spawnRoomOf(s.target);
+    if ((s.kind || 'kill') === 'collect') return s.hintRoom || nav.spawnRoomOf(s.hintNpc) || nav.dropRoomOf(s.item);
+    return nav.spawnRoomOf(s.target);
+  },
+
+  targetLevel(p, goal, ctx = {}) {
+    const w = this.world;
+    if (ctx.sect) {
+      const s = ctx.sect;
+      if (s.n >= s.count) return null;
+      if ((s.kind || 'kill') === 'collect') return w.protos.get(s.hintNpc)?.level ?? null;
+      return w.protos.get(s.target)?.level ?? null;
+    }
+    if (ctx.bounty) return w.protos.get(ctx.bounty.target)?.level ?? null;
+    if (!goal) return null;
+    if (['kill', 'mhkill', 'duel', 'survive'].includes(goal.type)) return w.protos.get(goal.target)?.level ?? null;
+    if (goal.type === 'ask' || goal.type === 'give') return w.protos.get(goal.npc)?.level ?? null;
+    return null;
+  },
+
+  goalLevelText(p, goal, ctx = {}) {
+    const w = this.world;
+    const power = w.d.skills.power(p);
+    const lvl = this.targetLevel(p, goal, ctx);
+    const parts = [];
+    if (lvl != null) {
+      const gap = lvl - power;
+      parts.push(`目標 Lv${lvl}／你目前 Lv${power}${gap > 0 ? `（高 ${gap} 級）` : gap < 0 ? `（低 ${Math.abs(gap)} 級）` : '（相當）'}`);
+      if (gap > 15) parts.push('差距較大：先練功或組隊再挑戰');
+      else if (gap > 5) parts.push('建議組隊或備足丹藥');
+    } else {
+      parts.push(`你目前 Lv${power}（此步驟無直接戰鬥目標）`);
+    }
+    const behind = ctx.behindCombat || ctx.line?.behindCombat || ctx.step?.behindCombat;
+    const levels = ctx.levels || ctx.line?.levels || ctx.step?.levels || null;
+    if (behind) {
+      const nums = String(levels || '').match(/\d+/g)?.map(Number) || [];
+      if (nums.length) {
+        const hi = nums[nums.length - 1];
+        parts.push(`必經敵區建議 Lv${nums[0]}–${hi}`);
+        if (hi > power + 15) parts.push('先練功或組隊再穿越');
+      } else parts.push('必經敵區（建議先練功或組隊）');
+    }
+    return parts.join('；');
+  },
+
+  sectCommand(p, s) {
+    const w = this.world;
+    const name = (id) => w.protos.get(id)?.name || id;
+    const famName = FAMILIES[s.family]?.name || '本門';
+    const giverId = s.giver || p.masterForFamily?.(s.family) || p.master;
+    const giver = giverId ? w.protos.get(giverId) : null;
+    if (s.n >= s.count) return giver ? `ask ${giver.name} about 任務` : `回${famName}找師父：ask 師父 about 任務`;
+    const kind = s.kind || 'kill';
+    if (kind === 'deliver') return `give ${s.name} to ${name(s.target)}`;
+    if (kind === 'collect') return `collect ${s.name} ×${s.count}（目前 ${s.n || 0}/${s.count}）`;
+    return `kill ${name(s.target)}${(s.count || 1) > 1 ? ` ×${s.count}` : ''}`;
+  },
+
+  goalCommand(p, goal, ctx = {}) {
+    const w = this.world;
+    const name = (id) => w.protos.get(id)?.name || id;
+    if (ctx.sect) return this.sectCommand(p, ctx.sect);
+    if (ctx.bounty) return `kill ${name(ctx.bounty.target)}（懸賞目標）`;
+    if (!goal) return '';
+    const rounds = Math.max(1, Math.round(Number(goal.rounds) || 3));
+    switch (goal.type) {
+      case 'kill': return `kill ${name(goal.target)}${(goal.count || 1) > 1 ? ` ×${goal.count}` : ''}`;
+      case 'mhkill': return `${p.mech ? '' : 'board（先到機庫搭機）→ '}kill ${name(goal.target)}（MH 戰）`;
+      case 'duel': return `duel ${name(goal.target)}（或 fight ${name(goal.target)}）`;
+      case 'survive': return `fight ${name(goal.target)}（撐過 ${rounds} 回合）`;
+      case 'ask': return `ask ${name(goal.npc)} about ${String(goal.topic || '劇情').split('|')[0]}`;
+      case 'give': return `give ${name(goal.item)} to ${name(goal.npc)}`;
+      case 'collect': {
+        const need = goal.count || 1;
+        const have = p.inv.filter((o) => o.protoId === goal.item).length;
+        return `collect ${name(goal.item)} ×${need}（目前 ${have}/${need}；打倒掉落者或向商店取得）`;
+      }
+      case 'enter': return `travel ${w.room(goal.room)?.name || goal.room}（enter ${goal.room}）`;
+      case 'join': return 'bai 〈各地師父〉（help family 查名單）';
+      case 'fatima': return 'attend（王都法提瑪工房）';
+      case 'world': return 'portal 〈世界名〉（萬界星門）';
+      case 'lines': return 'stories（看可接劇情）→ ask 〈NPC〉 about 〈話題〉';
+      case 'trial': return 'tower（通過第 30 層）或完成任一宗師檢定劇情（stories）';
+      case 'realm': return 'breakthrough（煉虛圓滿→合體）或完成《九重天劫・問道凌霄》';
+      case 'chapter': {
+        const cid = goal.chapter || goal.id;
+        if (cid === 'fillmore-restart') return 'refit engine（或 armor／sword）；fight 巴洛（fillmore/arena）→ quest';
+        if (cid === 'sect-legacy') return 'contribute（達 50）；bai 二階掌門或 contribute exchange token → quest';
+        if (cid === 'scholars') return 'stories（完成 10 條異界劇情，涵蓋至少 4 個世界）→ quest';
+        if (cid === 'realm-ascend') return 'breakthrough（合體）或完成《九重天劫》→ quest';
+        if (cid === 'grandmaster') return 'tower（第 30 層）或完成宗師檢定劇情 → quest';
+        return 'quest（查看章節進度；條件達成後自動確認）';
+      }
+      default: return '';
+    }
+  },
+
+  goalPrereq(p, goal, ctx = {}) {
+    const w = this.world;
+    const parts = [];
+    if (ctx.line) {
+      const unmet = (ctx.line.requires || []).filter((id) => !p.quests.linesDone?.includes(id));
+      if (unmet.length) {
+        const titles = unmet.map((id) => w.d.story?.lines.get(id)?.title || id);
+        parts.push(`前置：先完成〈${titles.join('〉、〈')}〉`);
+      } else if (ctx.line.requires?.length) parts.push(`前置：已完成〈${ctx.line.requires.map((id) => w.d.story?.lines.get(id)?.title || id).join('〉、〈')}〉`);
+    }
+    if (ctx.sect) {
+      const s = ctx.sect;
+      const famName = FAMILIES[s.family]?.name || '本門';
+      const contrib = s.family ? (p.sectForFamily?.(s.family)?.contrib ?? p.contrib ?? 0) : (p.contrib ?? 0);
+      parts.push(`${famName}師門任務（師門貢獻 ${contrib}）；${s.n >= s.count ? '已達標，回師父處覆命' : '完成後回本門師父覆命'}`);
+    }
+    if (ctx.bounty) parts.push('懸賞目標：向懸賞榜接案後前往；可用 MH 或組隊');
+    if (goal?.type === 'mhkill' || (goal?.target && this.needsMH(w.protos.get(goal.target)))) {
+      parts.push(p.mech ? '已搭乘 MH；MH 戰中擊毀目標' : '需先到機庫 board 搭乘 MH（沒有法提瑪只有五成性能）');
+    }
+    if (goal?.type === 'fatima') parts.push(p.fatima ? '已有法提瑪' : '需先到王都法提瑪工房 attend 取得法提瑪');
+    if (goal?.type === 'join') parts.push('尚未拜師；到王都或各異界找師父 bai 入門');
+    if (goal?.type === 'duel') {
+      const who = w.protos.get(goal.target)?.name || goal.target;
+      parts.push(`切磋檢定：用 duel／fight 與${who}切磋（對方壓制功力），打掉對方半數氣血（50%）取勝即過關，非擊殺真身`);
+    }
+    if (goal?.type === 'survive') {
+      const who = w.protos.get(goal.target)?.name || goal.target;
+      parts.push(`切磋檢定：與${who}交手並撐過 ${Math.max(1, Math.round(Number(goal.rounds) || 3))} 回合即過關，非擊殺真身`);
+    }
+    const target = goal?.target ? w.protos.get(goal.target) : null;
+    if (target?.aggressiveWhen) parts.push('此目標平時中立，只在對應劇情區間轉為敵對；先確認劇情進度');
+    if (ctx.line?.behindCombat || ctx.step?.behindCombat || ctx.behindCombat) parts.push('此線位於敵區深處（behindCombat）：需先穿越必經敵區，建議先練功或組隊');
+    if (goal?.type === 'collect') {
+      const need = goal.count || 1;
+      const have = p.inv.filter((o) => o.protoId === goal.item).length;
+      if (have < need) parts.push(`背包目前 ${have}/${need}；可打倒掉落者、開箱或向商店取得`);
+    }
+    if (goal?.type === 'realm') parts.push(`境界條件：${goal.minRealm ?? 7} 階以上（合體）${goal.story ? `，或完成劇情〈${w.d.story?.lines.get(goal.story)?.title || goal.story}〉` : ''}`);
+    if (goal?.type === 'trial') parts.push(`試煉塔 ${goal.tower ?? 30} 層${goal.stories?.length ? `，或完成任一條宗師檢定劇情：${goal.stories.map((id) => `〈${w.d.story?.lines.get(id)?.title || id}〉`).join('、')}` : ''}`);
+    if (goal?.type === 'chapter') {
+      const cid = goal.chapter || goal.id;
+      if (cid === 'fillmore-restart') parts.push('章節條件：MH 改裝至少一階（refit engine／armor／sword）＋在費摩爾競技場勝過巴洛一次（fight／duel）');
+      else if (cid === 'sect-legacy') parts.push('章節條件：任一師門貢獻達 50，並拜入二階掌門或兌換本派鎮派信物');
+      else if (cid === 'scholars') parts.push(`章節條件：完成 ${goal.count ?? 10} 條異界劇情，且涵蓋至少 ${goal.worlds ?? 4} 個世界`);
+      else if (cid === 'realm-ascend') parts.push('章節條件：突破至合體境（第 7 境），或完成《九重天劫・問道凌霄》');
+      else if (cid === 'grandmaster') parts.push('章節條件：通過試煉塔第 30 層，或完成任一宗師檢定劇情');
+    }
+    if (ctx.kind === 'escort') parts.push('押鏢途中不可離線／放棄；成功冷卻 1200 pulses，放棄或失敗冷卻 600 pulses');
+    if (ctx.kind === 'track' || ctx.kind === 'wanted') parts.push('海捕文書線索需依序走訪；完成冷卻 1200 pulses，放棄冷卻 600 pulses');
+    return parts.length ? parts.join('；') : '無特殊前置；依步驟執行即可';
+  },
+
+  questGuide(p, goal, ctx = {}) {
+    const w = this.world;
+    const room = w.room(ctx.roomId || this.goalRoomId(p, goal, ctx));
+    const location = ctx.location || this.roomLocation(p, room) || '依任務提示前往';
+    return {
+      location,
+      level: this.goalLevelText(p, goal, ctx),
+      command: this.goalCommand(p, goal, ctx) || '依任務提示操作',
+      prerequisite: this.goalPrereq(p, goal, ctx),
+    };
+  },
+
+  entryGuide(p, entry) {
+    if (!entry || entry.guide) return entry;
+    const w = this.world;
+    if (entry.kind === 'escort' || entry.kind === 'track' || entry.kind === 'wanted') {
+      const roomId = w.d.nav.questRoom(p);
+      const room = w.room(roomId);
+      const location = this.roomLocation(p, room) || '依任務提示前往';
+      let level;
+      const power = w.d.skills.power(p);
+      if (entry.kind === 'escort') {
+        const e = p.escort;
+        const mobs = (e?.mobs || []).map((m) => Number(m.level)).filter(Number.isFinite);
+        const lv = mobs.length ? Math.max(...mobs) : null;
+        level = lv != null ? `劫鏢賊 Lv${lv}／你目前 Lv${power}${lv > power + 15 ? '；差距較大：先練功或組隊' : ''}` : `你目前 Lv${power}；依路線波次迎敵`;
+      } else {
+        const lv = Number(p.track?.level);
+        level = Number.isFinite(lv) ? `江洋大盜 Lv${lv}／你目前 Lv${power}${lv > power + 15 ? '；差距較大：先練功或組隊' : ''}` : `你目前 Lv${power}；依海捕文書線索追查`;
+      }
+      const command = entry.kind === 'escort'
+        ? (p.escort?.stage === 'arrived' ? 'escort report（或 escort）回報交差' : 'escort（查看押鏢路線／回報）；travel quest 自動帶路')
+        : (p.track?.stage === 'return' ? 'track report（回六扇門覆命）' : 'track status／track go；擊敗大盜後 track capture 或回報');
+      const guide = {
+        location,
+        level,
+        command,
+        prerequisite: this.goalPrereq(p, null, { kind: entry.kind }),
+      };
+      return { ...entry, guide };
+    }
+    return entry;
+  },
+
+  questTargetRooms(p) {
+    const w = this.world;
+    const nav = w.d.nav;
+    const out = new Set();
+    const add = (id) => { if (id && w.room(id)) out.add(id); };
+    const main = MAIN[p.quests.main.step];
+    if (main) add(this.goalRoomId(p, main.goal, { kind: 'main' }));
+    for (const [line, st] of w.d.story?.active(p) || []) {
+      const step = w.d.story.current(line, st);
+      if (step) add(this.goalRoomId(p, step.goal, { line, step }));
+    }
+    if (p.quests.sect) add(this.sectRoomId(p, p.quests.sect));
+    if (p.quests.bounty) add(nav.spawnRoomOf(p.quests.bounty.target));
+    if (p.escort || p.track) add(nav.questRoom(p));
+    return out;
   },
 
   // 文字版：每條加上「條件」前綴

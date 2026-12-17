@@ -67,7 +67,7 @@ test('冥帝與冥王：要先完成英雄榜', async () => {
 test('學海無涯：擊敗太學主', async () => {
   const { w, c, p, kill } = await setup(['w-pili']);
   goto(w, p, 'w-pili/liuli');
-  await c.cmd('ask 素還真 about 太學主');
+  await c.cmd('ask 曲懷殤 about 太學主');
   assert.ok(p.quests.lines['w-pili-xuehai']);
   kill('sishen-disciple');
   kill('sishen-disciple');

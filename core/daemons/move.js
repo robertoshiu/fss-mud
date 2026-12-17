@@ -96,6 +96,8 @@ export default {
     const w = this.world;
     const room = me.room();
     if (!room) return;
+    if (me.isPlayer) w.d.guide?.tick(me);
+    const marks = me.isPlayer ? (w.d.ui?.npcMarks?.(me, room) || {}) : {};
     let out = `{HIC}${room.name}{NOR}`;
     if (me.wiz > 0) out += ` {CYN}[${room.id}]{NOR}`;
     out += ' - \n';
@@ -127,7 +129,8 @@ export default {
     for (const line of items) out += `  ${line}\n`;
     for (const l of room.livings()) {
       if (l === me) continue;
-      out += `  ${this.livingLine(l, true, me)}\n`;
+      const mark = l.protoId ? marks[l.protoId]?.mark : null;
+      out += `  ${this.livingLine(l, true, me, mark)}\n`;
     }
     me.tell(out);
   },
@@ -155,7 +158,7 @@ export default {
   },
 
   // viewer 有值時，可攻擊的 NPC 名字依難度上色（綠＝輕鬆、黃＝相當、紅＝危險、紫＝別碰）
-  livingLine(l, linked = false, viewer = null) {
+  livingLine(l, linked = false, viewer = null, mark = null) {
     const w = this.world;
     let s = '';
     if (l.mech) s += `{HIW}【${l.mech.name}】{NOR}`;
@@ -166,6 +169,7 @@ export default {
     const name = linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : l.sim ? 'sim' : 'npc') : l.short();
     const color = viewer && !(l instanceof Player) && !w.d.combat.isProtected(l) && !l.isFatima ? w.d.combat.diffColor(viewer, l) : '';
     s += color ? `${color}${name}{NOR}` : name;
+    if (mark) s += ` ${[...mark].map((ch) => ch === '!' ? '{YEL}!{NOR}' : '{HIG}?{NOR}').join('')}`;
     // 可以打的 NPC 標出等級；剛輸給他或打不過的另外標記
     if (color && l.level) {
       s += ` {WHT}Lv${l.level}{NOR}`;

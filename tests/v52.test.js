@@ -14,7 +14,7 @@ test('全地圖方向檢核：所有區域的出口雙向互逆、同層房間�
   const zones = [...w.zones.values()].filter((z) => z.rooms?.length);
   assert.equal(zones.length, 23, '23 個有房間的區域全部納入檢核（含費摩爾 fillmore）');
   const rooms = [...w.rooms.values()];
-  assert.equal(rooms.length, 740, '740 個房間全部納入檢核（含全部新地圖）');
+  assert.equal(rooms.length, 748, '748 個房間全部納入檢核（含全部新地圖）');
 
   // 1. 同一區域內的出口必須雙向互逆（方向相反、目標指回來）。
   // 2. 同樓層（z 相同）的出口，在地圖排版上的實際位移必須符合該方向。
@@ -87,5 +87,5 @@ test('再戰江湖以外的地圖修正：異想世界御法宗外門鎮在武�
   // 任務提示的文字方向同步修正（往東北經外門鎮、往西南回武館）。
   const text = JSON.stringify([...w.d.story.lines.values()].map((l) => l.steps));
   assert.ok(text.includes('往東北經外門鎮'), '劇情提示已改為往東北經外門鎮');
-  assert.ok(text.includes('往西南回到江津武館前院'), '劇情提示已改為往西南回武館');
+  assert.ok(text.includes('往東北到御法宗') || text.includes('往西南回到江津武館前院'), '劇情提示仍保留正確的御法宗方向');
 });

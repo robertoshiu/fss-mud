@@ -221,8 +221,8 @@ test('《三族盟約・龍谷討伐》可依序完成（問三族→龍骨關�
   duelWin(w, p, 'w-kok/red-dragon-lord');
   assert.equal(stepOf(w, p, 'w-kok-alliance').title, '寒霜之主');
   duelWin(w, p, 'w-kok/ice-dragon-lord');
-  assert.equal(stepOf(w, p, 'w-kok-alliance').title, '三族終戰・藍達');
-  duelWin(w, p, 'w-kok/landa');
+  assert.equal(stepOf(w, p, 'w-kok-alliance').title, '三族終戰・黑龍');
+  duelWin(w, p, 'w-kok/black-dragon-warden');
   assert.ok(p.quests.linesDone.includes('w-kok-alliance'), '三族盟約線完成');
   assert.ok(p.titles.includes('龍谷盟約者'), '取得稱號「龍谷盟約者」');
   assert.ok(hasItem(p, 'common/comet-crystal'), '取得彗星碎晶獎勵');
@@ -296,8 +296,8 @@ test('《沉沒王宮的遺詔》6 步可完成（含遺詔 collect 與黑暗邪
   w.d.story.onGet(p);
   assert.equal(stepOf(w, p, 'w-lost-palace-edict').title, '路易談古神');
   say(w, p, 'w-lost/louie', '古神');
-  assert.equal(stepOf(w, p, 'w-lost-palace-edict').title, '黑暗王座終戰');
-  duelWin(w, p, 'w-lost/crownless-king');
+  assert.equal(stepOf(w, p, 'w-lost-palace-edict').title, '古神祭壇終戰');
+  duelWin(w, p, 'w-lost/ancient-warden');
   assert.ok(p.quests.linesDone.includes('w-lost-palace-edict'));
   assert.ok(p.titles.includes('坎德斯王誓'));
   assert.ok(hasItem(p, 'common/comet-crystal'));

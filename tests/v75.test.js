@@ -83,7 +83,7 @@ test('風雲城新地圖：14 房存在、互逆、可由 entry 抵達、details
   const w = makeWorld();
   // 其他世界正由並行 agent 擴充；本測試只對 w-fengyun 的參照問題把關。
   assert.deepEqual(w.validate().filter((x) => x.startsWith('w-fengyun/')), [], 'w-fengyun 的 world.validate 應乾淨');
-  assert.equal([...w.rooms.values()].filter((r) => r.zone === 'w-fengyun').length, 30 + NEW_ROOMS.length);
+  assert.equal([...w.rooms.values()].filter((r) => r.zone === 'w-fengyun').length, 30 + NEW_ROOMS.length + 8);
   const OPP = {
     north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up',
     northeast: 'southwest', southwest: 'northeast', northwest: 'southeast', southeast: 'northwest',

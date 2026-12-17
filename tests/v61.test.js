@@ -14,7 +14,7 @@ const HIGH_TARGETS = [
   'w-pili/yiqiunian', 'capital/amaterasu',
 ];
 const HIGH_BOUNTIES = [
-  'w-fengyun/jue-wushen', 'w-xiuzhen/shakyamuni', 'w-fengyun/di-shitian',
+  'w-xiuzhen/shakyamuni',
   'w-xiake/li-qiushui', 'w-xiake/zhou-botong', 'w-xiake/xiao-feng', 'w-pili/haishang-jun',
   'w-pili/tan-wuyu', 'w-pili/jun-fengtian', 'w-pili/yiqiunian', 'w-xiake/xiaoyaozi',
   'capital/amaterasu', 'w-pili/wuji-tianzi',
@@ -78,8 +78,8 @@ test('高階師門目標 180–300、懸賞 218–300 的資料與覆蓋', () =>
 
   const highBountySet = new Set(HIGH_BOUNTIES);
   const bounties = BOUNTIES.filter((b) => highBountySet.has(b.target));
-  assert.equal(bounties.length, HIGH_BOUNTIES.length, '13 筆高階懸賞都在 BOUNTIES');
-  assert.equal(BOUNTIES.length, 106, '原 60 + 高階 13 + 459 重構 33');
+  assert.equal(bounties.length, HIGH_BOUNTIES.length, '11 筆非故事高階懸賞都在 BOUNTIES');
+  assert.equal(BOUNTIES.length, 85, '故事目標移出後 81 + 4 筆彗星副將替補');
   for (const b of bounties) {
     const proto = w.protos.get(b.target);
     assert.ok(proto && proto.kind === 'npc', `${b.target} 存在`);
@@ -158,7 +158,7 @@ test('師門 pool 排除玩家自己門派的師父（含 rank 2）；懸賞也�
     assert.ok(p.quests.bounty, '接到懸賞');
     assert.ok(bpool && bpool.length >= 2, '懸賞 pool 多個');
     assert.ok(!bpool.some((b) => b.target === 'w-fengyun/jue-wushen'), '不放自己門派 rank2 師父的懸賞');
-    assert.ok(bpool.some((b) => b.target === 'w-fengyun/di-shitian'), '其他門派的高階反派仍在懸賞 pool');
+    assert.ok(bpool.some((b) => b.target === 'fillmore/comet-beast'), '其他門派的高階反派仍在懸賞 pool（彗星副將替補）');
     assert.ok(bpool.filter((b) => w.protos.get(b.target).level >= 160).length >= 2, '230 級懸賞至少 2 個高階目標');
   } finally {
     rng.restore();

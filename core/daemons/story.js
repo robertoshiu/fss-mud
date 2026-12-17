@@ -432,10 +432,24 @@ export default {
       const r = at(nav.spawnRoomOf(g.npc));
       return r ? `${name(g.npc)}在「${r}」` : '';
     }
+    if (g.type === 'enter') {
+      const r = at(g.room);
+      return r ? `前往「${r}」` : '';
+    }
     if (g.type === 'collect') {
       const dropper = [...w.protos.values()].find((x) => x.kind === 'npc' && (x.drops || []).some((d) => w.resolveId(x.zone, d.item) === g.item));
-      const r = at(nav.dropRoomOf(g.item));
-      return dropper && r ? `${name(g.item)}從${dropper.name}身上取得，在「${r}」` : '';
+      const roomItem = [...w.rooms.values()].find((r) => (r.spawns || []).some((s) => s.id === g.item) || (r.inv || []).some((o) => o.protoId === g.item));
+      const r = at(roomItem?.id || nav.dropRoomOf(g.item) || nav.spawnRoomOf(g.item));
+      if (dropper && r) return `${name(g.item)}從${dropper.name}身上取得，在「${r}」`;
+      if (r) return `${name(g.item)}可在「${r}」找到`;
+      const giverStep = [...w.d.story.lines.values()].flatMap((l) => l.steps).find((s) => (s.reward?.items || []).includes(g.item));
+      if (giverStep) {
+        const gg = giverStep.goal || {};
+        const who = gg.npc ? name(gg.npc) : '';
+        const gr = gg.npc ? at(nav.spawnRoomOf(gg.npc)) : '';
+        return gr ? `${name(g.item)}由${who}在「${gr}」交給你，帶在身上` : `${name(g.item)}已在前一步取得，帶在身上`;
+      }
+      return '';
     }
     return '';
   },

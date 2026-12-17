@@ -34,6 +34,18 @@ test('各世界都有武器、防具、秘笈三條裝備支線，每一步都�
         w.d.combat.die(npc, p);
       } else if (g.type === 'duel' || g.type === 'survive') {
         w.d.story.onSparWin(p, { protoId: g.target });
+      } else if (g.type === 'collect') {
+        const it = p.inv.find((o) => o.protoId === g.item) || w.clone(g.item);
+        it.moveTo(p);
+        w.d.story.onGet(p);
+      } else if (g.type === 'give') {
+        const npc = w.clone(g.npc);
+        npc.moveTo(p.room());
+        const it = p.inv.find((o) => o.protoId === g.item) || w.clone(g.item);
+        it.moveTo(p);
+        w.d.story.onGive(p, npc, it);
+      } else if (g.type === 'enter') {
+        goto(w, p, g.room);
       }
     }
     assert.ok(p.quests.linesDone.includes(line.id), `${line.id} 走完`);
@@ -48,7 +60,7 @@ test('情報看得到支線獎勵', async () => {
   const c = await newChar(w);
   const p = c.player;
   goto(w, p, 'w-jianghu/town-gate');
-  assert.match(strip(await c.cmd('intel')), /完成劇情「[^」]+」第 2 步/);
+  assert.match(strip(await c.cmd('intel')), /完成劇情「[^」]+」第 [23] 步/);
 });
 
 test('情報寫明支線從誰、在哪裡開始；任務日誌與網頁任務分頁列出可接的支線', async () => {

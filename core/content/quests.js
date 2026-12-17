@@ -89,6 +89,49 @@ export const MAIN = [
     done: '彗星之影的最後一絲光散進光核裡。光核安靜下來，九重光環同時發出一聲長長的鳴響，像是在道謝。你懷裡的晶片碎片化成了一枚光環——裡面流轉著九個世界的光。',
     reward: { exp: 120000, pot: 30000, gold: 50000, items: ['gate/comet-heart'], title: '萬界行者' },
   },
+  // ---------- 第三章：萬界歸一 ----------
+  {
+    id: 'fillmore-restart', title: '星團再啟',
+    desc: '九重光環的光指向星團之外。搭星港航線前往第二行星費摩爾（fly 費摩爾皇都／fillmore），在王都或費摩爾機庫為 MH 完成至少一階改裝（refit engine／armor／sword；改裝花費星團幣與碎晶），再到費摩爾競技場（fillmore/arena）與競技場主巴洛切磋（fight 巴洛／duel 巴洛）取得一次勝利。完成改裝與競技場切磋後，踏入 fillmore/arena（或輸入 quest 查看）即可推進。',
+    goal: { type: 'chapter', chapter: 'fillmore-restart', room: 'fillmore/arena' },
+    done: '費摩爾的星光落在改裝後的機甲肩甲上，競技場的歡呼久久不散。巴洛收起武器大笑：「能讓星團法公證決鬥為你見證的人，可不多了。既然你已經把機體調到最佳狀態，費摩爾皇都地下還有個更古老的東西在等你——星門裂縫深處，有股不屬於九界的星光正在甦醒。」',
+    reward: { exp: 180000, pot: 50000, gold: 60000, items: ['common/comet-core', 'common/comet-core'] },
+  },
+  {
+    id: 'sect-legacy', title: '師門真傳',
+    desc: '任一門派的師門貢獻達 50 點（contribute 查看；每日請安、師門任務、貢獻 comet 等皆可累積），並拜入該派二階掌門成為親傳弟子（bai 二階掌門），或在本派師父處以貢獻兌換一件本派鎮派信物（contribute exchange token）。貢獻與真傳條件都達成後，輸入 quest 或向任意人 ask 即可確認。',
+    goal: { type: 'chapter', chapter: 'sect-legacy' },
+    done: '師門長輩把本派最要緊的信物交到你手上，鄭重道：「本派真傳，從此在你身上。江湖路遠，莫忘師恩。」你低頭看著信物，忽然明白：走得再遠，身後也有一盞為你留著的燈。',
+    reward: { exp: 200000, pot: 60000, gold: 80000, items: ['common/comet-core', 'common/comet-core'] },
+  },
+  {
+    id: 'scholars', title: '名家論道',
+    desc: '累計完成 10 條異界劇情線，且這些劇情線涵蓋至少 4 個不同世界（stories 查看已完成的異界故事；w-xiake、w-jianghu、w-fengyun、w-pili、w-kok、w-lost、w-xiuzhen、w-eastern、w-dream）。完成後若已達標會立即推進。',
+    goal: { type: 'lines', count: 10, worlds: 4, onlyWorlds: true },
+    done: '你把走過的世界一一道來：劍氣、刀光、仙山、魔域、鬼市、妖京……天機老人擱下旱煙，難得露出讚許之色：「走過十條路不稀奇，難得的是你記得每一條路上的人。名家論道，論的不是招式，是見識與胸懷——你已有資格與萬界宗師同席。」',
+    reward: { exp: 220000, pot: 70000, gold: 90000, items: ['common/comet-core', 'common/comet-core'] },
+  },
+  {
+    id: 'realm-ascend', title: '境界破關',
+    desc: '將自身境界突破至「合體」以上（煉虛 6 → 合體 7；在煉虛圓滿後渡劫），或完成異界劇情《九重天劫・問道凌霄》（w-xiuzhen-heaven-trial）通過天劫洗禮。突破後輸入 quest／查看欄位即可確認。',
+    goal: { type: 'realm', minRealm: 7, story: 'w-xiuzhen-heaven-trial' },
+    done: '丹田中的真元如百川歸海，經脈間響起陣陣雷鳴；合體之境的門扉轟然開闊。你睜開眼，天地元氣不再只是流過身外，而是與你的呼吸、血脈、神魂合而為一。萬界之大，終於有了你真正立足的境界。',
+    reward: { exp: 260000, pot: 90000, gold: 110000, items: ['common/comet-core', 'common/comet-core', 'common/comet-core'] },
+  },
+  {
+    id: 'grandmaster', title: '宗師之證',
+    desc: '通過試煉塔第 30 層（tower 進度達 30；到王都／異界試煉塔挑戰塔守），或完成任一宗師檢定劇情（w-fengyun《王圖一夢・紫禁之巔》、w-xiuzhen-heaven-trial《九重天劫・問道凌霄》、w-pili-shenzhou-finale《神州終戰・降臨之劫》），即可取得宗師之證。',
+    goal: { type: 'trial', tower: 30, stories: ['w-fengyun', 'w-xiuzhen-heaven-trial', 'w-pili-shenzhou-finale'] },
+    done: '三十層的塔門在你身後緩緩合上，掌心的宗師印記仍餘熱未散。你回頭望去，那些曾經高不可攀的名字，如今都成了你走過的路標。江湖上的人開始稱你「宗師」——你知道，這不只是稱號，而是一份要替後來者點燈的責任。',
+    reward: { exp: 320000, pot: 120000, gold: 150000, items: ['common/comet-core', 'common/comet-core', 'common/comet-core'] },
+  },
+  {
+    id: 'peak', title: '萬界巔峰',
+    desc: '前往費摩爾紅岩高地深處（fillmore/red-rock），擊敗由九界回聲凝成的「彗星本源・超維星影」（L420；建議組隊、備足丹藥；可先擊敗競技場地下時空裂縫的星骸副將歷練）。這是萬界歸一的最終一戰。',
+    goal: { type: 'kill', target: 'fillmore/comet-overlord', count: 1 },
+    done: '超維星影的九重光影一層層碎裂，最後化作一枚溫熱的本源結晶落在你掌心。萬界星門的光環由耀眼漸漸歸於平靜，九個世界的光不再喧嘩，而是像一盞盞燈，安靜地照亮歸途。你摘下星海遺冠戴上——從今以後，萬界之上，有了你的傳說。',
+    reward: { exp: 500000, pot: 150000, gold: 200000, items: ['fillmore/star-sea-crown', 'common/comet-core', 'common/comet-core', 'common/comet-core'], title: '星海傳說' },
+  },
 ];
 
 // 師門任務：依玩家實力（約等於主要武功等級）挑選目標；不存在的原型會自動略過
@@ -242,7 +285,7 @@ export const SECT_TARGETS = [
 ];
 
 // 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力
-export const BOUNTIES = [
+const BOUNTY_DEFS = [
   { target: 'wilds/bandit-scout', count: 3, gold: 300, exp: 400, min: 15, max: 40, text: '北境荒原的盜賊斥候屢次搶劫商隊，討伐三名。' },
   { target: 'wilds/crystal-lizard', count: 3, gold: 250, exp: 350, min: 12, max: 35, text: '晶化蜥蜴咬傷了驛站的馱獸，討伐三隻。' },
   { target: 'eastwood/poacher', count: 3, gold: 350, exp: 500, min: 16, max: 40, text: '沉星林的盜獵者在獵殺受保護的影狐，教訓三名。' },
@@ -356,6 +399,24 @@ export const BOUNTIES = [
   {"target":"w-pili/tiance-zhenlong","count":1,"gold":176000,"exp":314000,"min":436,"max":459,"text":"天策真龍現身苦境，一身龍氣震懾四方；這張懸賞沒有足夠的實力，千萬別輕易接下。"},
 ];
 
+
+
+// 懸賞池分流（v82）：所有曾作為故事 kill／duel／survive 目標的人物一律不再進懸賞池；
+// 名單以全故事掃描結果為準（含新地圖故事）；後續若新增故事目標，請同步更新此集合與 v82 測試。
+const STORY_ONLY_BOUNTY_TARGETS = new Set(["hasuha/warlord-mh","abyss/arc-guardian","peak/peak-elder","w-eastern/nether-boss","w-dream/hourglass-keeper","w-xiake/ouyang-ke","w-lost/death-knight","w-fengyun/heaven-champ","w-kok/modora","w-lost/court-mage","w-xiuzhen/qinguang-wang","w-xiuzhen/wang-tianya","w-pili/yu-tianji","w-pili/zhuxin","w-pili/feijiang","w-pili/ai-sansheng","w-xiake/wu-laoda","w-xiake/shou-toutuo","w-xiake/wu-yingxiong","w-xiake/luosha-general","w-jianghu/fei-bin","w-jianghu/ding-mian","w-jianghu/lu-bai","w-fengyun/jue-wushen","w-fengyun/di-shitian"]);
+
+// 原高階重疊名額的替補：費摩爾星門裂縫深處的彗星副將與妖獸（皆非故事目標，由 main-expansion.js 注入）。
+const BOUNTY_REPLACEMENTS = [
+  { target: 'fillmore/comet-beast', name: '彗星獸・星殼巨獸', count: 1, gold: 19000, exp: 36000, min: 210, max: 250, text: '費摩爾競技場地下的星門裂縫近來有巨獸活動，背甲硬得尋常刀劍難傷；替公會拔除這頭彗星獸・星殼巨獸。' },
+  { target: 'fillmore/comet-stalker', name: '彗星餘燼・追獵者', count: 1, gold: 33000, exp: 62000, min: 300, max: 360, text: '星門裂縫徘徊著一道追獵星光的彗星餘燼；有人出重金懸賞彗星餘燼・追獵者，讓牠再也無法追蹤過路旅人。' },
+  { target: 'fillmore/comet-warden', name: '超維星影・星門守衛', count: 1, gold: 48000, exp: 88000, min: 390, max: 440, text: '競技場地下深處的星門守衛吸收了過多九界回聲，已開始排斥所有靠近裂縫的人；請擊敗超維星影・星門守衛。' },
+  { target: 'fillmore/comet-herald', name: '超維星影・星骸副將', count: 1, gold: 58000, exp: 105000, min: 420, max: 459, text: '紅岩高地最深處的星骸副將替超維星影本體守門；星團法公會懸賞這名超維星影・星骸副將，替最終決戰掃清障礙。' },
+];
+
+export const BOUNTIES = [
+  ...BOUNTY_DEFS.filter((b) => !STORY_ONLY_BOUNTY_TARGETS.has(b.target)),
+  ...BOUNTY_REPLACEMENTS,
+];
 // 師門差事（非擊殺型）：由 ask 師父 about 任務 接取，完成後回去覆命。
 // kind: 'collect'（收集指定掉落物，回報時收走）／'deliver'（送密函給同門，再回去覆命）。
 // min／max 是適合的玩家實力；與 SECT_TARGETS 的 min／max 同一把尺。

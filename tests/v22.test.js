@@ -70,7 +70,7 @@ test('六條支線走得完，每一步都提示去哪裡找誰，稱號是韋�
   kill('hong-antong');
   assert.ok(p.titles.includes('白龍使'));
   // 韋家七美
-  await ask('lichun', 'ask 韋小寶 about 老婆');
+  await ask('zhuang-manor', 'ask 雙兒 about 七美');
   for (const [room, who] of [['zhuang-manor', '雙兒'], ['jianning-hall', '建寧公主'], ['mu-yard', '方怡'], ['mu-yard', '沐劍屏'], ['wangwu-path', '曾柔'], ['wutai-road', '阿珂'], ['sea-route', '蘇荃']]) {
     await ask(room, `ask ${who} about 韋小寶`);
   }

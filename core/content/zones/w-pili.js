@@ -11584,6 +11584,192 @@ const zoneData = {
   ],
 };
 
+// v80：w-pili side 尋寶線多樣化＋重複 Boss 去重＋《學海無涯》giver 分流＋主線改打棄天帝・初影。
+{
+  const allLines = () => [zoneData.story, ...(zoneData.stories || [])].filter(Boolean);
+  const lineOf = (id) => allLines().find((l) => l.id === id);
+  const setLine = (id, patch) => { const l = lineOf(id); if (l) Object.assign(l, patch); };
+  const addSpawn = (roomKey, npcKey) => {
+    const r = zoneData.rooms?.[roomKey];
+    if (!r) return;
+    r.spawns ||= [];
+    if (!r.spawns.some((s) => s && (s.npc === npcKey || s.npc === `w-pili/${npcKey}`))) r.spawns.push({ npc: npcKey, max: 1 });
+  };
+  const G = (key) => zoneData.story?.id === key ? zoneData.story : null;
+
+  Object.assign(zoneData.items, {
+    'guiyang-ember': { name: '鬼陽火髓', ids: ['guiyang ember', 'ghost-fire ember', '鬼陽火髓', '火髓'], unit: '枚', type: 'misc', value: 1800, weight: 1, desc: '封靈島炎熇台地火深處凝成的一枚暗紅火髓，外殼冷硬，內裡卻封著一簇永不熄滅的鬼陽火。半駝廢說，只有它能重鑄鬼陽六斬刈的刀魂。' },
+    'tiandu-soul-iron': { name: '天都血鐵', ids: ['tiandu soul iron', 'sky blood iron', '天都血鐵', '血鐵'], unit: '塊', type: 'misc', value: 2000, weight: 2, desc: '天都武君殿地底深處採出的玄黑鐵礦，鐵面上浮著細細的血紋。用它淬過的布袍，能擋住羅喉戰神霸氣餘勁。' },
+  });
+
+  Object.assign(zoneData.npcs, {
+    'tiandu-warden': {
+      name: '天都衛將 玄戈', title: '天都城門・武君舊部',
+      ids: ['tiandu warden', 'xuange', '玄戈', '天都衛將', '天都衛將 玄戈'], gender: 'male', level: 220,
+      desc: '天都城門前一名披著玄黑重甲的衛將，腰間佩著一柄沒有鞘的厚背長刀，刀身上有七道深淺不一的舊痕。他曾是羅喉帳下最年輕的百夫長，羅喉退隱後仍守著天都的旗幟，也守著武君留下那件闇法之袍的祕密。',
+      flags: ['elite', 'spar'], skills: { blade: 220, parry: 215, force: 220, dodge: 195, unarmed: 190 },
+      enable: { blade: 'blade', parry: 'parry', force: 'force' }, weapon: 'common/iron-blade',
+      abilities: [
+        { name: '玄戈裂陣', kind: 'damage', mult: 2.6, chance: 0.16, msg: '$N橫刀一斬，玄黑刀氣像一道裂谷般劈向$n的$l，城門上的石屑都被震得簌簌落下！' },
+        { name: '百戰餘威', kind: 'busy', rounds: 1, chance: 0.1, msg: '$N刀背重重一拍，$n只覺一股沙場百戰的煞氣迎面壓來，腳步不由得一滞！' },
+      ],
+      drops: [{ item: 'tiandu-soul-iron', chance: 0.5 }, { item: 'common/neili-pill', chance: 0.35 }, { item: 'common/jindan-pill', chance: 0.04 }],
+      chat: { chance: 0.03, lines: ['武君的袍子，不是誰都能碰。', '想過天都城門，先問過我這柄刀。'] },
+    },
+    'night-warden': {
+      name: '永夜守衛 幽燈', title: '永夜劇場・燈影守衛',
+      ids: ['night warden', 'youdeng', '幽燈', '永夜守衛', '永夜守衛 幽燈'], gender: 'male', level: 200,
+      desc: '昊法修堂深處一盞懸在半空的青銅燈，燈下站著一名面容蒼白的守衛。他的影子總比本人慢上半拍，像有一盞看不見的燈在替他照路；那本《幽燈傀步譜》，是他替地冥守了半生的東西。',
+      flags: ['elite', 'spar'], skills: { spells: 200, dodge: 205, parry: 190, force: 200, unarmed: 180 },
+      enable: { spells: 'spells', parry: 'parry', force: 'force', dodge: 'spells' },
+      abilities: [
+        { name: '幽燈照影', kind: 'damage', mult: 2.5, chance: 0.15, msg: '$N抬手一彈，青銅燈裡射出一道幽綠燈火，貼著$n的$l燒了過去！' },
+        { name: '燈影換位', kind: 'busy', rounds: 2, chance: 0.1, msg: '$N的身形忽然與燈影重疊，$n眼前一花，再定神時已分不清哪一道影子才是真的！' },
+      ],
+      drops: [{ item: 'common/neili-pill', chance: 0.35 }, { item: 'common/jindan-pill', chance: 0.04 }],
+      chat: { chance: 0.03, lines: ['燈不滅，影不散。', '這本步譜，只給走得比影子還快的人看。'] },
+    },
+    'qitiandi-early': {
+      name: '棄天帝・初影', title: '天罡伏神陣・初降神念',
+      ids: ['qitiandi early', 'early avatar', '棄天帝初影', '棄天帝・初影', '初影'], gender: 'male', level: 160,
+      desc: '三先天與玄宗以天罡伏神陣強行攔下的一縷毀滅神念。祂以「初影」之姿降臨萬聖巖大日殿，周身黑氣稀薄得近乎透明，卻仍帶著令人不敢直視的毀滅威壓；這只是一道被陣法壓住的影子，真正的神念正往磐隱神宮與六天之界而去。',
+      flags: ['boss', 'spar'], skills: { spells: 160, unarmed: 160, force: 160, dodge: 140, parry: 150, 'yidu-moyan': 160 },
+      enable: { spells: 'yidu-moyan', unarmed: 'unarmed', force: 'force' },
+      abilities: [
+        { name: '初影·滅', kind: 'damage', mult: 2.7, chance: 0.16, msg: '$N抬起蒼白的手掌，大日殿的光線像被抽走了一瞬，一道漆黑掌印直印向$n的$l！' },
+        { name: '神念震盪', kind: 'aoe', mult: 1.5, chance: 0.12, msg: '$N的身影晃了一晃，整座大日殿的空氣同時震盪，毀滅神念朝四面八方擴散！' },
+      ],
+      drops: [{ item: 'common/comet-crystal', chance: 0.8 }, { item: 'common/neili-pill', chance: 0.35 }],
+      chat: { chance: 0.02, lines: ['初影而已……也足以讓你們看清何謂毀滅。', '*黑氣在身周聚了又散，像一縷被陣法釘住的影子。', '真正降臨的那一日，你們再來央求吧。'] },
+      ask: { '棄天帝|初影|天罡伏神陣|大日殿': '吾不過是棄天帝投向苦境的一縷初影，被三先天與天罡伏神陣強行攔在大日殿。打敗吾，你們才配去見磐隱神宮的化身，以及六天之上的本體。' },
+    },
+    'qu-huai-shang': {
+      name: '曲懷殤', title: '學海無涯・儒門執令',
+      ids: ['qu huaishang', 'huaishang', 'qu', '曲懷殤', '儒門執令'], gender: 'male', level: 260,
+      desc: '學海無涯的儒門執令，一襲青衫洗得發白，手中常握一卷未讀完的經義。他與素還真相識多年，深知太學主借死神之力並非學海之福；听說鬼林沼澤死氣又起，便提早等在琉璃仙境，願助素還真一臂之力。',
+      flags: ['spar'], skills: { spells: 260, sword: 255, parry: 250, dodge: 235, force: 255 },
+      enable: { spells: 'spells', sword: 'sword', parry: 'parry', force: 'force' }, weapon: 'common/iron-sword',
+      abilities: [
+        { name: '儒風化劍', kind: 'damage', mult: 2.5, chance: 0.15, msg: '$N手中經卷一合，一道清正劍氣自袖間蕩出，如春風拂面般切向$n的$l！' },
+        { name: '浩然正氣', kind: 'heal', amount: 0.1, below: 0.5, chance: 0.18, msg: '$N低誦經義，青衫無風自動，一股溫和浩然之氣護住全場，令傷者精神一振。' },
+      ],
+      drops: [{ item: 'common/neili-pill', chance: 0.35 }, { item: 'common/jindan-pill', chance: 0.04 }],
+      chat: { chance: 0.04, lines: ['學海無涯是求學之地，不該成死神的藏書樓。', '素還真先走一步，我替他守著後邊。', '讀聖賢書，所為何事？不過問心無愧。'] },
+      ask: {
+        '太學主|學海無涯|死神': '太學主本是我學海無涯的執令，卻借來死神之力，自稱死神。他在鬼林沼澤之後的學海無涯等著；你若肯與我同去，便問問你是否願意先清鬼林、再入書院。',
+        '素還真|琉璃仙境|學海': '素還真與我相識多年，神州天罪未完，我便在琉璃仙境等他。學海無涯的事，你若有心，我願陪你走一遭。',
+        '月靈犀|儒門|學海': '月靈犀與我同出儒門，最懂學海無涯的舊事。太學主走上這條路，她比誰都難過。',
+      },
+    },
+  });
+
+  addSpawn('tiandu-gate', 'tiandu-warden');
+  addSpawn('haofa-hall', 'night-warden');
+  addSpawn('wansheng', 'qitiandi-early');
+  addSpawn('liuli', 'qu-huai-shang');
+
+  setLine('w-pili-side-weapon', {
+    intro: '半駝廢把一片刀鋒舉到爐火前瞇眼端詳：「老頭子打了一輩子兵器，看得出哪口刀在吃人。封靈島上那口鬼陽六斬刈，鬼火一天比一天旺；要重鑄它的刀魂，得用炎熇台地火深處凝成的『鬼陽火髓』。你先去群俠台找亂世狂刀，他跟那口刀照過面。」',
+    steps: [
+      {
+        title: '群俠台問刀', desc: '出小屋回中原官道，往東南到苦境群俠台，向亂世狂刀打聽那口妖刀（ask 亂世狂刀 about 鬼陽六斬刈）。',
+        goal: { type: 'ask', npc: 'w-pili/kuangdao', topic: '鬼陽六斬刈|妖刀' },
+        done: '亂世狂刀拍了拍背上的寶刀：「那刀厚重，揮起來慢半拍，可鬼火會往傷口裡鑽。炎熇台地火深處有鬼陽火髓，我當年順手帶了一枚出來；你拿去給半駝廢重鑄刀魂，省得那口刀再吃人。」他從懷中取出一枚暗紅火髓交給你。',
+        reward: { exp: 9760, pot: 3050, gold: 3050, items: ['w-pili/guiyang-ember'] },
+      },
+      {
+        title: '鬼陽火髓', desc: '你已從亂世狂刀手中取得鬼陽火髓，帶著它回半駝廢小屋（collect 會自動認列）。',
+        goal: { type: 'collect', item: 'w-pili/guiyang-ember', count: 1 },
+        done: '鬼陽火髓在你掌中發出低低的嗡鳴，像一小簇被封住的火。',
+      },
+      {
+        title: '小屋覆命', desc: '從群俠台往西北回中原官道，再回半駝廢小屋，把鬼陽火髓交給半駝廢（give 半駝廢 鬼陽火髓）。',
+        goal: { type: 'give', npc: 'w-pili/tea-elder', item: 'w-pili/guiyang-ember' },
+        done: '半駝廢接過火髓，投入鍛爐，拉風箱直到火焰由赤轉青。他夾起重鑄的鬼陽六斬刈，刀身上的鬼火已經收斂成一道沉穩的暗紅刀紋：「好了，這回它吃的是火，不是人。」',
+        reward: { exp: 58560, pot: 15250, gold: 17690, items: ['w-pili/guiyang-blade'] },
+      },
+    ],
+    finale: '封靈島的鬼火那夜暗了三分。半駝廢把重鑄的鬼陽六斬刈掛回牆上，說等它再醒時，會是一口懂得認主的刀。',
+    thanks: '半駝廢嘿嘿一笑：「老頭子打了一輩子兵器，最得意的就是這口刀——下回拿好酒來換保養！」',
+  });
+
+  setLine('w-pili-side-armor', {
+    intro: '天策真龍負手立在騰龍殿前，沉聲道：「羅喉那件闇法之袍，是他當年以天都血鐵與戰神霸氣煉成的護身寶衣。他退隱後，袍子由天都衛將玄戈守著；玄戈如今守在天都城門，尋常人不許靠近。你先去天都問君曼睩，她曉得如何讓玄戈開口。」',
+    steps: [
+      {
+        title: '城門探問', desc: '從騰龍殿往天都・城門，向君曼睩打聽闇法之袍與玄戈的事（ask 君曼睩 about 闇法之袍）。',
+        goal: { type: 'ask', npc: 'w-pili/jun-manlu', topic: '闇法之袍|武君殿' },
+        done: '君曼睩輕輕一嘆：「玄戈是武君最忠心的舊部。若要他交出闇法之袍，得先拿一塊天都血鐵給他看，讓他知道有人還記得天都的誓言。」她取出一塊玄黑帶血紋的鐵礦交給你。',
+        reward: { exp: 11200, pot: 3500, gold: 3500, items: ['w-pili/tiandu-soul-iron'] },
+      },
+      {
+        title: '天都血鐵', desc: '你已從君曼睩手中取得天都血鐵；帶著它去天都城門找衛將玄戈（collect 會自動認列）。',
+        goal: { type: 'collect', item: 'w-pili/tiandu-soul-iron', count: 1 },
+        done: '天都血鐵沉甸甸地壓在掌心，鐵面上的血紋像被封住的戰鼓聲。',
+      },
+      {
+        title: '城門試衛', desc: '在天都・城門與天都衛將「玄戈」切磋（duel 玄戈；fight／切磋）。他只認能接下玄戈裂陣的人。',
+        goal: { type: 'duel', target: 'w-pili/tiandu-warden', count: 1 },
+        done: '玄戈收刀入鞘，接過你手中的天都血鐵，沉默地看了半晌。他轉身自城門後取出一件疊得整整齊齊的玄黑長袍：「這是武君的闇法之袍。你既接得住玄戈的刀，便接得住它。」',
+        reward: { exp: 67200, pot: 17500, gold: 20300, items: ['w-pili/anfapao'] },
+      },
+    ],
+    finale: '天都城門的旗幟在風中獵獵作響。玄戈仍守在門前，只是此後每個進出天都的行人，都能看見他刀鞘上多了一枚來自騰龍殿的結。',
+    thanks: '天策真龍接過玄戈的回信，頷首道：「天都的舊誓，總算有人記得。」',
+  });
+
+  setLine('w-pili-side-book', {
+    intro: '劍君十二恨按了按腰間佩劍，眼裡帶著少見的肅然：「地冥退隱後，那本《幽燈傀步譜》由他的舊部幽燈守著。幽燈如今藏身在昊法修堂深處，連君奉天都只能遠遠看著；你先去問君奉天，那本步譜到底藏著什麼祕密。」',
+    steps: [
+      {
+        title: '修堂問譜', desc: '往昊法修堂，向君奉天打聽幽燈與《幽燈傀步譜》的事（ask 君奉天 about 幽燈傀步譜）。',
+        goal: { type: 'ask', npc: 'w-pili/jun-fengtian', topic: '傀儡步法|幽燈傀步譜' },
+        done: '君奉天負手望向修堂深處那盞青銅燈：「幽燈不是惡人，只是太忠。他守著那本步譜，只因地冥說過，這世上沒有第二個人配學。你若想拿，得先走入修堂深處，堂堂正正勝過他。」',
+      },
+      {
+        title: '修堂深處', desc: '走入昊法修堂深處，去見那盞青銅燈下的守衛（enter 昊法修堂）。',
+        goal: { type: 'enter', room: 'w-pili/haofa-hall' },
+        done: '青銅燈懸在半空，燈下那道蒼白身影轉過頭來，影子比本人慢了半拍。',
+      },
+      {
+        title: '幽燈守譜', desc: '與永夜守衛「幽燈」切磋（duel 幽燈；fight／切磋）。他的燈影會錯位，先穩住心神。',
+        goal: { type: 'duel', target: 'w-pili/night-warden', count: 1 },
+        done: '青銅燈裡的幽火晃了幾晃，終於穩了下來。幽燈從懷中取出一冊泛黃步譜，雙手奉上：「地冥說過，若有人能勝過燈影，便讓這本步譜隨他去。拿去吧，別讓它再只照著一個人的影子。」',
+        reward: { exp: 70080, pot: 18250, gold: 21170, items: ['w-pili/side-youdeng-kuibu'] },
+      },
+    ],
+    finale: '昊法修堂深處的青銅燈仍亮著。幽燈說，那本步譜離開後，他終於可以睡一個沒有影子的覺。',
+    thanks: '劍君十二恨微微頷首：「劍走的是直，步走的是圓；你能帶回這本步譜，想必兩者都懂了一點。」',
+  });
+
+  // 《學海無涯》giver 分流：改由曲懷殤在琉璃仙境發放；素還真只保留神州天罪與神州終戰。
+  {
+    const l = lineOf('w-pili-xuehai');
+    if (l) {
+      l.giver = 'w-pili/qu-huai-shang';
+      l.topic = '太學主|學海無涯|死神';
+      l.locked = '曲懷殤收起手中經卷，溫聲道：「學海無涯的事牽連太深。先隨素還真走完神州天罪，我再陪你走這一趟。」';
+      l.intro = '曲懷殤立在琉璃仙境，眉間帶著一抹憂色：「天魔池陰陽咒壇南邊的鬼林沼澤後面，有一座名為學海無涯的書院。那裡的主人自稱死神，手持末日神話，借來的力量不屬於這個人間。我與素還真當年聯手才勉強將他擊退，如今死氣又起。你先去鬼林沼澤，探一探他門下的虛實。」';
+      l.finale = '學海無涯重新開放，書院裡的第一位學生，據說是從鬼林沼澤裡走出來的。曲懷殤在琉璃仙境的帳冊上，替那個人記了一筆人情。';
+      l.thanks = '曲懷殤微笑：「學海無涯，你這一渡，渡了不少人。」';
+    }
+  }
+
+  // 神州天罪主線：改打受天罡伏神陣壓制的「棄天帝・初影」；化身 405／本體 457 留給神州終戰。
+  {
+    const l = zoneData.story || lineOf('w-pili');
+    const i = l?.steps?.findIndex((s) => s.goal?.target === 'w-pili/qitiandi' || s.goal?.target === 'qitiandi') ?? -1;
+    if (i >= 0) {
+      l.steps[i] = {
+        ...l.steps[i],
+        desc: '從中原官道往北，經萬里狂沙、火焰魔城進入北越天海，再到萬聖巖・大日殿，與受玄宗天罡伏神陣壓制的「棄天帝・初影」一戰（duel 初影；fight／切磋）。第四神柱的化身與六天之界本體，留待神州終戰。',
+        goal: { type: 'duel', target: 'w-pili/qitiandi-early', count: 1 },
+        done: '初影在萬丈聖芒中寸寸崩散，露出其後那道通往磐隱神宮的黑氣裂縫——那只是一縷被陣法強行攔下的毀滅神念。三先天與玄宗合力收攏陣眼，天穹裂口暫時合上；真正降臨苦境的化身，仍在第四神柱等你。',
+      };
+    }
+  }
+}
+
 applyRouteFixes('w-pili', zoneData);
 applyPiliAsks(zoneData);
 export default zoneData;

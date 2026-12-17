@@ -26,6 +26,7 @@ export default {
   help perform   絕招怎麼練出來
   help enhance   裝備強化的效果與費用
   guide          攻略：現在這個階段該做什麼、去哪裡練功（攻略）
+  features       原版復刻系統總覽：已解鎖／未解鎖、入口與 travel 地點（功能）
   help supply    休息、補給、打工與危險區域
   next           不知道該做什麼時，給你兩三個建議
   commands       列出所有指令；help 〈指令〉 看用法
@@ -389,5 +390,31 @@ top tower 看登塔排行。
   效果：武器每強化一級傷害 +6%（+10 時 +60%），防具每強化一級護甲 +1。
   費用：+1～+3 只要錢、一定成功；+4 起還要彗星碎晶，成功率逐級下降；失敗不會損壞裝備。
 在鐵匠面前 look 裝備，可以看到現在的強化加成、下一級強化後的數值、費用與成功率。
+`,
+  guide: `{HIC}◎ 攻略總覽：任務四欄導引、NPC 標記、小地圖與下一步 ◎{NOR}
+
+【任務卡四欄】quest（或網頁任務分頁）的每個進行中主線／劇情／師門／懸賞／押鏢／緝捕目標，除了原本的描述外，還有四欄：
+  ▸ 位置與導航：目標房間名、所在世界、travel 地標；異界可先 portal 〈世界〉 再 travel。
+  ▸ 建議實力與隊伍：目標等級、你的實力、差距；高 15 級以上會提示「先練功／組隊」，behindCombat 會標出必經敵區建議等級。
+  ▸ 執行指令：ask、give、kill、duel／fight、collect、enter／travel 等精確指令。
+  ▸ 前置與替代解：前置劇情、師門貢獻、MH／Fatima、正邪條件等；duel／survive 會明示「切磋檢定：打掉對方半數氣血（50%）／撐過 N 回合即過關，非擊殺真身」。
+網頁任務分頁會以「位置與導航／建議實力與隊伍／執行指令／前置與替代解」四欄顯示，可複製指令。
+
+【NPC 標記】look 房間清單：名字後黃色 ! 表示可接新劇情；綠色 ? 表示可覆命或下一步 ask。網頁小地圖圖示：師（師父）、店（商店）、任（有任務或目前任務目標）、安（安全區）、宿（可休息）。
+
+【next 與 features】next 固定給三項：① 主線下一步 ② 最適合你等級的未解支線 ③ 下一個可解鎖／未體驗的原版復刻系統。
+features（功能／系統總覽）列出依你實力已解鎖／未解鎖的系統、入口指令與 travel 地點；features 〈代號〉 看詳情。目前已實作：檢定戰／公證決鬥、裝備強化、師門與貢獻、奇經八脈、押鏢、左右互搏、式神、六扇門緝捕、開鎖、KOK 二轉／附魔、MH 改裝、陣法合招、Fatima 共鳴、兵器譜、古龍線。
+規劃中／尚未開放：科舉 exam、煉丹 alchemy、開光、入魔、祈禱、建城、晉升、化身、雅藝、正邪值等；features 會誠實標示，不會假裝已開放。
+
+【首次提示 HINTS】重要時機會跳一次提示（set hints off 可關）：features、檢定戰、師門貢獻、鍛造、押鏢、左右互搏、奇經八脈、式神、六扇門、開鎖、KOK 二轉／附魔、MH 改裝、陣法、共鳴、兵器譜、古龍線等；每種只出現一次。
+`,
+  features: `{HIC}◎ 原版復刻系統總覽（features）◎{NOR}
+輸入 features（別名：功能、系統總覽）會依你目前的實力 Lv 列出：
+  ✔ 已解鎖：可以直接體驗的系統、入口指令、travel 地點與說明。
+  ○ 未解鎖：還需要練到哪個等級、解鎖後的入口。
+  · 規劃中／尚未開放：科舉 exam、煉丹 alchemy、開光 kaiguang、入魔 demonize、祈禱 pray、建城 build、晉升 promote、化身 avatar、雅藝 play、正邪值等。
+輸入 features 〈系統代號〉 看詳情，例如 features escort、features track、features jobtree、features refit、features resonance。
+已實作系統：duel、forge、sect、meridian、escort、hubo、shikigami、track、treasure、jobtree、enchant、refit、formation、resonance、ranking、gulong。
+想看下一步：next；想看完整攻略：help guide；首次提示會以【提示】出現，每種一次。
 `,
 };

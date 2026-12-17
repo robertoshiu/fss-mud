@@ -2820,4 +2820,323 @@ const zoneData = {
 };
 
 applyRouteFixes('w-jianghu', zoneData);
+
+// v79：任務去重＋尋寶支線多樣化（quest-dedupe-a：capital／w-eastern／w-dream／w-jianghu／w-xiake）
+{
+  const __P = {
+  "items": {
+    "red-blade-iron": {
+      "name": "血紅刀鐵",
+      "ids": [
+        "red blade iron",
+        "blood iron",
+        "血紅刀鐵",
+        "血刀鐵"
+      ],
+      "unit": "塊",
+      "desc": "風雷關崖下偶得的暗紅礦鐵，通體遍佈血紋，觸手微溫。鑄刀師說，這種鐵只認血脈與刀意，尋常人拿它只會割傷自己。",
+      "type": "misc",
+      "value": 2300,
+      "weight": 2
+    },
+    "songyang-bracer-shard": {
+      "name": "嵩陽鐵掌片",
+      "ids": [
+        "songyang bracer shard",
+        "songyang shard",
+        "嵩陽鐵掌片",
+        "鐵掌片"
+      ],
+      "unit": "片",
+      "desc": "嵩山峻極禪院古佛座下散落的一片鐵掌碎片，掌紋中隱約可見梵文；這是舊日嵩陽鐵衛護手留下的殘片。",
+      "type": "misc",
+      "value": 2100,
+      "weight": 1
+    }
+  },
+  "npcs": {
+    "songyang-iron-guard": {
+      "name": "嵩陽鐵衛 關鐵山",
+      "title": "嵩山峻極禪院・嵩陽鐵衛",
+      "ids": [
+        "songyang iron guard",
+        "guard guan tieshan",
+        "關鐵山",
+        "嵩陽鐵衛",
+        "嵩陽鐵衛 關鐵山"
+      ],
+      "gender": "male",
+      "level": 135,
+      "desc": "嵩山峻極禪院護法鐵衛，一雙鐵掌擊石成粉。他守著舊日嵩陽鐵衛留下的護手，也守著一條規矩：鐵掌護的是人，不是名聲。",
+      "flags": [
+        "spar"
+      ],
+      "skills": {
+        "unarmed": 135,
+        "sword": 135,
+        "dodge": 125,
+        "parry": 127,
+        "force": 130
+      },
+      "abilities": [
+        {
+          "name": "鐵掌開碑",
+          "kind": "damage",
+          "mult": 2.6,
+          "chance": 0.16,
+          "msg": "$N沉肩坐馬，右掌挾著沉厚掌風拍出，直取$n的$l，掌未至而勁風先到！"
+        },
+        {
+          "name": "嵩陽鎖脈",
+          "kind": "busy",
+          "rounds": 2,
+          "chance": 0.1,
+          "msg": "$N雙掌一合，一股沉厚內勁隔空一扣，$n只覺胸口一窒，招式慢了半拍！"
+        }
+      ],
+      "drops": [
+        {
+          "item": "common/salve",
+          "chance": 0.5
+        },
+        {
+          "item": "common/neili-pill",
+          "chance": 0.4
+        }
+      ],
+      "chat": {
+        "chance": 0.03,
+        "lines": [
+          "鐵掌練到最後，練的是收手的分寸。",
+          "*雙掌相擊，聲如金石相鳴。",
+          "站樁先站三年，再談出掌。"
+        ]
+      },
+      "ask": {
+        "嵩陽鐵衛|關鐵山|鐵掌|護手": "這雙鐵掌不是用來逞凶的。你若真想帶走嵩陽鐵護手，先讓我看看你的掌夠不夠穩、心夠不夠正。",
+        "嵩山|峻極禪院|鐵掌片|試煉": "掌片落在峻極禪院的古佛座下；拾到它，再來找我。過了我的鐵掌，護手才配跟你下山。"
+      }
+    },
+    "zixia-sword-warden": {
+      "name": "紫霞劍衛 明塵",
+      "title": "華山蒼龍嶺・紫霞劍衛",
+      "ids": [
+        "zixia sword warden",
+        "warden mingchen",
+        "明塵",
+        "紫霞劍衛",
+        "紫霞劍衛 明塵"
+      ],
+      "gender": "male",
+      "level": 150,
+      "desc": "華山蒼龍嶺上守護紫霞秘笈的劍衛，一身洗得發白的青衫，掌中長劍泛著一層淡淡紫氣。他守著紫霞歸處的舊碑，等待一位能讓紫霞重新亮起的人。",
+      "flags": [
+        "spar"
+      ],
+      "skills": {
+        "unarmed": 150,
+        "sword": 150,
+        "dodge": 140,
+        "parry": 142,
+        "force": 145
+      },
+      "abilities": [
+        {
+          "name": "紫霞貫日",
+          "kind": "damage",
+          "mult": 2.7,
+          "chance": 0.16,
+          "msg": "$N長劍一振，劍身泛起紫霞，一道紫虹如貫日般破空刺向$n的$l！"
+        },
+        {
+          "name": "雲台鎖劍",
+          "kind": "busy",
+          "rounds": 2,
+          "chance": 0.11,
+          "msg": "$N劍勢一轉，紫氣如雲台般層層收束，$n的招式被緊緊鎖住，一時遞不出去！"
+        }
+      ],
+      "drops": [
+        {
+          "item": "common/salve",
+          "chance": 0.5
+        },
+        {
+          "item": "common/neili-pill",
+          "chance": 0.4
+        }
+      ],
+      "chat": {
+        "chance": 0.03,
+        "lines": [
+          "紫霞起時，萬籟俱寂。",
+          "*長劍斜指地面，一縷紫氣沿劍脊緩緩流動。",
+          "劍招可以學，劍心只能自己養。"
+        ]
+      },
+      "ask": {
+        "紫霞劍衛|明塵|紫霞|紫霞神功": "紫霞不是紫氣，是日出前那一道最乾淨的光。想讀紫霞秘笈，先看你的劍心夠不夠明。",
+        "蒼龍嶺|華山|思過崖|試煉": "蒼龍嶺的風最烈，也最能吹醒執念。碑後藏著舊日劍痕；你既來此，便與我對上三劍。"
+      }
+    }
+  },
+  "spawns": {
+    "smithy": [
+      {
+        "item": "red-blade-iron",
+        "max": 1
+      }
+    ],
+    "xuankong-temple": [
+      {
+        "item": "songyang-bracer-shard",
+        "max": 1
+      }
+    ],
+    "songshan-temple": [
+      {
+        "npc": "songyang-iron-guard",
+        "max": 1
+      }
+    ],
+    "huashan-ridge": [
+      {
+        "npc": "zixia-sword-warden",
+        "max": 1
+      }
+    ]
+  },
+  "lines": {
+    "w-jianghu-side-weapon": {
+      "finalItems": [
+        "w-jianghu/blood-red-blade"
+      ],
+      "steps": {
+        "1": {
+          "title": "鐵鋪取血鐵",
+          "desc": "到臨安打鐵鋪・龍門鏢局（smithy）一角拾取「血紅刀鐵」。",
+          "goal": {
+            "type": "collect",
+            "item": "w-jianghu/red-blade-iron",
+            "count": 1
+          },
+          "done": "你在打鐵鋪的舊鐵堆下摸到一塊暗紅礦鐵，鐵面血紋如活物般微微流動。"
+        },
+        "2": {
+          "title": "龍門覆命",
+          "desc": "把「血紅刀鐵」交給臨安打鐵鋪的薛慶年，請他開爐鑄造血紅刀。",
+          "goal": {
+            "type": "give",
+            "npc": "w-jianghu/smith",
+            "item": "w-jianghu/red-blade-iron"
+          },
+          "done": "薛慶年把血紅刀鐵投入爐火，火色由金轉赤；他掄錘百餘下，一柄血紅刀破爐而出，刀身映著爐火如流動的血。"
+        }
+      }
+    },
+    "w-jianghu-side-armor": {
+      "finalItems": [
+        "w-jianghu/songyang-bracers"
+      ],
+      "steps": {
+        "1": {
+          "title": "懸空寺取片",
+          "desc": "到恆山懸空寺（xuankong-temple）的舊佛座下拾取「嵩陽鐵掌片」。",
+          "goal": {
+            "type": "collect",
+            "item": "w-jianghu/songyang-bracer-shard",
+            "count": 1
+          },
+          "done": "你在古佛座下的積塵中拾起一片鐵掌殘片，掌紋間梵文隱隱流轉。"
+        },
+        "2": {
+          "title": "嵩陽鐵掌",
+          "desc": "到嵩山峻極禪院（songshan-temple），與「嵩陽鐵衛 關鐵山」切磋，贏回完整的嵩陽鐵護手。",
+          "goal": {
+            "type": "duel",
+            "target": "w-jianghu/songyang-iron-guard",
+            "count": 1
+          },
+          "done": "關鐵山收掌後大笑，自佛龕後取出一副完整護手：「掌片認主了。這副嵩陽鐵護手，往後替你擋刀。」"
+        }
+      }
+    },
+    "w-jianghu-side-book": {
+      "finalItems": [
+        "w-jianghu/zixia-manual"
+      ],
+      "steps": {
+        "1": {
+          "title": "蒼龍嶺",
+          "desc": "沿華山思過崖登上蒼龍嶺（huashan-ridge），追尋紫霞歸處的舊碑。",
+          "goal": {
+            "type": "enter",
+            "room": "w-jianghu/huashan-ridge"
+          },
+          "done": "蒼龍嶺上風聲如濤，一位青衫劍客立在舊碑前，劍脊紫氣流轉，正靜靜候你。"
+        },
+        "2": {
+          "title": "紫霞三劍",
+          "desc": "在蒼龍嶺與「紫霞劍衛 明塵」切磋三劍，讓紫霞秘笈重見天日。",
+          "goal": {
+            "type": "duel",
+            "target": "w-jianghu/zixia-sword-warden",
+            "count": 1
+          },
+          "done": "明塵收劍入鞘，一掌拍開舊碑暗格，取出泛黃的《紫霞秘笈》：「紫霞歸處，不在碑下，在拿到它的人心裡。」"
+        }
+      }
+    }
+  }
+};
+  const __line = (id) => {
+    const line = (zoneData.stories || []).find((s) => s.id === id);
+    if (!line) throw new Error('[v79] side story missing: ' + id);
+    return line;
+  };
+  for (const [k, v] of Object.entries(__P.items || {})) {
+    if (zoneData.items[k]) throw new Error('[v79] item already exists: ' + k);
+    zoneData.items[k] = v;
+  }
+  for (const [k, v] of Object.entries(__P.npcs || {})) {
+    if (zoneData.npcs[k]) throw new Error('[v79] npc already exists: ' + k);
+    zoneData.npcs[k] = v;
+  }
+  for (const [roomKey, spawns] of Object.entries(__P.spawns || {})) {
+    const room = zoneData.rooms[roomKey];
+    if (!room) throw new Error('[v79] room missing: ' + roomKey);
+    room.spawns ||= [];
+    for (const entry of spawns) {
+      const id = entry.npc || entry.item;
+      if (!room.spawns.some((s) => (s.npc || s.item) === id)) room.spawns.push(entry);
+    }
+  }
+  for (const [npcKey, asks] of Object.entries(__P.askAdd || {})) {
+    const npc = zoneData.npcs[npcKey];
+    if (!npc) throw new Error('[v79] ask target missing: ' + npcKey);
+    npc.ask ||= {};
+    for (const [topic, ans] of Object.entries(asks)) if (!(topic in npc.ask)) npc.ask[topic] = ans;
+  }
+  for (const [id, patch] of Object.entries(__P.lines || {})) {
+    const line = __line(id);
+    for (const k of ['giver', 'topic', 'intro', 'thanks']) if (k in patch) line[k] = patch[k];
+    const finalItems = patch.finalItems || [];
+    if (finalItems.length) {
+      const s1 = line.steps[1];
+      const s2 = line.steps[2];
+      const old1 = s1.reward || {};
+      const old2 = s2.reward || {};
+      s1.reward = { ...old1, items: [] };
+      delete s1.reward.title;
+      s2.reward = { ...old2, items: [...(old2.items || []), ...finalItems] };
+      if (old1.title && !s2.reward.title) s2.reward.title = old1.title;
+    }
+    for (const [idx, patchStep] of Object.entries(patch.steps || {})) {
+      const st = line.steps[Number(idx)];
+      if (!st) throw new Error('[v79] step missing: ' + id + '#' + idx);
+      Object.assign(st, patchStep);
+    }
+  }
+}
+
 export default zoneData;

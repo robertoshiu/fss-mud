@@ -115,7 +115,7 @@ export const SIM_SECTS = [
     id: 'tianmo', zone: 'w-pili', name: '魔界', force: 'tianmo-xinfa', cat: 'unarmed', weapon: 'w-pili/tianmo-claw', wear: ['w-pili/tianmo-robe'],
     manual: 'w-pili/tianmo-manual', bonusDrops: [{ item: 'w-pili/tianmo-token', chance: 0.15 }],
     moves: ['「魔源心極」', '「天魔掌」', '「萬魔朝宗」', '「血魔爪」'],
-    members: [{ key: 'xuemo', name: '血魔', eng: 'Xuemo', gender: 'male' }, { key: 'yinji', name: '陰姬', eng: 'Yinji', gender: 'female' }],
+    members: [{ key: 'xuemo', name: '血魔', eng: 'Xuemo', gender: 'male' }, { key: 'yinji', name: '陰姬夫人', eng: 'Yinji', gender: 'female' }],
   },
   {
     id: 'shenzu', zone: 'w-pili', name: '天外神族', force: 'jiuxie-yushen', cat: 'blade', weapon: 'w-pili/shenzu-blade', wear: ['w-pili/shenzu-armor'],

@@ -1415,5 +1415,159 @@ const zoneData = {
   ],
 };
 
+// v80：w-lost side 尋寶線多樣化＋重複 Boss 去重＋古神祭壇終戰分流。
+{
+  const allLines = () => [zoneData.story, ...(zoneData.stories || [])].filter(Boolean);
+  const lineOf = (id) => allLines().find((l) => l.id === id);
+  const setLine = (id, patch) => { const l = lineOf(id); if (l) Object.assign(l, patch); };
+  const addSpawn = (roomKey, npcKey) => {
+    const r = zoneData.rooms?.[roomKey];
+    if (!r) return;
+    r.spawns ||= [];
+    if (!r.spawns.some((s) => s && (s.npc === npcKey || s.npc === `w-lost/${npcKey}`))) r.spawns.push({ npc: npcKey, max: 1 });
+  };
+
+  Object.assign(zoneData.items, {
+    'blood-bat-fang': { name: '血蝠獠牙', ids: ['blood bat fang', 'bat fang', '血蝠獠牙', '獠牙'], unit: '枚', type: 'misc', value: 1200, weight: 1, desc: '暗夜血壇裡老血蝠的獠牙，骨質泛著暗紅血光，仍帶著一絲灼熱的血氣；哈伯特說重鑄血蝠魔杖時，少了這枚引子便壓不住杖上的血焰。' },
+    'abyss-iron-plate': { name: '地獄火護心鐵', ids: ['abyss iron plate', 'hellfire plate', '地獄火護心鐵', '護心鐵'], unit: '塊', type: 'misc', value: 1600, weight: 2, desc: '從艾索魔殿熔岩爐底夾出的赤黑鐵片，表面佈滿細密的蜂窩紋，觸手溫熱。哈伯特說，用它墊在盔內，才擋得住惡魔戰盔反噬的獄火。' },
+  });
+
+  Object.assign(zoneData.npcs, {
+    'demon-warden': {
+      name: '魔殿鐵衛 骨鐸', title: '艾索魔殿・戰盔守衛',
+      ids: ['demon warden', 'guduo', '骨鐸', '魔殿鐵衛', '魔殿鐵衛 骨鐸'], gender: 'male', level: 180,
+      desc: '艾索魔殿深處的鐵甲衛士，臉上覆著一張以熔岩冷卻後的黑石磨成的面甲，看不清五官。他原是戴諾帳下最沉默的副將，如今守在惡魔密室最深處，替那頂真正的地獄火戰盔擋住一切來人。',
+      flags: ['elite', 'spar'], skills: { sword: 180, parry: 178, force: 180, dodge: 165, unarmed: 160 },
+      enable: { sword: 'sword', parry: 'parry', force: 'force' }, weapon: 'common/iron-sword',
+      abilities: [
+        { name: '熔鐵重斬', kind: 'damage', mult: 2.4, chance: 0.15, msg: '$N雙臂一沉，$w帶著一線赤紅火光直劈$n的$l，像整座熔爐都被他舉了起來！' },
+        { name: '鐵壁回震', kind: 'busy', rounds: 1, chance: 0.1, msg: '$N橫劍一封，鐵甲的縫隙裡爆出一圈熱浪，$n被震得腳步一亂！' },
+      ],
+      drops: [{ item: 'common/neili-pill', chance: 0.35 }, { item: 'common/jindan-pill', chance: 0.04 }],
+      chat: { chance: 0.03, lines: ['此盔只屬於能活著走出魔殿的人。', '*面甲後傳來沉悶的呼吸聲，像熔岩在地下流動。'] },
+    },
+    'star-warden': {
+      name: '星象守衛 黯星', title: '索丹魔塔・星象頂層守衛',
+      ids: ['star warden', 'anxing', '黯星', '星象守衛', '星象守衛 黯星'], gender: 'male', level: 180,
+      desc: '索丹魔塔星象頂層的守衛，身披一襲繡滿暗星紋的灰藍長袍，手中托著一顆黯淡的水晶球。他曾是尤麗最信任的觀星助手，如今替她守著那冊誰也不許碰的《索丹魔導秘典》，眼神像窗外永不天亮的暗星。',
+      flags: ['elite', 'spar'], skills: { spells: 180, parry: 170, force: 180, dodge: 160, unarmed: 150 },
+      enable: { spells: 'spells', parry: 'parry', force: 'force' },
+      abilities: [
+        { name: '黯星落', kind: 'damage', mult: 2.5, chance: 0.16, msg: '$N托起水晶球，穹頂的暗星忽然亮了一瞬，一道灰藍星芒直貫$n的$l！' },
+        { name: '星圖錯位', kind: 'busy', rounds: 2, chance: 0.1, msg: '$N手指在星圖上一撥，$n只覺四周星光全被挪了位，一時分不清東南西北！' },
+      ],
+      drops: [{ item: 'common/neili-pill', chance: 0.35 }, { item: 'common/jindan-pill', chance: 0.04 }],
+      chat: { chance: 0.03, lines: ['星辰不會說謊，但看星的人會。', '秘典不是誰都能翻的，翻錯了，燒掉的是自己的命。'] },
+    },
+    'ancient-warden': {
+      name: '古神守衛 寂淵', title: '古神封印祭壇・封印守衛',
+      ids: ['ancient warden', 'jiyuan', '寂淵', '古神守衛', '古神守衛 寂淵'], gender: 'male', level: 285,
+      desc: '古神封印祭壇深處的沉默守衛，身形高瘦，披著一襲綴滿青銅封紋的長袍，面上沒有面具，卻像被歲月磨去了所有表情。他不是邪神，而是古神留下看守封印核心的最後一道鎖；千年來，他只在有人踏入封印核心時睜開眼睛。',
+      flags: ['boss', 'spar'], skills: { spells: 285, unarmed: 280, force: 285, dodge: 260, parry: 270 },
+      enable: { spells: 'spells', unarmed: 'unarmed', parry: 'parry', force: 'force' },
+      abilities: [
+        { name: '封神印', kind: 'damage', mult: 2.8, chance: 0.16, charge: true, warn: '$N雙手結出一枚青銅古印，祭壇四壁的封紋同時亮起——他要把你封進這座祭壇！', msg: '$N雙掌推出，青銅古印帶著千年的沉寂壓向$n的$l，封紋如鎖鏈般纏繞而上！' },
+        { name: '寂淵回響', kind: 'aoe', mult: 1.6, chance: 0.12, msg: '$N低聲誦念古神真言，祭壇地面浮現無數符文，沉悶的回響同時撞向四周所有來人！' },
+      ],
+      drops: [{ item: 'common/comet-core', chance: 0.5 }, { item: 'common/neili-pill', chance: 0.4 }],
+      chat: { chance: 0.02, lines: ['封印不可解，只能守。', '你身上沒有邪神的氣息……那為何要踏進核心？', '*青銅封紋在衣袍上微微發亮，像在數著來人的腳步。'] },
+    },
+  });
+
+  addSpawn('sunken-palace-gate', 'demon-warden');
+  addSpawn('royal-library', 'star-warden');
+  addSpawn('ancient-altar-heart', 'ancient-warden');
+
+  setLine('w-lost-side-weapon', {
+    intro: '哈伯特把鐵鎚往砧上一擱，抹了把汗：「索斯那柄血蝠魔杖，杖身原是拜瑞爾聖堂的銀杖，被他嵌上蝙蝠骨，又拿血壇的血養了幾百年。要重鑄它，得用血壇老血蝠的獠牙做引；聖鐘樓的米瑞安手裡還留著一枚。你先去問她。」',
+    steps: [
+      {
+        title: '鐘樓窺壇', desc: '從摩里斯貨棧往東、往北經城門到坎德斯王道，往西進拜瑞爾聖堂遺跡，往上登牧師聖鐘樓，問「米瑞安」血壇的事（ask 米瑞安 about 血壇）。',
+        goal: { type: 'ask', npc: 'w-lost/bell-ringer', topic: '血壇|血蝠魔杖|索斯' },
+        done: '米瑞安握緊聖十字架，從袖中取出一枚暗紅獠牙交給你：「這是血壇裡老血蝠留下的。哈伯特說要重鑄那柄杖，少了它便壓不住血焰。你帶回去給他吧。」',
+        reward: { exp: 6720, pot: 2100, gold: 2100, items: ['w-lost/blood-bat-fang'] },
+      },
+      {
+        title: '血蝠獠牙', desc: '你已從米瑞安手中取得血蝠獠牙；確認身上帶著它（若沒有，可在聖鐘樓再找找）。',
+        goal: { type: 'collect', item: 'w-lost/blood-bat-fang', count: 1 },
+        done: '血蝠獠牙在你掌中微微發燙，暗紅血光與聖堂的燭火互相映照。',
+      },
+      {
+        title: '貨棧覆命', desc: '帶著血蝠獠牙回迪納鎮・摩里斯貨棧，將獠牙交給鐵匠哈伯特（give 哈伯特 血蝠獠牙）。',
+        goal: { type: 'give', npc: 'w-lost/peddler', item: 'w-lost/blood-bat-fang' },
+        done: '哈伯特接過獠牙，投入爐火，拉風箱直到火焰轉成暗紅。他從爐中夾出重鑄好的血蝠魔杖，杖頭蝙蝠骨上的血焰已褪成溫潤的銀紅：「血氣馴了，剩下的看用的人。」',
+        reward: { exp: 40320, pot: 10500, gold: 12180, items: ['w-lost/reliquary-staff'] },
+      },
+    ],
+    finale: '那夜拜瑞爾聖堂的紅燭第一次全數熄滅。鐘樓上的米瑞安說，她聽見後殿傳來一聲很輕的嘆息，像那柄杖終於睡著了。',
+    thanks: '哈伯特敲了敲鐵砧：「下回兵器缺了口，拿來摩里斯貨棧，我替你免費補！」',
+  });
+
+  setLine('w-lost-side-armor', {
+    intro: '羅塔拔出黑鋼闊劍，指著刃口一道缺痕：「這是當年砍在戴諾頭盔上留下的。戴諾倒台後，那頂真正的惡魔戰盔一直由他的副將骨鐸守著；近來他退到坎德斯沉沒王宮的潮汐入口。想破它，先去迪納鎮找鐵匠哈伯特——他替我修過這把劍，也打得出一塊擋得住獄火的護心鐵。」',
+    steps: [
+      {
+        title: '缺口裡的線索', desc: '從光明聖殿密室往南到索丹法師書殿，往西回坎德斯王道，往南經城門到鬼魅森林，再往西進摩里斯貨棧，問「哈伯特」戰盔的事（ask 哈伯特 about 戰盔）。',
+        goal: { type: 'ask', npc: 'w-lost/peddler', topic: '戰盔|惡魔戰盔|缺口' },
+        done: '哈伯特瞇眼回想：「羅塔那道缺口，是被盔上的魔角卡住崩的。那副盔由骨鐸守著，硬闖不得；你先把這塊地獄火護心鐵帶上，墊在胸口，才扛得住盔上的獄火。」他從爐底夾出一塊赤黑鐵片，熱氣逼人。',
+        reward: { exp: 7040, pot: 2200, gold: 2200, items: ['w-lost/abyss-iron-plate'] },
+      },
+      {
+        title: '地獄火護心鐵', desc: '你已從哈伯特手中取得地獄火護心鐵；帶著它往艾索魔殿・惡魔密室去（collect 會自動認列）。',
+        goal: { type: 'collect', item: 'w-lost/abyss-iron-plate', count: 1 },
+        done: '護心鐵貼在胸口，竟像第二層心跳，將四周的熱浪隔在外面。',
+      },
+      {
+        title: '地宮伐魔', desc: '從坎德斯王道往東南到坎德斯沉沒王宮・潮汐入口，與守衛「骨鐸」切磋（duel 骨鐸；fight／切磋）。',
+        goal: { type: 'duel', target: 'w-lost/demon-warden', count: 1 },
+        done: '骨鐸單膝跪地，面甲後的呼吸聲漸漸平息。他伸手卸下胸前的扣環，那頂惡魔戰盔從石座上滑落；盔頂魔角還帶著餘溫，內襯卻冰得像地宮的石頭。',
+        reward: { exp: 42240, pot: 11000, gold: 12760, items: ['w-lost/guard-helm'] },
+      },
+    ],
+    finale: '光明聖殿密室裡，羅塔第一次把那柄缺了口的闊劍掛回牆上。他說那道缺口不必補了，留著，好記得是誰替他還了這筆帳。',
+    thanks: '羅塔用力拍了拍你的肩膀：「戰士公會的大門，永遠為你敞開！」',
+  });
+
+  setLine('w-lost-side-book', {
+    intro: '米瑞安握著聖十字架，神情憂慮：「尤麗把她鑽研多年的禁咒全寫進了一冊《索丹魔導秘典》，地獄火與絕對零度都在裡頭。尤麗失蹤後，星象頂層由她的星象守衛黯星守著，誰也不許靠近。路易曾率騎士強攻那座魔塔，最清楚上頭的情形，你先去密室問他。」',
+    steps: [
+      {
+        title: '騎士舊戰', desc: '從牧師聖鐘樓往下回聖堂中殿，往東到坎德斯王道，再往東進索丹法師書殿、往北到光明聖殿密室，問「路易」魔塔的事（ask 路易 about 魔塔）。',
+        goal: { type: 'ask', npc: 'w-lost/louie', topic: '魔塔|秘典|星象頂層' },
+        done: '路易沉默片刻：「那一仗我帶上去十二個人，只走下來三個。螺旋鐵梯就在書殿裡，往上便是星象頂層。如今守在頂層的是黯星，他手裡那顆水晶球能挪動星光，別被他騙了方向。秘典他從不離身。」',
+      },
+      {
+        title: '星象頂層', desc: '從光明聖殿密室往南到索丹法師書殿，循黯星留下的星圖暗記走入書殿深處（enter 索丹法師書殿）。',
+        goal: { type: 'enter', room: 'w-lost/royal-library' },
+        done: '索丹法師書殿深處的星圖忽然亮了一圈，水晶球在黯星掌中轉了轉，映出你踏進門的身影。',
+      },
+      {
+        title: '黯星守衛', desc: '在索丹魔塔・星象頂層與星象守衛「黯星」切磋（duel 黯星；fight／切磋）。水晶球亮起時他正在引星芒，先穩住腳步再還手。',
+        goal: { type: 'duel', target: 'w-lost/star-warden', count: 1 },
+        done: '黯星手中的水晶球滾落在地，光芒一點點暗下去。他望向窗外的暗星，低聲道：「秘典……終究還是要交給能讀懂它的人。」書頁從他袖中滑出，封面上的星紋微微發亮。',
+        reward: { exp: 44640, pot: 11625, gold: 13485, items: ['w-lost/starfall-grimoire'] },
+      },
+    ],
+    finale: '索丹魔塔頂層的暗星黯淡了幾分。聖鐘樓上，米瑞安為兩位曾經同窗的法師各點了一盞燈，一盞為過去，一盞為將來。',
+    thanks: '米瑞安在胸前劃了個十字：「願光明指引你的每一道咒文。」',
+  });
+
+  // w-lost-palace-edict：最終戰改為古神祭壇的新守衛，讓主線的黑暗邪神保持唯一。
+  {
+    const l = lineOf('w-lost-palace-edict');
+    const i = l?.steps?.findIndex((s) => s.goal?.target === 'w-lost/crownless-king') ?? -1;
+    if (i >= 0) {
+      l.steps[i] = {
+        ...l.steps[i],
+        title: '古神祭壇終戰',
+        desc: '帶著沉沒遺詔踏入古神封印祭壇最深處的封印核心，與古神守衛「寂淵」切磋（duel 寂淵；fight／切磋），問明遺詔與封印的真相。',
+        goal: { type: 'duel', target: 'w-lost/ancient-warden', count: 1 },
+        done: '寂淵雙掌合攏，青銅封紋自衣袍上層層退去。他望著你手中的遺詔良久，終於讓開封印核心前的最後一步：「千年了……終於有人帶著王室的遺詔走到這裡。去吧，封印該由活人來守，不該由我這道舊鎖來鎖。」',
+        reward: { ...(l.steps[i].reward || {}), exp: (l.steps[i].reward?.exp || 0) + 18000, pot: (l.steps[i].reward?.pot || 0) + 4200, gold: (l.steps[i].reward?.gold || 0) + 4200 },
+      };
+    }
+  }
+}
+
 applyRouteFixes('w-lost', zoneData);
 export default zoneData;
