@@ -1,6 +1,8 @@
 // 異界・金庸修真錄（台灣經典 NT 系金庸修真 MUD，由武入道、轉世飛昇）
 
-export default {
+import { applyRouteFixes } from '../route-fixes.js';
+
+const zoneData = {
   id: 'w-xiuzhen',
   name: '異界・金庸修真錄',
   reset: 900,
@@ -1377,3 +1379,6 @@ export default {
     },
   ],
 };
+
+applyRouteFixes('w-xiuzhen', zoneData);
+export default zoneData;

@@ -17,7 +17,7 @@ test('所有可擊殺角色都有依等級帶分配的新防具、既有裝備�
   const npcs = allNpcs(w);
   const killable = npcs.filter(isKillable);
   const nonKill = npcs.filter((p) => !isKillable(p));
-  assert.ok(killable.length > 600, `可擊殺角色 ${killable.length} 位（含 136 模擬玩家）`);
+  assert.ok(killable.length > 600, `可擊殺角色 ${killable.length} 位（含 168 模擬玩家）`);
   assert.ok(nonKill.length > 20, `低階 nokill 居民 ${nonKill.length} 位`);
   for (const p of nonKill) {
     assert.ok(!fullIds(w, p).some((id) => newIds.has(id)), `${p.id} 不能擊殺，不該分配到新防具`);
@@ -51,7 +51,7 @@ test('所有可擊殺角色都有依等級帶分配的新防具、既有裝備�
     });
     assert.ok(cons.length >= 1, `${p.id} 有消耗品或材料掉落`);
   }
-  assert.equal(coveredNew.size, 340, '340 件新防具全部都有可擊殺來源');
+  assert.equal(coveredNew.size, 420, '420 件新防具全部都有可擊殺來源');
   assert.equal(coveredExisting.size, existingIds.size, `全部 ${existingIds.size} 件既有兵器／防具也都有可擊殺來源`);
   assert.ok([...existingIds].every((id) => coveredExisting.has(id)));
 });

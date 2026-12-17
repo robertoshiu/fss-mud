@@ -4,7 +4,7 @@ import { makeWorld, newChar, goto } from './helpers.js';
 
 const strip = (t) => t.replace(/\{[A-Z]+\}/g, '');
 
-test('逍遙派祖師：逍遙子 300、童姥與無崖子 260，可以切磋；珍瓏棋局、琅嬛福地、逍遙谷走得到', async () => {
+test('逍遙派祖師：逍遙子 456、童姥 342 與無崖子 375，可以切磋；珍瓏棋局、琅嬛福地、逍遙谷走得到', async () => {
   const w = makeWorld();
   const seen = new Set(['w-xiake/entry']);
   const queue = ['w-xiake/entry'];
@@ -14,10 +14,10 @@ test('逍遙派祖師：逍遙子 300、童姥與無崖子 260，可以切磋；
   }
   for (const id of ['zhenlong-valley', 'zhenlong-hut', 'wuliang-mountain', 'langhuan', 'xiaoyao-valley']) assert.ok(seen.has(`w-xiake/${id}`), `${id} 走得到`);
   const lv = (id) => w.protos.get(id).level;
-  assert.equal(lv('w-xiake/xiaoyaozi'), 300);
-  assert.equal(lv('w-xiake/tianshan-tonglao'), 260);
-  assert.equal(lv('w-xiake/wuyazi'), 260);
-  assert.equal(lv('w-xiuzhen/sweeping-monk'), 260);
+  assert.equal(lv('w-xiake/xiaoyaozi'), 456);
+  assert.equal(lv('w-xiake/tianshan-tonglao'), 342);
+  assert.equal(lv('w-xiake/wuyazi'), 375);
+  assert.equal(lv('w-xiuzhen/sweeping-monk'), 425);
   for (const id of ['xiaoyaozi', 'wuyazi', 'tianshan-tonglao', 'su-xinghe']) assert.ok(w.protos.get(`w-xiake/${id}`).flags.includes('spar'), `${id} 可以切磋`);
   // 琅嬛福地的帛卷：地上撿得到，情報查得到
   const ground = w.room('w-xiake/langhuan').items().map((o) => o.protoId);
@@ -26,7 +26,7 @@ test('逍遙派祖師：逍遙子 300、童姥與無崖子 260，可以切磋；
   goto(w, c.player, 'w-xiake/entry');
   assert.match(strip(await c.cmd('intel 北冥')), /琅嬛福地/);
   goto(w, c.player, 'w-xiake/xiaoyao-valley');
-  assert.match(strip(await c.cmd('look 逍遙子')), /等級 300/);
+  assert.match(strip(await c.cmd('look 逍遙子')), /等級 456/);
 });
 
 test('北冥神功：琅嬛福地的帛卷學得會，打中敵人吸取內力、提升內力上限；凌波微步加閃避', async () => {
@@ -59,11 +59,11 @@ test('北冥神功：琅嬛福地的帛卷學得會，打中敵人吸取內力�
   assert.equal(w.content.skills['lingbo-weibu'].dodgeBonus > 1, true);
 });
 
-test('李秋水 220、段譽 200；賞善罰惡第 9 步改打烏老大', () => {
+test('李秋水 310、段譽 342；賞善罰惡第 9 步改打烏老大', () => {
   const w = makeWorld();
-  assert.equal(w.protos.get('w-xiake/li-qiushui').level, 220);
+  assert.equal(w.protos.get('w-xiake/li-qiushui').level, 310);
   assert.ok(!w.protos.get('w-xiake/li-qiushui').flags.includes('aggressive'), '李秋水不主動攻擊');
-  assert.equal(w.protos.get('w-xiake/duan-yu').level, 200);
+  assert.equal(w.protos.get('w-xiake/duan-yu').level, 342);
   const step = w.d.story.lines.get('w-xiake-shanfa').steps[8];
   assert.equal(step.goal.target, 'w-xiake/wu-laoda');
 });

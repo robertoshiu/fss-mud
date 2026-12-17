@@ -7,6 +7,7 @@
 // 這個檔案產生一個沒有房間的區域「sim」：NPC 原型與新的內功秘笈都放在這裡。
 
 import { SIM_GEAR } from './sect-gear.js';
+import { EXTRA_SIM_SECTS } from './extra-sects.js';
 
 const SIM_NOTE = '（這是一位模擬玩家：inspect 可以查看完整狀態與可掉落物品。不會主動攻擊你。）';
 
@@ -277,7 +278,7 @@ export const SIM_SECTS = [
     moves: ['「封山劍法」', '「玄蘇劍氣」', '「松濤不絕」', '「封山鎖雲」'], mem: [['柳明', 'm'], ['林遠', 'm']] },
   { id: 'baixiang', zone: 'w-eastern', name: '白象寺', force: 'baixiang-force', cat: 'unarmed', weapon: 'w-eastern/baixiang-beads', wear: ['w-eastern/baixiang-kasaya'],
     manual: 'w-eastern/baixiang-manual', bonusDrops: [{ item: 'w-eastern/baixiang-token', chance: 0.15 }],
-    moves: ['「白象點頭」', '「佛光掌」', '「象鼻捲雲」', '「白象推山」'], mem: [['無相', 'm'], ['無我', 'm']] },
+    moves: ['「白象點頭」', '「佛光掌」', '「象鼻捲雲」', '「白象推山」'], mem: [['無相子', 'm'], ['無我', 'm']] },
   { id: 'jiangjin', zone: 'w-dream', name: '江津武館', force: 'yongchun-force', cat: 'unarmed', weapon: 'w-dream/jiangjin-gloves', wear: ['w-dream/jiangjin-uniform'],
     manual: 'w-dream/jiangjin-manual', bonusDrops: [{ item: 'w-dream/jiangjin-token', chance: 0.15 }],
     moves: ['「攤手」', '「膀手」', '「日字衝拳」', '「黐手連環」'], mem: [['梁小虎', 'm'], ['陳阿九', 'm']] },
@@ -317,6 +318,25 @@ export const SIM_SECTS = [
 ];
 
 // 新的內功秘笈（沒有固定出處，由模擬玩家掉落）
+// ---------- 78 門派擴充：新增 15 個門派的模擬玩家＋星際賞金獵人團（共 +16 團） ----------
+SIM_SECTS.push(...EXTRA_SIM_SECTS);
+for (const s of EXTRA_SIM_SECTS) if (s.zone === 'capital') { s.zones = HOME; s.levels = [5, 100]; }
+
+// 7 個原本只有模擬玩家的門派轉正：改用正式門派的內功、兵器、防裝、秘笈與信物掉落（SIM_GEAR 已存在）。
+const CONVERTED_SIM_INFO = {
+  emei: 'emei-force', kongtong: 'kongtong-force', baituo: 'nilian-jiuyin', xingxiu: 'huagong-dafa',
+  shenlong: 'shenlong-force', dali: 'dali-force', xueshan: 'xueshan-force',
+};
+for (const [id, force] of Object.entries(CONVERTED_SIM_INFO)) {
+  const s = SIM_SECTS.find((x) => x.id === id);
+  if (!s) continue;
+  s.force = force;
+  s.weapon = `w-xiake/${id}-weapon`;
+  s.wear = [`w-xiake/${id}-robe`];
+  s.manual = `w-xiake/${id}-manual`;
+  s.bonusDrops = [{ item: `w-xiake/${id}-token`, chance: 0.15 }];
+}
+
 const MANUALS = {
   'luohan-manual': ['《羅漢伏魔神功》秘本', ['luohan manual', 'book', '羅漢伏魔神功'], 'luohan-fumo', '少林寺羅漢堂代代相傳的行氣經脈圖，與俠客島十八泥人身上的圖形如出一轍。'],
   'yunv-manual': ['《玉女心經》抄本', ['yunv manual', 'book', '玉女心經'], 'yunv-xinjing', '古墓派的內功心經，開篇便是「十二少、十二多」的養生正訣，字跡清麗。'],

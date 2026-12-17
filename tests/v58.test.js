@@ -15,10 +15,10 @@ test('風雲城可拜師門依正反派重整：六派（正派 中華閣／無�
   const S = w.d.skills;
   assert.deepEqual(w.validate(), [], '世界驗證乾淨');
   const fy = Object.entries(FAMILIES).filter(([, f]) => f.world === '風雲城');
-  assert.equal(fy.length, 6, '風雲城六個可拜師門');
+  assert.equal(fy.length, 8, '風雲城八個可拜師門（原六派＋拜劍山莊、金錢幫）');
   assert.deepEqual(Object.fromEntries(fy.map(([id, f]) => [id, f.alignment])), {
-    tianxia: '反派', wushuang: '正派', jinshi: '中立', zhonghua: '正派', wushen: '反派', tianmen: '反派',
-  }, '六派正反派／中立組成');
+    tianxia: '反派', wushuang: '正派', jinshi: '中立', zhonghua: '正派', wushen: '反派', tianmen: '反派', baijian: '正派', jinqian: '反派',
+  }, '八派正反派／中立組成');
   for (const [id, name, force, home] of [
     ['zhonghua', '中華閣', 'zhonghua-force', 'w-fengyun/zhonghua-pavilion'],
     ['wushen', '無神絕宮', 'bumie-jinshen', 'w-fengyun/wushen-palace'],
@@ -39,16 +39,16 @@ test('風雲城可拜師門依正反派重整：六派（正派 中華閣／無�
   const fyMasters = [...w.protos.values()].filter((p) => p.master && FAMILIES[p.master.family]?.world === '風雲城' && !p.master.public);
   const masters = fyMasters.filter((p) => p.master.rank === 1);
   const rank2 = fyMasters.filter((p) => p.master.rank === 2);
-  assert.equal(masters.length, 6, '風雲城六位 rank1 入門師父（六派各一位）');
-  assert.equal(rank2.length, 6, '風雲城六位 rank2 掌門（無名、絕無神、帝釋天、雄霸、劍聖、查雄）');
+  assert.equal(masters.length, 8, '風雲城八位 rank1 入門師父（八派各一位）');
+  assert.equal(rank2.length, 8, '風雲城八位 rank2 掌門（無名、絕無神、帝釋天、雄霸、劍聖、查雄＋拜劍、金錢幫）');
   const byFam = Object.fromEntries(masters.map((p) => [p.master.family, p]));
   const byFam2 = Object.fromEntries(rank2.map((p) => [p.master.family, p]));
-  assert.deepEqual(Object.keys(byFam).sort(), ['jinshi', 'tianmen', 'tianxia', 'wushen', 'wushuang', 'zhonghua']);
-  assert.deepEqual(Object.keys(byFam2).sort(), ['jinshi', 'tianmen', 'tianxia', 'wushen', 'wushuang', 'zhonghua']);
+  assert.deepEqual(Object.keys(byFam).sort(), ['baijian', 'jinqian', 'jinshi', 'tianmen', 'tianxia', 'wushen', 'wushuang', 'zhonghua']);
+  assert.deepEqual(Object.keys(byFam2).sort(), ['baijian', 'jinqian', 'jinshi', 'tianmen', 'tianxia', 'wushen', 'wushuang', 'zhonghua']);
   for (const [family, npcId, name, lv] of [
-    ['zhonghua', 'w-fengyun/wu-ming', '無名', 200],
-    ['wushen', 'w-fengyun/jue-wushen', '絕無神', 180],
-    ['tianmen', 'w-fengyun/di-shitian', '帝釋天', 220],
+    ['zhonghua', 'w-fengyun/wu-ming', '無名', 370],
+    ['wushen', 'w-fengyun/jue-wushen', '絕無神', 355],
+    ['tianmen', 'w-fengyun/di-shitian', '帝釋天', 400],
   ]) {
     assert.equal(byFam2[family].id, npcId);
     assert.equal(byFam2[family].name, name);
@@ -352,7 +352,7 @@ test('門派規模加拜：苦境武林、俠客古道、風雲城各可拜兩�
   // help / 提示都說明三個加拜世界與 13 門上限。
   const help = strip(await cmd('help family'));
   assert.match(help, /十個區域、五十六個師門/);
-  assert.match(help, /風雲城（6）/);
+  assert.match(help, /風雲城（8）/);
   assert.match(help, /正派 中華閣、無雙城/);
   assert.match(help, /反派 天下會、無神絕宮、天門/);
   assert.match(help, /苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位/);

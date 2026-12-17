@@ -54,7 +54,7 @@ test('高階師門目標 180–300、懸賞 218–300 的資料與覆蓋', () =>
   const highTargetSet = new Set(HIGH_TARGETS);
   const targets = SECT_TARGETS.filter((t) => highTargetSet.has(t.target));
   assert.equal(targets.length, HIGH_TARGETS.length, '17 筆高階師門目標都在 SECT_TARGETS');
-  assert.equal(SECT_TARGETS.length, 109, '原 92 + 新 17');
+  assert.equal(SECT_TARGETS.length, 139, '原 92 + 高階 17 + 459 重構 30');
   for (const t of targets) {
     const proto = w.protos.get(t.target);
     assert.ok(proto && proto.kind === 'npc', `${t.target} 存在`);
@@ -79,7 +79,7 @@ test('高階師門目標 180–300、懸賞 218–300 的資料與覆蓋', () =>
   const highBountySet = new Set(HIGH_BOUNTIES);
   const bounties = BOUNTIES.filter((b) => highBountySet.has(b.target));
   assert.equal(bounties.length, HIGH_BOUNTIES.length, '13 筆高階懸賞都在 BOUNTIES');
-  assert.equal(BOUNTIES.length, 73, '原 60 + 新 13');
+  assert.equal(BOUNTIES.length, 106, '原 60 + 高階 13 + 459 重構 33');
   for (const b of bounties) {
     const proto = w.protos.get(b.target);
     assert.ok(proto && proto.kind === 'npc', `${b.target} 存在`);

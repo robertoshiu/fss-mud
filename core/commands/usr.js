@@ -4,6 +4,7 @@ import { Player } from '../entity.js';
 import { REALMS, ORIGINS } from '../realms.js';
 import { bar, pad, fmtNum } from '../text.js';
 import { WIZ_NAMES } from '../daemons/rank.js';
+import { EXTRA_FAMILY_DESC } from '../content/extra-sects.js';
 
 const GIFTS = [['str', '膂力'], ['int', '悟性'], ['con', '根骨'], ['dex', '身法']];
 
@@ -148,6 +149,11 @@ export default [
           byFamily.set(f, e);
         }
         let extra = '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';
+        // 78 門派擴充的 22 個新門派（7 個轉正＋15 個新門派）另有完整簡介；靜態 help 已收錄原有 56 派。
+        for (const [id, desc] of Object.entries(EXTRA_FAMILY_DESC)) {
+          extra += `{HIY}${w.d.rank.familyName(id)}{NOR}\n${desc}\n`;
+        }
+        extra += '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';
         for (const [id, e] of byFamily) {
           extra += `  ${pad(w.d.rank.familyName(id), 14)}${e.r1.join('、')} → ${e.r2.join('、') || '（尚無）'}\n`;
         }

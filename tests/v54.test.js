@@ -5,12 +5,12 @@ import { makeWorld, newChar, goto } from './helpers.js';
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 
 const MAIN = [
-  ['w-fengyun/xiongba', '雄霸', 160],
-  ['w-fengyun/nie-feng', '聶風', 120],
-  ['w-fengyun/bu-jingyun', '步驚雲', 120],
-  ['w-fengyun/kongci', '孔慈', 100],
-  ['w-fengyun/duanlang', '斷浪', 120],
-  ['w-fengyun/youruo', '幽若', 110],
+  ['w-fengyun/xiongba', '雄霸', 300],
+  ['w-fengyun/nie-feng', '聶風', 240],
+  ['w-fengyun/bu-jingyun', '步驚雲', 242],
+  ['w-fengyun/kongci', '孔慈', 170],
+  ['w-fengyun/duanlang', '斷浪', 232],
+  ['w-fengyun/youruo', '幽若', 165],
 ];
 
 test('天下會主要角色：雄霸、聶風、步驚雲等加入風雲城，招式、裝備與風雲堂齊備', () => {
@@ -18,7 +18,7 @@ test('天下會主要角色：雄霸、聶風、步驚雲等加入風雲城，�
   const S = w.d.skills;
   assert.deepEqual(w.validate(), [], '世界驗證乾淨');
 
-  // 人物與等級：天下會由雄霸（160）領軍，聶風／步驚雲／斷浪 120，秦霜仍在南城門接引。
+  // 人物與等級（原作戰力重構）：天下會由雄霸（300）領軍，聶風 240／步驚雲 242／斷浪 232，秦霜仍在南城門接引。
   for (const [id, name, level] of MAIN) {
     const p = w.protos.get(id);
     assert.ok(p, `${name}存在`);
@@ -39,7 +39,7 @@ test('天下會主要角色：雄霸、聶風、步驚雲等加入風雲城，�
   const xb = w.protos.get('w-fengyun/xiongba');
   for (const art of ['sanfen-guiyuan', 'paiyun-zhang', 'tianshuang-quan', 'fengshen-tui']) {
     assert.ok(S.def(art), `${S.name(art)} 定義存在`);
-    assert.equal(xb.skills[art], 160, `雄霸會 ${S.name(art)}`);
+    assert.equal(xb.skills[art], 300, `雄霸會 ${S.name(art)}`);
   }
   assert.deepEqual(xb.enable, { force: 'sanfen-guiyuan', unarmed: 'paiyun-zhang', parry: 'paiyun-zhang', dodge: 'fengshen-tui' });
   assert.deepEqual(xb.abilities.map((a) => a.name), ['排雲掌', '天霜拳', '風神腿', '三分歸元氣']);

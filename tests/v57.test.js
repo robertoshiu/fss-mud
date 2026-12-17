@@ -120,13 +120,13 @@ test('戰鬥與武功面板的絕招用「招式類別」頁籤選擇；快捷�
   }
 });
 
-test('洪七公等級和郭靖相同（皆 200 級）；文件與範例不再把洪七公當低階師父', async () => {
+test('洪七公等級和郭靖相同（皆 340 級）；文件與範例不再把洪七公當低階師父', async () => {
   const w = makeWorld();
   const hong = w.protos.get('w-xiake/hong-qigong');
   const guo = w.protos.get('w-xiake/guojing');
   assert.ok(hong && guo);
-  assert.equal(hong.level, 200);
-  assert.equal(guo.level, 200);
+  assert.equal(hong.level, 340);
+  assert.equal(guo.level, 340);
   assert.equal(hong.level, guo.level, '洪七公與郭靖同等級');
   assert.equal(w.d.skills.power(hong), w.d.skills.power(guo), '兩人實力同級');
   assert.ok(hong.master && hong.master.family === 'gaibang', '洪七公仍是丐幫師父');

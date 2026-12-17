@@ -82,6 +82,8 @@ test('新的劇情獎勵與掉寶在當地穿得上', () => {
   const I = w.d.items;
   for (const id of ['huashan-sword', 'yitian-sword', 'golden-wheel', 'bone-claw', 'red-whisk']) {
     const it = w.clone(`w-xiake/${id}`);
-    assert.ok(I.reqRealm(it) <= 3, `${id} 最多金丹`);
+    // 五絕／華山論劍線已依原作戰力重構升到 325–342 級，獎勵「論劍青鋒」來源等級 325 → 元嬰（4）；
+    // 其餘獎勵仍在金丹（3）以內。玩家走到當地劇情時已可穿。
+    assert.ok(I.reqRealm(it) <= (id === 'huashan-sword' ? 4 : 3), `${id} 可在當地穿上（最多${id === 'huashan-sword' ? '元嬰' : '金丹'}）`);
   }
 });

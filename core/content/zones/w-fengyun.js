@@ -1,4 +1,6 @@
-export default {
+import { applyRouteFixes } from '../route-fixes.js';
+
+const zoneData = {
   id: 'w-fengyun',
   name: '異界・風雲再起',
   reset: 900,
@@ -2211,3 +2213,6 @@ export default {
     }
   ],
 };
+
+applyRouteFixes('w-fengyun', zoneData);
+export default zoneData;

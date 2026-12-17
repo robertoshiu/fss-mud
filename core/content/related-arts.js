@@ -987,7 +987,7 @@ export const RELATED_BOOKS = {
   "xiaoli-feidao": { id: "w-fengyun/xiaoli-feidao-manual", name: "《小李飛刀》刀譜", skillName: "小李飛刀", desc: "小李探花李尋歡的飛刀手記，刀無虛發、例不虛發；頁間夾著一柄薄如蟬翼的木雕小刀。" },
   "lingxi-yizhi": { id: "w-fengyun/lingxi-yizhi-manual", name: "《靈犀一指》指法", skillName: "靈犀一指", desc: "陸小鳳靈犀一指的指法圖譜，能夾天下兵刃；圖旁畫著他笑嘻嘻的側臉與兩根手指。" },
   "tiezhang-gong": { id: "w-xiake/tiezhang-gong-manual", name: "《鐵掌功》掌訣", skillName: "鐵掌功", desc: "鐵掌幫幫主上官劍南所傳的掌法要訣，掌力雄渾可裂石碎碑；頁面帶著經年累月的掌印。" },
-  "emei-jianfa": { id: "w-xiake/emei-jianfa-manual", name: "《峨嵋劍法》劍譜", skillName: "峨嵋劍法", desc: "峨嵋派歷代女弟子演練的劍譜，劍勢輕靈中藏著金頂雲海之氣；扉頁有「滅絕」二字的朱印。" },
+  "emei-jianfa": { id: "w-xiake/emeijianfa-manual", name: "《峨嵋劍法》劍譜", skillName: "峨嵋劍法", desc: "峨嵋派歷代女弟子演練的劍譜，劍勢輕靈中藏著金頂雲海之氣；扉頁有「滅絕」二字的朱印。" },
   "jinding-mianzhang": { id: "w-xiake/jinding-mianzhang-manual", name: "《金頂綿掌》掌譜", skillName: "金頂綿掌", desc: "峨嵋金頂綿掌的掌譜，看似綿軟無力、實則綿裡藏針；頁側小字註明「以柔克剛，後發先至」。" },
 };
 

@@ -7,12 +7,15 @@
 //   installSects(zones)  把師父掛到 NPC、新 NPC 放進房間生怪、補 ask['拜師|入門|加入']（師父不再 nokill）
 // 由 core/content/index.js 在載入內容時呼叫；idempotent，重複呼叫不會重複生怪或重複掛師父。
 
-import { FAMILIES } from '../realms.js';
 import skills from './skills.js';
-import { SECT_LORE, NEW_NPC_LORE } from './sect-lore.js';
+import { FAMILY_DESC, SECT_LORE, NEW_NPC_LORE } from './sect-lore.js';
 import { SECT_ARTS, MASTER_ARTS } from './sect-arts.js';
 import { RANK2_PLAN, STAR_RANK2_ARTS } from './rank2-plan.js';
 import { RELATED_ARTS, NPC_ARTS } from './related-arts.js';
+import {
+  EXTRA_SECT_FAMILIES, EXTRA_FAMILY_DESC, EXTRA_SECT_LORE, EXTRA_SECT_SCHOOLS,
+  EXTRA_SECT_ARTS, EXTRA_SECT_MASTERS,
+} from './extra-sects.js';
 
 // 舊 13 派（星團 4 派＋舊異界 9 派）的名稱與內功：不從 realms.js import，避免與 realms→sects 的循環 import
 // 在單機 bundle 的 CommonJS 轉換下拿到 undefined。新 43 派仍用 SECT_FAMILIES。
@@ -28,6 +31,15 @@ const OLD_FAMILY_INFO = {
 
 // 新特殊功夫先併進 skills，installSects 與 world 都看得到（既有功夫不覆蓋）。
 for (const [id, def] of Object.entries(SECT_ARTS)) if (!skills[id]) skills[id] = def;
+
+// 78 門派擴充（22 個新門派）：武功與簡介／問答先併入共用資料；門派／師父／計畫在下方 SECT_* 定義後併入。
+for (const [id, def] of Object.entries(EXTRA_SECT_ARTS)) {
+  if (!skills[id]) skills[id] = def;
+  // 新內功比照既有 43 派：只放進 skills（不列在 SECT_ARTS，SECT_ARTS 僅收特殊招式）。
+  if (!def.cats?.includes('force') && !SECT_ARTS[id]) SECT_ARTS[id] = def;
+}
+Object.assign(FAMILY_DESC, EXTRA_FAMILY_DESC);
+Object.assign(SECT_LORE, EXTRA_SECT_LORE);
 for (const [id, def] of Object.entries(RELATED_ARTS)) if (!skills[id]) skills[id] = def;
 
 const ART_BASIC_CATS = ['force', 'sword', 'blade', 'whip', 'staff', 'unarmed', 'dodge', 'parry', 'spells', 'literate', 'pilot'];
@@ -500,6 +512,12 @@ export const SECT_MASTERS = [
     },
   },
 ];
+
+// ---------- 78 門派擴充：7 個既有模擬玩家門派轉正＋15 個新門派（EXTRA_SECT_*）----------
+// 新門派 rank1 師父由 installSects 建立；rank2 由 RANK2_PLAN（rank2-plan.js 已併入 EXTRA_RANK2_PLAN）建立。
+Object.assign(SECT_FAMILIES, EXTRA_SECT_FAMILIES);
+Object.assign(SECT_SCHOOLS, EXTRA_SECT_SCHOOLS);
+SECT_MASTERS.push(...EXTRA_SECT_MASTERS);
 
 // ---------- 二階掌門計畫（RANK2_PLAN）----------
 // 52 個原本只有 rank1 的門派：P 由原掌門升 rank2、rank1 換人／新增大弟子；A 由既有角色任 rank2；

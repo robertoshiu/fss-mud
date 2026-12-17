@@ -9,6 +9,7 @@
 import { SECT_GEAR } from './sect-gear.js';
 import { RELATED_ITEMS } from './related-arts.js';
 import { RANK2_PLAN } from './rank2-plan.js';
+import { EXTRA_SECT_ITEMS } from './extra-sects.js';
 
 export const SECT_ITEMS = {
   // ============================================================
@@ -2209,7 +2210,7 @@ export const SECT_ITEMS = {
 
 // 65 個模擬玩家團體各 2 雙護手、2 雙靴與 1 件配飾（325 件）；由 sect-gear.js 產生資料，
 // 併入 SECT_ITEMS 後與其他門派物品一起注入各區域，並配給模擬玩家（見 sims.js 的 SIM_GEAR）。
-Object.assign(SECT_ITEMS, SECT_GEAR, RELATED_ITEMS);
+Object.assign(SECT_ITEMS, SECT_GEAR, RELATED_ITEMS, EXTRA_SECT_ITEMS);
 
 // 53 位 rank 1、非 public 入門師父的裝備（key 是完整 NPC id）。
 // 新 NPC（newNpc: true）三件全上；既有師父只補缺：

@@ -12,10 +12,13 @@ async function hero(w, lv = 90) {
   return { c, p };
 }
 
-test('112 位師父（含二階掌門）都沒有 nokill；可以動手、可以擊殺', async () => {
+test('全部師父（含二階掌門）都沒有 nokill；可以動手、可以擊殺', async () => {
   const w = makeWorld();
   const masters = [...w.protos.values()].filter((p) => p.master && !p.master.public);
-  assert.equal(masters.length, 112);
+  // sects78 擴充後為 78 派 ×（rank1＋rank2）＝156 位；以實際門派數動態核對，不再硬寫 112。
+  const famCount = new Set(masters.map((m) => m.master.family)).size;
+  assert.equal(famCount, 78, '78 個可拜師門派');
+  assert.equal(masters.length, famCount * 2, '每派 rank1＋rank2 兩位師父');
   for (const m of masters) assert.ok(!(m.flags || []).includes('nokill'), `${m.id} 沒有 nokill`);
 
   const c = await newChar(w);

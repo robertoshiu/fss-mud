@@ -326,7 +326,9 @@ export class Npc extends Living {
     this.charging = null;
     this.enraged = 1;
     this.bonusJing = L * 3;
-    this.realm = L >= 200 ? 5 : L >= 120 ? 4 : L >= 80 ? 3 : L >= 45 ? 2 : L >= 20 ? 1 : 0;
+    // NPC 的境界依等級換算；高階對應新九階（煉虛／合體／大乘以原始經驗曲線 cbrt(exp*10) 的門檻換算）。
+    // 292≈cbrt(2,500,000×10)、368≈cbrt(5,000,000×10)、448≈cbrt(9,000,000×10)。
+    this.realm = L >= 448 ? 8 : L >= 368 ? 7 : L >= 292 ? 6 : L >= 200 ? 5 : L >= 120 ? 4 : L >= 80 ? 3 : L >= 45 ? 2 : L >= 20 ? 1 : 0;
     if (proto.master) this.family = proto.master.family;
     this.home = null;
     this.chat = proto.chat || null;

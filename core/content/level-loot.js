@@ -6,16 +6,58 @@
 import { SECT_GEAR } from './sect-gear.js';
 
 export const BAND_SIZE = 40;
-export const BAND_COUNT = 5; // 0:<40、1:40-79、2:80-119、3:120-159、4:160+
+// 7 個掉落 tier（1–7）：0:<40、1:40-79、2:80-119、3:120-159、4:160-299、
+// 5:300-399（傳說）、6:400+（神話）。tier 6/7 是 459 級重構新增的高階掉落帶；
+// bandOf 回傳 0-based band index（tierOf 回傳 1-based tier 編號）。
+export const BAND_COUNT = 7;
+export const LOOT_TIERS = Object.freeze([
+  { band: 0, tier: 1, id: 'common', name: '普通', min: 0, max: 39 },
+  { band: 1, tier: 2, id: 'uncommon', name: '進階', min: 40, max: 79 },
+  { band: 2, tier: 3, id: 'rare', name: '精良', min: 80, max: 119 },
+  { band: 3, tier: 4, id: 'epic', name: '稀有', min: 120, max: 159 },
+  { band: 4, tier: 5, id: 'hero', name: '英雄', min: 160, max: 299 },
+  { band: 5, tier: 6, id: 'legend', name: '傳說', min: 300, max: 399 },
+  { band: 6, tier: 7, id: 'mythic', name: '神話', min: 400, max: Infinity },
+]);
 export const NEW_GEAR_CHANCE = 0.35;
 export const EXISTING_GEAR_CHANCE = 0.3;
 export const CONSUMABLE_CHANCE = 0.45;
 
 export function bandOf(level) {
-  return Math.max(0, Math.min(BAND_COUNT - 1, Math.floor((Math.max(1, Number(level) || 1)) / BAND_SIZE)));
+  const lv = Math.max(1, Number(level) || 1);
+  if (lv >= 400) return 6;
+  if (lv >= 300) return 5;
+  return Math.max(0, Math.min(4, Math.floor(lv / BAND_SIZE)));
 }
 
-const REQ_LEVEL = { mortal: 0, lianqi: 20, zhuji: 50, jindan: 85, yuanying: 120, huashen: 160 };
+export function tierOf(level) {
+  return LOOT_TIERS[bandOf(level)].tier;
+}
+
+export function lootTierOf(level) {
+  return LOOT_TIERS[bandOf(level)];
+}
+
+const REQ_LEVEL = {
+  mortal: 0, lianqi: 20, zhuji: 50, jindan: 85, yuanying: 120, huashen: 160,
+  lianxu: 220, heti: 300, daxing: 400,
+};
+
+// 既有 SECT_GEAR 的 dropLevel 只到 126（把手／靴子／配飾）。為了讓 L300+ 的傳說與 L400+ 的神話
+// 掉落帶也有真正的防具來源，沿用既有資料不改檔，把一部分高階防具的「建議等級」提升到新帶位：
+//   * band 4（160–299，英雄）：8 件原 dropLevel 126 的防具 → 170–240
+//   * band 5（300–399，傳說）：20 件原 band 2 的防具 → 310–386
+//   * band 6（400+，神話）：15 件原 band 2 的防具 → 410–452
+// 以 SECT_GEAR 物品名稱對照（clone 後名稱相同也有效）；其餘防具維持原 dropLevel。
+const HIGH_GEAR_LEVELS = new Map();
+{
+  const entries = Object.entries(SECT_GEAR).sort(([a], [b]) => a.localeCompare(b));
+  const band3 = entries.filter(([, it]) => it.dropLevel >= 120 && it.dropLevel <= 159);
+  const band2 = entries.filter(([, it]) => it.dropLevel >= 80 && it.dropLevel <= 119);
+  band3.slice(0, 8).forEach(([, it], i) => HIGH_GEAR_LEVELS.set(it.name, 170 + i * 10));
+  band2.slice(0, 20).forEach(([, it], i) => HIGH_GEAR_LEVELS.set(it.name, 310 + i * 4));
+  band2.slice(20, 35).forEach(([, it], i) => HIGH_GEAR_LEVELS.set(it.name, 410 + i * 3));
+}
 
 function statLevel(it) {
   if (it.weapon) return Math.min(180, Math.max(5, Math.round((it.weapon.damage || 5) * 3.2)));
@@ -25,6 +67,8 @@ function statLevel(it) {
 
 // 裝備的建議等級：新防具用生成時標好的 dropLevel；既有裝備依 req.realm、兵器傷害／防具護甲換算。
 export function gearLevel(it) {
+  const high = HIGH_GEAR_LEVELS.get(it?.name);
+  if (Number.isFinite(high)) return high;
   if (Number.isFinite(it?.dropLevel)) return it.dropLevel;
   const req = REQ_LEVEL[it?.req?.realm];
   return Math.max(req || 0, statLevel(it || {}));
@@ -44,6 +88,8 @@ const CONSUMABLES = {
   2: ['common/neili-pill', 'common/jing-pill', 'common/fine-hide', 'common/salve'],
   3: ['common/jindan-pill', 'common/neili-pill', 'common/jing-pill', 'common/rare-hide'],
   4: ['common/yuanying-fruit', 'common/comet-core', 'common/jindan-pill', 'common/rare-hide', 'common/neili-pill'],
+  5: ['common/comet-core', 'common/yuanying-fruit', 'common/jindan-pill', 'common/rare-hide', 'common/neili-pill'],
+  6: ['common/comet-core', 'common/yuanying-fruit', 'common/jindan-pill', 'common/rare-hide', 'common/neili-pill'],
 };
 
 const fullRef = (zoneId, ref) => (String(ref).includes('/') ? String(ref) : `${zoneId}/${ref}`);

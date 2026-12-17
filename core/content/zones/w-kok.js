@@ -1,6 +1,8 @@
 // 異界・萬王之王（King of Kings / KOK MUD，坦格拉美亞大陸）
 
-export default {
+import { applyRouteFixes } from '../route-fixes.js';
+
+const zoneData = {
   id: 'w-kok',
   name: '異界・萬王之王',
   reset: 900,
@@ -1073,3 +1075,6 @@ export default {
     },
   ],
 };
+
+applyRouteFixes('w-kok', zoneData);
+export default zoneData;

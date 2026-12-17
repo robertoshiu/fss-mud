@@ -155,8 +155,19 @@ master: {
 | 金丹 | +50% | +25% | 1.25 |
 | 元嬰 | +70% | +35% | 1.35 |
 | 化神 | +90% | +45% | 1.45 |
+| 煉虛 | +110% | +55% | 1.55 |
+| 合體 | +130% | +65% | 1.65 |
+| 大乘 | +160% | +80% | 1.80 |
 
 只套玩家（NPC 維持以等級為準的平衡）；`attrs` 仍存基礎值，`Living.attr(k)`／`effAttrs()` 即時換算有效屬性，`score` 會顯示加成。**所有屬性**包含五維以及氣血、精神、內力、食物、飲水：`Living.realmFactor` = 1 + `attrBonus`，`maxHp`／`maxJing`／`maxFood`／`maxWater` 以凡人基準（基礎五維、基礎內功有效等級、`bonusHp`／`bonusJing`、裝備氣血詞綴；不再加上 `REALMS[realm].hp/jing`）乘 `realmFactor`；`maxNeili` 以基礎丹田上限 `maxNeiliBase` 乘 `realmFactor`（`maxNeili` 是有效上限，`maxNeiliBase` 是打坐與存檔用的基礎值；存檔的 `maxNeili` 存基礎值，避免讀檔重複加成）。突破成功會補滿氣血、精神、內力、食物、飲水。基本功夫加成作用在 `skills.basicEff`（有效等級的基本功部分），特殊功夫不乘；`cap()` 用有效悟性與 `mult`。`tests/v42.test.js` 與 `tests/v47.test.js` 會檢查。
+
+**459 級重構（九階）**：`REALMS` 由 6 階擴為 9 階；煉虛（exp 2,500,000、mult 1.55）、合體（5,000,000、1.65）、大乘（9,000,000、1.80）的 `basicBonus` 仍為 `mult - 1`，`attrBonus` 依既有「兩倍 basicBonus」趨勢為 1.10／1.30／1.60。`cap()` 與 `power()` 公式不變；`cbrt(exp*10+1000)` 的 raw 459 級參考 exp 約 9,670,257（大乘門檻 9,000,000 的 raw 約 448）。新三階沿用 `huashen`（彗星核晶）與 `common/star-tribulation`（星劫），因此突破流程不需新增物品或天劫；NPC 的境界換算在 `core/entity.js` 依等級 292／368／448 對應煉虛／合體／大乘。師門稱號在六個原有 ranks 之上由 `core/daemons/rank.js` 的 `HIGH_REALM_RANKS` 補煉虛宗師／合體至尊／大乘仙人；無門無派 `NO_FAMILY_RANKS` 直接列九階。
+
+## 459 級重構的共通底層
+
+- **試煉塔 45 層**：`core/content/zones/tower.js` 的 `TIERS` 由 6 主題擴為 9 主題（新增煉虛／合體／大乘，各 5 層），`f1`–`f45`＋`hall` 共 46 房、`g1`–`g45`＋`keeper` 共 46 位 NPC。守關者等級 `round(16 + (n-1)*(450-16)/44)`：第 1 層 L16、第 30 層 L302、第 45 層 L450（相鄰約 +10）。`core/daemons/tower.js` 的 `MILESTONES` 新增 35／40／45 層（彗星核晶 2／3／5），`n < 45` 才提示往上石階，登頂（45 層）才發「登塔者」稱號。
+- **掉落 tier 6／7**：`core/content/level-loot.js` 的 `BAND_COUNT` 7、`LOOT_TIERS` 7 帶（0:<40、1:40–79、2:80–119、3:120–159、4:160–299、5:300–399 傳說、6:400+ 神話）；`bandOf` 回傳 0-based、`tierOf` 回傳 1-based tier。沿用既有 `SECT_GEAR` 不改檔：把 8 件原 band 3 防具的 `gearLevel` 調到 170–240（band 4）、20 件原 band 2 調到 310–386（band 5）、15 件原 band 2 調到 410–452（band 6），以名稱對照覆蓋 clone；`CONSUMABLES` 另補 band 5／6 的高階藥材。靜態建議等級仍可由 `gearLevel(it)` 取得。
+- **高階任務池**：`core/content/quests.js` 的 `SECT_TARGETS` 139 筆、`BOUNTIES` 106 筆；L180–449 每 30 級帶（min 落在帶內計）兩者各 5 個可選目標（4–6 範圍）。新增 30 個師門目標（既有 210–300 高手＋L312–450 的 15 位塔守關者 g31–g45＋5 位 300 級高手放在 420 帶），新增 33 張懸賞。高階目標 count 1、unit 名、verb 擊敗；師門與懸賞 pool 仍排除玩家自己門派的師父（含 rank2），不派殺自己掌門。`tests/v63.test.js` 覆蓋九階、45 層塔、tier 6/7 與 180–449 任務池。
 
 ## 物品
 

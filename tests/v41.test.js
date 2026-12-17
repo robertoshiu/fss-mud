@@ -5,9 +5,9 @@ import { SIM_SECTS } from '../core/content/sims.js';
 
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 
-test('全部 68 團模擬玩家都有兵器與防具（裝備在身，不是只放在背包）', () => {
+test('全部 84 團模擬玩家都有兵器與防具（裝備在身，不是只放在背包）', () => {
   const w = makeWorld();
-  assert.equal(SIM_SECTS.length, 68);
+  assert.equal(SIM_SECTS.length, 84);
   for (const s of SIM_SECTS) {
     assert.ok(s.weapon, `${s.id} 有兵器設定`);
     assert.ok((s.wear || []).length, `${s.id} 有防具設定`);
@@ -15,7 +15,7 @@ test('全部 68 團模擬玩家都有兵器與防具（裝備在身，不是只�
     assert.ok((s.wear || []).some((id) => w.protos.get(id)?.armor?.slot === 'body'), `${s.id} 有身體防具`);
   }
   const all = w.d.sim.all();
-  assert.equal(all.length, 136, '模擬玩家 136 名');
+  assert.equal(all.length, 168, '模擬玩家 168 名');
   for (const sim of all) {
     assert.ok(sim.weapon()?.weapon, `${sim.name} 有拿兵器`);
     assert.ok(sim.equip.body?.armor, `${sim.name} 有穿身體防具`);

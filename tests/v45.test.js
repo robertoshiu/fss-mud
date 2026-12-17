@@ -14,7 +14,7 @@ test('模擬玩家放開等級限制：不再壓到玩家 +3，也不因玩家�
   assert.equal(D.LEVEL_CAP, undefined);
   assert.equal(D.clampLevel, undefined);
   const sims = D.all();
-  assert.equal(sims.length, 136);
+  assert.equal(sims.length, 168);
   assert.ok(sims.some((s) => s.level > S.power(p) + 3), '低等玩家也能遇到等級高於自己 +3 的模擬玩家');
   const sim = sims[0];
   const room = sim.room();
@@ -26,11 +26,11 @@ test('模擬玩家放開等級限制：不再壓到玩家 +3，也不因玩家�
   assert.ok(sim.level >= baseline, '升級後不受玩家 +3 上限限制');
 });
 
-test('模擬玩家改名：136 個名字彼此不重複、不與任何非模擬 NPC 同名', () => {
+test('模擬玩家改名：168 個名字彼此不重複、不與任何非模擬 NPC 同名', () => {
   const w = makeWorld();
   const sims = w.d.sim.all();
   const names = sims.map((s) => s.name);
-  assert.equal(new Set(names).size, 136, '模擬玩家名字不重複');
+  assert.equal(new Set(names).size, 168, '模擬玩家名字不重複');
   const npcNames = new Set([...w.protos.values()].filter((p) => p.kind === 'npc' && !p.sim && p.zone !== 'sim').map((p) => p.name));
   const clashes = names.filter((n) => npcNames.has(n));
   assert.deepEqual(clashes, [], `模擬玩家不可與現有角色同名：${clashes.join('、')}`);
@@ -85,17 +85,18 @@ test('模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商�
   assert.equal(D.pickPrey(sim, room), null, '房裡只剩 >50 非師傅就不動手');
   // 師傅：模擬玩家等級不低於師傅時不能挑戰
   master.moveTo(room);
-  D.setLevel(sim, 200);
+  // 師傅等級可能被 level-rebalance 上調（洪七公已非 200），以實際等級為基準。
+  D.setLevel(sim, master.level);
   assert.equal(D.pickPrey(sim, room), null, '模擬玩家等級等於師傅時不挑戰');
-  D.setLevel(sim, 220);
+  D.setLevel(sim, master.level + 20);
   assert.equal(D.pickPrey(sim, room), null, '模擬玩家等級高於師傅時不挑戰');
-  D.setLevel(sim, 199);
+  D.setLevel(sim, master.level - 1);
   assert.equal(D.pickPrey(sim, room), master, '模擬玩家等級低於師傅時才可挑戰');
 
   // huntable：名單可列師傅，但 50 級以上非師傅永不列入
   D.setLevel(sim, 60);
   assert.equal(D.huntable(master, sim), true);
-  assert.equal(D.huntable(master, { level: 200 }), false);
+  assert.equal(D.huntable(master, { level: master.level }), false);
   assert.equal(D.huntable(highFoe, sim), false);
   assert.equal(D.huntable(highStory, sim), false);
   assert.equal(D.huntable(highMerchant, sim), false);
@@ -112,7 +113,7 @@ test('模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商�
   assert.match(okOut, /答應和你結盟/, '模擬玩家 60 級可結盟挑戰 200 級師傅');
   assert.ok(p.followers.includes(sim));
   await c.cmd('ally dismiss');
-  D.setLevel(sim, 200);
+  D.setLevel(sim, master.level);
   const badOut = strip(await c.cmd(`ally ${sim.ids[0]} ${master.name}`));
   assert.match(badOut, /只能挑戰等級比自己高的師傅/, '等級不低於師傅時不能結盟挑戰');
   assert.ok(!p.followers.includes(sim));

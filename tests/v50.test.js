@@ -12,18 +12,18 @@ async function hero(w, lv = 150) {
   return { c, p };
 }
 
-test('岳不群是華山掌門：等級 170，紫霞神功／辟邪劍法／華山劍法都依掌門等级發揮', () => {
+test('岳不群是華山掌門：等級 280，紫霞神功／辟邪劍法／華山劍法都依掌門等级發揮', () => {
   const w = makeWorld();
   const yue = w.protos.get('w-jianghu/huashan-traitor');
   assert.ok(yue, '岳不群存在');
-  assert.equal(yue.level, 170, '岳不群等級 170（原 52 過低）');
-  assert.ok(yue.level >= w.protos.get('w-jianghu/ning-zhongze').level, '不低於寧中則（160）');
-  assert.ok(yue.level >= w.protos.get('w-jianghu/tianmen').level, '不低於泰山掌門天門（160）');
-  assert.equal(yue.skills.sword, 170);
-  assert.equal(yue.skills.dodge, 175);
-  assert.equal(yue.skills.force, 160);
+  assert.equal(yue.level, 280, '岳不群等級 280（原作戰力重構；原 170）');
+  assert.ok(yue.level >= w.protos.get('w-jianghu/ning-zhongze').level, '不低於寧中則（225）');
+  assert.ok(yue.level >= w.protos.get('w-jianghu/tianmen').level, '不低於泰山掌門天門（225）');
+  assert.equal(yue.skills.sword, 280);
+  assert.equal(yue.skills.dodge, 288);
+  assert.equal(yue.skills.force, 264);
   for (const art of ['huashan-jianfa', 'zixia-shengong', 'bixie-jianfa']) {
-    assert.equal(yue.skills[art], 170, `${art} 依岳不群等級 170`);
+    assert.equal(yue.skills[art], 280, `${art} 依岳不群等級 280`);
   }
   assert.ok(w.d.skills.power(yue) > 150, `岳不群實力 ${w.d.skills.power(yue)}`);
 });
@@ -118,12 +118,13 @@ test('公告：複數型對手只有高於玩家 10 級以上（弱勝強）才�
   w.d.combat.die(machine, p);
   assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '機械怪物不公告');
 
-  // 70 級非人物 Boss（蒼星虎）：未達 80 級，不公告
+  // 未達 80 級的非人物 Boss（塔守關等級已由 realm459 重構；這裡把蒼星虎壓到 79 級）：不公告
   const lowBoss = w.clone('tower/g10');
+  lowBoss.level = 79;
   lowBoss.moveTo(p.room());
   c.clear();
   w.d.combat.die(lowBoss, p);
-  assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '未達 80 級的非人物 Boss 不公告');
+  assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, '未達 80 級的非人物 Boss 不公告（79 級蒼星虎）');
 
   // 100 級非人物 Boss（劍聖幻影）：非複數型，80 級以上一律公告
   const boss = w.clone('tower/g15');

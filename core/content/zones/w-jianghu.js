@@ -1,4 +1,6 @@
-export default {
+import { applyRouteFixes } from '../route-fixes.js';
+
+const zoneData = {
   id: 'w-jianghu',
   name: '異界・再戰江湖',
   reset: 900,
@@ -2378,3 +2380,6 @@ export default {
     },
   ],
 };
+
+applyRouteFixes('w-jianghu', zoneData);
+export default zoneData;

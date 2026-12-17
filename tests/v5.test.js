@@ -11,9 +11,11 @@ test('裝備需求依出處等級：異界劇情獎勵與商店貨在當地穿�
   const I = w.d.items;
   const req = (id) => I.reqRealm(w.clone(id));
   const zhuji = REALMS.findIndex((r) => r.id === 'zhuji');
-  assert.ok(req('w-kok/conqueror-sword') <= zhuji, '萬王之王劇情獎勵最多築基');
+  // 萬王之王主線首領已依原作戰力重構上調（藍達 275／黑暗邪神 285），劇情獎勵「征服者之劍」來源等級 275 → 元嬰（4）。
+  assert.ok(req('w-kok/conqueror-sword') <= 4, '萬王之王劇情獎勵最多元嬰');
   assert.ok(req('w-pili/yinfeng-blade') <= zhuji, '霹靂商店貨最多築基');
-  assert.ok(req('w-xiake/snake-staff') <= zhuji);
+  // 歐陽鋒已上調至 342（五絕），其蛇頭鐵杖依出處換算為金丹（3）；不再是新手築基裝備。
+  assert.ok(req('w-xiake/snake-staff') <= 3, '蛇頭鐵杖最多金丹');
   assert.equal(req('common/iron-blade'), 0, '新手村賣的刀沒有需求');
   // 高等首領的兵器還是要金丹
   assert.ok(req('w-pili/fallen-god-blade') >= zhuji + 1);

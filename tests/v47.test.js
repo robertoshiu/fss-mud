@@ -5,7 +5,7 @@ import { REALMS } from '../core/realms.js';
 import { Player } from '../core/entity.js';
 
 const BASE = { str: 20, int: 20, con: 20, dex: 20, luck: 20 };
-const BONUS = [0, 0.2, 0.3, 0.5, 0.7, 0.9];
+const BONUS = [0, 0.2, 0.3, 0.5, 0.7, 0.9, 1.1, 1.3, 1.6];
 
 async function prepare(w, realm = 0) {
   const c = await newChar(w);
@@ -24,7 +24,7 @@ async function prepare(w, realm = 0) {
   return { c, p };
 }
 
-test('境界加成：五維與氣血、精神、內力、食物、飲水各自 +20%／30%／50%／70%／90%', async () => {
+test('境界加成：五維與氣血、精神、內力、食物、飲水依境界 +20%…+160%', async () => {
   const w = makeWorld();
   const { p } = await prepare(w, 0);
   const base = {

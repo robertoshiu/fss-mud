@@ -1,3 +1,5 @@
+import { EXTRA_SECT_GEAR, EXTRA_SIM_GEAR } from './extra-sects.js';
+
 // 手套、靴子與配飾：替 65 個模擬玩家團體各補 2 雙護手（甲／乙）、2 雙靴（甲／乙）與 1 件配飾。
 // SECT_ITEMS 會併入這些物品；SIM_GEAR 供 sims.js 配給兩名模擬玩家（第一人甲、第二人乙，皆帶配飾），
 // 擊敗模擬玩家即可從屍體撿到；65 團全部都有手套、靴子與配飾。
@@ -7632,3 +7634,7 @@ export const SIM_GEAR = {
     "replace": []
   }
 };
+
+// 新增 16 團模擬玩家（15 個新門派＋星際賞金獵人團）的 80 件手套／靴子／配飾，併入既有裝備表。
+Object.assign(SECT_GEAR, EXTRA_SECT_GEAR);
+Object.assign(SIM_GEAR, EXTRA_SIM_GEAR);

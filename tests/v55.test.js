@@ -5,14 +5,14 @@ import { makeWorld, newChar, goto } from './helpers.js';
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 
 const ROSTER = {
-  'wu-ming': ['無名', 200, ['elite', 'main']],
-  'jian-sheng': ['劍聖', 120, ['boss', 'main']],
-  'jue-wushen': ['絕無神', 180, ['boss', 'main']],
-  'di-shitian': ['帝釋天', 220, ['boss', 'main']],
-  'di-er-meng': ['第二夢', 100, ['main']],
+  'wu-ming': ['無名', 370, ['elite', 'main']],
+  'jian-sheng': ['劍聖', 298, ['boss', 'main']],
+  'jue-wushen': ['絕無神', 355, ['boss', 'main']],
+  'di-shitian': ['帝釋天', 400, ['boss', 'main']],
+  'di-er-meng': ['第二夢', 162, ['main']],
   'dugu-ming': ['獨孤鳴', 100, ['main']],
   'jian-chen': ['劍晨', 110, ['elite', 'main']],
-  'huai-kong': ['懷空', 110, ['elite', 'main']],
+  'huai-kong': ['懷空', 230, ['elite', 'main']],
   'jue-xin': ['絕心', 120, ['elite', 'main']],
   'po-jun': ['破軍', 120, ['elite', 'main']],
 };
@@ -24,14 +24,15 @@ test('風雲正反派擴充：無名200、雄霸160、聶風／步驚雲／劍�
   assert.deepEqual(w.validate(), [], '世界驗證乾淨');
 
   // 指名等級。
-  const levels = { 'wu-ming': 200, xiongba: 160, 'nie-feng': 120, 'bu-jingyun': 120, 'jian-sheng': 120, duanlang: 120 };
+  // 依 level-rebalance（原作戰力重構）：無名 370、雄霸 300、聶風 240、步驚雲 242、劍聖 298、斷浪 232。
+  const levels = { 'wu-ming': 370, xiongba: 300, 'nie-feng': 240, 'bu-jingyun': 242, 'jian-sheng': 298, duanlang: 232 };
   for (const [id, lv] of Object.entries(levels)) {
     const p = w.protos.get(`w-fengyun/${id}`);
     assert.ok(p, `${id} 存在`);
     assert.equal(p.level, lv, `${p.name} 等級 ${lv}`);
   }
-  assert.ok(w.protos.get('w-fengyun/wu-ming').level > w.protos.get('w-fengyun/xiongba').level, '無名 200 高於雄霸 160');
-  assert.equal(w.protos.get('w-fengyun/xiongba').level, 160);
+  assert.ok(w.protos.get('w-fengyun/wu-ming').level > w.protos.get('w-fengyun/xiongba').level, '無名 370 高於雄霸 300');
+  assert.equal(w.protos.get('w-fengyun/xiongba').level, 300);
   // 風雲城已依正反派組成可拜師門：無名（中華閣）、絕無神（無神絕宮）、帝釋天（天門）、劍聖（無雙城）現在都是二階掌門；
   // 其入門師父分別是劍晨、絕心、破軍、獨孤一方（見 v58/v61）；其餘正反派角色仍可挑戰、可擊殺。
   const MASTER_FAMILY = {

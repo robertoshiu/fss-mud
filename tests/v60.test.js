@@ -157,20 +157,20 @@ test('師門貢獻有實質用途：二階掌門門檻 20 點，可兌換本派�
   assert.equal(p.sectForFamily('tianxia').contrib, tianxiaBefore, '同區另一門貢獻不變');
 });
 
-test('二階掌門全面補齊：56 派各有一位 rank1 入門師父與一位 rank2 掌門；風雲城秦霜→雄霸、劍晨→無名', async () => {
+test('二階掌門全面補齊：78 派各有一位 rank1 入門師父與一位 rank2 掌門；風雲城秦霜→雄霸、劍晨→無名', async () => {
   const w = makeWorld();
   const masters = [...w.protos.values()].filter((p) => p.master && !p.master.public);
   const r1 = masters.filter((p) => p.master.rank === 1);
   const r2 = masters.filter((p) => p.master.rank === 2);
-  assert.equal(r1.length, 56, '56 派各一位 rank1 入門師父');
-  assert.equal(r2.length, 56, '56 派各一位 rank2 二階掌門');
+  assert.equal(r1.length, 78, '78 派各一位 rank1 入門師父');
+  assert.equal(r2.length, 78, '78 派各一位 rank2 二階掌門');
   const byFam = new Map();
   for (const m of masters) {
     const e = byFam.get(m.master.family) || {};
     e[m.master.rank] = m;
     byFam.set(m.master.family, e);
   }
-  assert.equal(byFam.size, 56);
+  assert.equal(byFam.size, 78);
   for (const [family, e] of byFam) {
     assert.ok(e[1], `${family} 有 rank1 入門師父`);
     assert.ok(e[2], `${family} 有 rank2 掌門`);

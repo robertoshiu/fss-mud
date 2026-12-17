@@ -23,7 +23,7 @@ test('切磋練功：洪七公在武廟（清靜之地）也肯過招，配合�
   assert.ok(hong.spar, '進入切磋');
   assert.ok(hong.level <= w.d.skills.power(p), `收斂功力：${hong.level}`);
   assert.ok(until(w, () => !hong.spar, 300), '切磋結束');
-  assert.equal(hong.level, 200, '功力恢復');
+  assert.equal(hong.level, 340, '功力恢復');
   assert.equal(hong.hp, hong.maxHp, '氣血回滿');
   assert.ok(p.exp > exp0, '得到經驗');
   assert.ok((p.pts.unarmed || 0) + (p.skills.unarmed ** 2) > pts0, '拳腳有長進');
@@ -54,7 +54,7 @@ test('切磋練功：逃跑沒有指點，對方恢復原狀', async () => {
   const exp0 = p.exp;
   w.d.combat.stopAll(p);
   assert.ok(!guo.spar);
-  assert.equal(guo.level, 200);
+  assert.equal(guo.level, 340);
   assert.equal(p.exp, exp0);
 });
 
@@ -69,9 +69,9 @@ test('切磋練功：50 級以下的一般人物不能動手；清靜之地只�
   const low = w.clone('village/elder');
   low.moveTo(p.room());
   assert.match(await c.cmd(`kill ${low.name}`), /清靜之地|不是你能動手/);
-  // 50 級以上高階對手（紅豆 100 級）與師傅（洪七公 200 級）在清靜之地解鎖，可動手／擊殺。
+  // 50 級以上高階對手（紅豆 100 級）與師傅（洪七公 340 級）在清靜之地解鎖，可動手／擊殺。
   const redbean = p.room().livings().find((l) => l.protoId === 'w-xiake/storyteller');
   const hong = p.room().livings().find((l) => l.protoId === 'w-xiake/hong-qigong');
   assert.equal(w.d.combat.canAttack(p, redbean, 'kill'), null, '100 級紅豆在清靜之地可動手');
-  assert.equal(w.d.combat.canAttack(p, hong, 'kill'), null, '200 級師父洪七公在清靜之地可動手');
+  assert.equal(w.d.combat.canAttack(p, hong, 'kill'), null, '340 級師父洪七公在清靜之地可動手');
 });

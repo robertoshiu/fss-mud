@@ -1,4 +1,6 @@
-export default {
+import { applyRouteFixes } from '../route-fixes.js';
+
+const zoneData = {
   id: 'w-xiake',
   name: '異界・北大俠客行',
   reset: 900,
@@ -8825,3 +8827,6 @@ export default {
     },
   ],
 };
+
+applyRouteFixes('w-xiake', zoneData);
+export default zoneData;

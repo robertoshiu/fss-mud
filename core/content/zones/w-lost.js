@@ -1,4 +1,6 @@
-export default {
+import { applyRouteFixes } from '../route-fixes.js';
+
+const zoneData = {
   id: 'w-lost',
   name: '異界・失落的國度',
   reset: 900,
@@ -995,3 +997,6 @@ export default {
     },
   ],
 };
+
+applyRouteFixes('w-lost', zoneData);
+export default zoneData;

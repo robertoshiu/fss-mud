@@ -1,4 +1,6 @@
-export default {
+import { applyRouteFixes } from '../route-fixes.js';
+
+const zoneData = {
   id: 'w-pili',
   name: '異界・霹靂爭雄',
   reset: 1200,
@@ -11135,3 +11137,6 @@ export default {
     },
   ],
 };
+
+applyRouteFixes('w-pili', zoneData);
+export default zoneData;

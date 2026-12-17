@@ -7,6 +7,9 @@ const MILESTONES = {
   20: [['common/jindan-pill', 1]],
   25: [['common/yuanying-fruit', 1]],
   30: [['common/comet-core', 1]],
+  35: [['common/comet-core', 2]],
+  40: [['common/comet-core', 3]],
+  45: [['common/comet-core', 5]],
 };
 
 export default {
@@ -34,8 +37,8 @@ export default {
       for (let i = 0; i < count; i++) w.clone(id).moveTo(p);
       got.push(`${w.protos.get(id).name}${count > 1 ? ` ×${count}` : ''}`);
     }
-    p.tell(`{HIY}◆ 你通過了試煉塔第 ${n} 層！首次通關獎勵：${got.join('、')}。{NOR}\n${n < 30 ? '往上的石階亮了起來。\n' : ''}`);
-    if (n === 30 && !p.titles.includes('登塔者')) {
+    p.tell(`{HIY}◆ 你通過了試煉塔第 ${n} 層！首次通關獎勵：${got.join('、')}。{NOR}\n${n < 45 ? '往上的石階亮了起來。\n' : ''}`);
+    if (n === 45 && !p.titles.includes('登塔者')) {
       p.titles.push('登塔者');
       p.title = '登塔者';
       p.tell('{HIY}你站上了塔頂，整個究加太陽星團就在腳下。你獲得了稱號「登塔者」！{NOR}\n');

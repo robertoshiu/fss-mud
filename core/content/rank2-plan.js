@@ -1,6 +1,8 @@
 // 二階掌門完整計畫：52 個原本缺少 rank 2 的門派，逐派給出最終 rank1（入門）與 rank2（掌門）角色。
 // P=原 rank1 掌門升 rank2＋新/既有弟子接任 rank1；A=既有其他角色任 rank2；N=新增掌門 rank2。
 // 風雲城：秦霜→雄霸、獨孤一方→劍聖、劍晨→無名、絕心→絕無神、破軍→帝釋天。
+import { EXTRA_RANK2_PLAN } from './extra-sects.js';
+
 export const RANK2_PLAN = [
   {
     "family": "fengshan",
@@ -3165,3 +3167,6 @@ export const STAR_RANK2_ARTS = {
     "cloud-whip"
   ]
 };
+
+// 22 個新門派（7 個轉正＋15 個新門派）的 rank1／rank2 計畫，併入同一份 RANK2_PLAN。
+RANK2_PLAN.push(...EXTRA_RANK2_PLAN);

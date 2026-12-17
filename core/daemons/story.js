@@ -40,6 +40,72 @@ export default {
     p.quests.linesDone ||= [];
   },
 
+  // 近期擊殺快取：同一 protoId 在 10 分鐘（w.pulses 2400）內殺過的數量。
+  // 放在 p._recentKills（不進存檔）；讓後續才接到的 kill 步驟可回溯認列，不必等怪物重生。
+  RECENT_KILL_WINDOW: 2400,
+
+  recordKill(p, protoId) {
+    if (!p || !protoId) return;
+    const w = this.world;
+    const cache = (p._recentKills ||= {});
+    const e = cache[protoId];
+    if (!e || w.pulses - (e.pulse ?? -Infinity) > this.RECENT_KILL_WINDOW) cache[protoId] = { count: 1, pulse: w.pulses };
+    else {
+      e.count = (e.count || 0) + 1;
+      e.pulse = w.pulses;
+    }
+    for (const [id, x] of Object.entries(cache)) {
+      if (w.pulses - (x?.pulse ?? -Infinity) > this.RECENT_KILL_WINDOW) delete cache[id];
+    }
+  },
+
+  recentKills(p, protoId) {
+    const e = p?._recentKills?.[protoId];
+    if (!e) return 0;
+    if (typeof e === 'number') return e;
+    if (this.world.pulses - (e.pulse ?? -Infinity) > this.RECENT_KILL_WINDOW) return 0;
+    return e.count || 0;
+  },
+
+  // 新 kill／collect 步驟啟動後的自動認列：近期已殺足夠數量（或背包已有足夠物品）就立即 advance。
+  // 用 __autoStepping 防止 showStep←→advance 互相遞迴；外層迴圈會接著處理新步驟。
+  autoStep(p, line) {
+    if (!p || p.__autoStepping) return;
+    p.__autoStepping = true;
+    try {
+      for (let guard = 0; guard < (line.steps?.length || 0) + 2; guard++) {
+        const st = p.quests.lines?.[line.id];
+        if (!st) return;
+        const step = this.current(line, st);
+        if (!step) return;
+        const need = step.goal.count || 1;
+        if (step.goal.type === 'kill') {
+          const recent = this.recentKills(p, step.goal.target);
+          if (recent > (st.n || 0)) {
+            const old = st.n || 0;
+            st.n = Math.min(need, recent);
+            if (st.n > old) p.tell(`{HIM}【${line.title}】${step.title} ${st.n}/${need}（近期戰績自動認列）{NOR}\n`);
+          }
+          if ((st.n || 0) >= need) { this.advance(p, line); continue; }
+          return;
+        }
+        if (step.goal.type === 'collect') {
+          const have = p.inv.filter((o) => o.protoId === step.goal.item).length;
+          if (have > (st.n || 0)) {
+            const old = st.n || 0;
+            st.n = Math.min(need, have);
+            if (st.n > old) p.tell(`{HIM}【${line.title}】${step.title} ${st.n}/${need}{NOR}\n`);
+          }
+          if (have >= need) { this.advance(p, line); continue; }
+          return;
+        }
+        return;
+      }
+    } finally {
+      p.__autoStepping = false;
+    }
+  },
+
   active(p) {
     this.ensure(p);
     return Object.entries(p.quests.lines).map(([id, st]) => [this.lines.get(id), st]).filter(([l]) => l);
@@ -111,6 +177,7 @@ export default {
       p.tell(`{HIM}【${line.title} ${st.step + 1}/${line.steps.length}】${step.title}{NOR}：${step.desc}\n${hint ? `{CYN}去哪裡：${hint}（travel quest 自動帶路）{NOR}\n` : ''}`);
       p.tell(this.world.d.require.text(this.extraHints(p, step), ''));
     }
+    this.autoStep(p, line);
   },
 
   advance(p, line) {
@@ -162,13 +229,24 @@ export default {
   },
 
   onKill(p, npc) {
-    for (const [line, st] of this.active(p)) {
-      const step = this.current(line, st);
-      if (!step || step.goal.type !== 'kill' || npc.protoId !== step.goal.target) continue;
-      st.n = (st.n || 0) + 1;
-      const need = step.goal.count || 1;
-      if (st.n >= need) this.advance(p, line);
-      else p.tell(`{HIM}【${line.title}】${step.title} ${st.n}/${need}{NOR}\n`);
+    // 先記錄近期擊殺，再推進目前步驟；這樣新步驟（含同一擊殺觸發的後續步驟）也能回溯認列。
+    this.recordKill(p, npc?.protoId);
+    const wasAuto = !!p.__autoStepping;
+    if (!wasAuto) p.__autoStepping = true;
+    try {
+      for (const [line, st] of this.active(p)) {
+        const step = this.current(line, st);
+        if (!step || step.goal.type !== 'kill' || npc.protoId !== step.goal.target) continue;
+        st.n = (st.n || 0) + 1;
+        const need = step.goal.count || 1;
+        if (st.n >= need) this.advance(p, line);
+        else p.tell(`{HIM}【${line.title}】${step.title} ${st.n}/${need}{NOR}\n`);
+      }
+    } finally {
+      if (!wasAuto) p.__autoStepping = false;
+    }
+    if (!wasAuto) {
+      for (const [line] of this.active(p)) this.autoStep(p, line);
     }
   },
 
@@ -189,6 +267,11 @@ export default {
     for (const [line, st] of this.active(p)) {
       const step = this.current(line, st);
       if (step?.goal.type === 'enter' && room.id === step.goal.room) this.advance(p, line);
+    }
+    // 進入新地點時也認列背包既有收集物／近期擊殺（避免 onEnter 成唯一漏接入口）。
+    for (const [line] of this.active(p)) {
+      this.checkCollect(p, line);
+      this.autoStep(p, line);
     }
   },
 

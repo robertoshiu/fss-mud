@@ -34,6 +34,7 @@ import { installRelatedManuals } from './related-arts.js';
 import { FAMILY_DESC } from './sect-lore.js';
 import { installSectItems } from './sect-items.js';
 import { installLevelLoot } from './level-loot.js';
+import { installLevelRebalance } from './level-rebalance.js';
 import { FAMILIES } from '../realms.js';
 
 // 新門派的休息處合併進 LODGES（同一個物件，service 與測試都看得到）。
@@ -67,6 +68,15 @@ installMonsterPerforms({
 });
 installSectItems(SECT_ZONES);
 installRelatedManuals(SECT_ZONES);
+// 原作戰力重構（等級上限 459、二階掌門與高階人物上調、T8 黃裳／童貫、棄天帝本體）：
+// 必須在掉落分級之前套用，讓 installLevelLoot 與 world.validate 都看到新等級與新 NPC。
+const REBALANCE_ZONES = {
+  common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood,
+  abyss, peak, hasuha, gate, 'w-eastern': wEastern, 'w-dream': wDream, 'w-jianghu': wJianghu,
+  'w-xiake': wXiake, 'w-fengyun': wFengyun, 'w-kok': wKok, 'w-lost': wLost,
+  'w-xiuzhen': wXiuzhen, 'w-pili': wPili, sim: sims,
+};
+installLevelRebalance(REBALANCE_ZONES, skills);
 // 所有可擊殺角色（含野獸、NPC、師父、模擬玩家）依等級帶平均分配新防具與既有裝備掉落。
 installLevelLoot({
   common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood,

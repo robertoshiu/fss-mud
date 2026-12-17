@@ -63,14 +63,15 @@ test('六條支線走得完，每一步都提示去哪裡找誰，稱號是韋�
   await c.cmd('give 四十二章經 to 守山人');
   assert.ok(p.titles.includes('鹿鼎山尋寶人'));
   // 神龍教白龍使
-  await ask('shenlong-hall', 'ask 陸高軒 about 白龍使');
-  await ask('shenlong-hall', 'ask 蘇荃 about 白龍使');
+  // route-fixes（設計書 §3）：問蘇荃→沙灘胖瘦頭陀→神龍殿洪安通；陸高軒與蘇荃移到安全前哨 sea-route。
+  await ask('sea-route', 'ask 陸高軒 about 白龍使');
+  await ask('sea-route', 'ask 蘇荃 about 白龍使');
   kill('shou-toutuo');
   kill('hong-antong');
   assert.ok(p.titles.includes('白龍使'));
   // 韋家七美
   await ask('lichun', 'ask 韋小寶 about 老婆');
-  for (const [room, who] of [['zhuang-manor', '雙兒'], ['jianning-hall', '建寧公主'], ['mu-yard', '方怡'], ['mu-yard', '沐劍屏'], ['wangwu-path', '曾柔'], ['wutai-road', '阿珂'], ['shenlong-hall', '蘇荃']]) {
+  for (const [room, who] of [['zhuang-manor', '雙兒'], ['jianning-hall', '建寧公主'], ['mu-yard', '方怡'], ['mu-yard', '沐劍屏'], ['wangwu-path', '曾柔'], ['wutai-road', '阿珂'], ['sea-route', '蘇荃']]) {
     await ask(room, `ask ${who} about 韋小寶`);
   }
   await ask('lichun', 'ask 韋小寶 about 七美');

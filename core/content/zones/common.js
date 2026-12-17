@@ -71,5 +71,7 @@ export default {
     'force-manual': { name: '吐納圖', ids: ['force manual', 'manual', '吐納圖'], unit: '幅', type: 'book', book: { skill: 'force', max: 50 }, value: 500, weight: 1, desc: '畫著人體經脈與呼吸法的古圖。' },
     // 師門差事（deliver）：由師父發出，只能交給指定的同門；quest 旗標讓它不能被丟棄／賣掉。
     'sect-letter': { name: '師門密函', ids: ['sect letter', 'secret letter', 'missive', '密函', '師門密函'], unit: '封', type: 'misc', flags: ['quest'], value: 0, weight: 0, desc: '封口處蓋著師門印信的密函，不得拆閱。只能交給指定的同門。' },
+    // 路線修正後留在城鎮／官道旁的指路牌（不可撿起，只看得到安全動線）。
+    'road-sign': { name: '路旁指路牌', ids: ['road sign', 'signpost', '路牌', '指路牌', '路旁指路牌'], unit: '面', type: 'misc', flags: ['noget'], value: 0, weight: 999, desc: '一面新釘的指路牌，寫著往來城鎮、客棧與各派山門的方向；原本擋在路上的煞星已被引到旁支，主幹道如今可以安心通行。' },
   },
 };

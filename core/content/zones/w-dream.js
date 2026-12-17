@@ -1,4 +1,6 @@
-export default {
+import { applyRouteFixes } from '../route-fixes.js';
+
+const zoneData = {
   id: 'w-dream',
   name: '異界・異想世界',
   reset: 900,
@@ -955,3 +957,6 @@ export default {
     },
   ],
 };
+
+applyRouteFixes('w-dream', zoneData);
+export default zoneData;
