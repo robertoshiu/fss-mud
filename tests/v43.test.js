@@ -12,10 +12,10 @@ async function hero(w, lv = 90) {
   return { c, p };
 }
 
-test('58 位師父都沒有 nokill；可以動手、可以擊殺', async () => {
+test('112 位師父（含二階掌門）都沒有 nokill；可以動手、可以擊殺', async () => {
   const w = makeWorld();
-  const masters = [...w.protos.values()].filter((p) => p.master && p.master.rank === 1 && !p.master.public);
-  assert.equal(masters.length, 58);
+  const masters = [...w.protos.values()].filter((p) => p.master && !p.master.public);
+  assert.equal(masters.length, 112);
   for (const m of masters) assert.ok(!(m.flags || []).includes('nokill'), `${m.id} 沒有 nokill`);
 
   const c = await newChar(w);

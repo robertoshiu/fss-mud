@@ -42,3 +42,1487 @@ export const ROUTES = {
 export const PLANET_OF_ZONE = { hasuha: 'hasuha' };
 export const PLANET_NAMES = { delta: '德爾塔・貝倫', hasuha: '哈斯哈' };
 export const PORT_OF_PLANET = { delta: 'starport/dock', hasuha: 'hasuha/port' };
+
+// 九個異界的主要城鎮、門派駐地、客棧、商店與名勝（依 map-audit 逐筆驗證 room id；國度/星團客棧待建）。
+// 第三欄 { alias: true } 是別名：resolve/travel 可用，但 travel 清單只列主名，避免清單被別名灌滿。
+export const WORLD_LANDMARKS = [
+  [
+    "雪亭鎮",
+    "w-eastern/ferry"
+  ],
+  [
+    "老榕樹廣場",
+    "w-eastern/ferry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "雪亭鎮廣場",
+    "w-eastern/ferry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "諾達尼亞城",
+    "w-eastern/castle-yard"
+  ],
+  [
+    "諾達尼亞城前庭",
+    "w-eastern/castle-yard",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "聖騎士大廳",
+    "w-eastern/castle-hall"
+  ],
+  [
+    "喬陰縣",
+    "w-eastern/east-town"
+  ],
+  [
+    "喬陰縣街",
+    "w-eastern/east-town",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天朝喬陰縣",
+    "w-eastern/east-town",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "封山劍廬",
+    "w-eastern/east-temple"
+  ],
+  [
+    "白象禪院",
+    "w-eastern/east-temple",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "雪吟莊",
+    "w-eastern/east-peak"
+  ],
+  [
+    "天邪殿",
+    "w-eastern/east-peak",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "謫仙島",
+    "w-eastern/isle-pier"
+  ],
+  [
+    "謫仙島渡口",
+    "w-eastern/isle-pier",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "靈雲道觀",
+    "w-eastern/isle-shrine"
+  ],
+  [
+    "地氣塔",
+    "w-eastern/nether-abyss"
+  ],
+  [
+    "地獄地氣塔",
+    "w-eastern/nether-abyss",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "混沌封印殿",
+    "w-eastern/demon-hall"
+  ],
+  [
+    "江津武館",
+    "w-dream/plaza"
+  ],
+  [
+    "武館前院",
+    "w-dream/plaza",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "江津武館前院",
+    "w-dream/plaza",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天劍派",
+    "w-dream/castle-hall"
+  ],
+  [
+    "劍心堂",
+    "w-dream/castle-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天劍派劍心堂",
+    "w-dream/castle-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天劍靜室",
+    "w-dream/bedchamber"
+  ],
+  [
+    "御法宗",
+    "w-dream/clock-tower"
+  ],
+  [
+    "御法宗總壇",
+    "w-dream/clock-tower",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "御法宗外門鎮",
+    "w-dream/clock-town"
+  ],
+  [
+    "外門鎮",
+    "w-dream/clock-town",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "皇極藏書閣",
+    "w-dream/library-gate"
+  ],
+  [
+    "藏書閣",
+    "w-dream/library-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "影魔塔",
+    "w-dream/star-desert"
+  ],
+  [
+    "影魔塔下",
+    "w-dream/star-desert",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "絕刀殿",
+    "w-dream/hourglass"
+  ],
+  [
+    "影魔塔絕刀殿",
+    "w-dream/hourglass",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "封印之地",
+    "w-dream/rift-edge"
+  ],
+  [
+    "魔界之門",
+    "w-dream/rift-edge",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "魔道深淵",
+    "w-dream/throne"
+  ],
+  [
+    "封印之地魔道深淵",
+    "w-dream/throne",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "臨安城門",
+    "w-jianghu/town-gate"
+  ],
+  [
+    "臨安城",
+    "w-jianghu/town-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "春風樓",
+    "w-jianghu/inn"
+  ],
+  [
+    "臨安打鐵鋪",
+    "w-jianghu/smithy"
+  ],
+  [
+    "龍門鏢局",
+    "w-jianghu/smithy",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "臨安武林廣場",
+    "w-jianghu/plaza"
+  ],
+  [
+    "武林廣場",
+    "w-jianghu/plaza",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "長江北渡口",
+    "w-jianghu/crossroads"
+  ],
+  [
+    "長江渡口",
+    "w-jianghu/crossroads",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "北渡口",
+    "w-jianghu/crossroads",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "華山思過崖",
+    "w-jianghu/siguo-cliff"
+  ],
+  [
+    "思過崖",
+    "w-jianghu/siguo-cliff",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "華山・蒼龍嶺",
+    "w-jianghu/huashan-ridge"
+  ],
+  [
+    "蒼龍嶺",
+    "w-jianghu/huashan-ridge",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "少林方丈院",
+    "w-jianghu/shaolin-hall"
+  ],
+  [
+    "少林寺",
+    "w-jianghu/shaolin-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "黑木崖日月堂",
+    "w-jianghu/cliff-hall"
+  ],
+  [
+    "黑木崖",
+    "w-jianghu/cliff-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "日月堂",
+    "w-jianghu/cliff-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "泰山玉皇頂",
+    "w-jianghu/taishan-summit"
+  ],
+  [
+    "玉皇頂",
+    "w-jianghu/taishan-summit",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "揚州中央廣場",
+    "w-xiake/east-street"
+  ],
+  [
+    "揚州",
+    "w-xiake/east-street",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "中央廣場",
+    "w-xiake/east-street",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "大榕樹",
+    "w-xiake/east-street",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "醉仙樓",
+    "w-xiake/tavern"
+  ],
+  [
+    "揚州醉仙樓",
+    "w-xiake/tavern",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "榮寶齋",
+    "w-xiake/shop"
+  ],
+  [
+    "揚州當鋪",
+    "w-xiake/shop",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "榮寶齋當鋪",
+    "w-xiake/shop",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "揚州西門",
+    "w-xiake/west-gate"
+  ],
+  [
+    "西門",
+    "w-xiake/west-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "襄陽古渡口",
+    "w-xiake/ferry"
+  ],
+  [
+    "襄陽",
+    "w-xiake/ferry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "古渡口",
+    "w-xiake/ferry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "大理城",
+    "w-xiake/dali-city"
+  ],
+  [
+    "五華樓",
+    "w-xiake/dali-city",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "大理",
+    "w-xiake/dali-city",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "光明頂",
+    "w-xiake/guangming-top"
+  ],
+  [
+    "聖火廳",
+    "w-xiake/guangming-top",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "全真教重陽宮",
+    "w-xiake/chongyang-palace"
+  ],
+  [
+    "重陽宮",
+    "w-xiake/chongyang-palace",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "全真教",
+    "w-xiake/chongyang-palace",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "少林寺山門",
+    "w-xiake/shaolin-gate"
+  ],
+  [
+    "少林寺",
+    "w-xiake/shaolin-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "少林山門",
+    "w-xiake/shaolin-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "華山・蒼龍嶺",
+    "w-xiake/huashan-path"
+  ],
+  [
+    "蒼龍嶺",
+    "w-xiake/huashan-path",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天下會風雲堂",
+    "w-fengyun/tianxia-hall"
+  ],
+  [
+    "天下會",
+    "w-fengyun/tianxia-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "風雲堂",
+    "w-fengyun/tianxia-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "金獅鏢局千金肆",
+    "w-fengyun/tea-pavilion"
+  ],
+  [
+    "千金肆",
+    "w-fengyun/tea-pavilion",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "金獅鏢局",
+    "w-fengyun/tea-pavilion",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "風雲城中心廣場",
+    "w-fengyun/gate-plaza"
+  ],
+  [
+    "中心廣場",
+    "w-fengyun/gate-plaza",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天機閣",
+    "w-fengyun/rite-hall"
+  ],
+  [
+    "風雲閣",
+    "w-fengyun/stands"
+  ],
+  [
+    "無雙城劍聖殿",
+    "w-fengyun/wushuang-hall"
+  ],
+  [
+    "無雙城",
+    "w-fengyun/wushuang-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "劍聖殿",
+    "w-fengyun/wushuang-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "中華閣無名居",
+    "w-fengyun/zhonghua-pavilion"
+  ],
+  [
+    "中華閣",
+    "w-fengyun/zhonghua-pavilion",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "無名居",
+    "w-fengyun/zhonghua-pavilion",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "無神絕宮絕神殿",
+    "w-fengyun/wushen-palace"
+  ],
+  [
+    "無神絕宮",
+    "w-fengyun/wushen-palace",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "絕神殿",
+    "w-fengyun/wushen-palace",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天門天極殿",
+    "w-fengyun/tianmen"
+  ],
+  [
+    "天門",
+    "w-fengyun/tianmen",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天極殿",
+    "w-fengyun/tianmen",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "紫禁之巔",
+    "w-fengyun/summit"
+  ],
+  [
+    "紫禁巔",
+    "w-fengyun/summit",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "愚人鎮渡口",
+    "w-lost/entry"
+  ],
+  [
+    "愚人鎮",
+    "w-lost/entry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "新手渡口",
+    "w-lost/entry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "迪納鎮",
+    "w-lost/peddler-camp"
+  ],
+  [
+    "摩里斯貨棧",
+    "w-lost/peddler-camp",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "迪納鎮摩里斯貨棧",
+    "w-lost/peddler-camp",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "沉沒的坎德斯城門",
+    "w-lost/sunken-gate"
+  ],
+  [
+    "坎德斯城門",
+    "w-lost/sunken-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "沉沒的坎德斯",
+    "w-lost/sunken-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "坎德斯王道",
+    "w-lost/kings-road"
+  ],
+  [
+    "王道",
+    "w-lost/kings-road",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "拜瑞爾聖堂遺跡",
+    "w-lost/cathedral-nave"
+  ],
+  [
+    "拜瑞爾聖堂",
+    "w-lost/cathedral-nave",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "聖堂遺跡",
+    "w-lost/cathedral-nave",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "牧師聖鐘樓",
+    "w-lost/bell-tower"
+  ],
+  [
+    "聖鐘樓",
+    "w-lost/bell-tower",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "光明聖殿密室",
+    "w-lost/archive"
+  ],
+  [
+    "光明聖殿",
+    "w-lost/archive",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "索丹魔塔",
+    "w-lost/mage-spire"
+  ],
+  [
+    "星象頂層",
+    "w-lost/mage-spire",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "索丹魔塔星象頂層",
+    "w-lost/mage-spire",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "邪神要塞黑暗王座",
+    "w-lost/throne-hall"
+  ],
+  [
+    "黑暗王座",
+    "w-lost/throne-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "邪神要塞",
+    "w-lost/throne-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "索丹法師書殿",
+    "w-lost/royal-library"
+  ],
+  [
+    "索丹書殿",
+    "w-lost/royal-library",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "半駝廢小屋",
+    "w-pili/teahouse"
+  ],
+  [
+    "半駝廢",
+    "w-pili/teahouse",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "琉璃仙境",
+    "w-pili/liuli"
+  ],
+  [
+    "雲渡山",
+    "w-pili/yundu-top"
+  ],
+  [
+    "佛蓮台",
+    "w-pili/yundu-top",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "雲渡山佛蓮台",
+    "w-pili/yundu-top",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "萬聖巖",
+    "w-pili/wansheng"
+  ],
+  [
+    "大日殿",
+    "w-pili/wansheng",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "萬聖巖大日殿",
+    "w-pili/wansheng",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "苦境群俠台",
+    "w-pili/sect-square"
+  ],
+  [
+    "群俠台",
+    "w-pili/sect-square",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "玄宗高坡",
+    "w-pili/xuanzong-camp"
+  ],
+  [
+    "玄宗",
+    "w-pili/xuanzong-camp",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "昊法修堂",
+    "w-pili/haofa-hall"
+  ],
+  [
+    "菩提學院",
+    "w-pili/bodhi-academy"
+  ],
+  [
+    "萬堺朝城",
+    "w-pili/wanjie-court"
+  ],
+  [
+    "天都武君殿",
+    "w-pili/tiandu-hall"
+  ],
+  [
+    "天都",
+    "w-pili/tiandu-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "武君殿",
+    "w-pili/tiandu-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "史坎布雷冒險者之家",
+    "w-kok/adv-house"
+  ],
+  [
+    "冒險者之家",
+    "w-kok/adv-house",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "史坎布雷",
+    "w-kok/adv-house",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "綠色矮人酒吧",
+    "w-kok/tavern"
+  ],
+  [
+    "矮人酒吧",
+    "w-kok/tavern",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "紅石城凱亞神殿",
+    "w-kok/redstone-gate"
+  ],
+  [
+    "紅石城",
+    "w-kok/redstone-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "凱亞神殿",
+    "w-kok/redstone-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "魔法塔閣樓",
+    "w-kok/magic-tower"
+  ],
+  [
+    "魔法塔",
+    "w-kok/magic-tower",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "史坎布雷下水道",
+    "w-kok/sewer"
+  ],
+  [
+    "下水道",
+    "w-kok/sewer",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "坦格拉美亞大道",
+    "w-kok/north-gate"
+  ],
+  [
+    "坦格拉美亞",
+    "w-kok/north-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "北門大道",
+    "w-kok/north-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "摩亞達廢墟",
+    "w-kok/moata-ruins"
+  ],
+  [
+    "摩亞達之塔",
+    "w-kok/moata-ruins",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "摩亞達",
+    "w-kok/moata-ruins",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "浮冰港寒冰島",
+    "w-kok/ice-port"
+  ],
+  [
+    "浮冰港",
+    "w-kok/ice-port",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "寒冰島",
+    "w-kok/ice-port",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "米羅西亞火焰泉",
+    "w-kok/fire-spring"
+  ],
+  [
+    "火焰泉",
+    "w-kok/fire-spring",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "米羅西亞",
+    "w-kok/fire-spring",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "無門塔瘋神神殿",
+    "w-kok/gateless-tower"
+  ],
+  [
+    "無門塔",
+    "w-kok/gateless-tower",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "瘋神神殿",
+    "w-kok/gateless-tower",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "生命之谷新手學堂",
+    "w-xiuzhen/entry"
+  ],
+  [
+    "生命之谷",
+    "w-xiuzhen/entry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "新手學堂",
+    "w-xiuzhen/entry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "揚州武廟",
+    "w-xiuzhen/wumiao"
+  ],
+  [
+    "南賢閣",
+    "w-xiuzhen/wumiao",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "揚州武廟南賢閣",
+    "w-xiuzhen/wumiao",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "蘇州劍池",
+    "w-xiuzhen/sword-pool"
+  ],
+  [
+    "干將爐",
+    "w-xiuzhen/sword-pool",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "干將莫邪",
+    "w-xiuzhen/sword-pool",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "武當山凌霄宮",
+    "w-xiuzhen/wudang"
+  ],
+  [
+    "武當山",
+    "w-xiuzhen/wudang",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "凌霄宮",
+    "w-xiuzhen/wudang",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "終南山重陽宮",
+    "w-xiuzhen/zhongnan"
+  ],
+  [
+    "終南山",
+    "w-xiuzhen/zhongnan",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "重陽宮",
+    "w-xiuzhen/zhongnan",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "獨孤劍塚",
+    "w-xiuzhen/sword-tomb"
+  ],
+  [
+    "劍塚",
+    "w-xiuzhen/sword-tomb",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "深谷獨孤劍塚",
+    "w-xiuzhen/sword-tomb",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "嵩山少林藏經閣",
+    "w-xiuzhen/shaolin"
+  ],
+  [
+    "少林寺",
+    "w-xiuzhen/shaolin",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "藏經閣",
+    "w-xiuzhen/shaolin",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "蓬萊仙島",
+    "w-xiuzhen/penglai"
+  ],
+  [
+    "醉仙亭",
+    "w-xiuzhen/penglai",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "蓬萊仙島醉仙亭",
+    "w-xiuzhen/penglai",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "西方極樂大雷音寺",
+    "w-xiuzhen/western-heaven"
+  ],
+  [
+    "西方極樂",
+    "w-xiuzhen/western-heaven",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "大雷音寺",
+    "w-xiuzhen/western-heaven",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "崑崙之巔崑崙鏡",
+    "w-xiuzhen/kunlun-mirror"
+  ],
+  [
+    "崑崙鏡",
+    "w-xiuzhen/kunlun-mirror",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "崑崙之巔",
+    "w-xiuzhen/kunlun-mirror",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "白駝山莊",
+    "w-xiake/villa-gate"
+  ],
+  [
+    "白駝山",
+    "w-xiake/villa-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "桃花島",
+    "w-xiake/peach-pavilion"
+  ],
+  [
+    "積翠亭",
+    "w-xiake/peach-pavilion",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "俠客島",
+    "w-xiake/xiake-isle"
+  ],
+  [
+    "俠客島碼頭",
+    "w-xiake/xiake-isle",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "北京正陽門",
+    "w-xiake/beijing-gate"
+  ],
+  [
+    "北京",
+    "w-xiake/beijing-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "正陽門",
+    "w-xiake/beijing-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "靈鷲宮",
+    "w-xiake/lingjiu-hall"
+  ],
+  [
+    "靈鷲宮大殿",
+    "w-xiake/lingjiu-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "古墓",
+    "w-xiake/tomb-hall"
+  ],
+  [
+    "活死人墓",
+    "w-xiake/tomb-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "寒玉床",
+    "w-xiake/tomb-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天龍寺",
+    "w-xiake/tianlong-temple"
+  ],
+  [
+    "牟尼堂",
+    "w-xiake/tianlong-temple",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "五毒教祭壇",
+    "w-xiake/wudu-altar"
+  ],
+  [
+    "五毒教",
+    "w-xiake/wudu-altar",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "公開亭",
+    "w-pili/entry"
+  ],
+  [
+    "時間城",
+    "w-pili/time-city"
+  ],
+  [
+    "時間樹",
+    "w-pili/time-city",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "涼心居",
+    "w-pili/liangxin-house"
+  ],
+  [
+    "封劍塔",
+    "w-pili/fengjian-tower"
+  ],
+  [
+    "騰龍殿",
+    "w-pili/tenglong-hall"
+  ],
+  [
+    "磐隱神宮",
+    "w-pili/heaven-altar"
+  ],
+  [
+    "第四神柱",
+    "w-pili/heaven-altar",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "火焰魔城",
+    "w-pili/ash-pass"
+  ],
+  [
+    "魔界玄都",
+    "w-pili/xuandu-gate"
+  ],
+  [
+    "玄都",
+    "w-pili/xuandu-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "風雲城南城門",
+    "w-fengyun/entry"
+  ],
+  [
+    "南城門",
+    "w-fengyun/entry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "紫禁皇城",
+    "w-fengyun/wind-eye"
+  ],
+  [
+    "太和殿階",
+    "w-fengyun/wind-eye",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "興雲莊",
+    "w-fengyun/sutra-pavilion"
+  ],
+  [
+    "梅園書閣",
+    "w-fengyun/sutra-pavilion",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "黃金塔",
+    "w-fengyun/ring-heaven"
+  ],
+  [
+    "五嶽祭壇",
+    "w-xiuzhen/taishan-altar"
+  ],
+  [
+    "泰山幻境",
+    "w-xiuzhen/taishan-altar",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "秦皇陵紫禁地宮",
+    "w-xiuzhen/qin-tomb"
+  ],
+  [
+    "秦皇陵",
+    "w-xiuzhen/qin-tomb",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "同福客棧",
+    "w-xiuzhen/inn"
+  ],
+  [
+    "同福棧",
+    "w-xiuzhen/inn",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "金庸修真錄客棧",
+    "w-xiuzhen/inn",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "松風客棧",
+    "mountains/cloud-inn"
+  ],
+  [
+    "星隱山客棧",
+    "mountains/cloud-inn",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "松風棧",
+    "mountains/cloud-inn",
+    {
+      "alias": true
+    }
+  ]
+];
+LANDMARKS.push(...WORLD_LANDMARKS);

@@ -186,6 +186,26 @@ export const SECT_TARGETS = [
   { target: 'w-pili/sishen-disciple', name: '死神門下', min: 87, max: 174 },
   { target: 'w-pili/dongli-demon', name: '東離魔族', min: 87, max: 174 },
   { target: 'w-pili/youdu-ghost', name: '幽都鬼兵', min: 87, max: 174 },
+  // 高階師門目標（180–300）：這些都是既有 NPC，非複數型、單一生怪。
+  // count:1 讓玩家不必等同一隻 2–4 次重置；unit／verb 只影響訊息。
+  // w-fengyun/jue-wushen、w-fengyun/di-shitian 是師父，sectQuest 的 pool 會排除玩家自己門派的師父。
+  { target: 'w-fengyun/jue-wushen', name: '絕無神', min: 176, max: 208, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-fengyun/duan', name: '陸小鳳', min: 176, max: 208, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-pili/yixiansheng', name: '一線生', min: 184, max: 210, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-xiuzhen/shakyamuni', name: '釋迦牟尼', min: 192, max: 224, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-xiake/guojing', name: '郭靖', min: 192, max: 224, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-fengyun/di-shitian', name: '帝釋天', min: 206, max: 242, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-xiake/li-qiushui', name: '李秋水', min: 206, max: 242, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-xiake/zhou-botong', name: '周伯通', min: 226, max: 264, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-pili/jin-taiji', name: '金太極', min: 226, max: 264, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-xiake/xiao-feng', name: '蕭峰', min: 246, max: 284, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-pili/haishang-jun', name: '海殤君', min: 256, max: 292, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-pili/tan-wuyu', name: '談無慾', min: 264, max: 300, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-pili/jun-fengtian', name: '君奉天', min: 264, max: 300, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-pili/yiqixing', name: '意琦行', min: 270, max: 400, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-xiake/xiaoyaozi', name: '逍遙子', min: 280, max: 400, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'w-pili/yiqiunian', name: '憶秋年', min: 282, max: 400, count: 1, unit: '名', verb: '擊敗' },
+  { target: 'capital/amaterasu', name: '天照帝', min: 285, max: 400, count: 1, unit: '名', verb: '擊敗' },
 ];
 
 // 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力
@@ -251,4 +271,67 @@ export const BOUNTIES = [
   { target: 'w-xiake/peng-elder', count: 1, gold: 5200, exp: 9300, min: 54, max: 101, text: '丐幫揚州分舵的樹洞地道裡，彭長老暗中練邪功、勾結外人，執法長老請人拿下他。' },
   { target: 'w-jianghu/ding-mian', count: 1, gold: 5800, exp: 10400, min: 57, max: 106, text: '泰山十八盤上的丁勉攔路盤查，香客都不敢上山了。' },
   { target: 'w-jianghu/lu-bai', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '嵩山峻極禪院的陸柏替左冷禪打壓異己，五嶽各派聯名懸賞。' },
+  // 高階懸賞（180–310）：218 以上不再只有守峰古修殘魂一個選擇。
+  // 絕無神、帝釋天是入門師父；bounty() 會排除玩家自己門派的師父（含 rank 2）。
+  { target: 'w-fengyun/jue-wushen', count: 1, gold: 30000, exp: 52000, min: 170, max: 218, text: '風雲城無神絕宮的絕無神以鐵拳橫行，附近村落深受其害，正道懸賞請人挫其鋒芒。' },
+  { target: 'w-xiuzhen/shakyamuni', count: 1, gold: 36000, exp: 64000, min: 185, max: 232, text: '西天靈山上的釋迦牟尼閉關不出，卻有傳聞說他在暗中傳授邪法；去靈山問個明白。' },
+  { target: 'w-fengyun/di-shitian', count: 1, gold: 44000, exp: 78000, min: 200, max: 252, text: '風雲城天門之主帝釋天野心勃勃，以天極劍法威壓群雄，正道聯名懸賞。' },
+  { target: 'w-xiake/li-qiushui', count: 1, gold: 42000, exp: 76000, min: 200, max: 252, text: '飄渺峰上的李秋水為奪逍遙派秘典不擇手段，懸賞請人攔下她。' },
+  { target: 'w-xiake/zhou-botong', count: 1, gold: 47000, exp: 86000, min: 216, max: 272, text: '周伯通在桃花島上頑心大發，把上門求教的人全困在洞裡；請人陪他好好過幾招。' },
+  { target: 'w-xiake/xiao-feng', count: 1, gold: 52000, exp: 94000, min: 232, max: 286, text: '少林寺前聚著一群豪傑，蕭峰身受冤屈卻不願多傷無辜；有人出重金請人去與他對質。' },
+  { target: 'w-pili/haishang-jun', count: 1, gold: 56000, exp: 100000, min: 240, max: 300, text: '西丘一帶的海殤君行事莫測，擋了商旅去路；苦境正道請人前去問個究竟。' },
+  { target: 'w-pili/tan-wuyu', count: 1, gold: 60000, exp: 108000, min: 252, max: 400, text: '談無慾在茶館裡擺下棋局，說能破局者才配與他論劍；有人出重金請你去拆局。' },
+  { target: 'w-pili/jun-fengtian', count: 1, gold: 60000, exp: 108000, min: 252, max: 400, text: '君奉天坐鎮昊法殿，剛正不阿，卻有仇家出重金買他的命。接下這張懸賞前，先掂掂自己的斤兩。' },
+  { target: 'w-pili/yiqiunian', count: 1, gold: 70000, exp: 128000, min: 272, max: 400, text: '憶秋年隱居玄宗營地，一身劍法深不可測；這張懸賞沒有幾人敢揭。' },
+  { target: 'w-xiake/xiaoyaozi', count: 1, gold: 72000, exp: 132000, min: 276, max: 400, text: '逍遙谷中的逍遙子行蹤縹緲，傳說他的一身武學已超凡入聖；想領賞，先想清楚。' },
+  { target: 'capital/amaterasu', count: 1, gold: 68000, exp: 124000, min: 280, max: 400, text: '王宮前庭的天照帝很少露面，最近卻傳出他有意測試世間強者；皇宮侍衛私下發出懸賞。' },
+  { target: 'w-pili/wuji-tianzi', count: 1, gold: 76000, exp: 140000, min: 290, max: 400, text: '易水樓上的無忌天子已有數十年未曾出手，有人說他的武功早已不只三百級；懸賞金高得嚇人。' },
 ];
+
+// 師門差事（非擊殺型）：由 ask 師父 about 任務 接取，完成後回去覆命。
+// kind: 'collect'（收集指定掉落物，回報時收走）／'deliver'（送密函給同門，再回去覆命）。
+// min／max 是適合的玩家實力；與 SECT_TARGETS 的 min／max 同一把尺。
+export const SECT_ERRANDS = [
+  { id: 'collect-beast-hide', kind: 'collect', min: 20, max: 59,
+    item: 'common/beast-hide', name: '獸皮', unit: '張', count: 3,
+    hintRoom: 'eastwood/knight-post', hintNpc: 'eastwood/poacher',
+    text: '近來皮貨短缺。你去獵三張獸皮回來，本門自有用途。' },
+  { id: 'collect-fine-hide', kind: 'collect', min: 60, max: 119,
+    item: 'common/fine-hide', name: '上等獸皮', unit: '張', count: 3,
+    hintRoom: 'abyss/vat-corridor', hintNpc: 'abyss/void-crawler',
+    text: '本門要縫製護具，缺三張上等獸皮。你若能帶回來，算你一件功勞。' },
+  { id: 'collect-rare-hide', kind: 'collect', min: 120, max: 199,
+    item: 'common/rare-hide', name: '奇獸皮', unit: '張', count: 3,
+    hintRoom: 'w-pili/defeng-road', hintNpc: 'w-pili/theater-puppet',
+    text: '本門要煉一件寶甲，需用三張奇獸皮。德風古道的劇場傀儡身上常帶著，你去張羅。' },
+  { id: 'collect-jindan-pill', kind: 'collect', min: 200, max: 400,
+    item: 'common/jindan-pill', name: '凝金丹', unit: '枚', count: 2,
+    hintRoom: 'w-pili/yidan-vein', hintNpc: 'w-pili/li-warrior',
+    text: '門中後輩要凝結金丹，還缺兩枚凝金丹。異誕之脈的厲族戰士身上有，你去取來。' },
+  { id: 'deliver-sect-letter', kind: 'deliver', min: 20, max: 400,
+    item: 'common/sect-letter', name: '師門密函', unit: '封', count: 1,
+    text: '這封密函關係本門要事，你替我送到同門手中，再回來向我覆命。' },
+];
+
+// deliver 的收件人（同門；皆非主動怪；部分在二階掌門計畫後成為同派師父）。
+// 未列出的門派再從「同 family 的另一位師父（含 rank 2）」動態找。
+// 收件人還要 proto.level <= 玩家實力 + 25，且不可等於發任務的師父，避免低階被派去找高階人物。
+export const SECT_CONTACTS = {
+  huashan: 'w-jianghu/linghu',
+  riyue: 'w-jianghu/xiang',
+  hengshan: 'w-jianghu/liu-zhengfeng',
+  xiaoyao: 'w-xiake/xiaoyaozi',
+  mingjiao: 'w-xiake/yang-xiao',
+  gaibang: 'w-xiake/lu-youjiao',
+  taohua: 'w-xiake/huangrong',
+  gumu: 'w-xiake/yang-guo',
+  lingjiu: 'w-xiake/mei-jian',
+  'xiake-quanzhen': 'w-xiake/zhou-botong',
+  wushen: 'w-fengyun/jue-xin',
+  tianmen: 'w-fengyun/po-jun',
+  zhonghua: 'w-fengyun/jian-chen',
+  fomen: 'w-pili/yiyeshu',
+  rumen: 'w-pili/longsu',
+  sanren: 'w-pili/su-xuyuan',
+  yufa: 'w-dream/qingming',
+};

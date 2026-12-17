@@ -29,7 +29,8 @@ import emotes from './emotes.js';
 import help from './help.js';
 import poems from './poems.js';
 import LODGES from './lodges.js';
-import { SECT_LODGES, installSects, installSectArts, installRelatedArts } from './sects.js';
+import { SECT_LODGES, installSects, installSectArts, installRelatedArts, installMonsterPerforms } from './sects.js';
+import { installRelatedManuals } from './related-arts.js';
 import { FAMILY_DESC } from './sect-lore.js';
 import { installSectItems } from './sect-items.js';
 import { installLevelLoot } from './level-loot.js';
@@ -59,7 +60,13 @@ const SECT_ZONES = {
 installSects(SECT_ZONES);
 installSectArts(SECT_ZONES);
 installRelatedArts(SECT_ZONES);
+installMonsterPerforms({
+  eastwood, abyss, peak, hasuha, ruins, wilds, village, gate, ghost, starport, capital, mountains,
+  'w-eastern': wEastern, 'w-dream': wDream, 'w-jianghu': wJianghu, 'w-xiake': wXiake,
+  'w-fengyun': wFengyun, 'w-kok': wKok, 'w-lost': wLost, 'w-xiuzhen': wXiuzhen, 'w-pili': wPili, sim: sims,
+});
 installSectItems(SECT_ZONES);
+installRelatedManuals(SECT_ZONES);
 // 所有可擊殺角色（含野獸、NPC、師父、模擬玩家）依等級帶平均分配新防具與既有裝備掉落。
 installLevelLoot({
   common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood,

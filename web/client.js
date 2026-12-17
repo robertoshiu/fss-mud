@@ -1212,12 +1212,21 @@
     const cur = id === S.roomId;
     const hit = n > 1 ? RS + 4 : CELL - 6;
     const dc = dangerClass(r);
-    const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${r.inn ? '（可休息）' : ''}`;
+    const flags = [];
+    if (r.hasMaster) flags.push(['師', '有師父可拜師／學藝']);
+    if (r.hasShop) flags.push(['店', '有商店']);
+    if (r.hasQuest) flags.push(['任', '有任務可接']);
+    if (r.safe) flags.push(['安', '安全區']);
+    if (r.inn) flags.push(['宿', '可休息']);
+    const badges = faint ? null : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
+      sv('text', { x: x - RS / 2 + 3 + (i % 2) * 7, y: y - RS / 2 + 6 + Math.floor(i / 2) * 6 }, ch)));
+    const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${flags.length ? `　${flags.map(([, t]) => t).join('、')}` : ''}`;
     return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}`, 'data-id': id },
       sv('title', null, tip),
       sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
       cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
-      sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }));
+      sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }),
+      badges);
   }
 
   function stairMark(x, y, up) {

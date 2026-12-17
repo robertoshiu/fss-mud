@@ -111,8 +111,15 @@ export default {
     if (me.quests.sect) {
       const s = me.quests.sect;
       if (s.n >= s.count) {
-        const master = (s.family && me.masterForFamily?.(s.family)) || me.master;
+        // 送信／收集（有記錄 giver）回原師父；舊存檔沒有 giver 才退回目前 family 的師父。
+        const giver = s.giver ? this.world.protos.get(s.giver) : null;
+        const master = giver?.id || (s.family && me.masterForFamily?.(s.family)) || me.master;
         return master && this.spawnRoomOf(master);
+      }
+      if (s.kind === 'deliver') return this.spawnRoomOf(s.target);
+      if (s.kind === 'collect') {
+        // 用題目指定的 hintRoom；沒有才退回可掉該物品的怪物房間。
+        return s.hintRoom || this.dropRoomOf(s.item) || (s.hintNpc && this.spawnRoomOf(s.hintNpc)) || this.spawnRoomOf(s.target);
       }
       return this.spawnRoomOf(s.target);
     }
@@ -141,14 +148,19 @@ export default {
       const r = w.room(word);
       return r && r.zone !== 'ghost' ? r.id : null;
     }
-    const exact = LANDMARKS.find(([n]) => n === word);
-    if (exact) return exact[1];
-    const part = LANDMARKS.find(([n]) => n.includes(word) || word.includes(n));
-    if (part) return part[1];
+    // 地標與房間重名時，優先目前所在的世界（例如在俠客古道找「華山・蒼龍嶺」，
+    // 不會被再戰江湖的同名房間搶走）；再看是否同一個區域。
     const here = me.room();
+    const herePlanet = here ? this.planet(here.id) : null;
+    const lm = [...LANDMARKS].sort((a, b) => Number(this.planet(b[1]) === herePlanet) - Number(this.planet(a[1]) === herePlanet));
+    const exact = lm.find(([n]) => n === word);
+    if (exact) return exact[1];
+    const part = lm.find(([n]) => n.includes(word) || word.includes(n));
+    if (part) return part[1];
     const rooms = [...w.rooms.values()].filter((r) => r.zone !== 'ghost' && !r.floor);
     const byName = rooms.filter((r) => r.name === word || r.name.includes(word));
-    byName.sort((a, b) => (b.zone === here.zone) - (a.zone === here.zone));
+    byName.sort((a, b) => (Number(this.planet(b.id) === herePlanet) - Number(this.planet(a.id) === herePlanet))
+      || ((b.zone === here?.zone) - (a.zone === here?.zone)));
     return byName[0]?.id || null;
   },
 
@@ -274,7 +286,7 @@ export default {
   listLandmarks(me) {
     const w = this.world;
     const here = this.planet(me.room().id);
-    const names = LANDMARKS.filter(([, id]) => w.room(id) && this.planet(id) === here).map(([n]) => n);
+    const names = LANDMARKS.filter(([n, id, opt]) => !opt?.alias && w.room(id) && this.planet(id) === here).map(([n]) => n);
     let o = `{HIC}${this.planetName(here)}的地標{NOR}（travel 〈地標〉 自動前往，path 〈地標〉 只看路線）：\n`;
     for (let i = 0; i < names.length; i += 6) o += '  ' + names.slice(i, i + 6).map((n) => pad(n, 12)).join('') + '\n';
     o += '也可以輸入房間的名字，或 travel quest 前往目前任務的地點。\n';

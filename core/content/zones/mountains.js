@@ -29,13 +29,26 @@ export default {
 
     'fork': {
       name: '雲岔口',
-      desc: '山路在這裡分成三條。往北是一道陡峭的石階，隱入雲霧之中，太一宗的山門就在上頭；往南的小徑鑽進一片青翠的竹林，通往流雲谷；往西則是一條荒僻的碎石路，路邊的告示牌被人砍成了兩半。岔口立著一座小小的土地祠，香爐裡插著幾截沒燒完的香。',
-      exits: { east: 'pine-path', north: 'stone-steps', south: 'bamboo-grove', west: 'eagle-cliff' },
+      desc: '山路在這裡分成三條。往北是一道陡峭的石階，隱入雲霧之中，太一宗的山門就在上頭；往南的小徑鑽進一片青翠的竹林，通往流雲谷；往西則是一條荒僻的碎石路，路邊的告示牌被人砍成了兩半。岔口立著一座小小的土地祠，香爐裡插著幾截沒燒完的香。西北邊松林裡有間松風客棧，供往來修士歇腳補給。',
+      exits: { east: 'pine-path', north: 'stone-steps', south: 'bamboo-grove', west: 'eagle-cliff', northwest: 'cloud-inn' },
       spawns: [{ npc: 'grey-wolf', max: 1 }],
       flags: ['outdoor', 'nomh'],
       details: {
         '土地祠|香爐': '土地祠只有半人高，裡頭供著一尊看不出年代的小石像。石像的額頭上不知被誰貼了一枚亮晶晶的晶片，像是第三隻眼睛。',
         '告示牌': '告示牌斷成兩截，上半截寫著「前有」，下半截寫著「山賊」，中間那幾個字被刀砍得看不清了。',
+      },
+    },
+
+    'cloud-inn': {
+      name: '松風客棧',
+      desc: '雲岔口西北邊、松林深處的一間山間客棧。半截屋身架在石坡上，舊木門一推便吱呀作響，門前掛著一盞隨山風搖晃的油燈。屋裡只有六張桌子，卻終年備著熱茶、山蔬燉肉與乾糧；靠牆的木架上擺了幾包金創藥與回氣丹，供往來太一宗、流雲門的弟子和過路旅人應急。掌櫃松伯在灶前添柴，見人進門便招呼：「歇歇腳吧，山裡的風可不留情。」東南邊回雲岔口。',
+      exits: { southeast: 'fork' },
+      flags: ['inn', 'safe'],
+      spawns: [{ npc: 'innkeeper', max: 1 }],
+      details: {
+        '油燈|燈籠': '門前的油燈罩子被煙熏得發黃，燈芯卻剪得整整齊齊，山風再大也沒讓它熄過。',
+        '木架|藥包|乾糧': '木架上整齊擺著油紙包好的金創藥、養精丹與回氣丹，下層是幾包乾糧；每包上都貼著松伯手寫的價籤。',
+        '桌子|山蔬燉肉': '靠窗的桌上擱著一鍋燉得酥爛的山蔬燉肉，熱氣把窗紙熏出一小片水霧。夥計說那是用後山採的野菇和今早獵的山豬燉的。',
       },
     },
 
@@ -189,6 +202,7 @@ export default {
         family: 'taiyi',
         rank: 2,
         minExp: 5000,
+        minContrib: 20,
         teaches: {
           force: 180, sword: 180, dodge: 180, parry: 180,
           'taiyi-force': 180, 'flying-sword': 180, 'shrink-earth': 180, blade: 180, 'taiyi-blade': 180,
@@ -272,6 +286,7 @@ export default {
         family: 'liuyun',
         rank: 2,
         minExp: 5000,
+        minContrib: 20,
         teaches: {
           force: 180, unarmed: 180, dodge: 180, parry: 180,
           'liuyun-force': 180, 'liuyun-palm': 180, 'cloud-step': 180, whip: 180, 'cloud-whip': 180,
@@ -477,6 +492,22 @@ export default {
       flags: ['animal'],
       chat: { chance: 0.02, lines: ['*豎起耳朵，警覺地朝四周張望。', '*忽然發出一聲短促的吠叫，嚇了你一跳。'] },
       attackMsgs: ['$N低頭一衝，短角頂向$n的$l！', '$N猛地躍起，前蹄踢向$n的$l！', '$N齜出細長的獠牙，一口咬向$n的$l！'],
+    },
+
+    'innkeeper': {
+      name: '松伯',
+      title: '松風客棧掌櫃',
+      ids: ['innkeeper', 'keeper', 'songbo', '松伯', '松風掌櫃', '客棧掌櫃', '掌櫃'],
+      desc: '一位兩鬢斑白、腰間圍著舊圍裙的老掌櫃，手掌粗厚得像老樹皮。他年輕時也是太一宗的外門弟子，後來在山腰開了這間客棧，太一宗與流雲門的弟子下山路過，總要進來喝他一碗熱湯。',
+      gender: 'male',
+      level: 30,
+      flags: ['shopkeeper', 'nokill'],
+      shop: { sells: ['common/dumpling', 'common/bread', 'common/waterskin', 'common/dry-ration', 'common/salve', 'common/jing-pill', 'common/neili-pill'] },
+      ask: {
+        '松風客棧|住宿|客房|休息': '山裡夜寒，歇一晚再走吧。要休息就打 rest，樓上有乾淨的客房。乾糧、水袋、金創藥與丹藥都在架上（list）。',
+        '太一宗|流雲門|星隱山': '往北沿石階上去是太一宗的山門，往南穿過竹林就是流雲谷。兩派的掌門都是明白人，你若想拜師，先到他們山門前問問。',
+      },
+      chat: { chance: 0.02, lines: ['*往灶裡添了一把松柴，火舌劈啪作響。', '山裡的風最會偷人暖氣，多喝兩口湯。', '太一宗的劍光，我這裡的屋簷都看得見。'] },
     },
   },
 

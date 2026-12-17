@@ -7,6 +7,8 @@
 //   - 缺少參照的物品或 NPC 會丟出明確錯誤。
 
 import { SECT_GEAR } from './sect-gear.js';
+import { RELATED_ITEMS } from './related-arts.js';
+import { RANK2_PLAN } from './rank2-plan.js';
 
 export const SECT_ITEMS = {
   // ============================================================
@@ -2207,7 +2209,7 @@ export const SECT_ITEMS = {
 
 // 65 個模擬玩家團體各 2 雙護手、2 雙靴與 1 件配飾（325 件）；由 sect-gear.js 產生資料，
 // 併入 SECT_ITEMS 後與其他門派物品一起注入各區域，並配給模擬玩家（見 sims.js 的 SIM_GEAR）。
-Object.assign(SECT_ITEMS, SECT_GEAR);
+Object.assign(SECT_ITEMS, SECT_GEAR, RELATED_ITEMS);
 
 // 53 位 rank 1、非 public 入門師父的裝備（key 是完整 NPC id）。
 // 新 NPC（newNpc: true）三件全上；既有師父只補缺：
@@ -2293,6 +2295,38 @@ export const MASTER_GEAR = {
   'w-pili/yu-lijing': {},
   'w-pili/daozong-master': { newNpc: true, weapon: 'w-pili/daozong-blade', wear: ['w-pili/daozong-garb'], carry: ['w-pili/daozong-token'] },
 };
+
+// 二階掌門與 P 類新入門的裝備：沿用原 rank1 的兵器／防具／信物（既有角色保留自己的），
+// 讓 v38 的「每位師父都有裝備」與 installSectItems 的完整效能檢查都通過。
+for (const plan of RANK2_PLAN) {
+  for (const role of [plan.finalRank1, plan.finalRank2]) {
+    if (!role?.npcId || MASTER_GEAR[role.npcId] || !role.gear) continue;
+    const g = {};
+    if (role.newNpc) g.newNpc = true;
+    // 只沿用真正有效的兵器／防具／信物（既有角色可能把秘笈或其他物品放在 carry，不能照搬）。
+    const gearZone = String(role.npcId).split('/')[0];
+    const gearDef = (id) => SECT_ITEMS[id] || SECT_ITEMS[`${gearZone}/${id}`];
+    if (role.gear.weapon) g.weapon = role.gear.weapon;
+    if (role.gear.wear?.length) g.wear = [...role.gear.wear];
+    if (role.gear.carry?.length) g.carry = role.gear.carry.filter((id) => gearDef(id)?.type === 'misc');
+    // 若原本的兵器／隨身物不是信物（例如張三豐只帶木劍），補上本門信物，確保每位入門師父都有可辨識的門派信物。
+    if (!g.carry?.length) {
+      const token = Object.entries(SECT_ITEMS).find(([id, d]) => id.startsWith(`${gearZone}/${plan.family}-`) && d.type === 'misc');
+      if (token) g.carry = [token[0]];
+    }
+    // 全新建立的 rank1／rank2 一律用本門自己的一套兵器／防具／信物（不沿用舊掌門的裝備）。
+    if (role.newNpc) {
+      const famItems = Object.entries(SECT_ITEMS).filter(([id]) => id.startsWith(`${gearZone}/${plan.family}-`));
+      const fw = famItems.find(([, d]) => d.type === 'weapon');
+      const fa = famItems.find(([id, d]) => d.type === 'armor' && !/-(gloves|boots)-[ab]$|-charm$/.test(id));
+      const ft = famItems.find(([, d]) => d.type === 'misc');
+      if (fw) g.weapon = fw[0];
+      if (fa) g.wear = [fa[0]];
+      if (ft) g.carry = [ft[0]];
+    }
+    MASTER_GEAR[role.npcId] = g;
+  }
+}
 
 // 把 SECT_ITEMS 與 MASTER_GEAR 套進區域內容（zones 是 { 'w-eastern': wEastern, ... }）。
 // 需要 9 個異界區域＋capital＋mountains；可重複呼叫（第二次不會再改動任何東西）。

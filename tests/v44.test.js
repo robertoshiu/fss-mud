@@ -46,7 +46,7 @@ const EXPECT = {
   'w-pili/jun-fengtian': ['shenyu-jianfa', 'jingtian-zhang'],
 };
 
-test('78 位相關人士（非師父）都補上本派／家傳特殊功夫，且在 skills 與 enable 中', () => {
+test('NPC_ARTS 相關人士（部分已任 rank1／rank2 掌門）都補上本派／家傳特殊功夫，且在 skills 與 enable 中', () => {
   const w = makeWorld();
   const S = w.d.skills;
   assert.ok(Object.keys(NPC_ARTS).length >= 70, `NPC_ARTS ${Object.keys(NPC_ARTS).length} 位`);
@@ -54,7 +54,9 @@ test('78 位相關人士（非師父）都補上本派／家傳特殊功夫，�
   for (const [id, arts] of Object.entries(NPC_ARTS)) {
     const p = w.protos.get(id);
     assert.ok(p && p.kind === 'npc', `${id} 存在`);
-    assert.ok(!p.master, `${id} 不是入門師父（相關人士）`);
+    // rank2 擴充後部分相關人士（岳不群、東方不敗、楊逍、黃蓉、虛竹等）已成為掌門；
+    // 他們的招牌功夫仍要真的會，而且已納入 MASTER_ARTS 讓弟子可學。
+    if (p.master) assert.ok(arts.every((a) => taught.has(a)), `${id} 成為師父後招牌功夫仍在 MASTER_ARTS`);
     for (const a of arts) {
       assert.ok(S.def(a), `${id} 的 ${a} 存在`);
       assert.ok((p.skills?.[a] || 0) > 0, `${id} 的 skills 有 ${S.name(a)}`);

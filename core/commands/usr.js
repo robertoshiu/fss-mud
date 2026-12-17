@@ -22,6 +22,9 @@ export default [
       o += ' ─────────────────────────────────────────\n';
       o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${t.name}{NOR}　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
       o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
+      const regionHere = w.d.ui?.worldOf?.(me.room()?.zone) || R.regionOfZone(me.room()?.zone);
+      const titleCount = R.titleCountInRegion(me, regionHere);
+      if (titleCount.total) o += L(`區域稱號：${regionHere} 共 ${titleCount.total} 個（師門 ${titleCount.sect}＋其他 ${titleCount.story}）→ 複數型主動怪高出你 ${titleCount.total * 10} 級以內不主動出手`);
       // 顯示有效屬性（已含境界加成）；基礎值仍存在 me.attrs
       o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attr(k)}{NOR}`).join('　'));
       o += L(`境界加成：${t.attrBonus ? `所有屬性 +${Math.round(t.attrBonus * 100)}%、基本功夫 +${Math.round(t.basicBonus * 100)}%（含氣血、精神、內力、食物、飲水）` : '無（凡人）'}`);
@@ -134,6 +137,27 @@ export default [
     fn(me, arg, w) {
       const topics = w.content.help || {};
       if (!arg) return me.tell(topics.index || '沒有說明。\n');
+      if (arg === 'family') {
+        // 門派／師父名單以世界實際內容動態列出：rank1 入門師父 → rank2 掌門（需師門貢獻 20、經驗 5000）。
+        const byFamily = new Map();
+        for (const p of w.protos.values()) {
+          if (!p.master || p.master.public) continue;
+          const f = p.master.family;
+          const e = byFamily.get(f) || { r1: [], r2: [] };
+          (p.master.rank === 2 ? e.r2 : e.r1).push(p.name);
+          byFamily.set(f, e);
+        }
+        let extra = '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';
+        for (const [id, e] of byFamily) {
+          extra += `  ${pad(w.d.rank.familyName(id), 14)}${e.r1.join('、')} → ${e.r2.join('、') || '（尚無）'}\n`;
+        }
+        extra += '二階掌門要師門貢獻 20 點、經驗 5000，向本派 rank1 入門師父拜師後再 bai 掌門；contribute 看貢獻用途與兌換（本派秘笈 12、信物 8、彗星碎晶 6、專屬稱號 30）。\n';
+        extra += '\n{HIY}◎ 區域稱號威懾 ◎{NOR}\n';
+        extra += '每個師門稱號（以及在該區取得的劇情稱號、contribute 換到的「薪火傳人」）都會威懾該區複數型主動怪：\n';
+        extra += '  1 個稱號 → 比玩家高 10 級以內不主動出手；2 個 → 20 級以內；3 個 → 30 級以內，依此類推。\n';
+        extra += '只影響會重生的複數型主動怪；Boss／人物等非複數型對手不受影響。score 會顯示你目前所在區域的稱號數與威懾級距。\n';
+        return me.tell((topics.family || '') + extra);
+      }
       if (topics[arg]) return me.tell(topics[arg]);
       const c = w.cmds.get(arg);
       if (c && (c.level || 0) <= me.wiz) {

@@ -257,6 +257,8 @@ button.wide { width: 100%; padding: 9px 10px; }
 .m-room.risky .box { stroke: #ffae42; stroke-width: 2; }
 .m-room.inn:not(.cur) .box { stroke: #6fe08a; }
 .m-room.faint { opacity: 0.16; }
+.m-badges { pointer-events: none; }
+.m-badges text { font-family: var(--sans); font-size: 5.5px; font-weight: 700; fill: #d9ecff; paint-order: stroke; stroke: #08101d; stroke-width: 1.2px; stroke-linejoin: round; }
 .m-ring { fill: none; stroke: var(--gold); stroke-width: 1.5; opacity: 0.55; vector-effect: non-scaling-stroke; }
 .m-marks { pointer-events: none; }
 .m-stair { fill: var(--accent); }

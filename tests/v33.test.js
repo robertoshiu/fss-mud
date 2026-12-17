@@ -98,7 +98,7 @@ test('拿著兵器也能施展拳腳的絕招（空手打，不算兵器傷害�
   await c.cmd('wield 精鋼劍');
   await c.cmd('enable unarmed liuyun-palm');
   const list = strip(await c.cmd('perform'));
-  assert.match(list, /排雲掌/);
+  assert.match(list, /雲濤拍岸/);
   assert.ok(w.d.skills.performStatus(p).some((x) => x.key === 'unarmed.paiyun'));
   goto(w, p, 'village/woods');
   for (const o of p.room().livings()) if (o !== p) w.removeLiving(o);
@@ -107,8 +107,8 @@ test('拿著兵器也能施展拳腳的絕招（空手打，不算兵器傷害�
   foe.hp = 99999;
   p.neili = 9999;
   const out = strip(await c.cmd('perform unarmed.paiyun boar'));
-  assert.match(out, /排雲掌/);
-  assert.doesNotMatch(out, /施展排雲掌要/);
+  assert.match(out, /雲濤拍岸/);
+  assert.doesNotMatch(out, /施展雲濤拍岸要/);
   assert.ok(w.d.combat.baseDamage(p, 'unarmed', true) < w.d.combat.baseDamage(p, 'unarmed'), '空手打不算兵器傷害');
 });
 

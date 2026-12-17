@@ -7,12 +7,12 @@ import skills from '../core/content/skills.js';
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 const ATTACK = ['sword', 'blade', 'whip', 'staff', 'unarmed', 'spells'];
 
-test('58 位師父都教至少 2 門非心法特殊功夫，且有可主動出招的絕招', () => {
+test('112 位師父（56 位入門＋56 位二階掌門）都教至少 2 門非心法特殊功夫，且有可主動出招的絕招', () => {
   const w = makeWorld();
   const S = w.d.skills;
-  const masters = [...w.protos.values()].filter((p) => p.master && p.master.rank === 1 && !p.master.public);
-  assert.equal(masters.length, 58);
-  assert.equal(Object.keys(MASTER_ARTS).length, 58, 'MASTER_ARTS 覆蓋 58 位師父');
+  const masters = [...w.protos.values()].filter((p) => p.master && !p.master.public);
+  assert.equal(masters.length, 112);
+  assert.equal(Object.keys(MASTER_ARTS).length, 112, 'MASTER_ARTS 覆蓋全部 112 位師父（含二階掌門）');
   assert.deepEqual(masters.map((m) => m.id).sort(), Object.keys(MASTER_ARTS).sort(), '每位師父都有特殊功夫 mapping');
   for (const m of masters) {
     const arts = MASTER_ARTS[m.id];
@@ -64,10 +64,10 @@ test('特殊功夫命名不重複、不覆蓋既有功夫；跨派功夫用 scho
   }
   // 全真、太極、逍遙、少林兩派都有師父教
   const teachers = (id) => Object.entries(MASTER_ARTS).filter(([, arts]) => arts.includes(id)).map(([npc]) => npc);
-  assert.deepEqual(teachers('quanzhen-jianfa').sort(), ['w-xiake/qiu-chuji', 'w-xiuzhen/wang-chongyang']);
-  assert.deepEqual(teachers('taiji-jian').sort(), ['w-xiake/zhang-wuji', 'w-xiuzhen/zhang-sanfeng']);
-  assert.deepEqual(teachers('tianshan-zhemei').sort(), ['w-xiake/tianshan-tonglao', 'w-xiake/wuyazi']);
-  assert.deepEqual(teachers('yizhi-chan').sort(), ['w-xiake/chengguan', 'w-xiuzhen/sweeping-monk']);
+  assert.deepEqual(teachers('quanzhen-jianfa').sort(), ['w-xiake/qiu-chuji', 'w-xiake/yang-guo', 'w-xiake/zhou-botong', 'w-xiuzhen/quanzhen-rank1', 'w-xiuzhen/wang-chongyang']);
+  assert.deepEqual(teachers('taiji-jian').sort(), ['w-xiake/yang-xiao', 'w-xiake/zhang-wuji', 'w-xiuzhen/wudang-rank1', 'w-xiuzhen/zhang-sanfeng']);
+  assert.deepEqual(teachers('tianshan-zhemei').sort(), ['w-xiake/tianshan-tonglao', 'w-xiake/wuyazi', 'w-xiake/xiaoyaozi', 'w-xiake/xu-zhu']);
+  assert.deepEqual(teachers('yizhi-chan').sort(), ['w-jianghu/fangzheng', 'w-xiake/chengguan', 'w-xiuzhen/sweeping-monk', 'w-xiuzhen/xiuzhen-shaolin-rank1']);
   assert.ok(teachers('xianglong-zhang').includes('w-xiake/hong-qigong'));
   assert.ok(teachers('dagou-bang').includes('w-xiake/hong-qigong'));
 });

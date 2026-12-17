@@ -21,6 +21,7 @@ export default {
       desc: '一條被腳步磨得發亮的青石板古街，兩旁是飛簷翹角的老舖子，簷下卻掛著會隨行人變換字樣的晶光招牌。頭頂數丈高處，懸浮車道的導光軌一明一滅，偶爾有車影掠過，在石板上投下一道急促的陰影。東側是老字號的錢莊，西邊一條窄巷鑽進人家的屋簷底下。',
       exits: { north: 'plaza', south: 'south-gate', east: 'bank', west: 'alley' },
       flags: ['outdoor', 'city'],
+      spawns: [{ npc: 'guard', max: 1 }],
       details: {
         '招牌|晶光招牌': '招牌上的字一會兒是「百年老店」，一會兒變成「本日特價」，有一塊還卡住了，只剩一個「酉」字在閃。',
         '導光軌|懸浮車道': '半透明的導光軌像一條懸在空中的河，車輛無聲地滑過，底下的老街卻還是一樣熱鬧。',
@@ -48,6 +49,7 @@ export default {
         northwest: 'knight-hall', northeast: 'mage-tower', up: 'starport/lobby',
       },
       flags: ['outdoor', 'city'],
+      spawns: [{ npc: 'guard', max: 1 }],
       details: {
         '懸浮車|導光軌': '懸浮車的車身扁平光滑，車底泛著一層淡青色的光。據說坐一趟的錢，夠在石板街上吃三天包子。',
         '閘門|機庫': '機庫閘門高得驚人，門上漆著騎士團的星劍紋章，門縫裡不時噴出一陣白色蒸汽。',
@@ -344,6 +346,7 @@ export default {
         family: 'knight',
         rank: 2,
         minExp: 5000,
+        minContrib: 20,
         teaches: {
           force: 180, sword: 180, dodge: 180, parry: 180, pilot: 180,
           'knight-force': 180, 'starlight-sword': 180, 'knight-step': 180, staff: 180, 'knight-lance': 180,
@@ -429,6 +432,7 @@ export default {
         family: 'mage',
         rank: 2,
         minExp: 5000,
+        minContrib: 20,
         teaches: {
           force: 180, spells: 180, dodge: 180, parry: 180, literate: 180,
           'mage-force': 180, 'star-thunder': 180, 'void-step': 180,

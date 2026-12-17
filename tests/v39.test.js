@@ -35,8 +35,15 @@ test('56 派都有原作向門派簡介；43 個新門派有師門問答；11 �
     const zoneId = s.room.split('/')[0];
     return `${zoneId}/${s.newNpc.key}`;
   });
-  assert.equal(newIds.length, 11);
-  assert.deepEqual(new Set(Object.keys(NEW_NPC_LORE)), new Set(newIds), '11 位新師父都有設定');
+  assert.equal(newIds.length, 22, 'rank2 擴充後共 22 位新 NPC 入門師父（原 11＋P 類新 rank1 11 位）');
+  // 新增的 rank1 入門師父（RANK2_PLAN）至少要有描述、對白、拜師問答；舊 11 位另有完整 NEW_NPC_LORE。
+  for (const npcId of newIds) {
+    const proto = w.protos.get(npcId);
+    assert.ok(proto, `${npcId} 存在`);
+    assert.ok(proto.desc?.length >= 20, `${npcId} 有完整描述`);
+    assert.ok(proto.chat?.lines?.length >= 1, `${npcId} 有對白`);
+    assert.ok(proto.ask?.['拜師|入門|加入'], `${npcId} 有通用拜師問答`);
+  }
   for (const [npcId, lore] of Object.entries(NEW_NPC_LORE)) {
     const proto = w.protos.get(npcId);
     assert.ok(proto, `${npcId} 存在`);

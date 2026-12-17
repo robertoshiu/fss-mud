@@ -174,7 +174,22 @@ export default {
       });
     }
     const s = p.quests.sect;
-    if (s) entries.push({ kind: 'sect', world: this.worldOf(w.protos.get(s.target)?.zone), title: `師門任務・${w.d.rank.familyName(s.family)}`, step: null, total: null, desc: s.n >= s.count ? `已完成，回去向${w.d.rank.familyName(s.family)}的師父覆命（ask 師父 about 任務）。` : [`擊殺${s.name}`, ...w.d.require.killHint(p, s.target)].join('　▸ '), progress: `${s.n}/${s.count}` });
+    if (s) {
+      const kind = s.kind || 'kill';
+      const famName = w.d.rank.familyName(s.family);
+      const done = s.n >= s.count;
+      const zoneId = kind === 'collect'
+        ? (w.room(s.hintRoom)?.zone || w.protos.get(s.item)?.zone)
+        : w.protos.get(s.target)?.zone;
+      const label = kind === 'collect' ? `收集${s.name} ×${s.count}`
+        : kind === 'deliver' ? `把${s.name}交給${s.toName || '同門'}`
+        : `${s.verb || '擊殺'}${s.name}`;
+      entries.push({
+        kind: 'sect', world: this.worldOf(zoneId), title: `師門任務・${famName}`, step: null, total: null,
+        desc: done ? `已完成，回去向${famName}的師父覆命（ask 師父 about 任務）。` : [label, ...w.d.require.sectHints(p, s)].join('　▸ '),
+        progress: `${s.n}/${s.count}`,
+      });
+    }
     const b = p.quests.bounty;
     if (b) entries.push({ kind: 'bounty', world: this.worldOf(w.protos.get(b.target)?.zone), title: '懸賞', step: null, total: null, desc: [b.text, ...(b.n < b.count ? w.d.require.bountyHints(p, b) : [])].join('　▸ '), progress: `${b.n}/${b.count}` });
     for (const [line, st] of w.d.story?.active(p) || []) {
@@ -253,6 +268,11 @@ export default {
     if (this.mapCache.has(zoneId)) return this.mapCache.get(zoneId);
     const w = this.world;
     const z = w.zones.get(zoneId);
+    const questGivers = new Set();
+    for (const line of w.d.story?.lines?.values() || []) {
+      if (line.giver) questGivers.add(line.giver);
+      for (const st of line.steps || []) if (st.goal?.npc) questGivers.add(st.goal.npc);
+    }
     const ids = [...w.rooms.values()].filter((r) => r.zone === zoneId).map((r) => r.id);
     const pos = new Map();
     const used = new Set();
@@ -302,8 +322,22 @@ export default {
       rooms: ids.map((id) => {
         const r = w.room(id);
         const q = pos.get(id);
+        const npcs = [];
+        for (const sp of r.spawns || []) {
+          const p = w.protos.get(sp.id);
+          if (p) npcs.push(p);
+        }
+        for (const l of r.livings?.() || []) if (l instanceof Npc) npcs.push(l.proto || l);
+        const hasMaster = npcs.some((n) => n.master && !n.master.public);
+        const hasShop = npcs.some((n) => n.shop);
+        const hasQuest = npcs.some((n) => n.master || n.bounty || questGivers.has(n.id)
+          || Object.keys(n.ask || {}).some((k) => /任務|劇情|懸賞|委託|quest|打聽/i.test(k)));
         // danger：會主動攻擊的敵人最高等級（客戶端拿去和玩家實力比，畫紅框或橘框）
-        return { id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits }, danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r) };
+        return {
+          id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits },
+          danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r),
+          safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, hasMaster, hasShop, hasQuest,
+        };
       }),
     };
     this.mapCache.set(zoneId, data);

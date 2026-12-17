@@ -35,29 +35,37 @@ test('風雲城可拜師門依正反派重整：六派（正派 中華閣／無�
   assert.equal(S.forceSchoolName('bumie-jinshen'), '無神絕宮');
   assert.equal(S.forceSchoolName('shengxin-jue'), '天門');
 
-  // 三位風雲正反派首領分別成為三派入門師父；原有的天下會／無雙城／金獅鏢局師父保留。
-  const masters = [...w.protos.values()].filter((p) => p.master && FAMILIES[p.master.family]?.world === '風雲城' && p.master.rank === 1 && !p.master.public);
-  assert.equal(masters.length, 8, '風雲城八位入門師父（六派各一位＋雄霸、劍聖兩位首領）');
+  // 六派各有一位 rank1 入門師父、一位 rank2 掌門（風雲正反派首領）；天下會／無雙城首領為二階掌門。
+  const fyMasters = [...w.protos.values()].filter((p) => p.master && FAMILIES[p.master.family]?.world === '風雲城' && !p.master.public);
+  const masters = fyMasters.filter((p) => p.master.rank === 1);
+  const rank2 = fyMasters.filter((p) => p.master.rank === 2);
+  assert.equal(masters.length, 6, '風雲城六位 rank1 入門師父（六派各一位）');
+  assert.equal(rank2.length, 6, '風雲城六位 rank2 掌門（無名、絕無神、帝釋天、雄霸、劍聖、查雄）');
   const byFam = Object.fromEntries(masters.map((p) => [p.master.family, p]));
+  const byFam2 = Object.fromEntries(rank2.map((p) => [p.master.family, p]));
   assert.deepEqual(Object.keys(byFam).sort(), ['jinshi', 'tianmen', 'tianxia', 'wushen', 'wushuang', 'zhonghua']);
+  assert.deepEqual(Object.keys(byFam2).sort(), ['jinshi', 'tianmen', 'tianxia', 'wushen', 'wushuang', 'zhonghua']);
   for (const [family, npcId, name, lv] of [
     ['zhonghua', 'w-fengyun/wu-ming', '無名', 200],
     ['wushen', 'w-fengyun/jue-wushen', '絕無神', 180],
     ['tianmen', 'w-fengyun/di-shitian', '帝釋天', 220],
   ]) {
-    assert.equal(byFam[family].id, npcId);
-    assert.equal(byFam[family].name, name);
-    assert.equal(byFam[family].level, lv);
-    assert.equal(byFam[family].master.family, family);
+    assert.equal(byFam2[family].id, npcId);
+    assert.equal(byFam2[family].name, name);
+    assert.equal(byFam2[family].level, lv);
+    assert.equal(byFam2[family].master.family, family);
+    assert.equal(byFam2[family].master.rank, 2);
+    assert.equal(byFam2[family].master.minContrib, 20);
   }
   assert.equal(w.d.nav.spawnRoomOf('w-fengyun/wu-ming'), 'w-fengyun/zhonghua-pavilion');
   assert.equal(w.d.nav.spawnRoomOf('w-fengyun/jue-wushen'), 'w-fengyun/wushen-palace');
   assert.equal(w.d.nav.spawnRoomOf('w-fengyun/di-shitian'), 'w-fengyun/tianmen');
-  // 天下會幫主雄霸、北劍聖獨孤劍也都是各自門派的入門師父（秦霜、獨孤一方仍是入門師父）。
+  // 天下會幫主雄霸、北劍聖獨孤劍都是各自門派的二階掌門；秦霜、獨孤一方仍是 rank1 入門師父。
   for (const [npcId, family] of [['w-fengyun/xiongba', 'tianxia'], ['w-fengyun/jian-sheng', 'wushuang']]) {
     const p = w.protos.get(npcId);
-    assert.equal(p.master?.family, family, `${p.name} 是 ${family} 的入門師父`);
-    assert.equal(p.master.rank, 1);
+    assert.equal(p.master?.family, family, `${p.name} 是 ${family} 的二階掌門`);
+    assert.equal(p.master.rank, 2);
+    assert.equal(p.master.minContrib, 20);
   }
   assert.deepEqual(MASTER_ARTS['w-fengyun/xiongba'], ['sanfen-guiyuan', 'paiyun-zhang', 'tianshuang-quan', 'fengshen-tui']);
   assert.deepEqual(MASTER_ARTS['w-fengyun/jian-sheng'], ['shengling-jianfa', 'wushuang-jianfa']);
@@ -122,14 +130,20 @@ test('風雲城新師門可拜師、學藝與解師門任務；同區最多兩�
   p.jing = p.maxJing;
   for (const k of ['force', 'sword', 'unarmed', 'parry', 'dodge']) p.skills[k] = 150;
 
-  // 先拜中華閣（無名），再拜無神絕宮（絕無神）。
+  // 先拜中華閣 rank1 劍晨，再累積貢獻 20 拜二階掌門無名；無神絕宮同理：絕心 → 絕無神。
   goto(w, p, 'w-fengyun/zhonghua-pavilion');
-  assert.match(strip(await cmd('bai 無名')), /中華閣|弟子/);
+  assert.match(strip(await cmd('bai 劍晨')), /中華閣|弟子/);
   assert.equal(p.sectForFamily('zhonghua')?.family, 'zhonghua');
+  assert.equal(p.sectForFamily('zhonghua')?.master, 'w-fengyun/jian-chen');
+  p.addSectContrib('zhonghua', 20);
+  assert.match(strip(await cmd('bai 無名')), /親傳弟子|磕了四個響頭/);
   assert.equal(p.sectForFamily('zhonghua')?.master, 'w-fengyun/wu-ming');
   goto(w, p, 'w-fengyun/wushen-palace');
+  assert.match(strip(await cmd('bai 絕心')), /無神絕宮|弟子/);
+  assert.equal(p.sectForFamily('wushen')?.master, 'w-fengyun/jue-xin');
+  p.addSectContrib('wushen', 20);
   const second = strip(await cmd('bai 絕無神'));
-  assert.match(second, /無神絕宮|弟子/);
+  assert.match(second, /親傳弟子|磕了四個響頭/);
   assert.equal(p.sectForFamily('wushen')?.family, 'wushen');
   assert.equal(p.sectForFamily('wushen')?.master, 'w-fengyun/jue-wushen');
   assert.deepEqual(p.sectsInRegion('風雲城').map((s) => s.family), ['zhonghua', 'wushen'], '同區兩位');
@@ -171,9 +185,10 @@ test('風雲城新師門可拜師、學藝與解師門任務；同區最多兩�
   await cmd('ask 無名 about 任務');
   assert.equal(p.quests.sect, null);
   const contribZ = p.sectForFamily('zhonghua').contrib;
-  assert.ok(contribZ > 0, '中華閣貢獻增加');
-  assert.equal(p.sectForFamily('wushen').contrib, 0, '無神絕宮貢獻不受影響');
-  assert.equal(p.contrib, 0, '主要門派是最後拜入的無神絕宮，p.contrib 不借用同區中華閣的貢獻');
+  assert.ok(contribZ > 20, '中華閣貢獻增加（原 20 門檻＋任務獎勵）');
+  assert.equal(p.sectForFamily('wushen').contrib, 20, '無神絕宮貢獻不受影響（仍是拜掌門的 20）');
+  assert.equal(p.contrib, p.sectForFamily('wushen').contrib, '主要貢獻是最後拜入的無神絕宮');
+  assert.notEqual(p.contrib, p.sectForFamily('zhonghua').contrib, 'p.contrib 不借用同區中華閣的貢獻');
 
   // 再解無神絕宮任務：兩門貢獻各自累加。
   goto(w, p, 'w-fengyun/wushen-palace');
@@ -196,16 +211,20 @@ test('風雲城新師門可拜師、學藝與解師門任務；同區最多兩�
   assert.equal(loaded.sectForFamily('zhonghua').master, 'w-fengyun/wu-ming');
   assert.equal(loaded.sectForFamily('wushen').master, 'w-fengyun/jue-wushen');
 
-  // 只叛出無神絕宮後，空出的名額可拜入天門（帝釋天）；中華閣保留。
+  // 只叛出無神絕宮後，空出的名額可拜入天門（先拜 rank1 破軍，貢獻 20 再拜二階掌門帝釋天）；中華閣保留。
   goto(w, p, 'w-fengyun/wushen-palace');
   const leave = strip(await cmd('betray 無神絕宮 yes'));
   assert.match(leave, /無神絕宮/);
   assert.equal(p.sectForFamily('wushen'), null);
   assert.equal(p.sectForFamily('zhonghua')?.family, 'zhonghua');
   goto(w, p, 'w-fengyun/tianmen');
+  assert.match(strip(await cmd('bai 破軍')), /天門|弟子/);
+  assert.equal(p.sectForFamily('tianmen')?.master, 'w-fengyun/po-jun');
+  p.addSectContrib('tianmen', 20);
   const joinTianmen = strip(await cmd('bai 帝釋天'));
-  assert.match(joinTianmen, /天門|弟子/);
+  assert.match(joinTianmen, /親傳弟子|磕了四個響頭/);
   assert.equal(p.sectForFamily('tianmen')?.family, 'tianmen');
+  assert.equal(p.sectForFamily('tianmen')?.master, 'w-fengyun/di-shitian');
   assert.deepEqual(p.sectsInRegion('風雲城').map((s) => s.family), ['zhonghua', 'tianmen']);
   assert.equal(p.family, 'tianmen', '主要門派更新為剛拜入的天門');
 
@@ -230,6 +249,7 @@ test('門派規模加拜：苦境武林、俠客古道、風雲城各可拜兩�
   const w = makeWorld();
   const c = await newChar(w, 'sectlimit', '師門上限');
   const p = c.player;
+  p.exp = 50000;
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   const cmd = async (line) => { await pause(110); return c.cmd(line); };
   assert.deepEqual([...EXTRA_SECT_WORLDS], ['苦境武林', '俠客古道', '風雲城']);
@@ -243,18 +263,18 @@ test('門派規模加拜：苦境武林、俠客古道、風雲城各可拜兩�
   // 10 個區域：7 個一般世界各 1 位＋苦境、俠客、風雲各 2 位 = 13 門。
   const joins = [
     ['星團', 'capital/training-yard', '懷園', 'knight'],
-    ['東方故事', 'w-eastern/east-temple', '柳東蘆', 'fengshan'],
+    ['東方故事', 'w-eastern/east-temple', '陸青崖', 'fengshan'],
     ['異想世界', 'w-dream/clock-tower', '張天師', 'yufa'],
     ['再戰江湖', 'w-jianghu/zhengqi-hall', '寧中則', 'huashan'],
     ['俠客古道', 'w-xiake/tomb-hall', '小龍女', 'gumu'],
     ['俠客古道', 'w-xiake/banruo-hall', '澄觀', 'shaolin'],
     ['風雲城', 'w-fengyun/entry', '秦霜', 'tianxia'],
-    ['風雲城', 'w-fengyun/zhonghua-pavilion', '無名', 'zhonghua'],
+    ['風雲城', 'w-fengyun/zhonghua-pavilion', '劍晨', 'zhonghua'],
     ['坦格拉美亞', 'w-kok/adv-house', '蓋茲', 'warrior'],
     ['失落的國度', 'w-lost/bell-tower', '米瑞安', 'temple'],
-    ['金庸修真錄', 'w-xiuzhen/wudang', '張三豐', 'wudang'],
+    ['金庸修真錄', 'w-xiuzhen/wudang', '宋青書', 'wudang'],
     ['苦境武林', 'w-pili/haofa-hall', '玉離經', 'rumen'],
-    ['苦境武林', 'w-pili/liuli', '素還真', 'sanren'],
+    ['苦境武林', 'w-pili/liuli', '素續緣', 'sanren'],
   ];
   for (const [region, room, name, family] of joins) {
     goto(w, p, room);
@@ -312,11 +332,17 @@ test('門派規模加拜：苦境武林、俠客古道、風雲城各可拜兩�
   assert.match(leaveFy, /中華閣/);
   assert.equal(p.sectsInRegion('風雲城').length, 0);
   assert.equal(p.sectList().length, 11);
-  // 重新拜滿兩位，回到 13 門：改由天下會幫主雄霸、北劍聖獨孤劍傳藝。
+  // 重新拜滿兩位，回到 13 門：先拜秦霜／獨孤一方，貢獻 20 後改拜二階掌門雄霸、劍聖。
+  goto(w, p, 'w-fengyun/entry');
+  assert.match(strip(await cmd('bai 秦霜')), /天下會|弟子/);
+  p.addSectContrib('tianxia', 20);
   goto(w, p, 'w-fengyun/tianxia-hall');
-  assert.match(strip(await cmd('bai 雄霸')), /天下會|弟子/);
+  assert.match(strip(await cmd('bai 雄霸')), /親傳弟子|磕了四個響頭/);
+  goto(w, p, 'w-fengyun/stands');
+  assert.match(strip(await cmd('bai 獨孤一方')), /無雙城|弟子/);
+  p.addSectContrib('wushuang', 20);
   goto(w, p, 'w-fengyun/wushuang-hall');
-  assert.match(strip(await cmd('bai 劍聖')), /無雙城|弟子/);
+  assert.match(strip(await cmd('bai 劍聖')), /親傳弟子|磕了四個響頭/);
   assert.deepEqual(p.sectsInRegion('風雲城').map((s) => s.family), ['tianxia', 'wushuang']);
   assert.equal(p.sectForFamily('tianxia').master, 'w-fengyun/xiongba');
   assert.equal(p.sectForFamily('wushuang').master, 'w-fengyun/jian-sheng');

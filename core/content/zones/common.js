@@ -69,5 +69,7 @@ export default {
     primer: { name: '識字課本', ids: ['primer', 'book', '識字課本', '課本'], unit: '本', type: 'book', book: { skill: 'literate', max: 20 }, value: 30, weight: 1, desc: '給孩童啟蒙用的課本，從星團通用文字教起。（study primer）' },
     'sword-manual': { name: '劍譜殘卷', ids: ['sword manual', 'manual', '劍譜', '劍譜殘卷'], unit: '本', type: 'book', book: { skill: 'sword', max: 50 }, value: 500, weight: 1, desc: '不知哪位劍客留下的劍譜，缺了好幾頁。' },
     'force-manual': { name: '吐納圖', ids: ['force manual', 'manual', '吐納圖'], unit: '幅', type: 'book', book: { skill: 'force', max: 50 }, value: 500, weight: 1, desc: '畫著人體經脈與呼吸法的古圖。' },
+    // 師門差事（deliver）：由師父發出，只能交給指定的同門；quest 旗標讓它不能被丟棄／賣掉。
+    'sect-letter': { name: '師門密函', ids: ['sect letter', 'secret letter', 'missive', '密函', '師門密函'], unit: '封', type: 'misc', flags: ['quest'], value: 0, weight: 0, desc: '封口處蓋著師門印信的密函，不得拆閱。只能交給指定的同門。' },
   },
 };

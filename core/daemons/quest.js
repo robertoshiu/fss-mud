@@ -1,9 +1,11 @@
 // QUEST_D：主線「星墜之子」、師門任務、懸賞榜；各種事件鉤子。
 
-import { MAIN, SECT_TARGETS, BOUNTIES } from '../content/quests.js';
+import { MAIN, SECT_TARGETS, BOUNTIES, SECT_ERRANDS, SECT_CONTACTS } from '../content/quests.js';
 import { FAMILIES } from '../realms.js';
 
 const match = (topic, keys) => keys.split('|').some((k) => k === topic || k.toLowerCase() === String(topic).toLowerCase());
+const ERRAND_CHANCE = 0.3;
+const CONTACT_GAP = 25;
 
 export default {
   init(world) {
@@ -29,7 +31,14 @@ export default {
       o += w.d.require.text(w.d.require.goalHints(p, q.goal));
     } else o += '{HIG}【主線】星墜之子 已完成。{NOR}\n';
     const s = p.quests.sect;
-    if (s) o += `{HIY}【師門・${FAMILIES[s.family]?.name || '本門'}】{NOR}擊殺${s.name} ${s.n}/${s.count}${s.n >= s.count ? `　{HIG}已完成，回去向${FAMILIES[s.family]?.name || '本門'}的師父覆命（ask 師父 about 任務）{NOR}` : ''}\n${s.n < s.count ? w.d.require.text(w.d.require.killHint(p, s.target)) : ''}`;
+    if (s) {
+      const famName = FAMILIES[s.family]?.name || '本門';
+      const kind = s.kind || 'kill';
+      const label = kind === 'collect' ? `收集${s.name}`
+        : kind === 'deliver' ? `送密函給${s.toName || '同門'}`
+        : `${s.verb || '擊殺'}${s.name}`;
+      o += `{HIY}【師門・${famName}】{NOR}${label} ${s.n}/${s.count}${s.n >= s.count ? `　{HIG}已完成，回去向${famName}的師父覆命（ask 師父 about 任務）{NOR}` : ''}\n${s.n < s.count ? w.d.require.text(w.d.require.sectHints(p, s)) : ''}`;
+    }
     const b = p.quests.bounty;
     if (b) o += `{HIY}【懸賞】{NOR}${b.text}（${b.n}/${b.count}）\n${b.n < b.count ? w.d.require.text(w.d.require.bountyHints(p, b)) : ''}`;
     o += w.d.story?.logText(p) || '';
@@ -102,6 +111,15 @@ export default {
       this.complete(p);
       return true;
     }
+    const s = p.quests.sect;
+    if (s?.kind === 'deliver' && s.n < s.count && npc.protoId === s.target && item.protoId === s.item) {
+      item.moveTo(null);
+      s.n = s.count;
+      const giver = this.world.protos.get(s.giver);
+      npc.say('密函我收下了，替我向尊師問好。');
+      p.tell(`{HIC}【師門任務】密函已交給${npc.name}。回去向${giver?.name || '師父'}覆命：ask ${giver?.name || '師父'} about 任務。{NOR}\n`);
+      return true;
+    }
     return !!this.world.d.story?.onGive(p, npc, item);
   },
 
@@ -117,7 +135,7 @@ export default {
       if (pr.n >= (q.goal.count || 1)) this.complete(p);
     }
     const s = p.quests.sect;
-    if (s && npc.protoId === s.target && s.n < s.count) {
+    if (s && (!s.kind || s.kind === 'kill') && npc.protoId === s.target && s.n < s.count) {
       s.n++;
       p.tell(`{HIC}【師門任務】${s.name} ${s.n}/${s.count}${s.n >= s.count ? '，任務完成！回去向師父覆命吧。' : ''}{NOR}\n`);
     }
@@ -171,10 +189,135 @@ export default {
   onGet(p, it) {
     const w = this.world;
     w.d.story?.onGet(p);
+    const s = p.quests.sect;
+    if (s?.kind === 'collect' && it?.protoId === s.item && s.n < s.count) {
+      s.n = Math.min(s.count, this.countItem(p, s.item));
+      if (s.n >= s.count) p.tell(`{HIC}【師門任務】${s.name}已集齊，回去向師父覆命吧。{NOR}\n`);
+    }
     if (it?.quality && it.quality !== 'common') w.d.guide?.hint(p, 'gear');
     if (w.d.items && w.d.items.carried(p) > w.d.items.maxWeight(p) * 0.85) w.d.guide?.hint(p, 'heavy');
   },
   onSay() {},
+
+  // ---------- 師門任務：擊殺／收集／送信 ----------
+  ownSectFamilies(p) {
+    return new Set((p.sectList?.() || []).map((x) => x.family));
+  },
+
+  countItem(p, itemId) {
+    return (p.inv || []).filter((o) => o.protoId === itemId).length;
+  },
+
+  takeItems(p, itemId, n) {
+    let left = Math.max(0, Number(n) || 0);
+    for (const it of [...(p.inv || [])]) {
+      if (left <= 0) break;
+      if (it.protoId === itemId) { it.moveTo(null); left--; }
+    }
+  },
+
+  // 密函是 flags:['quest']，不能賣也不能丟；取消、叛師、完成時都要從背包／倉庫收回，
+  // 否則會有一件永遠清不掉的任務物品卡在玩家身上。
+  dropSectErrandItems(p) {
+    const s = p.quests?.sect;
+    if (!s || s.kind !== 'deliver' || !s.item) return;
+    for (const it of [...(p.inv || [])]) if (it.protoId === s.item) it.moveTo(null);
+    if (Array.isArray(p.storage)) p.storage = p.storage.filter((d) => d?.p !== s.item);
+  },
+
+  // deliver 收件人：SECT_CONTACTS 列出的同門，或同 family 的另一位師父（含 rank 1／rank 2）；
+  // 排除發任務的師父本人，且收件人等級不可高出玩家 25 級以上（低階不被派去找高階人物）。
+  deliverContact(p, family, power, giverId) {
+    const w = this.world;
+    const ids = [];
+    if (SECT_CONTACTS[family]) ids.push(SECT_CONTACTS[family]);
+    for (const proto of w.protos.values()) {
+      if (proto.kind === 'npc' && proto.master && proto.master.family === family) ids.push(proto.id);
+    }
+    const seen = new Set();
+    const pool = [];
+    for (const id of ids) {
+      if (!id || id === giverId || seen.has(id)) continue;
+      seen.add(id);
+      const proto = w.protos.get(id);
+      if (!proto || proto.kind !== 'npc') continue;
+      if (proto.master && proto.master.family !== family) continue;
+      // 主動怪（例如岳不群）不能當收件人：低階玩家一進房就會被打，還沒機會給信。
+      if ((proto.flags || []).includes('aggressive')) continue;
+      if (!w.d.nav.spawnRoomOf(id)) continue;
+      if ((proto.level || 1) > power + CONTACT_GAP) continue;
+      pool.push(proto);
+    }
+    return pool.length ? w.rng.pick(pool) : null;
+  },
+
+  errandPool(p, family, power, giverId) {
+    const w = this.world;
+    const out = [];
+    for (const e of SECT_ERRANDS) {
+      if (power < e.min || power > e.max) continue;
+      if (!w.protos.has(e.item)) continue;
+      if (e.kind === 'deliver') {
+        const c = this.deliverContact(p, family, power, giverId);
+        if (!c) continue;
+        out.push({ ...e, contact: c.id, toName: c.name });
+      } else if (e.kind === 'collect') {
+        if (e.hintRoom && !w.room(e.hintRoom)) continue;
+        out.push({ ...e });
+      }
+    }
+    return out;
+  },
+
+  startSectErrand(p, npc, family, e) {
+    const w = this.world;
+    const famName = FAMILIES[family]?.name || '本門';
+    if (e.kind === 'deliver') {
+      p.quests.sect = {
+        kind: 'deliver', id: e.id, family, giver: npc.protoId,
+        target: e.contact, toName: e.toName,
+        item: e.item, name: e.name, unit: e.unit || '封', count: e.count || 1, n: 0,
+      };
+      w.clone(e.item).moveTo(p);
+      npc.say(`${famName}有一件師門任務委託：${e.text}收件人是${e.toName}（${w.room(w.d.nav.spawnRoomOf(e.contact))?.name || '同門'}）。`);
+      p.tell(w.d.require.text(w.d.require.sectHints(p, p.quests.sect)));
+      return;
+    }
+    const n = Math.min(e.count, this.countItem(p, e.item));
+    p.quests.sect = {
+      kind: 'collect', id: e.id, family, giver: npc.protoId,
+      item: e.item, name: e.name, unit: e.unit || '份', count: e.count, n,
+      ...(e.hintRoom ? { hintRoom: e.hintRoom } : {}),
+      ...(e.hintNpc ? { hintNpc: e.hintNpc } : {}),
+    };
+    npc.say(`${famName}有一件師門任務委託：${e.text}${n >= e.count ? '（你身上已經備齊了，拿來給我吧。）' : ''}`);
+    p.tell(w.d.require.text(w.d.require.sectHints(p, p.quests.sect)));
+  },
+
+  finishSectQuest(p, npc, s, family) {
+    const w = this.world;
+    const kind = s.kind || 'kill';
+    if (kind === 'collect') this.takeItems(p, s.item, s.count);
+    if (kind === 'deliver') this.dropSectErrandItems(p);
+    const isKill = kind === 'kill';
+    const lvl = isKill ? (w.protos.get(s.target)?.level || 10) : Math.max(1, w.d.skills.power(p));
+    const mult = isKill ? s.count : (kind === 'collect' ? s.count : 1);
+    const exp = Math.round(mult * (40 + lvl * lvl * 0.6));
+    const pot = Math.round(exp / 2);
+    const contrib = (kind === 'deliver' ? 1 : s.count) * 3;
+    p.exp += exp;
+    p.pot = Math.min(w.d.combat.potCap(p), p.pot + pot);
+    const now = p.sectForFamily(family);
+    if (!now || !p.addSectContrib(family, contrib)) p.contrib += contrib;
+    p.fame += 2;
+    p.quests.sect = null;
+    npc.say('做得好！這是你應得的。');
+    const what = kind === 'collect' ? `繳交 ${s.count} ${s.unit || '份'}${s.name}`
+      : kind === 'deliver' ? `送密函給${s.toName || '同門'}`
+      : `${s.verb || '除掉'} ${s.count} ${s.unit || '隻'}${s.name}`;
+    w.d.channel.news?.(`${p.name}完成了${FAMILIES[family]?.name || ''}的師門任務：${what}。`);
+    return p.tell(`{HIG}你完成了師門任務，獲得 ${exp} 點經驗、${pot} 點潛能、${contrib} 點師門貢獻。{NOR}\n`);
+  },
 
   sectQuest(p, npc) {
     const w = this.world;
@@ -186,34 +329,46 @@ export default {
       if (s.family && s.family !== family) {
         return npc.say(`你身上還有${FAMILIES[s.family]?.name || '別派'}的師門任務（${s.n}/${s.count}），先回去完成再來接本門的任務吧。`);
       }
-      if (s.n < s.count) return npc.say(`你的任務是除掉 ${s.count} 隻${s.name}，現在才 ${s.n} 隻，還不快去！（放棄任務：quest cancel）`);
-      const lvl = w.protos.get(s.target)?.level || 10;
-      const exp = Math.round(s.count * (40 + lvl * lvl * 0.6));
-      const pot = Math.round(exp / 2);
-      const contrib = s.count * 3;
-      p.exp += exp;
-      p.pot = Math.min(w.d.combat.potCap(p), p.pot + pot);
-      const now = p.sectForFamily(family);
-      if (!now || !p.addSectContrib(family, contrib)) p.contrib += contrib;
-      p.fame += 2;
-      p.quests.sect = null;
-      npc.say('做得好！這是你應得的。');
-      w.d.channel.news?.(`${p.name}完成了${FAMILIES[family]?.name || ''}的師門任務：除掉 ${s.count} 隻${s.name}。`);
-      return p.tell(`{HIG}你完成了師門任務，獲得 ${exp} 點經驗、${pot} 點潛能、${contrib} 點師門貢獻。{NOR}\n`);
+      const kind = s.kind || 'kill';
+      // collect：回報時先看背包；但「n 已達 count」時不重算，讓手動設定 n=count 的存檔／測試可完成。
+      if (kind === 'collect' && s.n < s.count) s.n = Math.min(s.count, this.countItem(p, s.item));
+      if (s.n >= s.count) {
+        // 送信／收集要回原師父覆命；不要把收件人或其他同門師父當成回報對象。
+        if (s.giver && s.giver !== npc.protoId) {
+          const giver = w.protos.get(s.giver);
+          return npc.say(`這件師門任務是${giver?.name || '本門師父'}交辦的，回去向他覆命吧。`);
+        }
+        return this.finishSectQuest(p, npc, s, family);
+      }
+      if (kind === 'collect') npc.say(`你的任務是收集 ${s.count} ${s.unit || '份'}${s.name}，現在才 ${s.n} ${s.unit || '份'}，還不快去！（放棄任務：quest cancel）`);
+      else if (kind === 'deliver') npc.say(`密函還沒送到${s.toName || '同門'}手上嗎？快去，別耽誤了！（放棄任務：quest cancel）`);
+      else npc.say(`你的任務是${s.verb || '除掉'} ${s.count} ${s.unit || '隻'}${s.name}，現在才 ${s.n} ${s.unit || '隻'}，還不快去！（放棄任務：quest cancel）`);
+      p.tell(w.d.require.text(w.d.require.sectHints(p, s)));
+      return;
     }
     const power = w.d.skills.power(p);
-    const pool = SECT_TARGETS.filter((t) => w.protos.has(t.target) && power >= t.min && power <= t.max);
-    const pick = pool.length ? w.rng.pick(pool) : SECT_TARGETS.find((t) => w.protos.has(t.target));
+    const errands = this.errandPool(p, family, power, npc.protoId);
+    if (errands.length && w.rng.chance(ERRAND_CHANCE)) return this.startSectErrand(p, npc, family, w.rng.pick(errands));
+    // 擊殺型：排除玩家自己門派的師父（含 rank 2），免得被派去殺自己師父／同門長輩。
+    const ownFamilies = this.ownSectFamilies(p);
+    const all = SECT_TARGETS.filter((t) => {
+      const proto = w.protos.get(t.target);
+      return proto && !(proto.master && ownFamilies.has(proto.master.family));
+    });
+    const pool = all.filter((t) => power >= t.min && power <= t.max);
+    // pool 空時取 min<=power 中 min 最大者（不再固定退回 village/wild-boar）。
+    const pick = pool.length ? w.rng.pick(pool) : (all.filter((t) => t.min <= power).sort((a, b) => b.min - a.min)[0] || all[0]);
     if (!pick) return npc.say('最近天下太平，沒什麼事要你辦。');
-    const count = 2 + w.rng.int(3);
-    p.quests.sect = { target: pick.target, name: pick.name, count, n: 0, family };
-    npc.say(`${FAMILIES[family].name}最近接到委託：${pick.name}為害鄉里。你去除掉 ${count} 隻，回來向我覆命。`);
-    p.tell(w.d.require.text(w.d.require.killHint(p, pick.target)));
+    const count = pick.count ?? (2 + w.rng.int(3));
+    p.quests.sect = { target: pick.target, name: pick.name, count, n: 0, family, ...(pick.unit ? { unit: pick.unit } : {}), ...(pick.verb ? { verb: pick.verb } : {}) };
+    npc.say(`${FAMILIES[family].name}有一件師門任務委託：${pick.name}${pick.verb ? '近來在江湖上橫行' : '為害鄉里'}。你去${pick.verb || '除掉'} ${count} ${pick.unit || '隻'}${pick.name}，回來向我覆命。`);
+    p.tell(w.d.require.text(w.d.require.sectHints(p, p.quests.sect)));
   },
 
   cancelSect(p) {
     if (!p.quests.sect) return p.tell('你目前沒有師門任務。\n');
     const family = p.quests.sect.family;
+    this.dropSectErrandItems(p);
     p.quests.sect = null;
     const mem = family ? p.sectForFamily(family) : null;
     if (!mem || !p.addSectContrib(family, -1)) p.contrib = Math.max(0, p.contrib - 1);
@@ -224,9 +379,15 @@ export default {
     const w = this.world;
     if (p.quests.bounty) return npc.say(`你手上還有一張懸賞單沒完成呢：${p.quests.bounty.text}`);
     const power = w.d.skills.power(p);
-    const all = BOUNTIES.filter((b) => w.protos.has(b.target));
+    // 懸賞目標若是玩家自己門派的師父（含 rank 2），不派他去殺自己師父／同門長輩。
+    const ownFamilies = this.ownSectFamilies(p);
+    const all = BOUNTIES.filter((b) => {
+      const proto = w.protos.get(b.target);
+      return proto && !(proto.master && ownFamilies.has(proto.master.family));
+    });
     const fit = all.filter((b) => power >= (b.min ?? 0) && power <= (b.max ?? Infinity));
-    const pool = fit.length ? fit : all.filter((b) => (b.min ?? 0) <= power);
+    // 超過所有 max 時，優先挑 min 最高的幾張，不要回頭抽低階懸賞。
+    const pool = fit.length ? fit : (power > Math.max(...all.map((b) => b.max ?? 0)) ? all.filter((b) => (b.min ?? 0) <= power).sort((a, b) => (b.min ?? 0) - (a.min ?? 0)).slice(0, 6) : all.filter((b) => (b.min ?? 0) <= power));
     if (!pool.length) return npc.say('以你現在的本事，懸賞榜上的委託都太危險了。先去練練吧。');
     const b = w.rng.pick(pool);
     p.quests.bounty = { ...b, n: 0, mh: !!w.protos.get(b.target)?.mh };

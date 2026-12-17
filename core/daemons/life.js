@@ -118,8 +118,9 @@ export default {
         continue;
       }
       // 剛打贏這個玩家、或對這個玩家來說是「不可挑戰」的，就不主動找他
-      // 比玩家低 3 級以上的主動怪也不主動找他（自知不敵）
-      if (npc.has('aggressive') && p.unconscious <= 0 && !this.tooWeakToAggro(npc, p) && !this.world.d.combat.challengeBlock(p, npc)) return p;
+      // 比玩家低 3 級以上的主動怪也不主動找他（自知不敵）；在該區有稱號時，
+      // 複數型主動怪高出玩家 10 級×稱號數以內也不會主動撲上來。
+      if (npc.has('aggressive') && p.unconscious <= 0 && !this.tooWeakToAggro(npc, p) && !this.tooStrongForTitles(npc, p, room) && !this.world.d.combat.challengeBlock(p, npc)) return p;
     }
     return null;
   },
@@ -129,6 +130,18 @@ export default {
   tooWeakToAggro(npc, p) {
     const S = this.world.d.skills;
     return S.power(npc) <= S.power(p) - this.AGGRO_GAP;
+  },
+
+  // 區域稱號威懾：只作用在「複數型的主動攻擊敵人」，且敵人要比玩家高。
+  // 1 個稱號 → 高出 10 級以內不發動；2 個 → 20 級以內；其餘依此類推。
+  tooStrongForTitles(npc, p, room) {
+    if (!npc.has('aggressive') || !this.world.d.combat.isPluralTarget(npc)) return false;
+    const S = this.world.d.skills;
+    const gap = S.power(npc) - S.power(p);
+    if (gap <= 0) return false;
+    const region = this.world.d.ui?.worldOf?.(room.zone) || this.world.d.rank.regionOfZone(room.zone);
+    const limit = this.world.d.rank.aggroTitleGap(p, region);
+    return limit > 0 && gap <= limit;
   },
 
   wander(npc, room) {

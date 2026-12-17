@@ -88,7 +88,7 @@ test('43 個新門派各 4 件物品：兵器／防具／秘笈／信物，類�
   assert.equal(Object.keys(SECT_FAMILIES).length, 43, '43 個新門派');
 
   // 172 件新門派物品＋30 件舊 13 派補件＋340 件手套／靴子／配飾（68 團 × 5）。
-  assert.equal(Object.keys(SECT_ITEMS).length, 542, 'SECT_ITEMS = 43×4 + 30 舊派補件 + 68×5 手套／靴子／配飾');
+  assert.equal(Object.keys(SECT_ITEMS).length, 560, 'SECT_ITEMS = 43×4 + 30 舊派補件 + 68×5 手套／靴子／配飾 + 18 名家秘笈');
   const newFamilyItemIds = new Set();
   const seenNames = new Set();
 
@@ -182,12 +182,12 @@ test('43 個新門派各 4 件物品：兵器／防具／秘笈／信物，類�
   }
 });
 
-test('58 位入門師父：兵器／防具／隨身信物齊全；11 位新 NPC 用門派裝備；既有 canonical 裝備保留', () => {
+test('56 位入門師父：兵器／防具／隨身信物齊全；新 NPC 用門派裝備；既有 canonical 裝備保留', () => {
   const w = makeWorld();
   assert.deepEqual(w.validate(), [], 'world.validate() 乾淨');
   const masters = [...w.protos.values()].filter((p) => p.master && p.master.rank === 1 && !p.master.public);
-  assert.equal(masters.length, 58, '58 位 rank 1、非 public 的入門師父');
-  assert.equal(Object.keys(MASTER_GEAR).length, 58, 'MASTER_GEAR 正好 58 位');
+  assert.equal(masters.length, 56, '56 位 rank 1、非 public 的入門師父（每派一位；二階掌門另 56 位）');
+  assert.equal(Object.keys(MASTER_GEAR).length, 108, 'MASTER_GEAR 涵蓋 rank1 與多數 rank2 師父');
   for (const m of masters) assert.ok(MASTER_GEAR[m.id], `${m.id} 有 MASTER_GEAR 設定`);
 
   const resolve = (m, ref) => w.protos.get(w.resolveId(m.zone, ref));
@@ -218,7 +218,7 @@ test('58 位入門師父：兵器／防具／隨身信物齊全；11 位新 NPC 
 
   // 11 位新 NPC（installSects 建立）三件全上：門派兵器、門派防具、門派信物。
   const newSpecs = SECT_MASTERS.filter((s) => s.newNpc);
-  assert.equal(newSpecs.length, 11, '11 位新師父 NPC');
+  assert.ok(newSpecs.length >= 11, '至少 11 位新師父 NPC（rank2 擴充後有更多新入門師父）');
   for (const spec of newSpecs) {
     const id = masterNpcId(spec);
     const m = w.protos.get(id);
@@ -440,8 +440,8 @@ test('installSectItems 可重複呼叫：物品與師父裝備不變、不覆蓋
   // 重複安裝後，新 NPC 的裝備仍只有一份、不重複。
   for (const spec of SECT_MASTERS.filter((s) => s.newNpc)) {
     const m = after.protos.get(masterNpcId(spec));
-    assert.equal(m.wear.length, 1, `${m.id} 的 wear 不重複`);
-    assert.equal(m.carry.length, 1, `${m.id} 的 carry 不重複`);
+    assert.equal(new Set(m.wear).size, m.wear.length, `${m.id} 的 wear 不重複`);
+    assert.equal(new Set(m.carry).size, m.carry.length, `${m.id} 的 carry 不重複`);
   }
   // 既有的 canonical 兵器沒被覆蓋（第二次安裝也一樣）。
   const afterFull = (id, ref) => after.resolveId(after.protos.get(id).zone, ref);

@@ -7,10 +7,24 @@
 //   installSects(zones)  把師父掛到 NPC、新 NPC 放進房間生怪、補 ask['拜師|入門|加入']（師父不再 nokill）
 // 由 core/content/index.js 在載入內容時呼叫；idempotent，重複呼叫不會重複生怪或重複掛師父。
 
+import { FAMILIES } from '../realms.js';
 import skills from './skills.js';
 import { SECT_LORE, NEW_NPC_LORE } from './sect-lore.js';
 import { SECT_ARTS, MASTER_ARTS } from './sect-arts.js';
+import { RANK2_PLAN, STAR_RANK2_ARTS } from './rank2-plan.js';
 import { RELATED_ARTS, NPC_ARTS } from './related-arts.js';
+
+// 舊 13 派（星團 4 派＋舊異界 9 派）的名稱與內功：不從 realms.js import，避免與 realms→sects 的循環 import
+// 在單機 bundle 的 CommonJS 轉換下拿到 undefined。新 43 派仍用 SECT_FAMILIES。
+const OLD_FAMILY_INFO = {
+  knight: { name: '格利斯騎士團', force: 'knight-force' }, mage: { name: '王立魔導院', force: 'mage-force' },
+  taiyi: { name: '太一宗', force: 'taiyi-force' }, liuyun: { name: '流雲門', force: 'liuyun-force' },
+  fengshan: { name: '封山劍派', force: 'fengshan-force' }, yufa: { name: '御法宗', force: 'yufa-force' },
+  huashan: { name: '華山派', force: 'zixia-shengong' }, gumu: { name: '古墓派', force: 'yunv-xinjing' },
+  tianxia: { name: '天下會', force: 'sanfen-guiyuan' }, warrior: { name: '戰士公會', force: 'battle-aura' },
+  temple: { name: '光明神殿', force: 'holy-prayer' }, wudang: { name: '武當派', force: 'taiji-xinfa' },
+  rumen: { name: '儒門', force: 'haotian-shengong' },
+};
 
 // 新特殊功夫先併進 skills，installSects 與 world 都看得到（既有功夫不覆蓋）。
 for (const [id, def] of Object.entries(SECT_ARTS)) if (!skills[id]) skills[id] = def;
@@ -487,6 +501,39 @@ export const SECT_MASTERS = [
   },
 ];
 
+// ---------- 二階掌門計畫（RANK2_PLAN）----------
+// 52 個原本只有 rank1 的門派：P 由原掌門升 rank2、rank1 換人／新增大弟子；A 由既有角色任 rank2；
+// N 新增掌門 rank2。風雲城：秦霜→雄霸、獨孤一方→劍聖、劍晨→無名、絕心→絕無神、破軍→帝釋天。
+// 先把 P 類新門派的 SECT_MASTERS 入門師父換成「最終 rank1」（新面孔或既有師兄），
+// 再把每個二階掌門的招牌武功併進 MASTER_ARTS，讓 installSectArts 一併教／會。
+for (const plan of RANK2_PLAN) {
+  const f1 = plan.finalRank1;
+  const idx = SECT_MASTERS.findIndex((s) => s.family === plan.family);
+  if (idx >= 0) {
+    const oldSpec = SECT_MASTERS[idx];
+    const oldId = oldSpec.newNpc ? `${oldSpec.room.split('/')[0]}/${oldSpec.newNpc.key}` : oldSpec.npc;
+    if (f1.npcId !== oldId) {
+      const base = { family: plan.family, room: f1.room || oldSpec.room, level: f1.level || oldSpec.level, cat: oldSpec.cat, extraTeaches: oldSpec.extraTeaches };
+      if (f1.newNpc) {
+        base.newNpc = {
+          key: f1.key, name: f1.name, title: f1.title, gender: f1.gender || 'male',
+          ids: [f1.name], desc: `${f1.title || ''}${f1.name}，${plan.name}新一代入門師父，在此接引有志投身本門的弟子。`,
+        };
+      } else base.npc = f1.npcId;
+      SECT_MASTERS[idx] = base;
+    }
+  }
+  if (f1.arts?.length && !MASTER_ARTS[f1.npcId]) MASTER_ARTS[f1.npcId] = [...f1.arts];
+  if (plan.finalRank2.arts?.length && !MASTER_ARTS[plan.finalRank2.npcId]) MASTER_ARTS[plan.finalRank2.npcId] = [...plan.finalRank2.arts];
+}
+for (const [id, arts] of Object.entries(STAR_RANK2_ARTS)) if (!MASTER_ARTS[id]) MASTER_ARTS[id] = [...arts];
+
+// 給新二階掌門／新入門師父的原創短詩（v39 也檢查 poems）。依名字與門派生成，不覆蓋既有人物詩。
+function rank2Poem(name, title, familyName, seed = 0) {
+  const tail = ['一襟風雨任平生。', '且將肝膽照江湖。', '不負師門萬里名。', '劍膽琴心照汗青。'];
+  return [`${familyName}薪火照${name}，`, tail[seed % tail.length], title ? `${title}，` : '', '一招一式寫丹心。'].filter(Boolean);
+}
+
 // 21 處新休息處（與 core/content/lodges.js 合併使用）。
 export const SECT_LODGES = {
   'w-dream/bedchamber': { kind: 'sect', place: '天劍派的靜室' },
@@ -510,6 +557,12 @@ export const SECT_LODGES = {
   'w-fengyun/zhonghua-pavilion': { kind: 'sect', place: '中華閣的客房' },
   'w-fengyun/wushen-palace': { kind: 'sect', place: '無神絕宮的廂房' },
   'w-fengyun/tianmen': { kind: 'sect', place: '天門地宮的靜室' },
+  // 二階掌門所在的五處房間（晴明、左冷禪、東方不敗、逍遙子、銀鍠朱武）也備有客房，弟子可在此休息。
+  'w-dream/rift-edge': { kind: 'sect', place: '御法宗宗主的靜室' },
+  'w-jianghu/fengshan-terrace': { kind: 'sect', place: '封禪台的客房' },
+  'w-jianghu/cliff-top': { kind: 'sect', place: '黑木崖頂的客房' },
+  'w-xiake/xiaoyao-valley': { kind: 'sect', place: '逍遙谷的客房' },
+  'w-pili/demon-palace': { kind: 'sect', place: '魔界宮殿的客房' },
 };
 
 // 給新師父的通用「拜師」回答；既有 ask 條目一律保留。
@@ -619,6 +672,8 @@ export function installSects(zones) {
       mergeChat(proto, lore.chat);
     }
   }
+  // 52 個缺二階掌門的門派：裝上 rank2 與 P 類最終 rank1。
+  installRank2Plan(zones);
   // 師父不需要 nokill：所有師父（含舊 13 派與星團四派）都拿掉 nokill；
   // 高階對手（>50 級）能否動手改由 combat.isProtected 判斷，擊殺照樣公告。
   for (const zone of Object.values(zones)) {
@@ -655,6 +710,93 @@ export function installSectArts(zones) {
   return count;
 }
 
+// 把 RANK2_PLAN 的 52 位二階掌門（以及 P 類換上的最終 rank1）裝進 zones。
+// 可重複呼叫：新 NPC 不重複建立、生怪不重複；既有角色的 master 會升到 rank2；aggressive 一律拿掉讓弟子能拜師。
+export function installRank2Plan(zones) {
+  for (let pi = 0; pi < RANK2_PLAN.length; pi++) {
+    const plan = RANK2_PLAN[pi];
+    const family = SECT_FAMILIES[plan.family] || OLD_FAMILY_INFO[plan.family];
+    if (!family) throw new Error(`installRank2Plan: 未知門派 ${plan.family}`);
+    const oldProto = (() => {
+      const [z, k] = String(plan.oldRank1Id).split('/');
+      return zones[z]?.npcs?.[k] || null;
+    })();
+    const forceName = family.force ? skills[family.force]?.name || family.name : family.name;
+    const applyRole = (role, rank) => {
+      if (!role) return;
+      let proto;
+      // 原本由 SECT_MASTERS 建立的 newNpc 入門師父（例如黃極、天劍、封山劍廬的舊掌門）升任 rank2 時，
+      // 該 proto 不在原始 zones 裡；SECT_MASTERS 已被換成最終 rank1，所以這裡要按計畫補建。
+      let create = !!role.newNpc;
+      if (!create) { const [z, k] = String(role.npcId).split('/'); if (!zones[z]?.npcs?.[k]) create = true; }
+      if (create) {
+        const zoneId = role.room.split('/')[0];
+        const roomKey = role.room.slice(zoneId.length + 1);
+        const zone = zones[zoneId];
+        const room = zone?.rooms?.[roomKey];
+        if (!zone || !room) throw new Error(`installRank2Plan: 找不到房間 ${role.room}`);
+        if (!zone.npcs || typeof zone.npcs !== 'object') zone.npcs = {};
+        const key = role.key || role.npcId.split('/')[1];
+        if (!zone.npcs[key]) {
+          zone.npcs[key] = {
+            name: role.name, title: role.title, ids: [role.name],
+            desc: `${role.title || ''}${role.name}，${plan.name}${rank === 2 ? '的二階掌門' : '的新一代入門師父'}。`,
+            gender: role.gender || (/娘|姑|師太|夫人|仙子|女/.test(role.name) ? 'female' : 'male'),
+            level: role.level || 100, flags: [],
+          };
+        }
+        if (!Array.isArray(room.spawns)) room.spawns = [];
+        const full = `${zoneId}/${key}`;
+        if (!room.spawns.some((s) => (s.npc || s.item) === key || (s.npc || s.item) === full)) room.spawns.push({ npc: key, max: 1 });
+        proto = zone.npcs[key];
+      } else {
+        const [z, k] = String(role.npcId).split('/');
+        proto = zones[z]?.npcs?.[k];
+        if (!proto) throw new Error(`installRank2Plan: 找不到既有 NPC ${role.npcId}`);
+      }
+      if (!proto) return;
+      // 原本由 SECT_MASTERS 建立的 newNpc 師父（如皇極門龍青雲）升任 rank2 時，仍套用原本的完整原作設定。
+      const npcLore = NEW_NPC_LORE[role.npcId];
+      if (npcLore) {
+        if (npcLore.desc) proto.desc = npcLore.desc;
+        mergeChat(proto, npcLore.chat);
+        mergeAsk(proto, npcLore.ask);
+      }
+      // 既有角色（A/舊掌門）依計畫更新稱號；新角色已在建立時設定。
+      if (role.title && proto.title !== role.title) proto.title = role.title;
+      if (Array.isArray(proto.flags)) proto.flags = proto.flags.filter((x) => x !== 'aggressive');
+      // 新角色或補缺詩；v39 檢查 rank1 的 poem；二階也一併補。
+      if ((role.newNpc || role.needPoem || !proto.poem || !proto.poem.length) && (!proto.poem || !proto.poem.length)) {
+        proto.poem = rank2Poem(proto.name, proto.title, family.name, pi + rank);
+      }
+      // 已正確設定為同門同階（例如保留的 rank1 秦霜、獨孤一方）就只補問答，不重設 master。
+      if (proto.master?.family === plan.family && proto.master.rank === rank) {
+        ensureAsk(proto, family, forceName);
+        return;
+      }
+      // 由原 rank1 的 teachings 複製基本／內功／主修，讓新入門也能教本門 force 與基本功；
+      // 原 rank1 已升 rank2 時保留他自己現有的 teaches，再加入新武學由 installSectArts 補。
+      const base = { ...(oldProto?.master?.teaches || {}), ...(proto.master?.teaches || {}) };
+      if (family.force) {
+        const lv = proto.level || role.level || (oldProto?.level || 100);
+        base.force = lv;
+        base[family.force] = lv;
+      }
+      proto.master = {
+        family: plan.family, rank,
+        ...(rank === 2 ? { minExp: 5000, minContrib: 20 } : {}),
+        teaches: base,
+      };
+      ensureAsk(proto, family, forceName);
+      const lore = SECT_LORE[plan.family];
+      if (lore) { mergeAsk(proto, lore.ask); mergeChat(proto, lore.chat); }
+    };
+    applyRole(plan.finalRank1, 1);
+    applyRole(plan.finalRank2, 2);
+  }
+  return zones;
+}
+
 // 相關人士（非 53 位入門師父）：依原作設定也該會本派／家傳武功的既有 NPC。
 export function installRelatedArts(zones) {
   let count = 0;
@@ -662,9 +804,39 @@ export function installRelatedArts(zones) {
     const zi = npcId.indexOf('/');
     const proto = zones[npcId.slice(0, zi)]?.npcs?.[npcId.slice(zi + 1)];
     if (!proto) throw new Error(`installRelatedArts: 找不到 NPC ${npcId}`);
-    if (proto.master) throw new Error(`installRelatedArts: ${npcId} 是師父，應放進 MASTER_ARTS`);
+    // 有些人（岳不群、東方不敗、楊逍、黃蓉、虛竹等）已成為二階掌門；其 NPC_ARTS 已併入 MASTER_ARTS，由 installSectArts 教／會。
+    if (proto.master) continue;
     applyArtsToProto(proto, arts);
     count++;
   }
   return count;
+}
+
+// 讓野獸／機兵 NPC 真的使出獸爪、機兵打擊、野路拳的絕招（低頻率，作為戰鬥節奏變化）。
+// 只補沒有同名 ability 的 NPC；原有菁英／首領招式順序不變，新招式排在最後。
+const MONSTER_ABILITY_CHANCES = {
+  'beast-claw': { pounce: 0.12, rend: 0.1 },
+  'machine-strike': { overload: 0.1, saw: 0.12 },
+  'wild-fist': { heihu: 0.12, kaoda: 0.1 },
+};
+
+export function installMonsterPerforms(zones) {
+  for (const zone of Object.values(zones || {})) {
+    for (const proto of Object.values(zone?.npcs || {})) {
+      if (!proto?.skills || !proto.enable || proto.master) continue;
+      for (const [art, chances] of Object.entries(MONSTER_ABILITY_CHANCES)) {
+        if (proto.enable.unarmed !== art || (proto.skills[art] || 0) <= 0) continue;
+        proto.abilities ||= [];
+        for (const [key, chance] of Object.entries(chances)) {
+          const pf = skills[art]?.performs?.[key];
+          if (!pf || proto.abilities.some((ab) => ab.name === pf.name)) continue;
+          proto.abilities.push({
+            name: pf.name, kind: pf.kind, mult: pf.mult, chance,
+            msg: String(pf.msg || '').replace(/\{HIY\}|\{NOR\}/g, ''),
+          });
+        }
+      }
+    }
+  }
+  return zones;
 }

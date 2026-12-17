@@ -3,6 +3,8 @@
 // 寫進該 NPC 的 skills 與 enable，讓他們在戰鬥、切磋、絕招中真的使出來。
 // 由 sects.js 的 installRelatedArts 安裝；主檔 sect-arts.js 的 MASTER_ARTS 也可引用這裡的新功夫。
 
+import { applyPerformRenames, PERFORM_PATCHES } from './perform-renames.js';
+
 export const RELATED_ARTS = {
   "huashan-jianfa": {
     "name": "華山劍法",
@@ -965,3 +967,61 @@ export const NPC_ARTS = {
     "shrink-earth"
   ]
 };
+
+// 名家武學秘笈：過去只有 NPC 會、玩家看得到卻學不到；現在可從對應名家身上取得殘頁研讀。
+// 18 門 related arts 全部補齊（書名／道具名不得與既有物品重複；技能上限 150 級）。
+export const RELATED_BOOKS = {
+  "huashan-jianfa": { id: "w-jianghu/huashan-jianfa-manual", name: "《華山劍法》劍譜", skillName: "華山劍法", desc: "華山派歷代弟子手錄的劍譜殘頁，劍式分明、以氣馭劍；字裡行間還留著前人論劍時的批註。" },
+  "qishang-quan": { id: "w-xiake/qishang-quan-manual", name: "《七傷拳》拳譜", skillName: "七傷拳", desc: "崆峒派不傳之秘的拳譜殘頁，載明七傷總訣與運勁之法；字跡時而凝重，時而狂放，似有悔恨之意。" },
+  "dugu-jiujian": { id: "w-jianghu/dugu-jiujian-manual", name: "《獨孤九劍》總訣", skillName: "獨孤九劍", desc: "獨孤求敗遺留下來的劍訣殘篇，總訣之外尚有破劍式、破刀式等要義；筆勢縱橫，盡是無招勝有招的孤傲。" },
+  "bixie-jianfa": { id: "w-jianghu/bixie-jianfa-manual", name: "《辟邪劍法》劍譜", skillName: "辟邪劍法", desc: "林家祖傳的辟邪劍譜殘頁，招式迅疾如鬼魅；首頁的警語已被人撕去，只餘半行墨跡。" },
+  "kongming-quan": { id: "w-xiake/kongming-quan-manual", name: "《空明拳》拳訣", skillName: "空明拳", desc: "周伯通在桃花島自創的空明拳手訣，以空而明、以柔克剛；紙上畫滿了他自己才看得懂的小人與笑臉。" },
+  "anran-xiaohun-zhang": { id: "w-xiake/anran-xiaohun-zhang-manual", name: "《黯然銷魂掌》掌譜", skillName: "黯然銷魂掌", desc: "楊過於斷腸崖前悟出的掌法手稿，字句間盡是離別之苦；翻讀時彷彿也跟著黯然神傷。" },
+  "yiyang-zhi": { id: "w-xiake/yiyang-zhi-manual", name: "《一陽指》指訣", skillName: "一陽指", desc: "大理段氏一陽指的入門指訣，純陽之氣自指尖而生；頁角有僧人以朱筆圈點的修行注記。" },
+  "liumai-shenjian": { id: "w-xiake/liumai-shenjian-manual", name: "《六脈神劍》劍經", skillName: "六脈神劍", desc: "大理段氏六脈神劍的經文殘卷，以指代劍、六脈齊發；封面題字古樸，內頁卻有凌厲劍意透紙而出。" },
+  "hamagong": { id: "w-xiake/hamagong-manual", name: "《蛤蟆功》秘訣", skillName: "蛤蟆功", desc: "白駝山一脈的蛤蟆功秘訣，蓄勁時如蟾蜍伏地、一發則如山崩；字裡行間滿是西域奇毒的批註。" },
+  "bingpo-yinzhen": { id: "w-xiake/bingpo-yinzhen-manual", name: "《冰魄銀針》針譜", skillName: "冰魄銀針", desc: "赤練仙子李莫愁的銀針秘錄，針法與毒理並載；紙面隱泛寒光，翻頁時得小心別被殘針刺到。" },
+  "kuihua-shenfa": { id: "w-jianghu/kuihua-shenfa-manual", name: "《葵花身法》殘篇", skillName: "葵花身法", desc: "葵花寶典中專論身法的一部殘篇，身如鬼魅、快若流星；頁面殘破，只餘寥寥數語與一幅步法圖。" },
+  "xiuhua-zhen": { id: "w-jianghu/xiuhua-zhen-manual", name: "《繡花針》針訣", skillName: "繡花針", desc: "東方不敗平日刺繡時所悟的針法口訣，針路纖細卻快得不可思議；紙上還殘著一縷紅線。" },
+  "tianwai-feixian": { id: "w-fengyun/tianwai-feixian-manual", name: "《天外飛仙》劍訣", skillName: "天外飛仙", desc: "白雲城主葉孤城的劍訣手札，劍光如天外飛仙、一去不返；字跡清冷孤高，彷彿藏著紫禁之巔的月色。" },
+  "xiaoli-feidao": { id: "w-fengyun/xiaoli-feidao-manual", name: "《小李飛刀》刀譜", skillName: "小李飛刀", desc: "小李探花李尋歡的飛刀手記，刀無虛發、例不虛發；頁間夾著一柄薄如蟬翼的木雕小刀。" },
+  "lingxi-yizhi": { id: "w-fengyun/lingxi-yizhi-manual", name: "《靈犀一指》指法", skillName: "靈犀一指", desc: "陸小鳳靈犀一指的指法圖譜，能夾天下兵刃；圖旁畫著他笑嘻嘻的側臉與兩根手指。" },
+  "tiezhang-gong": { id: "w-xiake/tiezhang-gong-manual", name: "《鐵掌功》掌訣", skillName: "鐵掌功", desc: "鐵掌幫幫主上官劍南所傳的掌法要訣，掌力雄渾可裂石碎碑；頁面帶著經年累月的掌印。" },
+  "emei-jianfa": { id: "w-xiake/emei-jianfa-manual", name: "《峨嵋劍法》劍譜", skillName: "峨嵋劍法", desc: "峨嵋派歷代女弟子演練的劍譜，劍勢輕靈中藏著金頂雲海之氣；扉頁有「滅絕」二字的朱印。" },
+  "jinding-mianzhang": { id: "w-xiake/jinding-mianzhang-manual", name: "《金頂綿掌》掌譜", skillName: "金頂綿掌", desc: "峨嵋金頂綿掌的掌譜，看似綿軟無力、實則綿裡藏針；頁側小字註明「以柔克剛，後發先至」。" },
+};
+
+// 依 NPC_ARTS 找出每位名家，將對應秘笈放進他的 drops（必掉，方便切磋／擊敗後取得研讀）。
+export function installRelatedManuals(zones) {
+  const artOfBook = new Map(Object.entries(RELATED_BOOKS).map(([art, b]) => [b.id, art]));
+  for (const [art, book] of Object.entries(RELATED_BOOKS)) {
+    for (const [npcId, arts] of Object.entries(NPC_ARTS)) {
+      if (!arts.includes(art)) continue;
+      const cut = npcId.indexOf('/');
+      if (cut < 0) continue;
+      const zoneId = npcId.slice(0, cut);
+      const key = npcId.slice(cut + 1);
+      const npc = zones[zoneId]?.npcs?.[key];
+      if (!npc) continue;
+      npc.drops ||= [];
+      if (!npc.drops.some((d) => d.item === book.id || d.item === artOfBook.get(book.id))) npc.drops.push({ item: book.id, chance: 1 });
+    }
+  }
+  return zones;
+}
+
+export const RELATED_BOOK_LIST = Object.entries(RELATED_BOOKS).map(([art, b]) => ({ ...b, art }));
+
+// 轉成 SECT_ITEMS 格式：玩家打敗對應名家後拿到殘頁，study 後可練這門 related art。
+export const RELATED_ITEMS = Object.fromEntries(Object.entries(RELATED_BOOKS).map(([art, b]) => [b.id, {
+  name: b.name,
+  ids: [`${art} manual`, 'book', b.skillName, b.name.replace(/[《》]/g, '')],
+  unit: '冊',
+  desc: b.desc,
+  type: 'book',
+  book: { skill: art, max: 150 },
+  value: 10000,
+  weight: 1,
+}]));
+
+applyPerformRenames(RELATED_ARTS, PERFORM_PATCHES.related);

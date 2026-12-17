@@ -238,7 +238,8 @@ test('模擬玩家：被殺死會公告，屍體裡有身上的裝備，過一�
   const corpse = room.inv.find((o) => o.type === 'corpse' && o.name.startsWith(s.name));
   assert.ok(corpse, '屍體留在原地');
   assert.ok(corpse.inv.some((o) => o.name === '精鋼劍'), '兵器在屍體裡');
-  assert.ok(corpse.inv.some((o) => o.name === '布衣'), '衣服在屍體裡');
+  // 屍體裝備可能因品質詞綴變成「堅韌的布衣」等；只要底層仍是布衣即可。
+  assert.ok(corpse.inv.some((o) => o.name === '布衣' || o.name.endsWith('布衣')), '衣服在屍體裡');
   await c.cmd('loot');
   assert.ok(p.inv.some((o) => o.name === '精鋼劍'), '經過的玩家可以撿走');
   // 冷卻期間不會重生，過了才會

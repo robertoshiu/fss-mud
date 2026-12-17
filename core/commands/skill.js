@@ -5,6 +5,40 @@ import { findIn, findLiving } from '../parser.js';
 import { pad } from '../text.js';
 import { FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, sectLimit } from '../realms.js';
 import { NPC_ARTS } from '../content/related-arts.js';
+import { SECT_ITEMS } from '../content/sect-items.js';
+
+// 師門貢獻的實際用途：二階掌門收徒門檻、貢獻兌換與專屬稱號。
+export const SECT_CONTRIB = Object.freeze({ rank2: 20, manual: 12, token: 8, comet: 6, title: 30 });
+
+function familyItemId(w, family, kind) {
+  const fam = FAMILIES[family];
+  if (!fam) return null;
+  const zoneId = (fam.home || '').split('/')[0];
+  const prefix = `${zoneId}/${family}-`;
+  const items = Object.entries(SECT_ITEMS).filter(([id]) => id.startsWith(prefix));
+  if (kind === 'manual') {
+    const forceBook = items.find(([, d]) => d.type === 'book' && d.book?.skill === fam.force);
+    if (forceBook) return forceBook[0];
+    const anyBook = items.find(([, d]) => d.type === 'book');
+    if (anyBook) return anyBook[0];
+    // 少數舊派沒有自己的內功秘笈：找一門本派 special 的書（若日後補上）。
+    for (const [id, d] of Object.entries(SECT_ITEMS)) {
+      if (d.type !== 'book') continue;
+      const sk = w.d.skills.def(d.book?.skill);
+      if (sk && (sk.family === family || sk.school === family)) return id;
+    }
+    return null;
+  }
+  if (kind === 'token') {
+    const tok = items.find(([, d]) => d.type === 'misc' && /token|徽|令|印|牌|佛珠|布袋|玉符|玉佩/.test(`${d.name} ${d.ids?.[0] || ''}`));
+    return tok?.[0] || items.find(([, d]) => d.type === 'misc')?.[0] || null;
+  }
+  return null;
+}
+
+function contribTitle(family) {
+  return `${FAMILIES[family]?.name || family}薪火傳人`;
+}
 
 function primaryCat(def, id) {
   return def?.cats ? def.cats[0] : id;
@@ -367,7 +401,67 @@ export default [
     },
   },
   {
-    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個區域通常只能拜一位師父（星團四選一、各異界多選一）；但苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 13 門師門。入門師父收新人（不限經驗，叛師過的人也收），掌門只收經驗夠的本門弟子。',
+    name: 'contribute', aliases: ['contrib', 'gongxian', '貢獻', '奉獻'], free: true, usage: 'contribute｜contribute exchange [秘笈|信物|碎晶|稱號]', help: '查看師門貢獻的用途；在本門師父面前可用貢獻兌換本派秘笈（12）、信物（8）、彗星碎晶（6）或專屬稱號（30）。師門貢獻達 20 也是拜二階掌門的門檻。',
+    fn(me, arg, w) {
+      const sects = me.sectList?.() || [];
+      if (!sects.length) return me.tell('你還沒有拜入任何師門，沒有師門貢獻。先到各地找師父 bai 入門吧。\n');
+      const raw = String(arg || '').trim();
+      const words = raw.split(/\s+/).filter(Boolean);
+      const verb = words[0] || '';
+      if (!['exchange', '換', '兌換', '兑換', 'list', '清單', '目錄'].includes(verb)) {
+        let o = '{HIY}◎ 師門貢獻 ◎{NOR}\n';
+        for (const s of sects) {
+          const fam = FAMILIES[s.family];
+          const rank2 = [...w.protos.values()].find((p) => p.master?.family === s.family && p.master.rank === 2 && !p.master.public);
+          const need = rank2?.master.minContrib || SECT_CONTRIB.rank2;
+          o += `  ${fam?.name || s.family}（${s.region}）：${s.contrib} 點${rank2 ? `（二階掌門${rank2.name}門檻 ${need} 點${s.contrib >= need ? '，已達標' : ''}）` : ''}\n`;
+        }
+        o += '\n用途：\n';
+        o += `  ・二階掌門收徒：師門貢獻達 ${SECT_CONTRIB.rank2} 點，且經驗足夠，即可 bai 本派掌門成為親傳弟子，解鎖掌門的高階武功。\n`;
+        o += `  ・在本門師父面前 contribute exchange：本派秘笈 ${SECT_CONTRIB.manual} 點、本派信物 ${SECT_CONTRIB.token} 點、彗星碎晶 ${SECT_CONTRIB.comet} 點、專屬稱號 ${SECT_CONTRIB.title} 點。\n`;
+        o += '  ・contribute exchange 看本門可兌換的清單；contribute exchange manual 換秘笈（也可打 秘笈／信物／碎晶／稱號）。\n';
+        return me.tell(o);
+      }
+      const npc = me.room()?.livings().find((l) => l instanceof Npc && l.master && !l.master.public && me.sectForFamily(l.master.family));
+      if (!npc) return me.tell('兌換師門貢獻要站在本門師父面前（先到本派師父的房間）。\n');
+      const family = npc.master.family;
+      const fam = FAMILIES[family];
+      const mem = me.sectForFamily(family);
+      if (!mem) return me.tell('你不是本門弟子，不能兌換本門的東西。\n');
+      const manualId = familyItemId(w, family, 'manual');
+      const tokenId = familyItemId(w, family, 'token');
+      const cometId = 'common/comet-crystal';
+      const title = contribTitle(family);
+      const catalog = [];
+      if (manualId) catalog.push({ key: 'manual', label: '本派秘笈', names: ['manual', 'book', '秘笈', '書', '書冊'], item: manualId, cost: SECT_CONTRIB.manual, name: SECT_ITEMS[manualId]?.name || w.protos.get(manualId)?.name || manualId });
+      if (tokenId) catalog.push({ key: 'token', label: '本派信物', names: ['token', '信物', '令牌', '令'], item: tokenId, cost: SECT_CONTRIB.token, name: SECT_ITEMS[tokenId]?.name || w.protos.get(tokenId)?.name || tokenId });
+      catalog.push({ key: 'comet', label: '彗星碎晶', names: ['comet', 'crystal', '彗星碎晶', '碎晶', '星晶'], item: cometId, cost: SECT_CONTRIB.comet, name: w.protos.get(cometId)?.name || '彗星碎晶' });
+      if (!me.titles?.includes(title)) catalog.push({ key: 'title', label: '專屬稱號', names: ['title', '稱號', '薪火', '傳人'], item: null, cost: SECT_CONTRIB.title, name: title });
+
+      const word = words.slice(1).join(' ').trim();
+      if (!word) {
+        let o = `{HIY}${fam?.name || family}師門貢獻：${mem.contrib} 點{NOR}\n`;
+        for (const e of catalog) o += `  ${pad(e.label, 10)}${pad(e.name, 18)}需要 ${pad(String(e.cost), 3)} 點${mem.contrib >= e.cost ? '' : '（貢獻不足）'}\n`;
+        o += '用法：contribute exchange 〈項目〉（例如 contribute exchange manual、contribute exchange 稱號）。\n';
+        return me.tell(o);
+      }
+      const entry = catalog.find((e) => e.names.some((n) => n.toLowerCase() === word.toLowerCase() || word.includes(n)));
+      if (!entry) return me.tell(`本門沒有「${word}」可以兌換。可用：${catalog.map((e) => `${e.label}(${e.names[0]})`).join('、')}。\n`);
+      if (mem.contrib < entry.cost) return me.tell(`你的${fam?.name || family}師門貢獻只有 ${mem.contrib} 點，兌換${entry.label}需要 ${entry.cost} 點。多接師門任務、向本門出力吧。\n`);
+      if (!me.addSectContrib(family, -entry.cost)) return me.tell('兌換失敗：找不到你的師門紀錄。\n');
+      if (entry.key === 'title') {
+        me.titles ||= [];
+        me.titles.push(title);
+        me.title = title;
+        me.tell(`{HIG}你以 ${entry.cost} 點師門貢獻換得${fam?.name || family}專屬稱號「${title}」。{NOR}\n`);
+      } else {
+        if (entry.item && w.protos.has(entry.item)) w.clone(entry.item).moveTo(me);
+        me.tell(`{HIG}你以 ${entry.cost} 點師門貢獻兌換了${entry.name}，剩下的貢獻為 ${me.sectForFamily(family)?.contrib || 0} 點。{NOR}\n`);
+      }
+    },
+  },
+  {
+    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個區域通常只能拜一位師父（星團四選一、各異界多選一）；但苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 13 門師門。入門師父收新人（不限經驗，叛師過的人也收），掌門只收經驗夠、師門貢獻足的本門弟子。',
     fn(me, arg, w) {
       const npc = findLiving(me, arg);
       if (!npc || !(npc instanceof Npc) || !npc.master || npc.master.public) return me.tell('這裡沒有可以拜的師父。\n');
@@ -382,18 +476,20 @@ export default [
         if (cur.master === npc.protoId) return me.tell(`你已經是${npc.name}的弟子了。\n`);
         if (m.rank !== 2) return npc.say('你已經是本門弟子了，好好用功吧。');
         if (me.exp < (m.minExp || 0)) return npc.say(`你的歷練還不夠，等經驗到了 ${m.minExp} 再來找我吧。`);
+        const needContrib = m.minContrib ?? (m.rank === 2 ? SECT_CONTRIB.rank2 : 0);
+        if (needContrib && (cur.contrib || 0) < needContrib) return npc.say(`你的師門貢獻還不夠（目前 ${cur.contrib || 0}／${needContrib}）。多接師門任務、向本門出力，再來找我吧。`);
         me.setSect(region, m.family, npc.protoId, cur.contrib);
         me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
         npc.say(`好！從今天起，你就是我的親傳弟子了。`);
         return;
       }
-      if (m.rank === 2) return npc.say(`本座不收來歷不明的人。先拜入${fam.name}，跟著師兄們打好根基吧。`);
       const limit = sectLimit(region);
       if (mine.length >= limit) {
         const curNames = mine.map((s) => FAMILIES[s.family]?.name || s.family).join('、');
         if (limit <= 1) return npc.say(`你在${region}已經拜入${curNames}了，同一區域只能拜一位師父。想改投本門，先叛出${curNames}（betray ${region} yes）再說吧。`);
         return npc.say(`你在${region}已經拜入${curNames}了，這個世界最多可同時拜 ${limit} 個師門。想改投本門，先叛出其中一門（betray 門派名 yes）或整區（betray ${region} yes）再說吧。`);
       }
+      if (m.rank === 2) return npc.say(`本座不收來歷不明的人。先拜入${fam.name}，跟著師兄們打好根基吧。`);
       me.setSect(region, m.family, npc.protoId, 0);
       me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭，拜入${fam.name}。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
       const extraText = EXTRA_SECT_WORLDS.includes(region)
@@ -435,7 +531,10 @@ export default [
       const oldFamilies = new Set(targets.map((s) => s.family));
       const oldNames = targets.map((s) => FAMILIES[s.family]?.name || s.family);
       for (const t of targets) me.removeSect(t.family);
-      if (!me.sectList().length || (me.quests.sect && oldFamilies.has(me.quests.sect.family))) me.quests.sect = null;
+      if (!me.sectList().length || (me.quests.sect && oldFamilies.has(me.quests.sect.family))) {
+        w.d.quest?.dropSectErrandItems(me);
+        me.quests.sect = null;
+      }
       me.betrayals++;
       me.tell(`{HIR}你叛出了${oldNames.join('、')}。從此江湖上又多了一個叛徒。{NOR}\n`);
       me.tell(`{YEL}${oldNames.join('、')}的武功你照樣會、照樣能激發與施展絕招。你可以改投其他門派，或回頭重新拜入（bai 〈師父〉）。${w.d.require.familyHowTo(me)}{NOR}\n`);
