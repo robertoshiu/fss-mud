@@ -1,5 +1,5 @@
 // 《凡人修仙傳・人界篇》等級階梯（v94–v97 整合定案）。
-// 本傳 L1–L458 武俠主體（煉氣～築基）100% 不動；L459 起進入修真結丹／元嬰／化神。
+// 本傳 L1–L458 武俠主體（練氣～築基）100% 不動；L459 起進入修真結丹／元嬰／化神。
 // 既有 legacy REALMS（九階玩家突破表）保留作舊存檔相容；本檔是「境界階段／初期起跳」
 // 的唯一顯示與檢核依據，供 fanren daemon、combat 大境界壓制、ascend export 共用。
 
@@ -15,7 +15,7 @@ export const FANREN_REALMS = [
 
 // 全階梯（統一顯示用修仙境界：L1–L4599；保留 FANREN_LEVEL_CAP=1110 供既有凡人驗證與測試相容）。
 export const FANREN_LADDER = [
-  { id: 'lianqi', name: '煉氣', min: 1, max: 229, stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'lianqi', name: '練氣', min: 1, max: 229, stages: ['初期', '中期', '後期', '圓滿'] },
   { id: 'zhuji', name: '築基', min: 230, max: 458, stages: ['初期', '中期', '後期', '圓滿'] },
   ...FANREN_REALMS,
   { id: 'lianxu', name: '煉虛', min: 1111, max: 1368, stages: ['初期', '中期', '後期', '圓滿'] },

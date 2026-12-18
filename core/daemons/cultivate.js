@@ -149,13 +149,29 @@ export default {
     this.world.d.login.sendVitals(me);
   },
 
-  breakthrough(me) {
+  // 依目前等級對齊 REALMS 索引：凡人(0) 練氣(1:L1-229) 築基(2:L230-458) 結丹(3:L459-665) 元嬰(4:L666-986) ...
+  nextRealmFor(me) {
     const w = this.world;
-    const next = REALMS[me.realm + 1];
-    if (!next) return me.tell('你已經到達這個世界所能容納的最高境界了。\n');
-    if (me.isFighting()) return me.tell('戰鬥中無法突破！\n');
     const curLevel = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
     const enforceLevelGate = w.d.leveling?.isActive?.(me) || w.d.skills.power(me) > 6;
+    if (!enforceLevelGate) {
+      const nextIdx = me.realm + 1;
+      return { idx: nextIdx, next: REALMS[nextIdx] || null, curLevel, enforceLevelGate };
+    }
+    if (me.realm === 0) return { idx: 1, next: REALMS[1], curLevel, enforceLevelGate }; // 凡人先破練氣
+    let curIdx = 1;
+    for (let i = 2; i < REALMS.length; i++) {
+      if (curLevel >= (REALMS[i].entryLevel || 1)) curIdx = i;
+    }
+    const nextIdx = curIdx + 1;
+    return { idx: nextIdx, next: REALMS[nextIdx] || null, curLevel, enforceLevelGate };
+  },
+
+  breakthrough(me) {
+    const w = this.world;
+    const { idx: nextIdx, next, curLevel, enforceLevelGate } = this.nextRealmFor(me);
+    if (!next) return me.tell('你已經到達這個世界所能容納的最高境界了。\n');
+    if (me.isFighting()) return me.tell('戰鬥中無法突破！\n');
     const ALT_PILLS = {
       zhuji: ['zhuji-dan', '築基丹'],
       jindan: ['jiejin-dan', '結金丹', 'zhuji-dan'],
@@ -203,7 +219,7 @@ export default {
     me.trialPassed = null;
     me.act(`${me.name}盤膝而坐，周身真氣鼓盪，衣袍無風自動。\n`, `你盤膝而坐，將全身真氣聚於丹田，向${next.name}的關隘發起衝擊……\n`);
     if (w.rng.chance(chance)) {
-      me.realm++;
+      me.realm = Math.max(me.realm, nextIdx);
       const targetEntry = next.entryLevel && next.entryLevel >= 230
         ? Math.max(curLevel, next.entryLevel)
         : (w.d.leveling?.isActive?.(me) ? curLevel : undefined);
@@ -227,7 +243,7 @@ export default {
 
   // 天劫 NPC 被打倒時呼叫
   onTrialKilled(p, npc) {
-    const next = REALMS[p.realm + 1];
+    const { next } = this.nextRealmFor(p);
     if (!next || npc.protoId !== next.trial) return false;
     p.trialPassed = next.id;
     p.tell(`{HIY}你渡過了天劫！趁著天地靈氣還在，快輸入 breakthrough 突破到${next.name}！{NOR}\n`);

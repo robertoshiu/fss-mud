@@ -20906,7 +20906,7 @@ Object.defineProperty(__exports, "FANREN_SIM_SECTS", { enumerable: true, get: ()
 };
 __defs["core/fanren-realms.js"] = function (__exports, __require) {
 // 《凡人修仙傳・人界篇》等級階梯（v94–v97 整合定案）。
-// 本傳 L1–L458 武俠主體（煉氣～築基）100% 不動；L459 起進入修真結丹／元嬰／化神。
+// 本傳 L1–L458 武俠主體（練氣～築基）100% 不動；L459 起進入修真結丹／元嬰／化神。
 // 既有 legacy REALMS（九階玩家突破表）保留作舊存檔相容；本檔是「境界階段／初期起跳」
 // 的唯一顯示與檢核依據，供 fanren daemon、combat 大境界壓制、ascend export 共用。
 
@@ -20922,7 +20922,7 @@ const FANREN_REALMS = [
 
 // 全階梯（統一顯示用修仙境界：L1–L4599；保留 FANREN_LEVEL_CAP=1110 供既有凡人驗證與測試相容）。
 const FANREN_LADDER = [
-  { id: 'lianqi', name: '煉氣', min: 1, max: 229, stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'lianqi', name: '練氣', min: 1, max: 229, stages: ['初期', '中期', '後期', '圓滿'] },
   { id: 'zhuji', name: '築基', min: 230, max: 458, stages: ['初期', '中期', '後期', '圓滿'] },
   ...FANREN_REALMS,
   { id: 'lianxu', name: '煉虛', min: 1111, max: 1368, stages: ['初期', '中期', '後期', '圓滿'] },
@@ -83710,7 +83710,7 @@ const XIUXIAN_TOPICS = {
   deploy: "【化身與傀儡 3 槽】\ndeploy 看可部署清單；deploy <1|2|3> <單位>（或 deploy <單位> <槽位>）部署；deploy recall <1|2|3|all>（或 slots recall）收回；slots 看三槽獨立 HP。\n可部署：天煞魔屍（HP 6000）、五子同心魔（HP 5200，單一獨立實體只佔 1 槽）、大衍古傀（HP 4200）、銀罡傀儡（HP 7000）。\n嚴格唯一槽位：同一單位不可佔兩槽；重複時回【槽位衝突】。avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）切換模式，預設攻伐；avatar 無參顯示 3 槽與模式。純武俠界不可部署；請往 w-xiuzhen、w-pili、w-fanren-human。神識海寄宿「大衍神君神念碎片」可使三槽傀儡攻防 +15%。",
   pet: "【靈獸與神識海】\n出戰（限 1）：pet summon <靈獸> 或 pet <靈獸>／pet active <靈獸>；可選 噬金蟲群、啼魂獸、豹麟獸；pet none 卸下。\n神識海（最多 2，純被動、不受傷害，不佔場上實體）：spirit bind <1|2> <殘靈> 設定第 1／2 位；spirit unbind <1|2|all>；spirit 查看。可選 養魂木殘靈、青竹劍靈雛形、辛如音陣道靈印、曲魂神識印記、大衍神君神念碎片、玄骨殘魂、銀月（玲瓏妖妃分魂）；各有被動加成。pet sea <名> 與 spirit bind 共用同一份神識海；出戰寵不可放入神識海，第 3 位會被拒。純武俠諸界封印。",
   aura: "【三級靈氣與跨界權限】\nmortal_wuxia 純武俠（w-xiake、w-jianghu、w-fengyun、w-eastern、w-dream、w-kok、w-lost）：關閉修仙系統，只留武學招式／內功／兵器；法寶輪盤、3 槽化身、靈根、掌天瓶暫封印。\nxiuzhen_hybrid 丹武中轉（w-xiuzhen 金庸修真錄；星團等）：武學與修仙全面互通；w-xiuzhen 內既有內功總修為 ×15% 折算「武道真元抗性」，受擊減傷最多 35%；可 ask 書中仙 about 靈根／洗脈（醉仙亭）。\npili_high_martial 苦境高武先天（w-pili）：武學、三教先天神通與修仙法寶、3 槽化身全面互通；不強塞凡人 19 派；辟邪神雷對棄天帝本體（L900）／異度魔界 +40%。\nmortal_thin 凡人人界（w-fanren-human）：完整修仙（19 派、掌天瓶、三大主線、化神飛昇）；完整《驚蟄十二變》須飛昇靈界（spirit_rich）方能啟用；真靈古羽／精血殘片留背包。\nspirit_rich 靈界淨土（獨立續作）：全開，含完整驚蟄十二變。\n指令：realm aura 顯示目前 aura 與權限；跨界時會出現【靈氣界】橫幅；純武俠被阻時會提示前往「金庸修真錄」「苦境武林」或「凡人人界」。w-xiuzhen=xiuzhen_hybrid、w-pili=pili_high_martial、w-fanren-human=mortal_thin。",
-  realm: "【境界、越級跳級與瓶頸鎖頂】\nrealm（或 境界）顯示目前等級、境界（結丹 L459／元嬰 L666／化神 L987）、當前 cap、next、breakthroughBonus、leapfrogClaimed 摘要與破境提示；realm aura 顯示目前靈氣界與權限。\n大境界 cap：煉氣～築基 458→459；結丹 665→666；元嬰 986→987；化神 1110→1111（靈界煉虛）；煉虛 1368→1369；合體 1687→1688；大乘 4599→4600。\n越級跳級：擊殺高出自身 ≥10 級之敵人，傷害占比 k≥30%，ΔL=min(floor((Lm-Lp)/2×k),60)；單挑 k=1；組隊／NPC 助戰 k=自身傷害占比；<30% 不跳。同一具名對手在每個大境界只觸發 1 次（leapfrogClaimed[境界]）。\n瓶頸鎖頂：目標等級不得跨大境界；觸及 cap 強制鎖在該境界大圓滿，overflow 轉 breakthroughBonus=min(35, +overflow×2)；達 cap 後請輸入 breakthrough，備齊丹藥（結金丹／降塵丹／化神丹）或完成試煉。\n破境：breakthrough 成功率受根骨、福緣、breakthroughBonus（≤+35%）影響；成功破入新大境界贈 +5 級靈氣灌體緩衝（例 666→671，受 cap 保護）。\n百分比推進：主線 w-fanren-xutian +20%、w-fanren-yuanci +25%、w-fanren-hulaoguai +30%；丹藥 結金丹 15%／降塵丹 20%／化神丹、補天丹 25%（受 cap 鎖頂）。\n小幅越級：擊殺高 3–9 級敵人經驗 ×1.5（3 級）～×2.5（9 級）；高出 10 級以上改觸發跳級（經驗倍率回 1，由頓悟跳級取代）。首次達 L450 或首次跳級會提示 realm；輸入 guide realm 可重看。",
+  realm: "【境界、越級跳級與瓶頸鎖頂】\nrealm（或 境界）顯示目前等級、境界（結丹 L459／元嬰 L666／化神 L987）、當前 cap、next、breakthroughBonus、leapfrogClaimed 摘要與破境提示；realm aura 顯示目前靈氣界與權限。\n大境界 cap：練氣～築基 458→459；結丹 665→666；元嬰 986→987；化神 1110→1111（靈界煉虛）；煉虛 1368→1369；合體 1687→1688；大乘 4599→4600。\n越級跳級：擊殺高出自身 ≥10 級之敵人，傷害占比 k≥30%，ΔL=min(floor((Lm-Lp)/2×k),60)；單挑 k=1；組隊／NPC 助戰 k=自身傷害占比；<30% 不跳。同一具名對手在每個大境界只觸發 1 次（leapfrogClaimed[境界]）。\n瓶頸鎖頂：目標等級不得跨大境界；觸及 cap 強制鎖在該境界大圓滿，overflow 轉 breakthroughBonus=min(35, +overflow×2)；達 cap 後請輸入 breakthrough，備齊丹藥（結金丹／降塵丹／化神丹）或完成試煉。\n破境：breakthrough 成功率受根骨、福緣、breakthroughBonus（≤+35%）影響；成功破入新大境界贈 +5 級靈氣灌體緩衝（例 666→671，受 cap 保護）。\n百分比推進：主線 w-fanren-xutian +20%、w-fanren-yuanci +25%、w-fanren-hulaoguai +30%；丹藥 結金丹 15%／降塵丹 20%／化神丹、補天丹 25%（受 cap 鎖頂）。\n小幅越級：擊殺高 3–9 級敵人經驗 ×1.5（3 級）～×2.5（9 級）；高出 10 級以上改觸發跳級（經驗倍率回 1，由頓悟跳級取代）。首次達 L450 或首次跳級會提示 realm；輸入 guide realm 可重看。",
   ascend: "【飛昇玉簡】\n資格：等級 ≥ L987（化神初期）且完成《小極宮空間裂隙》（w-fanren-jixiao）；ascend check（或 ascend status）列出等級、主線、靈根、資格與缺項；未達時 ascend export 會顯示【飛昇資格未滿】。\nascend export：成功只輸出純 JSON 玉簡（format fss-fanren-ascend-jade）；payload 白名單：level、realm、linggen、bottle、natalSword、treasures、puppets、pets、spiritItems、keptTitle（一等鹿鼎公／星宮客卿優先）、legacyPassive 下界武道真意、legacyMarks（武道金丹→抗魔 +3%、佛道舍利→抗心魔 +3%）；武俠招式／裝備／銀兩僅以 filtered 計數、不進 payload。\nascend verify <json>（或 ascend verify last）驗 HMAC-SHA256，回 OK／FAIL；ascend inspect <json> 查看內容；竄改即 FAIL。\n取得條件：完成 w-fanren-hulaoguai→w-fanren-jixiao，於小極宮空間裂隙（feisheng-rift）取得飛昇玉簡；飛昇後獨立靈界保留化神等級 L987–L1110，武俠資產轉永久被動「下界武道真意（初入靈界神識／體魄 +5%）」並保留 1 個代表稱號。\n驚蟄十二變：人界無法啟動完整變身；輸入 jingzhe（或 驚蟄十二變）會提示【靈氣不足】，真靈古羽／精血殘片安全保存，飛昇靈界（spirit_rich）後解鎖。",
 };
 
@@ -89444,7 +89444,7 @@ Object.defineProperty(__exports, "Npc", { enumerable: true, get: () => Npc });
 __defs["core/daemons/login.js"] = function (__exports, __require) {
 // LOGIN_D：新角色初始化、進入遊戲、斷線、重連、離開、存檔、狀態列資料。
 
-const { REALMS } = __require("core/realms.js");
+const { REALMS, fanrenStageOf } = __require("core/realms.js");
 
 __exports.default = {
   init(world) {
@@ -89515,6 +89515,9 @@ __exports.default = {
       w.d.channel?.system(`{HIG}【新手】新人 ${p.name}(${p.id}) 墜落在德爾塔・貝倫，大家多多照顧！{NOR}`);
       await this.save(p);
     }
+    if (w.d.leveling?.isActive?.(p) && p.level > w.d.skills.power(p)) {
+      w.d.leveling.syncSkillsToPower(p, p.level);
+    }
     this.sendVitals(p);
     this.sendRoom(p);
     this.world.d.ui?.push(p, null, true);
@@ -89584,10 +89587,11 @@ __exports.default = {
 
   sendVitals(p) {
     if (!p.session) return;
+    const level = this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p);
     p.session.data('vitals', {
       name: p.name, hp: p.hp, maxHp: p.maxHp, jing: p.jing, maxJing: p.maxJing,
       neili: p.neili, maxNeili: p.maxNeili, food: p.food, maxFood: p.maxFood, water: p.water, maxWater: p.maxWater,
-      exp: p.exp, pot: p.pot, gold: p.gold, realm: REALMS[p.realm].name, power: this.world.d.skills.power(p),
+      exp: p.exp, pot: p.pot, gold: p.gold, realm: fanrenStageOf(level), power: level,
       mech: p.mech ? { name: p.mech.name, hp: p.mech.hp, maxHp: p.mech.maxHp } : null,
       fighting: p.isFighting(),
       target: this.targetInfo(p),
@@ -90133,13 +90137,29 @@ __exports.default = {
     this.world.d.login.sendVitals(me);
   },
 
-  breakthrough(me) {
+  // 依目前等級對齊 REALMS 索引：凡人(0) 練氣(1:L1-229) 築基(2:L230-458) 結丹(3:L459-665) 元嬰(4:L666-986) ...
+  nextRealmFor(me) {
     const w = this.world;
-    const next = REALMS[me.realm + 1];
-    if (!next) return me.tell('你已經到達這個世界所能容納的最高境界了。\n');
-    if (me.isFighting()) return me.tell('戰鬥中無法突破！\n');
     const curLevel = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
     const enforceLevelGate = w.d.leveling?.isActive?.(me) || w.d.skills.power(me) > 6;
+    if (!enforceLevelGate) {
+      const nextIdx = me.realm + 1;
+      return { idx: nextIdx, next: REALMS[nextIdx] || null, curLevel, enforceLevelGate };
+    }
+    if (me.realm === 0) return { idx: 1, next: REALMS[1], curLevel, enforceLevelGate }; // 凡人先破練氣
+    let curIdx = 1;
+    for (let i = 2; i < REALMS.length; i++) {
+      if (curLevel >= (REALMS[i].entryLevel || 1)) curIdx = i;
+    }
+    const nextIdx = curIdx + 1;
+    return { idx: nextIdx, next: REALMS[nextIdx] || null, curLevel, enforceLevelGate };
+  },
+
+  breakthrough(me) {
+    const w = this.world;
+    const { idx: nextIdx, next, curLevel, enforceLevelGate } = this.nextRealmFor(me);
+    if (!next) return me.tell('你已經到達這個世界所能容納的最高境界了。\n');
+    if (me.isFighting()) return me.tell('戰鬥中無法突破！\n');
     const ALT_PILLS = {
       zhuji: ['zhuji-dan', '築基丹'],
       jindan: ['jiejin-dan', '結金丹', 'zhuji-dan'],
@@ -90187,7 +90207,7 @@ __exports.default = {
     me.trialPassed = null;
     me.act(`${me.name}盤膝而坐，周身真氣鼓盪，衣袍無風自動。\n`, `你盤膝而坐，將全身真氣聚於丹田，向${next.name}的關隘發起衝擊……\n`);
     if (w.rng.chance(chance)) {
-      me.realm++;
+      me.realm = Math.max(me.realm, nextIdx);
       const targetEntry = next.entryLevel && next.entryLevel >= 230
         ? Math.max(curLevel, next.entryLevel)
         : (w.d.leveling?.isActive?.(me) ? curLevel : undefined);
@@ -90211,7 +90231,7 @@ __exports.default = {
 
   // 天劫 NPC 被打倒時呼叫
   onTrialKilled(p, npc) {
-    const next = REALMS[p.realm + 1];
+    const { next } = this.nextRealmFor(p);
     if (!next || npc.protoId !== next.trial) return false;
     p.trialPassed = next.id;
     p.tell(`{HIY}你渡過了天劫！趁著天地靈氣還在，快輸入 breakthrough 突破到${next.name}！{NOR}\n`);
@@ -103365,7 +103385,7 @@ __defs["core/daemons/leveling.js"] = function (__exports, __require) {
 const { REALMS } = __require("core/realms.js");
 
 const REALM_CAPS = Object.freeze([
-  { key: 'lianqi_zhuji', name: '煉氣～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期' },
+  { key: 'lianqi_zhuji', name: '練氣～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期' },
   { key: 'jiedan', name: '結丹', min: 459, cap: 665, next: 666, nextRealm: '元嬰初期' },
   { key: 'yuanying', name: '元嬰', min: 666, cap: 986, next: 987, nextRealm: '化神初期' },
   { key: 'huashen', name: '化神', min: 987, cap: 1110, next: 1111, nextRealm: '煉虛初期' },

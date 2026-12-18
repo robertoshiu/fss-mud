@@ -374,7 +374,7 @@ test('sect 指令、help family 精簡／轉交、nav 門派／師父尋路與 u
 // 7. 方案 A（單一等級＋單一修仙境界階梯）與突破 L458 瓶頸對齊
 // =========================================================================
 
-test('方案 A 統一等級與境界：跳級後 skills.power 與 score／realm 顯示完全一致（煉氣中期 L85）', async () => {
+test('方案 A 統一等級與境界：跳級後 skills.power 與 score／realm 顯示完全一致（練氣中期 L85）', async () => {
   const w = makeWorld();
   const c = await newChar(w, 'plana', '單一口徑');
   const p = c.player;
@@ -398,14 +398,14 @@ test('方案 A 統一等級與境界：跳級後 skills.power 與 score／realm 
   assert.equal(p.level, 85);
   assert.equal(w.d.skills.power(p), 85, '實戰武功應同步拉升至 85 級');
   assert.equal(w.d.fanren.levelOf(p), 85, 'fanren.levelOf 不再被高額 p.exp 錯拉成築基');
-  assert.equal(w.d.fanren.stageOf(p), '煉氣中期');
+  assert.equal(w.d.fanren.stageOf(p), '練氣中期');
 
   const scoreOut = strip(await c.cmd('score'));
   const realmOut = strip(await c.cmd('realm'));
   const hpOut = strip(await c.cmd('hp'));
-  assert.match(scoreOut, /境界：煉氣中期（破境第 3 階）/);
+  assert.match(scoreOut, /境界：練氣中期（破境第 3 階）/);
   assert.match(scoreOut, /等級：85（當前境界上限 L458；輸入 realm 查看破境進度）/);
-  assert.match(realmOut, /等級：L85｜凡人修仙境界：煉氣中期｜大境界：.*（L1–L458）/);
+  assert.match(realmOut, /等級：L85｜凡人修仙境界：練氣中期｜大境界：.*（L1–L458）/);
   assert.match(hpOut, /等級 85/);
 });
 
@@ -454,3 +454,58 @@ test('breakthrough 接軌等級門檻、相容築基丹／結金丹／降塵丹�
     w.rng.chance = origChance;
   }
 });
+
+test('sendVitals 同步統一等級與境界、登入自動補齊舊存檔落後武功，且舊存檔 breakthrough 不跳級', async () => {
+  const { makeClient } = await import('./helpers.js');
+  const w = makeWorld();
+  const c = await newChar(w, 'oldsave', '舊存檔');
+  const p = c.player;
+  const L = w.d.leveling;
+
+  // 模擬舊存檔：p.realm = 3（舊金丹）、p.level = 85（練氣中期），但武功還停在 71 級
+  p.realm = 3;
+  p.skills = { force: 61, dodge: 61, parry: 61, unarmed: 61, 'taiyi-force': 61, 'liuyun-step': 61, 'liuyun-palm': 61 };
+  p.enabled = { force: 'taiyi-force', dodge: 'liuyun-step', parry: 'liuyun-palm', unarmed: 'liuyun-palm' };
+  p.level = 85;
+  p.exp = L.expForCap(p, 547);
+  assert.equal(w.d.skills.power(p), 71);
+
+  // 未重登前 sendVitals 也應送統一的 練氣中期 / 85
+  w.d.login.sendVitals(p);
+  const vitalsBefore = c.data.filter((d) => d.type === 'vitals').pop().obj;
+  assert.equal(vitalsBefore.realm, '練氣中期');
+  assert.equal(vitalsBefore.power, 85);
+
+  // 在 L85 時輸入 breakthrough 應指向「築基（L229）」，不會因 p.realm=3 跳去「元嬰（L665）」
+  const btEarly = strip(await c.cmd('breakthrough'));
+  assert.match(btEarly, /突破到築基境界/);
+  assert.match(btEarly, /等級需要達 L229（目前 L85）/);
+
+  // 登出再登入：應自動補齊武功戰力到 85 級，且 vitals 顯示練氣中期、等級 85
+  await c.cmd('quit');
+  const c2 = makeClient(w);
+  await c2.cmd('oldsave');
+  await c2.cmd('abcde');
+  const p2 = c2.player;
+  assert.equal(w.d.skills.power(p2), 85, '登入後舊存檔落後的武功應自動補齊到 85 級');
+  const vitalsAfter = c2.data.filter((d) => d.type === 'vitals').pop().obj;
+  assert.equal(vitalsAfter.realm, '練氣中期');
+  assert.equal(vitalsAfter.power, 85);
+
+  // 練到 L229 突破築基時應正確以築基為目標，且成功後不降階（仍保有 >= 3 的既有境界加成）
+  p2.level = 229;
+  p2.maxNeiliBase = 500;
+  p2.hp = p2.maxHp;
+  w.clone('common/zhuji-pill').moveTo(p2);
+  const origChance = w.rng.chance;
+  w.rng.chance = () => true;
+  try {
+    const btZhuji = strip(await c2.cmd('breakthrough'));
+    assert.match(btZhuji, /突破到了「築基」境界/);
+    assert.equal(p2.realm, 3, '舊存檔原有 realm=3 加成不應倒退');
+    assert.equal(p2.level, 235, '築基 entryLevel 230 + 5 級灌體緩衝 → L235');
+  } finally {
+    w.rng.chance = origChance;
+  }
+});
+
