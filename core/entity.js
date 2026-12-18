@@ -374,7 +374,14 @@ export class Player extends Living {
     this.pwHash = data.pwHash || '';
     this.aliases = data.aliases || {};
     this.settings = { brief: false, ...(data.settings || {}) };
-    this.quests = data.quests || { main: { step: 0, progress: {} }, sect: null, bounty: null, done: [] };
+    this.quests = data.quests || { main: { step: 0, progress: {} }, sect: null, sects: {}, bounty: null, done: [] };
+    if (!this.quests.sects || typeof this.quests.sects !== 'object' || Array.isArray(this.quests.sects)) {
+      this.quests.sects = {};
+    }
+    if (this.quests.sect && typeof this.quests.sect === 'object') {
+      const fam = this.quests.sect.family || '_default';
+      if (!this.quests.sects[fam]) this.quests.sects[fam] = this.quests.sect;
+    }
     this.fatima = data.fatima || null;
     this.mhOwned = data.mhOwned || [];
     this.mhLoan = data.mhLoan || null;

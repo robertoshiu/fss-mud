@@ -1,6 +1,8 @@
 // 等級進度 daemon（v99）：越級平均數跳級＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
 // 只有玩家明確設了 p.level（測試／修真進度）時才啟用；預設玩家 p.level 為 null，舊武俠行為完全不變。
 
+import { REALMS } from '../realms.js';
+
 export const REALM_CAPS = Object.freeze([
   { key: 'lianqi_zhuji', name: '煉氣～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期' },
   { key: 'jiedan', name: '結丹', min: 459, cap: 665, next: 666, nextRealm: '元嬰初期' },
@@ -83,7 +85,6 @@ export default {
   getRealmInfo,
   getRealmKey,
   getCurrentRealmCap,
-  smallGapMultiplier,
 
   init(world) {
     this.world = world;
@@ -107,10 +108,41 @@ export default {
     if (!p) return 1;
     if (this.isActive(p)) return Math.max(1, Math.round(p.level));
     const S = this.world?.d?.skills;
+    const cap = S?.cap?.(p);
+    if (Number.isFinite(Number(cap)) && Number(cap) > 0) return Math.max(1, Math.floor(Number(cap)));
     const power = S?.power?.(p);
     if (Number.isFinite(Number(power))) return Math.max(1, Math.round(Number(power)));
     const expLevel = Math.floor(Math.cbrt((Number(p.exp) || 0) * 10 + 1000));
     return Number.isFinite(expLevel) && expLevel > 0 ? expLevel : 1;
+  },
+
+  // 依玩家當前悟性與境界倍率，反算技能上限達到 targetLevel 所需的經驗值下限。
+  expForCap(p, targetLevel) {
+    const L = Math.max(1, Math.round(Number(targetLevel) || 1));
+    const int = (typeof p?.attr === 'function' ? p.attr('int') : p?.attrs?.int) || 20;
+    const wx = 1 + (int - 20) * 0.01;
+    const mult = (REALMS[p?.realm || 0] || REALMS[0]).mult || 1;
+    const base = L / Math.max(0.01, wx * mult);
+    let exp = Math.max(0, Math.ceil((base * base * base - 1000) / 10));
+    const S = this.world?.d?.skills;
+    if (S?.cap) {
+      const probe = { exp, realm: p?.realm || 0, attrs: p?.attrs, attr: typeof p?.attr === 'function' ? p.attr.bind(p) : undefined };
+      let guard = 0;
+      while (S.cap(probe) < L && guard++ < 5) { exp += 1; probe.exp = exp; }
+    }
+    return exp;
+  },
+
+  // 跳級／推進後同步補齊 p.exp，讓舊武俠技能上限與顯示等級與 p.level 一致。
+  syncExpToLevel(p, targetLevel) {
+    if (!p || !Number.isFinite(Number(targetLevel))) return 0;
+    const need = this.expForCap(p, targetLevel);
+    const before = Number(p.exp) || 0;
+    if (need > before) {
+      p.exp = need;
+      return need - before;
+    }
+    return 0;
   },
 
   setLevel(p, n) {
@@ -124,9 +156,8 @@ export default {
   _gapLevel(x) {
     if (typeof x === 'number') return x;
     if (this.isActive(x)) return x.level;
-    const own = Number(x?.level);
-    if (Number.isFinite(own)) return own;
     if (x?.isPlayer) return this.levelOf(x);
+    if (x?.level != null && Number.isFinite(Number(x.level))) return Number(x.level);
     const proto = Number(x?.proto?.level);
     return Number.isFinite(proto) ? proto : 0;
   },
@@ -191,8 +222,12 @@ export default {
       return { ...resultBase, reason: 'low_share', pct };
     }
 
-    // Step 2：未達越級門檻／傷害占比不足／同境界已認領 → 不跳級。
-    if (diff < MIN_LEAPFROG_DIFF || share < MIN_DAMAGE_SHARE || claimed.includes(enemyId)) return resultBase;
+    // Step 2：未達越級門檻／傷害占比不足 → 不跳級。
+    if (diff < MIN_LEAPFROG_DIFF || share < MIN_DAMAGE_SHARE) return resultBase;
+    if (claimed.includes(enemyId)) {
+      this._tell(p, `【已領取越級頓悟】你在當前境界已從 ${enemy?.name || '此強敵'} 身上領取過越級跳級，本次僅結算常規戰鬥經驗。`);
+      return { ...resultBase, reason: 'already_claimed' };
+    }
     const rawJump = Math.min(Math.floor((diff / 2) * share), MAX_LEAPFROG);
     if (rawJump <= 0) return { ...resultBase, rawJump };
 
@@ -202,13 +237,15 @@ export default {
     if (targetRaw >= cap) {
       const overflow = targetRaw - cap;
       p.level = cap;
+      this.syncExpToLevel(p, cap);
       this._addBreakthroughBonus(p, overflow);
       this._tell(p, `【大境界瓶頸鎖頂】你已達當前境界大圓滿（L${cap}），溢出的越級頓悟已轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`);
       try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
       return { ...resultBase, leaped: true, rawJump, target: cap, capped: true, overflow };
     }
     p.level = targetRaw;
-    this._tell(p, `你越級斬殺 ${enemy?.name || '強敵'}，臨陣頓悟連升 ${rawJump} 級！`);
+    this.syncExpToLevel(p, targetRaw);
+    this._tell(p, `你越級斬殺 ${enemy?.name || '強敵'}，臨陣頓悟連升 ${rawJump} 級（L${playerLevel} → L${targetRaw}）！`);
     try { this.world?.d?.guide?.hint?.(p, 'xiuxian_realm'); } catch { /* 提示為選配 */ }
     return { ...resultBase, leaped: true, rawJump, target: targetRaw, capped: false, overflow: 0 };
   },
@@ -228,11 +265,13 @@ export default {
     if (raw >= info.cap) {
       const overflow = raw - info.cap;
       p.level = info.cap;
+      this.syncExpToLevel(p, info.cap);
       this._addBreakthroughBonus(p, overflow);
       this._tell(p, `【大境界瓶頸鎖頂】你已達「${info.name}」大圓滿（L${info.cap}），溢出的越級頓悟已轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`);
       return { from, to: info.cap, gain, capped: true, overflow, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
     }
     p.level = raw;
+    this.syncExpToLevel(p, raw);
     this._tell(p, `你於「${info.name}」更進一步（L${from} → L${raw}，+${gain} 級）。`);
     return { from, to: raw, gain, capped: false, overflow: 0, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
   },

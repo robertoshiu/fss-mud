@@ -41,6 +41,7 @@ import { FAMILIES } from '../realms.js';
 import { installFanrenArts } from './fanren-arts.js';
 import { installAuras } from './aura.js';
 import { installXiuzhenBridge } from './xiuzhen-bridge.js';
+import { applyAllPerformRenames } from './perform-renames.js';
 
 // 《凡人修仙傳・人界篇》19 派內功／21 門鎮派武學（v94）：在 SECT_ZONES 與 installSects 之前注入 skills。
 installFanrenArts(skills);
@@ -90,6 +91,8 @@ const REBALANCE_ZONES = {
   'w-fanren-human': fanrenWorld,
 };
 installLevelRebalance(REBALANCE_ZONES, skills);
+// 所有武功檔（含 extra-sects、jinyong-arts、fengyun-arts2、gulong-arts、fanren-arts）合併完畢後統一套用更名補丁。
+applyAllPerformRenames(skills);
 // 所有可擊殺角色（含野獸、NPC、師父、模擬玩家）依等級帶平均分配新防具與既有裝備掉落。
 installLevelLoot({
   common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood,

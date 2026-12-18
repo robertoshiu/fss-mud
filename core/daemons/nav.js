@@ -108,10 +108,11 @@ export default {
       // 異界篇：還沒進過異界就帶去星門；要累積劇情線時，有進行中的劇情就去那裡，否則回星門挑一個
       if (g.type === 'world' || g.type === 'lines') return storyRoom || 'gate/hall';
     }
-    if (me.quests.sect) {
-      const s = me.quests.sect;
+    const sectQuests = this.world.d.quest?.sectList?.(me) || (me.quests.sect ? [me.quests.sect] : []);
+    if (sectQuests.length) {
+      const s = sectQuests.find((q) => q.n >= q.count) || sectQuests[0];
       if (s.n >= s.count) {
-        // 送信／收集（有記錄 giver）回原師父；舊存檔沒有 giver 才退回目前 family 的師父。
+        // 送信／收集／擊殺（有記錄 giver）回原師父；舊存檔沒有 giver 才退回目前 family 的師父。
         const giver = s.giver ? this.world.protos.get(s.giver) : null;
         const master = giver?.id || (s.family && me.masterForFamily?.(s.family)) || me.master;
         return master && this.spawnRoomOf(master);

@@ -194,7 +194,7 @@ test('高階擊殺師門：count 1、unit/verb、onKill 計數與回覆師父', 
     w.d.quest.onKill(p, npc);
     w.removeLiving(npc);
     assert.equal(s.n, 1, 'onKill 計數 1/1');
-    assert.match(strip(c.text()), /【師門任務】郭靖 1\/1/);
+    assert.match(strip(c.text()), /【師門・華山派】.*郭靖 1\/1/);
     const exp = p.exp;
     const contrib = p.sectForFamily('huashan').contrib || 0;
     const doneOut = strip(await c.cmd(`ask ${master.name} about 任務`));

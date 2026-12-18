@@ -458,7 +458,9 @@ export default {
       const step = w.d.story.current(line, st);
       if (step) add(this.goalRoomId(p, step.goal, { line, step }));
     }
-    if (p.quests.sect) add(this.sectRoomId(p, p.quests.sect));
+    for (const s of w.d.quest?.sectList?.(p) || (p.quests.sect ? [p.quests.sect] : [])) {
+      add(this.sectRoomId(p, s));
+    }
     if (p.quests.bounty) add(nav.spawnRoomOf(p.quests.bounty.target));
     if (p.escort || p.track) add(nav.questRoom(p));
     return out;

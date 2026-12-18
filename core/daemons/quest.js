@@ -7,6 +7,7 @@ import { installMainExpansion } from '../content/main-expansion.js';
 const match = (topic, keys) => keys.split('|').some((k) => k === topic || k.toLowerCase() === String(topic).toLowerCase());
 const ERRAND_CHANCE = 0.3;
 const CONTACT_GAP = 25;
+const LAST_SYNC = new WeakMap();
 
 export default {
   init(world) {
@@ -25,6 +26,59 @@ export default {
     }
   },
 
+  ensureSects(p) {
+    if (!p?.quests) return {};
+    if (!p.quests.sects || typeof p.quests.sects !== 'object' || Array.isArray(p.quests.sects)) {
+      p.quests.sects = {};
+    }
+    const sects = p.quests.sects;
+    const prev = LAST_SYNC.get(p);
+    const cur = p.quests.sect;
+    if (cur && typeof cur === 'object') {
+      const fam = cur.family || '_default';
+      if (sects[fam] !== cur) sects[fam] = cur;
+      LAST_SYNC.set(p, cur);
+    } else if (cur == null && prev && typeof prev === 'object') {
+      const prevFam = prev.family || '_default';
+      if (sects[prevFam] === prev) delete sects[prevFam];
+      this.syncPrimarySect(p);
+    } else if (!cur && Object.keys(sects).length) {
+      this.syncPrimarySect(p);
+    }
+    return sects;
+  },
+
+  syncPrimarySect(p, preferredFamily = null) {
+    if (!p?.quests) return null;
+    const sects = (p.quests.sects && typeof p.quests.sects === 'object' && !Array.isArray(p.quests.sects))
+      ? p.quests.sects
+      : (p.quests.sects = {});
+    const primary = (preferredFamily && sects[preferredFamily]) || Object.values(sects).find(Boolean) || null;
+    p.quests.sect = primary;
+    LAST_SYNC.set(p, primary);
+    return primary;
+  },
+
+  sectList(p) {
+    const sects = this.ensureSects(p);
+    return Object.values(sects).filter(Boolean);
+  },
+
+  sectGiverName(p, s) {
+    const w = this.world;
+    const giverId = s?.giver || (s?.family && p.masterForFamily?.(s.family)) || p.master;
+    return (giverId && w.protos.get(giverId)?.name) || `${FAMILIES[s?.family]?.name || '本門'}師父`;
+  },
+
+  sectSummary(p) {
+    const list = this.sectList(p);
+    if (!list.length) return '';
+    return list.map((s) => {
+      const famName = FAMILIES[s.family]?.name || '本門';
+      return `${famName}（${s.n >= s.count ? '可覆命' : `${s.n}/${s.count}`}）`;
+    }).join('、');
+  },
+
   current(p) {
     // 第三章的自訂條件（章節／境界／宗師）與即時完成：任何讀取當前主線的地方都會先檢查一次。
     // _checkingMain 防止 complete() 內再次呼叫 current() 造成遞迴。
@@ -33,9 +87,12 @@ export default {
   },
 
   onLogin(p, isNew) {
+    this.ensureSects(p);
     this.checkMain(p);
     const q = this.current(p);
     if (isNew && q) p.tell(`{HIY}【主線】${q.title}{NOR}：${q.desc}\n`);
+    const summary = this.sectSummary(p);
+    if (summary) p.tell(`{HIY}身負師門：{NOR}${summary}\n`);
   },
 
   log(p) {
@@ -50,14 +107,20 @@ export default {
       } else if (q.goal.count > 1) o += `  進度：${this.progress(p, q)}/${q.goal.count}\n`;
       o += w.d.require.text(w.d.require.goalHints(p, q.goal));
     } else o += '{HIG}【主線】星墜之子 已完成。{NOR}\n';
-    const s = p.quests.sect;
-    if (s) {
-      const famName = FAMILIES[s.family]?.name || '本門';
-      const kind = s.kind || 'kill';
-      const label = kind === 'collect' ? `收集${s.name}`
-        : kind === 'deliver' ? `送密函給${s.toName || '同門'}`
-        : `${s.verb || '擊殺'}${s.name}`;
-      o += `{HIY}【師門・${famName}】{NOR}${label} ${s.n}/${s.count}${s.n >= s.count ? `　{HIG}已完成，回去向${famName}的師父覆命（ask 師父 about 任務）{NOR}` : ''}\n${s.n < s.count ? w.d.require.text(w.d.require.sectHints(p, s)) : ''}`;
+    const sectList = this.sectList(p);
+    if (sectList.length) {
+      o += `{HIY}【師門任務（共 ${sectList.length} 件）】{NOR}\n`;
+      for (const s of sectList) {
+        const famName = FAMILIES[s.family]?.name || '本門';
+        const kind = s.kind || 'kill';
+        const label = kind === 'collect' ? `收集${s.name}`
+          : kind === 'deliver' ? `送密函給${s.toName || '同門'}`
+          : `${s.verb || '擊殺'}${s.name}`;
+        const giverName = this.sectGiverName(p, s);
+        const done = s.n >= s.count;
+        o += `  {HIY}【師門・${famName}】{NOR}${label} ${s.n}/${s.count}（覆命：${giverName}）${done ? `　{HIG}[已完成・向 ${giverName} 覆命]{NOR}` : ''}\n`;
+        if (!done) o += w.d.require.text(w.d.require.sectHints(p, s), '    ');
+      }
     }
     const b = p.quests.bounty;
     if (b) o += `{HIY}【懸賞】{NOR}${b.text}（${b.n}/${b.count}）\n${b.n < b.count ? w.d.require.text(w.d.require.bountyHints(p, b)) : ''}`;
@@ -263,14 +326,16 @@ export default {
       this.complete(p);
       return true;
     }
-    const s = p.quests.sect;
-    if (s?.kind === 'deliver' && s.n < s.count && npc.protoId === s.target && item.protoId === s.item) {
-      item.moveTo(null);
-      s.n = s.count;
-      const giver = this.world.protos.get(s.giver);
-      npc.say('密函我收下了，替我向尊師問好。');
-      p.tell(`{HIC}【師門任務】密函已交給${npc.name}。回去向${giver?.name || '師父'}覆命：ask ${giver?.name || '師父'} about 任務。{NOR}\n`);
-      return true;
+    for (const s of this.sectList(p)) {
+      if (s?.kind === 'deliver' && s.n < s.count && npc.protoId === s.target && item.protoId === s.item) {
+        item.moveTo(null);
+        s.n = s.count;
+        const famName = FAMILIES[s.family]?.name || '本門';
+        const giverName = this.sectGiverName(p, s);
+        npc.say('密函我收下了，替我向尊師問好。');
+        p.tell(`{HIC}【師門・${famName}】密函已交給${npc.name}。回去向${giverName}覆命：ask ${giverName} about 任務。{NOR}\n`);
+        return true;
+      }
     }
     return !!this.world.d.story?.onGive(p, npc, item);
   },
@@ -286,10 +351,13 @@ export default {
       pr.n = (pr.n || 0) + 1;
       if (pr.n >= (q.goal.count || 1)) this.complete(p);
     }
-    const s = p.quests.sect;
-    if (s && (!s.kind || s.kind === 'kill') && npc.protoId === s.target && s.n < s.count) {
-      s.n++;
-      p.tell(`{HIC}【師門任務】${s.name} ${s.n}/${s.count}${s.n >= s.count ? '，任務完成！回去向師父覆命吧。' : ''}{NOR}\n`);
+    for (const s of this.sectList(p)) {
+      if (s && (!s.kind || s.kind === 'kill') && npc.protoId === s.target && s.n < s.count) {
+        s.n++;
+        const famName = FAMILIES[s.family]?.name || '本門';
+        const giverName = this.sectGiverName(p, s);
+        p.tell(`{HIC}【師門・${famName}】${s.verb || '除掉'}${s.name} ${s.n}/${s.count}${s.n >= s.count ? `，任務完成！回去向${giverName}覆命吧。` : ''}{NOR}\n`);
+      }
     }
     const b = p.quests.bounty;
     if (b && npc.protoId === b.target && (!b.mh || p.mech)) {
@@ -354,10 +422,14 @@ export default {
   onGet(p, it) {
     const w = this.world;
     w.d.story?.onGet(p);
-    const s = p.quests.sect;
-    if (s?.kind === 'collect' && it?.protoId === s.item && s.n < s.count) {
-      s.n = Math.min(s.count, this.countItem(p, s.item));
-      if (s.n >= s.count) p.tell(`{HIC}【師門任務】${s.name}已集齊，回去向師父覆命吧。{NOR}\n`);
+    for (const s of this.sectList(p)) {
+      if (s?.kind === 'collect' && it?.protoId === s.item && s.n < s.count) {
+        s.n = Math.min(s.count, this.countItem(p, s.item));
+        const famName = FAMILIES[s.family]?.name || '本門';
+        const giverName = this.sectGiverName(p, s);
+        if (s.n >= s.count) p.tell(`{HIC}【師門・${famName}】${s.name}已集齊（${s.n}/${s.count}），回去向${giverName}覆命吧。{NOR}\n`);
+        else p.tell(`{HIC}【師門・${famName}】收集${s.name} ${s.n}/${s.count}{NOR}\n`);
+      }
     }
     if (it?.quality && it.quality !== 'common') w.d.guide?.hint(p, 'gear');
     if (w.d.items && w.d.items.carried(p) > w.d.items.maxWeight(p) * 0.85) w.d.guide?.hint(p, 'heavy');
@@ -384,11 +456,20 @@ export default {
 
   // 密函是 flags:['quest']，不能賣也不能丟；取消、叛師、完成時都要從背包／倉庫收回，
   // 否則會有一件永遠清不掉的任務物品卡在玩家身上。
-  dropSectErrandItems(p) {
-    const s = p.quests?.sect;
-    if (!s || s.kind !== 'deliver' || !s.item) return;
-    for (const it of [...(p.inv || [])]) if (it.protoId === s.item) it.moveTo(null);
-    if (Array.isArray(p.storage)) p.storage = p.storage.filter((d) => d?.p !== s.item);
+  dropSectErrandItems(p, targetQuest = null) {
+    const all = this.sectList(p);
+    const targets = targetQuest ? [targetQuest] : all;
+    for (const s of targets) {
+      if (!s || s.kind !== 'deliver' || !s.item) continue;
+      const othersNeed = targetQuest ? all.some((o) => o !== s && o.kind === 'deliver' && o.item === s.item) : false;
+      if (othersNeed) {
+        const one = (p.inv || []).find((it) => it.protoId === s.item);
+        if (one) one.moveTo(null);
+      } else {
+        for (const it of [...(p.inv || [])]) if (it.protoId === s.item) it.moveTo(null);
+        if (Array.isArray(p.storage)) p.storage = p.storage.filter((d) => d?.p !== s.item);
+      }
+    }
   },
 
   // deliver 收件人：SECT_CONTACTS 列出的同門，或同 family 的另一位師父（含 rank 1／rank 2）；
@@ -438,33 +519,38 @@ export default {
   startSectErrand(p, npc, family, e) {
     const w = this.world;
     const famName = FAMILIES[family]?.name || '本門';
+    const sects = this.ensureSects(p);
     if (e.kind === 'deliver') {
-      p.quests.sect = {
+      const quest = {
         kind: 'deliver', id: e.id, family, giver: npc.protoId,
         target: e.contact, toName: e.toName,
         item: e.item, name: e.name, unit: e.unit || '封', count: e.count || 1, n: 0,
       };
+      sects[family] = quest;
+      this.syncPrimarySect(p, family);
       w.clone(e.item).moveTo(p);
       npc.say(`${famName}有一件師門任務委託：${e.text}收件人是${e.toName}（${w.room(w.d.nav.spawnRoomOf(e.contact))?.name || '同門'}）。`);
-      p.tell(w.d.require.text(w.d.require.sectHints(p, p.quests.sect)));
+      p.tell(w.d.require.text(w.d.require.sectHints(p, quest)));
       return;
     }
     const n = Math.min(e.count, this.countItem(p, e.item));
-    p.quests.sect = {
+    const quest = {
       kind: 'collect', id: e.id, family, giver: npc.protoId,
       item: e.item, name: e.name, unit: e.unit || '份', count: e.count, n,
       ...(e.hintRoom ? { hintRoom: e.hintRoom } : {}),
       ...(e.hintNpc ? { hintNpc: e.hintNpc } : {}),
     };
+    sects[family] = quest;
+    this.syncPrimarySect(p, family);
     npc.say(`${famName}有一件師門任務委託：${e.text}${n >= e.count ? '（你身上已經備齊了，拿來給我吧。）' : ''}`);
-    p.tell(w.d.require.text(w.d.require.sectHints(p, p.quests.sect)));
+    p.tell(w.d.require.text(w.d.require.sectHints(p, quest)));
   },
 
   finishSectQuest(p, npc, s, family) {
     const w = this.world;
     const kind = s.kind || 'kill';
     if (kind === 'collect') this.takeItems(p, s.item, s.count);
-    if (kind === 'deliver') this.dropSectErrandItems(p);
+    if (kind === 'deliver') this.dropSectErrandItems(p, s);
     const isKill = kind === 'kill';
     const lvl = isKill ? (w.protos.get(s.target)?.level || 10) : Math.max(1, w.d.skills.power(p));
     const mult = isKill ? s.count : (kind === 'collect' ? s.count : 1);
@@ -476,13 +562,19 @@ export default {
     const now = p.sectForFamily(family);
     if (!now || !p.addSectContrib(family, contrib)) p.contrib += contrib;
     p.fame += 2;
-    p.quests.sect = null;
+    const sects = this.ensureSects(p);
+    if (sects[family] === s) delete sects[family];
+    else {
+      for (const [k, v] of Object.entries(sects)) if (v === s) delete sects[k];
+    }
+    this.syncPrimarySect(p);
     npc.say('做得好！這是你應得的。');
+    const famName = FAMILIES[family]?.name || '';
     const what = kind === 'collect' ? `繳交 ${s.count} ${s.unit || '份'}${s.name}`
       : kind === 'deliver' ? `送密函給${s.toName || '同門'}`
       : `${s.verb || '除掉'} ${s.count} ${s.unit || '隻'}${s.name}`;
-    w.d.channel.news?.(`${p.name}完成了${FAMILIES[family]?.name || ''}的師門任務：${what}。`);
-    return p.tell(`{HIG}你完成了師門任務，獲得 ${exp} 點經驗、${pot} 點潛能、${contrib} 點師門貢獻。{NOR}\n`);
+    w.d.channel.news?.(`${p.name}完成了${famName}的師門任務：${what}。`);
+    return p.tell(`{HIG}你完成了${famName ? `【${famName}】` : ''}師門任務，獲得 ${exp} 點經驗、${pot} 點潛能、${contrib} 點師門貢獻。{NOR}\n`);
   },
 
   sectQuest(p, npc) {
@@ -490,25 +582,26 @@ export default {
     const family = npc.master.family;
     const mem = p.sectForFamily(family);
     if (!mem) return npc.say('你不是本門弟子，本門的事不勞你費心。');
-    const s = p.quests.sect;
+    const sects = this.ensureSects(p);
+    // 同一門派限同時 1 件；不同門派可同時接取、互不卡住。
+    const s = sects[family] || null;
     if (s) {
-      if (s.family && s.family !== family) {
-        return npc.say(`你身上還有${FAMILIES[s.family]?.name || '別派'}的師門任務（${s.n}/${s.count}），先回去完成再來接本門的任務吧。`);
-      }
       const kind = s.kind || 'kill';
+      const famName = FAMILIES[family]?.name || '本門';
+      const cancelHint = Object.keys(sects).length > 1 ? `quest cancel ${famName}` : 'quest cancel';
       // collect：回報時先看背包；但「n 已達 count」時不重算，讓手動設定 n=count 的存檔／測試可完成。
       if (kind === 'collect' && s.n < s.count) s.n = Math.min(s.count, this.countItem(p, s.item));
       if (s.n >= s.count) {
-        // 送信／收集要回原師父覆命；不要把收件人或其他同門師父當成回報對象。
+        // 有指定原師父時回原師父覆命；不要把收件人或其他同門師父當成回報對象。
         if (s.giver && s.giver !== npc.protoId) {
           const giver = w.protos.get(s.giver);
           return npc.say(`這件師門任務是${giver?.name || '本門師父'}交辦的，回去向他覆命吧。`);
         }
         return this.finishSectQuest(p, npc, s, family);
       }
-      if (kind === 'collect') npc.say(`你的任務是收集 ${s.count} ${s.unit || '份'}${s.name}，現在才 ${s.n} ${s.unit || '份'}，還不快去！（放棄任務：quest cancel）`);
-      else if (kind === 'deliver') npc.say(`密函還沒送到${s.toName || '同門'}手上嗎？快去，別耽誤了！（放棄任務：quest cancel）`);
-      else npc.say(`你的任務是${s.verb || '除掉'} ${s.count} ${s.unit || '隻'}${s.name}，現在才 ${s.n} ${s.unit || '隻'}，還不快去！（放棄任務：quest cancel）`);
+      if (kind === 'collect') npc.say(`你的任務是收集 ${s.count} ${s.unit || '份'}${s.name}，現在才 ${s.n} ${s.unit || '份'}，還不快去！（放棄任務：${cancelHint}）`);
+      else if (kind === 'deliver') npc.say(`密函還沒送到${s.toName || '同門'}手上嗎？快去，別耽誤了！（放棄任務：${cancelHint}）`);
+      else npc.say(`你的任務是${s.verb || '除掉'} ${s.count} ${s.unit || '隻'}${s.name}，現在才 ${s.n} ${s.unit || '隻'}，還不快去！（放棄任務：${cancelHint}）`);
       p.tell(w.d.require.text(w.d.require.sectHints(p, s)));
       return;
     }
@@ -526,19 +619,61 @@ export default {
     const pick = pool.length ? w.rng.pick(pool) : (all.filter((t) => t.min <= power).sort((a, b) => b.min - a.min)[0] || all[0]);
     if (!pick) return npc.say('最近天下太平，沒什麼事要你辦。');
     const count = pick.count ?? (2 + w.rng.int(3));
-    p.quests.sect = { target: pick.target, name: pick.name, count, n: 0, family, ...(pick.unit ? { unit: pick.unit } : {}), ...(pick.verb ? { verb: pick.verb } : {}) };
+    const quest = {
+      target: pick.target, name: pick.name, count, n: 0, family, giver: npc.protoId,
+      ...(pick.unit ? { unit: pick.unit } : {}),
+      ...(pick.verb ? { verb: pick.verb } : {}),
+    };
+    sects[family] = quest;
+    this.syncPrimarySect(p, family);
     npc.say(`${FAMILIES[family].name}有一件師門任務委託：${pick.name}${pick.verb ? '近來在江湖上橫行' : '為害鄉里'}。你去${pick.verb || '除掉'} ${count} ${pick.unit || '隻'}${pick.name}，回來向我覆命。`);
-    p.tell(w.d.require.text(w.d.require.sectHints(p, p.quests.sect)));
+    p.tell(w.d.require.text(w.d.require.sectHints(p, quest)));
   },
 
-  cancelSect(p) {
-    if (!p.quests.sect) return p.tell('你目前沒有師門任務。\n');
-    const family = p.quests.sect.family;
-    this.dropSectErrandItems(p);
-    p.quests.sect = null;
+  cancelSect(p, targetArg = '') {
+    const sects = this.ensureSects(p);
+    const entries = Object.entries(sects).filter(([, v]) => v);
+    if (!entries.length) return p.tell('你目前沒有師門任務。\n');
+    const raw = String(targetArg || '').trim();
+    let chosenKey = null;
+    if (!raw) {
+      if (entries.length === 1) {
+        chosenKey = entries[0][0];
+      } else {
+        const lines = entries.map(([fam, s]) => {
+          const famName = FAMILIES[fam]?.name || fam;
+          const kind = s.kind || 'kill';
+          const label = kind === 'collect' ? `收集${s.name}`
+            : kind === 'deliver' ? `送密函給${s.toName || '同門'}`
+            : `${s.verb || '除掉'}${s.name}`;
+          return `  ・${famName}（${fam}）：${label} ${s.n}/${s.count}`;
+        }).join('\n');
+        const example = FAMILIES[entries[0][0]]?.name || entries[0][0];
+        return p.tell(`{HIY}你目前同時身負 ${entries.length} 件師門任務，請指定門派名再放棄（例：quest cancel ${example}）：{NOR}\n${lines}\n`);
+      }
+    } else {
+      const lower = raw.toLowerCase();
+      let matches = entries.filter(([fam]) => fam.toLowerCase() === lower || (FAMILIES[fam]?.name || '') === raw);
+      if (!matches.length) {
+        matches = entries.filter(([fam]) => fam.toLowerCase().includes(lower) || (FAMILIES[fam]?.name || '').includes(raw));
+      }
+      if (!matches.length) {
+        return p.tell(`你目前沒有「${raw}」的師門任務。進行中：${this.sectSummary(p)}\n`);
+      }
+      if (matches.length > 1) {
+        return p.tell(`「${raw}」符合多個師門任務（${matches.map(([fam]) => FAMILIES[fam]?.name || fam).join('、')}），請輸入完整門派名。\n`);
+      }
+      chosenKey = matches[0][0];
+    }
+    const s = sects[chosenKey];
+    const family = s.family || chosenKey;
+    const famName = FAMILIES[family]?.name || '本門';
+    this.dropSectErrandItems(p, s);
+    delete sects[chosenKey];
+    this.syncPrimarySect(p);
     const mem = family ? p.sectForFamily(family) : null;
     if (!mem || !p.addSectContrib(family, -1)) p.contrib = Math.max(0, p.contrib - 1);
-    p.tell('你放棄了師門任務，師門貢獻減少 1 點。\n');
+    p.tell(`你放棄了【${famName}】的師門任務，師門貢獻減少 1 點。\n`);
   },
 
   // 玩家目前進行中劇情線（p.quests.lines）的下一個 kill／duel／survive 目標。

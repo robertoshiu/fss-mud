@@ -1645,3 +1645,11 @@ export function applyPerformRenames(arts, patches) {
   }
   return arts;
 }
+
+// 統一套用所有武功群組的招式更名補丁（含所有後續合併進 SKILLS 的模組）。
+export function applyAllPerformRenames(skills) {
+  for (const patches of Object.values(PERFORM_PATCHES)) {
+    applyPerformRenames(skills, patches);
+  }
+  return skills;
+}

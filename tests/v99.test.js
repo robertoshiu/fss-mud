@@ -88,7 +88,8 @@ test('越級跳級：diff 20、share 1 → +10 級（100→110）；常規經驗
   assert.equal(res.realmKey, 'lianqi_zhuji');
   assert.equal(real.level, 110);
   assert.ok(res.regularExp > 0, '非 combat 來源會加常規經驗');
-  assert.equal(real.exp, res.regularExp);
+  assert.ok(real.exp >= res.regularExp, '跳級後經驗應不低於常規經驗');
+  assert.ok(w.d.skills.cap(real) >= 110, '跳級後 p.exp 應同步補齊至目標等級上限');
   assert.deepEqual(real.leapfrogClaimed.lianqi_zhuji, ['lv-test-enemy']);
   assert.equal(res.multiplier, 1);
 });
@@ -359,24 +360,36 @@ test('combat 傷害占比：玩家 100、其他 300 → 25% < 30%，即使最後
   assert.equal(L.smallGapMultiplier(100, 120), 1);
 });
 
-test('combat.reward 小幅越級倍率只在 active player 生效；舊玩家 exp 不變', async () => {
+test('combat.reward 小幅越級倍率對所有玩家生效（未設 level 自動依 skills.cap 回退）', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
   const L = w.d.leveling;
-  const mk = () => { const n = w.clone('w-xiake/mao-shiba'); n.level = 16; return n; };
+  const mk = (lvl) => { const n = w.clone('w-xiake/mao-shiba'); n.level = lvl; return n; };
+  // 預設 level === null，exp = 0 時 skills.cap(p) === 10
   p.exp = 0;
-  const before1 = p.exp;
-  w.d.combat.reward(p, mk(), null, 1);
-  const gainOld = p.exp - before1;
+  const beforeDefault = p.exp;
+  w.d.combat.reward(p, mk(16), null, 1);
+  const gainDefault = p.exp - beforeDefault;
+
+  // 明設 level = 16（同級 diff = 0，無越級倍率）
+  L.setLevel(p, 16);
+  p.exp = 0;
+  const beforeSame = p.exp;
+  w.d.combat.reward(p, mk(16), null, 1);
+  const gainSame = p.exp - beforeSame;
+
+  // 明設 level = 10（diff = 6，應與預設 level === null 一致）
   L.setLevel(p, 10);
   p.exp = 0;
-  const before2 = p.exp;
-  w.d.combat.reward(p, mk(), null, 1);
-  const gainNew = p.exp - before2;
+  const beforeExplicit = p.exp;
+  w.d.combat.reward(p, mk(16), null, 1);
+  const gainExplicit = p.exp - beforeExplicit;
+
   assert.equal(L.smallGapMultiplier(10, 16), 2.0);
-  assert.ok(gainNew >= Math.round(gainOld * 1.9) && gainNew <= Math.round(gainOld * 2.1), `舊 ${gainOld}／新 ${gainNew} 應約 2 倍`);
-  assert.ok(gainOld > 0);
+  assert.equal(gainDefault, gainExplicit, '未設 level 應與明設同級時獲得相同越級倍率');
+  assert.ok(gainDefault >= Math.round(gainSame * 1.9) && gainDefault <= Math.round(gainSame * 2.1), `同級 ${gainSame}／越級 ${gainDefault} 應約 2 倍`);
+  assert.ok(gainSame > 0);
 });
 
 test('辟邪神雷 +40%：已學辟邪對棄天帝／魔類 1.4、對普通 1；未學一律 1', () => {

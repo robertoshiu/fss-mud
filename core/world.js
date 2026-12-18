@@ -169,6 +169,18 @@ export class World {
       if (!Number.isFinite(s.level)) problems.push(`模擬玩家 ${s.name || s.protoId || '?'} 等級不是有限數字`);
       else if (s.level > FANREN_LEVEL_CAP) problems.push(`模擬玩家 ${s.name || s.protoId || '?'} 等級 ${s.level} 超過上限 ${FANREN_LEVEL_CAP}`);
     }
+    // 全域招式重名檢查：所有武功檔合併後，不允許不同絕招共用相同名稱。
+    const performOwners = new Map();
+    for (const [skillId, def] of Object.entries(skills)) {
+      for (const [pfKey, pf] of Object.entries(def?.performs || {})) {
+        const pfName = String(pf?.name || '').trim();
+        if (!pfName) continue;
+        const ref = `${skillId}.${pfKey}`;
+        const prev = performOwners.get(pfName);
+        if (prev) problems.push(`招式名稱重複：「${pfName}」同時出現在 ${prev} 與 ${ref}`);
+        else performOwners.set(pfName, ref);
+      }
+    }
     return problems;
   }
 

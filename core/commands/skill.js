@@ -531,7 +531,17 @@ export default [
       const oldFamilies = new Set(targets.map((s) => s.family));
       const oldNames = targets.map((s) => FAMILIES[s.family]?.name || s.family);
       for (const t of targets) me.removeSect(t.family);
-      if (!me.sectList().length || (me.quests.sect && oldFamilies.has(me.quests.sect.family))) {
+      const sectMap = w.d.quest?.ensureSects?.(me);
+      if (sectMap) {
+        const clearAll = !me.sectList().length;
+        for (const [fam, sq] of Object.entries(sectMap)) {
+          if (clearAll || oldFamilies.has(sq?.family || fam)) {
+            w.d.quest.dropSectErrandItems(me, sq);
+            delete sectMap[fam];
+          }
+        }
+        w.d.quest.syncPrimarySect(me);
+      } else if (!me.sectList().length || (me.quests.sect && oldFamilies.has(me.quests.sect.family))) {
         w.d.quest?.dropSectErrandItems(me);
         me.quests.sect = null;
       }

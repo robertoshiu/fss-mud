@@ -175,10 +175,10 @@ export default {
         guide: R?.questGuide?.(p, main.goal, { kind: 'main', step: main, title: main.title }),
       });
     }
-    const s = p.quests.sect;
-    if (s) {
+    for (const s of w.d.quest?.sectList?.(p) || (p.quests.sect ? [p.quests.sect] : [])) {
       const kind = s.kind || 'kill';
       const famName = w.d.rank.familyName(s.family);
+      const giverName = w.d.quest?.sectGiverName?.(p, s) || `${famName}師父`;
       const done = s.n >= s.count;
       const zoneId = kind === 'collect'
         ? (w.room(s.hintRoom)?.zone || w.protos.get(s.item)?.zone)
@@ -188,7 +188,7 @@ export default {
         : `${s.verb || '擊殺'}${s.name}`;
       entries.push({
         kind: 'sect', world: this.worldOf(zoneId), title: `師門任務・${famName}`, step: null, total: null,
-        desc: done ? `已完成，回去向${famName}的師父覆命（ask 師父 about 任務）。` : [label, ...w.d.require.sectHints(p, s)].join('　▸ '),
+        desc: done ? `[已完成・向 ${giverName} 覆命]（ask ${giverName} about 任務）` : [label, ...w.d.require.sectHints(p, s)].join('　▸ '),
         progress: `${s.n}/${s.count}`,
         guide: R?.questGuide?.(p, null, { kind: 'sect', sect: s }),
       });
@@ -272,10 +272,11 @@ export default {
     }
     const main = MAIN[p.quests.main.step];
     if (main?.goal && ['ask', 'give'].includes(main.goal.type) && main.goal.npc && w.d.nav.spawnRoomOf(main.goal.npc) === here) add(main.goal.npc, 'ask');
-    if (p.quests.sect && p.quests.sect.n >= p.quests.sect.count) {
-      const s = p.quests.sect;
-      const giver = s.giver || p.masterForFamily?.(s.family) || p.master;
-      if (giver && w.d.nav.spawnRoomOf(giver) === here) add(giver, 'ask');
+    for (const s of w.d.quest?.sectList?.(p) || (p.quests.sect ? [p.quests.sect] : [])) {
+      if (s.n >= s.count) {
+        const giver = s.giver || p.masterForFamily?.(s.family) || p.master;
+        if (giver && w.d.nav.spawnRoomOf(giver) === here) add(giver, 'ask');
+      }
     }
     for (const e of Object.values(out)) e.mark = `${e.accept ? '!' : ''}${e.ask ? '?' : ''}`;
     return out;

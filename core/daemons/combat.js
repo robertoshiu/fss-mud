@@ -778,9 +778,13 @@ export default {
         return;
       }
     }
-    // v99：記錄 NPC 受到的傷害占比（供越級跳級判定：需玩家傷害占比 ≥30%；友方模擬玩家計入其盟主）。
+    // v99：記錄 NPC 受到的傷害占比（供越級跳級判定：需玩家傷害占比 ≥30%；友方模擬玩家／召喚物／法提瑪計入其主人）。
     if (t instanceof Npc) {
-      const key = a?.isPlayer ? a.id : (a?.ally?.leader?.isPlayer ? a.ally.leader.id : 'other');
+      const owner = a?.isPlayer ? a
+        : (a?.ally?.leader?.isPlayer ? a.ally.leader
+          : (a?.owner?.isPlayer ? a.owner
+            : (a?.master?.isPlayer ? a.master : null)));
+      const key = owner ? owner.id : 'other';
       t.damageBy = t.damageBy || {};
       t.damageBy[key] = (Number(t.damageBy[key]) || 0) + dmg;
       t.damageTotal = (Number(t.damageTotal) || 0) + dmg;
@@ -882,7 +886,8 @@ export default {
     if (t.sim) w.d.sim?.onDeath(t, killer, room);
     if (killer?.sim && !t.sim) w.d.sim?.onKill(killer, t);
     let player = killer;
-    if (player?.isFatima) player = player.owner;
+    if (player?.isFatima || player?.owner?.isPlayer) player = player.owner;
+    else if (player?.master?.isPlayer) player = player.master;
     // 結盟中的模擬玩家打倒的，算在盟主（玩家）頭上：經驗、任務、懸賞都算
     if (player?.sim && player.ally?.leader) player = player.ally.leader;
     let announcedStrong = false;
@@ -902,8 +907,8 @@ export default {
       this.reward(player, t, corpse);
       w.d.team?.share(player, t);
       w.d.quest?.onKill(player, t);
-      // v99：只有玩家明設 level 進度時才自動結算越級跳級；傷害占比以 receiveDamage 的累計為準（無紀錄則視為全額）。
-      if (w.d.leveling?.isActive?.(player)) {
+      // 結算越級跳級（未明設 level 時自動回退 skills.cap）；傷害占比以 receiveDamage 的累計為準（無紀錄則視為全額）。
+      if (w.d.leveling) {
         const total = Number(t.damageTotal) || 0;
         const share = total > 0 ? Math.max(0, Math.min(1, (Number(t.damageBy?.[player.id]) || 0) / total)) : 1;
         w.d.leveling.onEnemyDefeated(player, t, share, { fromCombat: true });
@@ -1138,9 +1143,9 @@ export default {
     let exp = Math.round((10 + L * L * 1.5) * factor * share * (npc.rank === 'boss' ? 2 : npc.rank === 'elite' ? 1.5 : 1) * (npc.summoned ? 0.3 : 1));
     if (w.state.comet?.active) exp = Math.round(exp * 1.5);
     exp = Math.round(exp * (w.d.nation?.expBonus(p) || 1));
-    // v99：小幅越級經驗倍率（3–9 級差：1.5→2.5 倍）；只在玩家明設 level 時生效，舊玩家 exp 完全不變。
+    // 小幅越級經驗倍率（3–9 級差：1.5→2.5 倍）；對所有玩家生效（未明設 level 時自動回退 skills.cap）。
     let gapMult = 1;
-    if (w.d.leveling?.isActive?.(p)) {
+    if (w.d.leveling) {
       gapMult = Number(w.d.leveling.smallGapMultiplier?.(p, npc)) || 1;
       if (gapMult > 1) exp = Math.round(exp * gapMult);
     }
