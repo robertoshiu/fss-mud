@@ -898,13 +898,13 @@ export default {
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
       // 在發放本場經驗前先快照玩家戰前等級，避免 reward 拉高 skills.cap 干擾本場越級判定。
-      const beforeLevel = w.d.leveling ? w.d.leveling.combatLevelOf(player) : S.power(player);
+      const beforeLevel = w.d.leveling ? w.d.leveling.levelOf(player) : S.power(player);
       // 以弱勝強：對手 80 級起、且比玩家高 10 級以上才公告（複數型對手只有這種情況會公告）。
-      const gap = S.power(t) - S.power(player);
+      const gap = S.power(t) - beforeLevel;
       if (gap > 10 && targetLevel >= 80) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
-        w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
+        w.d.channel.news?.(`${player.name}（${beforeLevel} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
       }
       this.reward(player, t, corpse, 1, { playerLevel: beforeLevel });
       w.d.team?.share(player, t);

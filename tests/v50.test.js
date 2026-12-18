@@ -96,12 +96,19 @@ test('公告：複數型對手只有高於玩家 10 級以上（弱勝強）才�
   w.d.combat.die(beast, p);
   assert.match(strip(c.text()), /【江湖】.*(擊敗了比自己高|擊殺了高階野獸).*洪荒古獸/, '複數型野獸被弱勝強擊殺要公告');
 
-  // 複數型的一般野獸（88 級雪嶺白羆）：比玩家（55 級）高 33 級 → 以弱勝強公告。
-  const lowBeast = w.clone('w-xiake/tr-ridge-bear');
-  lowBeast.moveTo(p.room());
-  c.clear();
-  w.d.combat.die(lowBeast, p);
-  assert.match(strip(c.text()), /【江湖】測試者（55 級）擊敗了比自己高 33 級的雪嶺白羆（88 級）/, '複數型一般對手比玩家高 10 級以上 → 以弱勝強公告');
+  // 複數型的一般野獸（88 級雪嶺白羆）：用未跳級的 55 級玩家測，高 33 級 → 以弱勝強公告。
+  {
+    const c2 = await newChar(w, 'herob', '測試者');
+    const p2 = c2.player;
+    p2.exp = 500000;
+    for (const k of ['sword', 'dodge', 'parry', 'force', 'unarmed']) p2.skills[k] = 150;
+    goto(w, p2, 'village/woods');
+    const lowBeast = w.clone('w-xiake/tr-ridge-bear');
+    lowBeast.moveTo(p2.room());
+    c2.clear();
+    w.d.combat.die(lowBeast, p2);
+    assert.match(strip(c2.text()), /【江湖】測試者（55 級）擊敗了比自己高 33 級的雪嶺白羆（88 級）/, '複數型一般對手比玩家高 10 級以上 → 以弱勝強公告');
+  }
 
   // 未達 80 級（79 級野獸）：即使比玩家高 10 級以上也不公告（80 是分水嶺）。
   const floorBeast = w.clone('w-xiake/tr-ridge-bear');

@@ -652,15 +652,9 @@ const fanrenDaemon = {
   // ---------- 等級／境界 ----------
   levelOf(p) {
     if (!p) return 0;
-    const S = this.world?.d?.skills;
-    let sp = 0;
-    try { sp = Number(S?.power?.(p)) || 0; } catch { sp = 0; }
-    return Math.max(
-      Number(p.level) || 0,
-      Number(p.fanren?.level) || 0,
-      sp,
-      Math.floor(Math.cbrt(Math.max(0, Number(p.exp) || 0) * 10 + 1000)),
-    );
+    if (this.world?.d?.leveling?.levelOf) return this.world.d.leveling.levelOf(p);
+    const sp = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
+    return Number(p.level) || Number(p.fanren?.level) || (Number.isFinite(sp) && sp > 0 ? sp : 1);
   },
 
   realmOfLevel(level) {

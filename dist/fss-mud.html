@@ -1918,18 +1918,18 @@ const SECT_TOTAL_SLOTS = 10 + EXTRA_SECT_WORLDS.length;
 // mult：技能上限的境界倍率（與 basicBonus 相同數字，1 + basicBonus）。
 // 有效屬性只算玩家，NPC 維持原本以 level 為準的平衡；attrs 仍存基礎值，加成由境界即時計算。
 const REALMS = [
-  { id: 'mortal', name: '凡人', exp: 0, neili: 0, hp: 0, jing: 0, mult: 1.0, attrBonus: 0, basicBonus: 0 },
-  { id: 'lianqi', name: '練氣', exp: 1000, neili: 100, hp: 40, jing: 20, mult: 1.1, attrBonus: 0.2, basicBonus: 0.1 },
-  { id: 'zhuji', name: '築基', exp: 10000, neili: 300, hp: 120, jing: 60, mult: 1.15, attrBonus: 0.3, basicBonus: 0.15, item: 'zhuji' },
-  { id: 'jindan', name: '金丹', exp: 60000, neili: 600, hp: 300, jing: 120, mult: 1.25, attrBonus: 0.5, basicBonus: 0.25, item: 'jindan', trial: 'common/thunder-spirit' },
-  { id: 'yuanying', name: '元嬰', exp: 250000, neili: 1200, hp: 600, jing: 250, mult: 1.35, attrBonus: 0.7, basicBonus: 0.35, item: 'yuanying', trial: 'common/heart-demon' },
-  { id: 'huashen', name: '化神', exp: 1000000, neili: 2400, hp: 1200, jing: 500, mult: 1.45, attrBonus: 0.9, basicBonus: 0.45, item: 'huashen', trial: 'common/star-tribulation' },
+  { id: 'mortal', name: '凡人', exp: 0, neili: 0, hp: 0, jing: 0, mult: 1.0, attrBonus: 0, basicBonus: 0, minLevel: 1, entryLevel: 1 },
+  { id: 'lianqi', name: '練氣', exp: 1000, neili: 100, hp: 40, jing: 20, mult: 1.1, attrBonus: 0.2, basicBonus: 0.1, minLevel: 1, entryLevel: 1 },
+  { id: 'zhuji', name: '築基', exp: 10000, neili: 300, hp: 120, jing: 60, mult: 1.15, attrBonus: 0.3, basicBonus: 0.15, item: 'zhuji', minLevel: 229, entryLevel: 230 },
+  { id: 'jindan', name: '金丹', exp: 60000, neili: 600, hp: 300, jing: 120, mult: 1.25, attrBonus: 0.5, basicBonus: 0.25, item: 'jindan', trial: 'common/thunder-spirit', minLevel: 458, entryLevel: 459 },
+  { id: 'yuanying', name: '元嬰', exp: 250000, neili: 1200, hp: 600, jing: 250, mult: 1.35, attrBonus: 0.7, basicBonus: 0.35, item: 'yuanying', trial: 'common/heart-demon', minLevel: 665, entryLevel: 666 },
+  { id: 'huashen', name: '化神', exp: 1000000, neili: 2400, hp: 1200, jing: 500, mult: 1.45, attrBonus: 0.9, basicBonus: 0.45, item: 'huashen', trial: 'common/star-tribulation', minLevel: 986, entryLevel: 987 },
   // 459 級重構：化神之上再開三階（煉虛／合體／大乘），原始 exp 曲線 cbrt(exp*10+1000) 的
   // 參考頂點 L459 約為 exp 9,670,257；境界倍率仍作用在技能上限與有效屬性上。
   // 突破材料與天劫沿用既有「彗星核晶」與「星劫」，避免在這一階新增不可取得的物品或怪物。
-  { id: 'lianxu', name: '煉虛', exp: 2500000, neili: 4800, hp: 2400, jing: 1000, mult: 1.55, attrBonus: 1.1, basicBonus: 0.55, item: 'huashen', trial: 'common/star-tribulation' },
-  { id: 'heti', name: '合體', exp: 5000000, neili: 9600, hp: 4800, jing: 2000, mult: 1.65, attrBonus: 1.3, basicBonus: 0.65, item: 'huashen', trial: 'common/star-tribulation' },
-  { id: 'daxing', name: '大乘', exp: 9000000, neili: 19200, hp: 9600, jing: 4000, mult: 1.8, attrBonus: 1.6, basicBonus: 0.8, item: 'huashen', trial: 'common/star-tribulation' },
+  { id: 'lianxu', name: '煉虛', exp: 2500000, neili: 4800, hp: 2400, jing: 1000, mult: 1.55, attrBonus: 1.1, basicBonus: 0.55, item: 'huashen', trial: 'common/star-tribulation', minLevel: 1110, entryLevel: 1111 },
+  { id: 'heti', name: '合體', exp: 5000000, neili: 9600, hp: 4800, jing: 2000, mult: 1.65, attrBonus: 1.3, basicBonus: 0.65, item: 'huashen', trial: 'common/star-tribulation', minLevel: 1368, entryLevel: 1369 },
+  { id: 'daxing', name: '大乘', exp: 9000000, neili: 19200, hp: 9600, jing: 4000, mult: 1.8, attrBonus: 1.6, basicBonus: 0.8, item: 'huashen', trial: 'common/star-tribulation', minLevel: 1687, entryLevel: 1688 },
 ];
 
 const FAMILIES = {
@@ -20911,6 +20911,7 @@ __defs["core/fanren-realms.js"] = function (__exports, __require) {
 // 的唯一顯示與檢核依據，供 fanren daemon、combat 大境界壓制、ascend export 共用。
 
 const FANREN_LEVEL_CAP = 1110;
+const UNIFIED_LEVEL_CAP = 4599;
 
 // 三個高階大境界：初期起跳門檻、圓滿上限、境界壓制係數（同階 diff clamp ±45）。
 const FANREN_REALMS = [
@@ -20919,26 +20920,34 @@ const FANREN_REALMS = [
   { id: 'huashen', name: '化神', min: 987, max: 1110, mult: 2.85, suppress: 1.72, item: 'fanren/huashen', stages: ['初期', '中期', '後期', '圓滿'] },
 ];
 
-// 全階梯（含武俠主體所對應的煉氣／築基；L1–L458 人物等級完全不動）。
+// 全階梯（統一顯示用修仙境界：L1–L4599；保留 FANREN_LEVEL_CAP=1110 供既有凡人驗證與測試相容）。
 const FANREN_LADDER = [
-  { id: 'lianqi', name: '煉氣', min: 1, max: 229 },
-  { id: 'zhuji', name: '築基', min: 230, max: 458 },
+  { id: 'lianqi', name: '煉氣', min: 1, max: 229, stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'zhuji', name: '築基', min: 230, max: 458, stages: ['初期', '中期', '後期', '圓滿'] },
   ...FANREN_REALMS,
+  { id: 'lianxu', name: '煉虛', min: 1111, max: 1368, stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'heti', name: '合體', min: 1369, max: 1687, stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'daxing', name: '大乘', min: 1688, max: UNIFIED_LEVEL_CAP, stages: ['初期', '中期', '後期', '圓滿'] },
 ];
 
 const FANREN_SUBSTAGE_THRESHOLDS = Object.freeze({
+  lianqi: [1, 60, 120, 180],
+  zhuji: [230, 290, 350, 410],
   jiedan: [459, 500, 560, 620],
   yuanying: [666, 720, 800, 900],
   huashen: [987, 1020, 1060, 1090],
+  lianxu: [1111, 1175, 1240, 1305],
+  heti: [1369, 1450, 1530, 1610],
+  daxing: [1688, 2200, 3000, 4000],
 });
 
 function fanrenRealmOf(level) {
-  const L = Math.max(1, Math.min(FANREN_LEVEL_CAP, Math.round(Number(level) || 1)));
+  const L = Math.max(1, Math.min(UNIFIED_LEVEL_CAP, Math.round(Number(level) || 1)));
   return FANREN_LADDER.find((r) => L >= r.min && L <= r.max) || FANREN_LADDER[FANREN_LADDER.length - 1];
 }
 
 function fanrenSubStage(level) {
-  const L = Math.max(1, Math.min(FANREN_LEVEL_CAP, Math.round(Number(level) || 1)));
+  const L = Math.max(1, Math.min(UNIFIED_LEVEL_CAP, Math.round(Number(level) || 1)));
   const realm = fanrenRealmOf(L);
   const th = FANREN_SUBSTAGE_THRESHOLDS[realm.id];
   if (!th) return L <= 229 ? '初期' : '中期';
@@ -20971,6 +20980,7 @@ function fanrenLevelGap(aLevel, bLevel) {
 }
 
 Object.defineProperty(__exports, "FANREN_LEVEL_CAP", { enumerable: true, get: () => FANREN_LEVEL_CAP });
+Object.defineProperty(__exports, "UNIFIED_LEVEL_CAP", { enumerable: true, get: () => UNIFIED_LEVEL_CAP });
 Object.defineProperty(__exports, "FANREN_REALMS", { enumerable: true, get: () => FANREN_REALMS });
 Object.defineProperty(__exports, "FANREN_LADDER", { enumerable: true, get: () => FANREN_LADDER });
 Object.defineProperty(__exports, "FANREN_SUBSTAGE_THRESHOLDS", { enumerable: true, get: () => FANREN_SUBSTAGE_THRESHOLDS });
@@ -88418,13 +88428,13 @@ __exports.default = {
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
       // 在發放本場經驗前先快照玩家戰前等級，避免 reward 拉高 skills.cap 干擾本場越級判定。
-      const beforeLevel = w.d.leveling ? w.d.leveling.combatLevelOf(player) : S.power(player);
+      const beforeLevel = w.d.leveling ? w.d.leveling.levelOf(player) : S.power(player);
       // 以弱勝強：對手 80 級起、且比玩家高 10 級以上才公告（複數型對手只有這種情況會公告）。
-      const gap = S.power(t) - S.power(player);
+      const gap = S.power(t) - beforeLevel;
       if (gap > 10 && targetLevel >= 80) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
-        w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
+        w.d.channel.news?.(`${player.name}（${beforeLevel} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
       }
       this.reward(player, t, corpse, 1, { playerLevel: beforeLevel });
       w.d.team?.share(player, t);
@@ -90128,10 +90138,27 @@ __exports.default = {
     const next = REALMS[me.realm + 1];
     if (!next) return me.tell('你已經到達這個世界所能容納的最高境界了。\n');
     if (me.isFighting()) return me.tell('戰鬥中無法突破！\n');
+    const curLevel = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
+    const enforceLevelGate = w.d.leveling?.isActive?.(me) || w.d.skills.power(me) > 6;
+    const ALT_PILLS = {
+      zhuji: ['zhuji-dan', '築基丹'],
+      jindan: ['jiejin-dan', '結金丹', 'zhuji-dan'],
+      yuanying: ['jiangchen-dan', '降塵丹'],
+      huashen: ['huashen-dan', 'butian-dan', '化神丹', '補天丹'],
+    };
+    const hasRealmPill = (o, key) => {
+      if (o.pill?.effect === 'realm' && o.pill.realm === key) return true;
+      const alts = ALT_PILLS[key] || [];
+      const bare = String(o.protoId || '').split('/').pop();
+      return alts.includes(bare) || alts.includes(o.name);
+    };
     const lacks = [];
+    if (next.minLevel && enforceLevelGate && curLevel < next.minLevel) {
+      lacks.push(`等級需要達 L${next.minLevel}（目前 L${curLevel}）`);
+    }
     if (me.exp < next.exp) lacks.push(`經驗需要 ${next.exp}（目前 ${me.exp}）——打怪、切磋、劇情與懸賞都有經驗，hunt 看附近適合的對手`);
     if (me.maxNeili < next.neili) lacks.push(`內力上限需要 ${next.neili}（目前 ${me.maxNeili}）——dazuo 〈氣血〉 打坐提升內力上限，最多到內功等級允許的 ${this.forceCap(me)}${this.forceCap(me) < next.neili ? '，先把內功練高' : ''}`);
-    const pill = next.item ? me.inv.find((o) => o.pill?.effect === 'realm' && o.pill.realm === next.item) : null;
+    const pill = next.item ? me.inv.find((o) => hasRealmPill(o, next.item)) : null;
     if (next.item && !pill) {
       const mat = [...w.protos.values()].find((x) => x.pill?.effect === 'realm' && x.pill.realm === next.item);
       lacks.push(`需要突破材料（${ITEM_NAMES[next.item]}）${mat ? `——${w.d.require.itemSource(mat.id) || '各地首領身上可能帶著'}（intel 材料 看全部）` : ''}`);
@@ -90161,8 +90188,10 @@ __exports.default = {
     me.act(`${me.name}盤膝而坐，周身真氣鼓盪，衣袍無風自動。\n`, `你盤膝而坐，將全身真氣聚於丹田，向${next.name}的關隘發起衝擊……\n`);
     if (w.rng.chance(chance)) {
       me.realm++;
-      // v99：破境成功「靈氣灌體」+5 級緩衝（只在玩家有 level 進度時套用；不影響舊武俠玩家）。
-      w.d.leveling?.onRealmBreakthrough?.(me);
+      const targetEntry = next.entryLevel && next.entryLevel >= 230
+        ? Math.max(curLevel, next.entryLevel)
+        : (w.d.leveling?.isActive?.(me) ? curLevel : undefined);
+      w.d.leveling?.onRealmBreakthrough?.(me, curLevel, targetEntry);
       me.breakthroughBonus = 0;
       me.fullHeal();
       me.food = me.maxFood;
@@ -99497,6 +99526,7 @@ __defs["core/commands/usr.js"] = function (__exports, __require) {
 
 const { Player } = __require("core/entity.js");
 const { REALMS, ORIGINS } = __require("core/realms.js");
+const { fanrenStageOf } = __require("core/fanren-realms.js");
 const { bar, pad, fmtNum } = __require("core/text.js");
 const { WIZ_NAMES } = __require("core/daemons/rank.js");
 const { EXTRA_FAMILY_DESC } = __require("core/content/extra-sects.js");
@@ -99509,6 +99539,9 @@ __exports.default = [
     fn(me, arg, w) {
       const R = w.d.rank;
       const t = REALMS[me.realm];
+      const curLevel = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
+      const unifiedRealm = fanrenStageOf(curLevel);
+      const realmCap = w.d.leveling?.getCurrentRealmCap?.(curLevel) ?? 458;
       const L = (s) => `  ${s}\n`;
       const sects = me.sectList?.() || (me.family ? [{ family: me.family, master: me.master, contrib: me.contrib, region: '星團' }] : []);
       const sectText = sects.length ? sects.map((s) => `${R.familyName(s.family)}（${s.region}）`).join('、') : R.familyName(null);
@@ -99516,7 +99549,7 @@ __exports.default = [
       const contribText = sects.length <= 1 ? (sects[0]?.contrib || 0) : sects.map((s) => `${R.familyName(s.family)} ${s.contrib}`).join('、');
       let o = `${R.title(me)} ${me.short()}\n`;
       o += ' ─────────────────────────────────────────\n';
-      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${t.name}{NOR}　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
+      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${unifiedRealm}{NOR}（破境第 ${me.realm} 階）　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
       o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
       const sectSummary = w.d.quest?.sectSummary?.(me);
       if (sectSummary) o += L(`身負師門：${sectSummary}`);
@@ -99529,7 +99562,7 @@ __exports.default = [
       o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attr(k)}{NOR}`).join('　'));
       o += L(`境界加成：${t.attrBonus ? `所有屬性 +${Math.round(t.attrBonus * 100)}%、基本功夫 +${Math.round(t.basicBonus * 100)}%（含氣血、精神、內力、食物、飲水）` : '無（凡人）'}`);
       o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
-      o += L(`等級：{HIY}${w.d.skills.power(me)}{NOR}（依武功與內力綜合計算，區域與劇情的建議等級都以這個為準）`);
+      o += L(`等級：{HIY}${curLevel}{NOR}（當前境界上限 L${realmCap}；輸入 realm 查看破境進度）`);
       o += L(`經驗：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
       o += L(`星團幣：${pad(String(me.gold), 9)}存款：${pad(String(me.bank), 9)}名聲：${me.fame}`);
       const pc = (a, b) => `${Math.round((a / Math.max(1, b)) * 100)}%`;
@@ -99548,7 +99581,8 @@ __exports.default = [
     name: 'hp', aliases: ['氣血'], free: true, help: '快速查看氣血、精神、內力、飲食。',
     fn(me, arg, w) {
       const c = (cur, max) => (cur < max * 0.3 ? '{HIR}' : cur < max * 0.7 ? '{HIY}' : '{HIG}');
-      let o = `{HIY}等級 ${w.d.skills.power(me)}{NOR}　${c(me.hp, me.maxHp)}氣血 ${bar(me.hp, me.maxHp)} ${me.hp}/${me.maxHp}{NOR}　`;
+      const curLevel = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
+      let o = `{HIY}等級 ${curLevel}{NOR}　${c(me.hp, me.maxHp)}氣血 ${bar(me.hp, me.maxHp)} ${me.hp}/${me.maxHp}{NOR}　`;
       o += `${c(me.jing, me.maxJing)}精神 ${me.jing}/${me.maxJing}{NOR}　`;
       o += `{HIC}內力 ${me.neili}/${me.maxNeili}{NOR}\n`;
       o += `食物 ${bar(me.food, me.maxFood, 6)}　飲水 ${bar(me.water, me.maxWater, 6)}　經驗 ${fmtNum(me.exp)}　潛能 ${me.pot}`;
@@ -102169,15 +102203,9 @@ const fanrenDaemon = {
   // ---------- 等級／境界 ----------
   levelOf(p) {
     if (!p) return 0;
-    const S = this.world?.d?.skills;
-    let sp = 0;
-    try { sp = Number(S?.power?.(p)) || 0; } catch { sp = 0; }
-    return Math.max(
-      Number(p.level) || 0,
-      Number(p.fanren?.level) || 0,
-      sp,
-      Math.floor(Math.cbrt(Math.max(0, Number(p.exp) || 0) * 10 + 1000)),
-    );
+    if (this.world?.d?.leveling?.levelOf) return this.world.d.leveling.levelOf(p);
+    const sp = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
+    return Number(p.level) || Number(p.fanren?.level) || (Number.isFinite(sp) && sp > 0 ? sp : 1);
   },
 
   realmOfLevel(level) {
@@ -103437,29 +103465,26 @@ __exports.default = {
     return typeof p?.level === 'number' && Number.isFinite(p.level);
   },
 
+  // 單一等級口徑：有武功實戰戰力時以 skills.power 與 p.level（及明確設定的 p.fanren.level）較高者為準；未啟用時回退至 skills.power／skills.cap。
   levelOf(p) {
     if (!p) return 1;
-    if (this.isActive(p)) return Math.max(1, Math.round(p.level));
     const S = this.world?.d?.skills;
-    const power = S?.power && typeof p.weapon === 'function' ? S.power(p) : NaN;
-    if (Number.isFinite(Number(power)) && Number(power) > 0) return Math.max(1, Math.round(Number(power)));
+    const power = S?.power && typeof p.weapon === 'function' ? Number(S.power(p)) : NaN;
+    const fanrenLv = Number(p.fanren?.level);
+    const hasPower = Number.isFinite(power) && power > 0 ? Math.round(power) : 0;
+    const hasFanren = Number.isFinite(fanrenLv) && fanrenLv > 0 ? Math.round(fanrenLv) : 0;
+    if (this.isActive(p)) {
+      return Math.max(1, Math.round(p.level), hasPower, hasFanren);
+    }
+    if (hasFanren > 0 || hasPower > 0) return Math.max(1, hasPower, hasFanren);
     const cap = S?.cap?.(p);
     if (Number.isFinite(Number(cap)) && Number(cap) > 0) return Math.max(1, Math.floor(Number(cap)));
     const expLevel = Math.floor(Math.cbrt((Number(p.exp) || 0) * 10 + 1000));
     return Number.isFinite(expLevel) && expLevel > 0 ? expLevel : 1;
   },
 
-  // 實戰越級口徑：與 score／hp／全服戰報一致，優先採計實際武功戰力（skills.power）。
-  // 若角色處於初始狀態（未練武功，戰力 <= 6）且明確設有 p.level（單元測試或 leveling set），則沿用 p.level。
+  // 實戰越級口徑與 levelOf 完全對齊，確保 score、全服公告、realm 與越級跳級採同一基準。
   combatLevelOf(p) {
-    if (!p) return 1;
-    const S = this.world?.d?.skills;
-    const power = S?.power && typeof p.weapon === 'function' ? Number(S.power(p)) : NaN;
-    if (Number.isFinite(power) && power > 6) {
-      return Math.max(1, Math.round(power));
-    }
-    if (this.isActive(p)) return Math.max(1, Math.round(p.level));
-    if (Number.isFinite(power) && power > 0) return Math.max(1, Math.round(power));
     return this.levelOf(p);
   },
 
@@ -103490,6 +103515,48 @@ __exports.default = {
       return need - before;
     }
     return 0;
+  },
+
+  // 跳級／推進後同步拉升核心武功，讓 skills.power(p) 真正追上 targetLevel（不超過 skills.cap）。
+  syncSkillsToPower(p, targetLevel) {
+    const S = this.world?.d?.skills;
+    if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
+    const cap = Number(S.cap(p)) || 1;
+    const goal = Math.min(Math.round(Number(targetLevel) || 1), cap);
+    if (S.power(p) >= goal) return [];
+
+    p.skills = p.skills || {};
+    p.enabled = p.enabled || {};
+    const cats = [...new Set(['force', 'dodge', 'parry', S.attackCat(p)])];
+    const raised = new Set();
+    let guard = 0;
+    while (S.power(p) < goal && guard++ < 600) {
+      let progressed = false;
+      for (const cat of cats) {
+        if (S.power(p) >= goal) break;
+        const specials = S.list(p, cat);
+        const primary = p.enabled[cat];
+        const targetSkill = specials.length
+          ? (primary && specials.includes(primary)
+              ? primary
+              : specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a)))
+          : cat;
+        const cur = p.skills[targetSkill] || 0;
+        if (cur < cap) {
+          p.skills[targetSkill] = cur + 1;
+          raised.add(targetSkill);
+          progressed = true;
+          if (targetSkill !== cat) S.syncPrimary?.(p, cat);
+        }
+        if (targetSkill !== cat && (p.skills[cat] || 0) < Math.min(cap, p.skills[targetSkill] || 0)) {
+          p.skills[cat] = (p.skills[cat] || 0) + 1;
+          raised.add(cat);
+          progressed = true;
+        }
+      }
+      if (!progressed) break;
+    }
+    return [...raised];
   },
 
   setLevel(p, n) {
@@ -103599,6 +103666,7 @@ __exports.default = {
       const overflow = targetRaw - cap;
       p.level = cap;
       this.syncExpToLevel(p, cap);
+      this.syncSkillsToPower(p, cap);
       this._addBreakthroughBonus(p, overflow);
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `{HIY}【越級成功】【大境界瓶頸鎖頂】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），已達當前境界大圓滿（L${cap}），溢出頓悟轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！{NOR}`);
@@ -103607,6 +103675,7 @@ __exports.default = {
     }
     if (targetRaw <= curLevel) {
       this.syncExpToLevel(p, curLevel);
+      this.syncSkillsToPower(p, curLevel);
       const capAfter = this.world?.d?.skills?.cap?.(p) ?? curLevel;
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `{HIY}【越級成功】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），目前進度已達 L${curLevel}（高於本次頓悟目標 L${targetRaw}，技能上限 ${capAfter} 級）！{NOR}`);
@@ -103614,11 +103683,15 @@ __exports.default = {
     }
     p.level = targetRaw;
     const addedExp = this.syncExpToLevel(p, targetRaw);
-    const capAfter = this.world?.d?.skills?.cap?.(p) ?? targetRaw;
+    this.syncSkillsToPower(p, targetRaw);
+    const actualPower = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
+    const finalLevel = Math.min(cap, Math.max(targetRaw, Number.isFinite(actualPower) && actualPower > 0 ? Math.round(actualPower) : targetRaw));
+    p.level = finalLevel;
+    const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
     this.world?.d?.login?.sendVitals?.(p);
-    this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${rawJump} 級（L${playerLevel} → L${targetRaw}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
+    this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
     try { this.world?.d?.guide?.hint?.(p, 'xiuxian_realm'); } catch { /* 提示為選配 */ }
-    return { ...resultBase, leaped: true, rawJump, target: targetRaw, capped: false, overflow: 0 };
+    return { ...resultBase, leaped: true, rawJump: finalLevel - playerLevel, target: finalLevel, capped: false, overflow: 0 };
   },
 
   // 百分比推進：當前境界 min..cap 的 span×percent，至少 +1 級；不可跨境界，溢出轉破境契機。
@@ -103637,6 +103710,7 @@ __exports.default = {
       const overflow = raw - info.cap;
       p.level = info.cap;
       this.syncExpToLevel(p, info.cap);
+      this.syncSkillsToPower(p, info.cap);
       this._addBreakthroughBonus(p, overflow);
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `【大境界瓶頸鎖頂】你已達「${info.name}」大圓滿（L${info.cap}），溢出的越級頓悟已轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`);
@@ -103644,6 +103718,7 @@ __exports.default = {
     }
     p.level = raw;
     this.syncExpToLevel(p, raw);
+    this.syncSkillsToPower(p, raw);
     this.world?.d?.login?.sendVitals?.(p);
     this._tell(p, `你於「${info.name}」更進一步（L${from} → L${raw}，+${gain} 級）。`);
     return { from, to: raw, gain, capped: false, overflow: 0, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
@@ -103686,14 +103761,21 @@ __exports.default = {
     if (!p) return { skipped: true };
     this.ensure(p);
     if (!this.isActive(p) && !Number.isFinite(Number(toLevel))) return { skipped: true, reason: 'inactive' };
-    const before = this.isActive(p) ? this.levelOf(p) : this.levelOf(p);
+    const before = this.levelOf(p);
+    const from = Number.isFinite(Number(fromLevel)) ? Math.round(Number(fromLevel)) : before;
     const newLevel = Number.isFinite(Number(toLevel)) ? Math.round(Number(toLevel)) : before;
     const cap = getCurrentRealmCap(newLevel);
     const target = Math.min(cap, newLevel + BREAKTHROUGH_BUFFER);
     p.level = target;
-    const from = Number.isFinite(Number(fromLevel)) ? Number(fromLevel) : before;
+    if (target >= 230) {
+      this.syncExpToLevel(p, target);
+      this.syncSkillsToPower(p, target);
+    }
+    this.world?.d?.login?.sendVitals?.(p);
     const buffer = target - newLevel;
-    if (buffer > 0) this._tell(p, `破境成功，靈氣灌體！境界穩固（L${from} → L${target}，+${buffer} 級緩衝）。`);
+    if (buffer > 0 || target > from) {
+      this._tell(p, `破境成功，靈氣灌體！境界穩固（L${from} → L${target}${buffer > 0 ? `，+${buffer} 級緩衝` : ''}）。`);
+    }
     return { from, to: target, buffer, newLevel, cap };
   },
 
@@ -103751,6 +103833,8 @@ Object.defineProperty(__exports, "smallGapMultiplier", { enumerable: true, get: 
 };
 __defs["core/commands/leveling.js"] = function (__exports, __require) {
 // 境界進度指令（v99）：查看越級跳級／破境契機／大境界上限；leveling set N 供測試與除錯設定 p.level。
+const { fanrenStageOf } = __require("core/fanren-realms.js");
+
 __exports.default = [
   {
     name: 'realm', aliases: ['境界'], free: true,
@@ -103788,7 +103872,7 @@ __exports.default = [
       const level = L.levelOf(me);
       const info = L.getRealmInfo(level);
       const fr = F?.realmOfLevel?.(level) || null;
-      const stage = F?.stageOf?.(me) || '';
+      const stage = fanrenStageOf(level);
       const bonus = Number.isFinite(Number(me.breakthroughBonus)) ? Number(me.breakthroughBonus) : 0;
       const claimed = me.leapfrogClaimed && typeof me.leapfrogClaimed === 'object' ? me.leapfrogClaimed : {};
       const parts = [];

@@ -2,6 +2,7 @@
 
 import { Player } from '../entity.js';
 import { REALMS, ORIGINS } from '../realms.js';
+import { fanrenStageOf } from '../fanren-realms.js';
 import { bar, pad, fmtNum } from '../text.js';
 import { WIZ_NAMES } from '../daemons/rank.js';
 import { EXTRA_FAMILY_DESC } from '../content/extra-sects.js';
@@ -14,6 +15,9 @@ export default [
     fn(me, arg, w) {
       const R = w.d.rank;
       const t = REALMS[me.realm];
+      const curLevel = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
+      const unifiedRealm = fanrenStageOf(curLevel);
+      const realmCap = w.d.leveling?.getCurrentRealmCap?.(curLevel) ?? 458;
       const L = (s) => `  ${s}\n`;
       const sects = me.sectList?.() || (me.family ? [{ family: me.family, master: me.master, contrib: me.contrib, region: '星團' }] : []);
       const sectText = sects.length ? sects.map((s) => `${R.familyName(s.family)}（${s.region}）`).join('、') : R.familyName(null);
@@ -21,7 +25,7 @@ export default [
       const contribText = sects.length <= 1 ? (sects[0]?.contrib || 0) : sects.map((s) => `${R.familyName(s.family)} ${s.contrib}`).join('、');
       let o = `${R.title(me)} ${me.short()}\n`;
       o += ' ─────────────────────────────────────────\n';
-      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${t.name}{NOR}　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
+      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${unifiedRealm}{NOR}（破境第 ${me.realm} 階）　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
       o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
       const sectSummary = w.d.quest?.sectSummary?.(me);
       if (sectSummary) o += L(`身負師門：${sectSummary}`);
@@ -34,7 +38,7 @@ export default [
       o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attr(k)}{NOR}`).join('　'));
       o += L(`境界加成：${t.attrBonus ? `所有屬性 +${Math.round(t.attrBonus * 100)}%、基本功夫 +${Math.round(t.basicBonus * 100)}%（含氣血、精神、內力、食物、飲水）` : '無（凡人）'}`);
       o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
-      o += L(`等級：{HIY}${w.d.skills.power(me)}{NOR}（依武功與內力綜合計算，區域與劇情的建議等級都以這個為準）`);
+      o += L(`等級：{HIY}${curLevel}{NOR}（當前境界上限 L${realmCap}；輸入 realm 查看破境進度）`);
       o += L(`經驗：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
       o += L(`星團幣：${pad(String(me.gold), 9)}存款：${pad(String(me.bank), 9)}名聲：${me.fame}`);
       const pc = (a, b) => `${Math.round((a / Math.max(1, b)) * 100)}%`;
@@ -53,7 +57,8 @@ export default [
     name: 'hp', aliases: ['氣血'], free: true, help: '快速查看氣血、精神、內力、飲食。',
     fn(me, arg, w) {
       const c = (cur, max) => (cur < max * 0.3 ? '{HIR}' : cur < max * 0.7 ? '{HIY}' : '{HIG}');
-      let o = `{HIY}等級 ${w.d.skills.power(me)}{NOR}　${c(me.hp, me.maxHp)}氣血 ${bar(me.hp, me.maxHp)} ${me.hp}/${me.maxHp}{NOR}　`;
+      const curLevel = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
+      let o = `{HIY}等級 ${curLevel}{NOR}　${c(me.hp, me.maxHp)}氣血 ${bar(me.hp, me.maxHp)} ${me.hp}/${me.maxHp}{NOR}　`;
       o += `${c(me.jing, me.maxJing)}精神 ${me.jing}/${me.maxJing}{NOR}　`;
       o += `{HIC}內力 ${me.neili}/${me.maxNeili}{NOR}\n`;
       o += `食物 ${bar(me.food, me.maxFood, 6)}　飲水 ${bar(me.water, me.maxWater, 6)}　經驗 ${fmtNum(me.exp)}　潛能 ${me.pot}`;

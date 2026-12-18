@@ -75,12 +75,13 @@ test('實戰等級 71 級但 skills.cap 105（經驗超前武功）擊敗 100 �
   w.d.combat.die(boss, p);
   const out = strip(c.text());
 
-  // 71 打 100：diff = 29 → floor(29/2) = 14 → 85 級，不被 cap 105 卡住！
+  // 71 打 100：diff = 29 → floor(29/2) = 14 → 85 級，且 skills.power 同步升至 85，不被 cap 105 卡住！
   assert.equal(p.level, 85, `應從實戰 71 級跳至 85 級，實際 ${p.level}`);
+  assert.equal(w.d.skills.power(p), 85, `跳級後實戰戰力 skills.power 應同步升至 85，實際 ${w.d.skills.power(p)}`);
   assert.match(out, /【越級成功・臨陣頓悟】你以 71 級擊敗高出 29 級的 艾德蒙（100 級），連升 14 級（L71 → L85/);
 });
 
-test('10 級內小幅越級提示（diff=2 無倍率與 diff=6 帶 2 倍加成）與高進度不降級提示', async () => {
+test('10 級內小幅越級提示（diff=2 無倍率與 diff=6 帶 2 倍加成）與高進度口徑一致', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
@@ -114,7 +115,7 @@ test('10 級內小幅越級提示（diff=2 無倍率與 diff=6 帶 2 倍加成�
   const out6 = strip(c.text());
   assert.match(out6, /【越級成功】你以 71 級擊敗高出 6 級的 小強敵（77 級），觸發小幅越級歷練加成（經驗 ×2）/);
 
-  // 若先前 p.level 已達 91，再以 71 級擊敗 100 級強敵不降級且給予明確提示
+  // 統一單一口徑後（p.level=91 優先於未追上的 71 武功），擊敗 100 級視為 L91 打 L100（diff=9 小幅越級）且不降級
   p.level = 91;
   const e29 = w.clone('w-xiake/mao-shiba');
   e29.name = '百級強敵';
@@ -124,8 +125,21 @@ test('10 級內小幅越級提示（diff=2 無倍率與 diff=6 帶 2 倍加成�
   c.clear();
   w.d.combat.die(e29, p);
   const out29 = strip(c.text());
-  assert.equal(p.level, 91, '已有更高進度不可降回 85');
-  assert.match(out29, /【越級成功】你以 71 級擊敗高出 29 級的 百級強敵（100 級），目前進度已達 L91/);
+  assert.equal(p.level, 91, '已有更高進度不可降級');
+  assert.match(out29, /【越級成功】你以 91 級擊敗高出 9 級的 百級強敵（100 級）/);
+
+  // 以 L91 擊敗 125 級強敵（diff=34）觸發跳級至 108 級，且武功戰力同步追上 108 級
+  const e125 = w.clone('w-xiake/mao-shiba');
+  e125.name = '破百強敵';
+  e125.level = 125;
+  e125.moveTo(p.room());
+  e125.hp = 1;
+  c.clear();
+  w.d.combat.die(e125, p);
+  const out125 = strip(c.text());
+  assert.equal(p.level, 108);
+  assert.equal(w.d.skills.power(p), 108);
+  assert.match(out125, /【越級成功・臨陣頓悟】你以 91 級擊敗高出 34 級的 破百強敵（125 級），連升 17 級（L91 → L108/);
 });
 
 test('召喚物／跟班（owner／master）造成的傷害計入玩家傷害占比，不會稀釋 30% 門檻', async () => {
@@ -354,4 +368,89 @@ test('sect 指令、help family 精簡／轉交、nav 門派／師父尋路與 u
   const yardRoom = mapData.rooms.find((r) => r.id === 'capital/training-yard');
   assert.equal(yardRoom?.hasMaster, true);
   assert.ok(yardRoom?.masterNames?.some((n) => n.includes('道格拉斯')), '小地圖房間應附帶師父名稱提示');
+});
+
+// =========================================================================
+// 7. 方案 A（單一等級＋單一修仙境界階梯）與突破 L458 瓶頸對齊
+// =========================================================================
+
+test('方案 A 統一等級與境界：跳級後 skills.power 與 score／realm 顯示完全一致（煉氣中期 L85）', async () => {
+  const w = makeWorld();
+  const c = await newChar(w, 'plana', '單一口徑');
+  const p = c.player;
+  const L = w.d.leveling;
+
+  p.realm = 3; // 模擬舊存檔已破過「破境第 3 階（金丹）」，basicBonus +25% 下 61 級技能戰力正好 71 級
+  p.skills = { force: 61, dodge: 61, parry: 61, unarmed: 61, 'taiyi-force': 61, 'liuyun-step': 61, 'liuyun-palm': 61 };
+  p.enabled = { force: 'taiyi-force', dodge: 'liuyun-step', parry: 'liuyun-palm', unarmed: 'liuyun-palm' };
+  p.level = null;
+  p.exp = L.expForCap(p, 547);
+  assert.equal(w.d.skills.power(p), 71);
+
+  const boss = w.clone('w-xiake/mao-shiba');
+  boss.name = '艾德蒙';
+  boss.level = 100;
+  boss.moveTo(p.room());
+  boss.hp = 1;
+  c.clear();
+  w.d.combat.die(boss, p);
+
+  assert.equal(p.level, 85);
+  assert.equal(w.d.skills.power(p), 85, '實戰武功應同步拉升至 85 級');
+  assert.equal(w.d.fanren.levelOf(p), 85, 'fanren.levelOf 不再被高額 p.exp 錯拉成築基');
+  assert.equal(w.d.fanren.stageOf(p), '煉氣中期');
+
+  const scoreOut = strip(await c.cmd('score'));
+  const realmOut = strip(await c.cmd('realm'));
+  const hpOut = strip(await c.cmd('hp'));
+  assert.match(scoreOut, /境界：煉氣中期（破境第 3 階）/);
+  assert.match(scoreOut, /等級：85（當前境界上限 L458；輸入 realm 查看破境進度）/);
+  assert.match(realmOut, /等級：L85｜凡人修仙境界：煉氣中期｜大境界：.*（L1–L458）/);
+  assert.match(hpOut, /等級 85/);
+});
+
+test('breakthrough 接軌等級門檻、相容築基丹／結金丹／降塵丹並解鎖 L458 瓶頸進入 L464 結丹初期', async () => {
+  const w = makeWorld();
+  const c = await newChar(w, 'btfour', '衝擊結丹');
+  const p = c.player;
+  const L = w.d.leveling;
+
+  // 先測試等級未達門檻時會擋下提前破境（即使經驗、內力、丹藥皆足）
+  p.realm = 2; // 築基，下一階為 jindan (minLevel: 458, entryLevel: 459)
+  p.level = 100;
+  p.exp = L.expForCap(p, 500);
+  p.maxNeiliBase = 5000;
+  p.skills = { force: 300, dodge: 300, parry: 300, unarmed: 300, 'taiyi-force': 300, 'liuyun-step': 300, 'liuyun-palm': 300 };
+  p.enabled = { force: 'taiyi-force', dodge: 'liuyun-step', parry: 'liuyun-palm', unarmed: 'liuyun-palm' };
+  const pillProto = w.protos.get('w-fanren-human/zhuji-dan') || w.protos.get('common/jindan-pill');
+  assert.ok(pillProto, '應存在築基丹或凝金丹原型');
+  w.clone(pillProto.id).moveTo(p);
+  p.hp = p.maxHp;
+
+  const blocked = strip(await c.cmd('breakthrough'));
+  assert.equal(p.realm, 2, '等級不足時不應突破成功');
+  assert.match(blocked, /等級需要達 L458/);
+
+  // 練到 L458 瓶頸鎖頂，渡過天劫後服結金丹突破
+  p.level = 458;
+  p.trialPassed = 'jindan';
+  p.hp = p.maxHp;
+  const origChance = w.rng.chance;
+  w.rng.chance = () => true;
+  try {
+    const okOut = strip(await c.cmd('breakthrough'));
+    assert.equal(p.realm, 3, `突破後 realm 應進至 3：${okOut}`);
+    assert.equal(p.level, 464, `L458 破境應解鎖進入 L459 並靈氣灌體 +5 至 L464：${okOut}`);
+    assert.ok(w.d.skills.power(p) >= 464, `突破後實戰武功應同步追上 L464，實際 ${w.d.skills.power(p)}`);
+    assert.match(okOut, /突破到了「金丹」境界/);
+    assert.match(okOut, /L458 → L464/);
+
+    const realmOut = strip(await c.cmd('realm'));
+    const scoreOut = strip(await c.cmd('score'));
+    assert.match(realmOut, /等級：L464｜凡人修仙境界：結丹初期/);
+    assert.match(scoreOut, /境界：結丹初期（破境第 3 階）/);
+    assert.match(scoreOut, /當前境界上限 L665/);
+  } finally {
+    w.rng.chance = origChance;
+  }
 });

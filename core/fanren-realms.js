@@ -4,6 +4,7 @@
 // 的唯一顯示與檢核依據，供 fanren daemon、combat 大境界壓制、ascend export 共用。
 
 export const FANREN_LEVEL_CAP = 1110;
+export const UNIFIED_LEVEL_CAP = 4599;
 
 // 三個高階大境界：初期起跳門檻、圓滿上限、境界壓制係數（同階 diff clamp ±45）。
 export const FANREN_REALMS = [
@@ -12,26 +13,34 @@ export const FANREN_REALMS = [
   { id: 'huashen', name: '化神', min: 987, max: 1110, mult: 2.85, suppress: 1.72, item: 'fanren/huashen', stages: ['初期', '中期', '後期', '圓滿'] },
 ];
 
-// 全階梯（含武俠主體所對應的煉氣／築基；L1–L458 人物等級完全不動）。
+// 全階梯（統一顯示用修仙境界：L1–L4599；保留 FANREN_LEVEL_CAP=1110 供既有凡人驗證與測試相容）。
 export const FANREN_LADDER = [
-  { id: 'lianqi', name: '煉氣', min: 1, max: 229 },
-  { id: 'zhuji', name: '築基', min: 230, max: 458 },
+  { id: 'lianqi', name: '煉氣', min: 1, max: 229, stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'zhuji', name: '築基', min: 230, max: 458, stages: ['初期', '中期', '後期', '圓滿'] },
   ...FANREN_REALMS,
+  { id: 'lianxu', name: '煉虛', min: 1111, max: 1368, stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'heti', name: '合體', min: 1369, max: 1687, stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'daxing', name: '大乘', min: 1688, max: UNIFIED_LEVEL_CAP, stages: ['初期', '中期', '後期', '圓滿'] },
 ];
 
 export const FANREN_SUBSTAGE_THRESHOLDS = Object.freeze({
+  lianqi: [1, 60, 120, 180],
+  zhuji: [230, 290, 350, 410],
   jiedan: [459, 500, 560, 620],
   yuanying: [666, 720, 800, 900],
   huashen: [987, 1020, 1060, 1090],
+  lianxu: [1111, 1175, 1240, 1305],
+  heti: [1369, 1450, 1530, 1610],
+  daxing: [1688, 2200, 3000, 4000],
 });
 
 export function fanrenRealmOf(level) {
-  const L = Math.max(1, Math.min(FANREN_LEVEL_CAP, Math.round(Number(level) || 1)));
+  const L = Math.max(1, Math.min(UNIFIED_LEVEL_CAP, Math.round(Number(level) || 1)));
   return FANREN_LADDER.find((r) => L >= r.min && L <= r.max) || FANREN_LADDER[FANREN_LADDER.length - 1];
 }
 
 export function fanrenSubStage(level) {
-  const L = Math.max(1, Math.min(FANREN_LEVEL_CAP, Math.round(Number(level) || 1)));
+  const L = Math.max(1, Math.min(UNIFIED_LEVEL_CAP, Math.round(Number(level) || 1)));
   const realm = fanrenRealmOf(L);
   const th = FANREN_SUBSTAGE_THRESHOLDS[realm.id];
   if (!th) return L <= 229 ? '初期' : '中期';

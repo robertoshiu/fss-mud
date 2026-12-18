@@ -104,29 +104,26 @@ export default {
     return typeof p?.level === 'number' && Number.isFinite(p.level);
   },
 
+  // 單一等級口徑：有武功實戰戰力時以 skills.power 與 p.level（及明確設定的 p.fanren.level）較高者為準；未啟用時回退至 skills.power／skills.cap。
   levelOf(p) {
     if (!p) return 1;
-    if (this.isActive(p)) return Math.max(1, Math.round(p.level));
     const S = this.world?.d?.skills;
-    const power = S?.power && typeof p.weapon === 'function' ? S.power(p) : NaN;
-    if (Number.isFinite(Number(power)) && Number(power) > 0) return Math.max(1, Math.round(Number(power)));
+    const power = S?.power && typeof p.weapon === 'function' ? Number(S.power(p)) : NaN;
+    const fanrenLv = Number(p.fanren?.level);
+    const hasPower = Number.isFinite(power) && power > 0 ? Math.round(power) : 0;
+    const hasFanren = Number.isFinite(fanrenLv) && fanrenLv > 0 ? Math.round(fanrenLv) : 0;
+    if (this.isActive(p)) {
+      return Math.max(1, Math.round(p.level), hasPower, hasFanren);
+    }
+    if (hasFanren > 0 || hasPower > 0) return Math.max(1, hasPower, hasFanren);
     const cap = S?.cap?.(p);
     if (Number.isFinite(Number(cap)) && Number(cap) > 0) return Math.max(1, Math.floor(Number(cap)));
     const expLevel = Math.floor(Math.cbrt((Number(p.exp) || 0) * 10 + 1000));
     return Number.isFinite(expLevel) && expLevel > 0 ? expLevel : 1;
   },
 
-  // 實戰越級口徑：與 score／hp／全服戰報一致，優先採計實際武功戰力（skills.power）。
-  // 若角色處於初始狀態（未練武功，戰力 <= 6）且明確設有 p.level（單元測試或 leveling set），則沿用 p.level。
+  // 實戰越級口徑與 levelOf 完全對齊，確保 score、全服公告、realm 與越級跳級採同一基準。
   combatLevelOf(p) {
-    if (!p) return 1;
-    const S = this.world?.d?.skills;
-    const power = S?.power && typeof p.weapon === 'function' ? Number(S.power(p)) : NaN;
-    if (Number.isFinite(power) && power > 6) {
-      return Math.max(1, Math.round(power));
-    }
-    if (this.isActive(p)) return Math.max(1, Math.round(p.level));
-    if (Number.isFinite(power) && power > 0) return Math.max(1, Math.round(power));
     return this.levelOf(p);
   },
 
@@ -157,6 +154,48 @@ export default {
       return need - before;
     }
     return 0;
+  },
+
+  // 跳級／推進後同步拉升核心武功，讓 skills.power(p) 真正追上 targetLevel（不超過 skills.cap）。
+  syncSkillsToPower(p, targetLevel) {
+    const S = this.world?.d?.skills;
+    if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
+    const cap = Number(S.cap(p)) || 1;
+    const goal = Math.min(Math.round(Number(targetLevel) || 1), cap);
+    if (S.power(p) >= goal) return [];
+
+    p.skills = p.skills || {};
+    p.enabled = p.enabled || {};
+    const cats = [...new Set(['force', 'dodge', 'parry', S.attackCat(p)])];
+    const raised = new Set();
+    let guard = 0;
+    while (S.power(p) < goal && guard++ < 600) {
+      let progressed = false;
+      for (const cat of cats) {
+        if (S.power(p) >= goal) break;
+        const specials = S.list(p, cat);
+        const primary = p.enabled[cat];
+        const targetSkill = specials.length
+          ? (primary && specials.includes(primary)
+              ? primary
+              : specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a)))
+          : cat;
+        const cur = p.skills[targetSkill] || 0;
+        if (cur < cap) {
+          p.skills[targetSkill] = cur + 1;
+          raised.add(targetSkill);
+          progressed = true;
+          if (targetSkill !== cat) S.syncPrimary?.(p, cat);
+        }
+        if (targetSkill !== cat && (p.skills[cat] || 0) < Math.min(cap, p.skills[targetSkill] || 0)) {
+          p.skills[cat] = (p.skills[cat] || 0) + 1;
+          raised.add(cat);
+          progressed = true;
+        }
+      }
+      if (!progressed) break;
+    }
+    return [...raised];
   },
 
   setLevel(p, n) {
@@ -266,6 +305,7 @@ export default {
       const overflow = targetRaw - cap;
       p.level = cap;
       this.syncExpToLevel(p, cap);
+      this.syncSkillsToPower(p, cap);
       this._addBreakthroughBonus(p, overflow);
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `{HIY}【越級成功】【大境界瓶頸鎖頂】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），已達當前境界大圓滿（L${cap}），溢出頓悟轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！{NOR}`);
@@ -274,6 +314,7 @@ export default {
     }
     if (targetRaw <= curLevel) {
       this.syncExpToLevel(p, curLevel);
+      this.syncSkillsToPower(p, curLevel);
       const capAfter = this.world?.d?.skills?.cap?.(p) ?? curLevel;
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `{HIY}【越級成功】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），目前進度已達 L${curLevel}（高於本次頓悟目標 L${targetRaw}，技能上限 ${capAfter} 級）！{NOR}`);
@@ -281,11 +322,15 @@ export default {
     }
     p.level = targetRaw;
     const addedExp = this.syncExpToLevel(p, targetRaw);
-    const capAfter = this.world?.d?.skills?.cap?.(p) ?? targetRaw;
+    this.syncSkillsToPower(p, targetRaw);
+    const actualPower = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
+    const finalLevel = Math.min(cap, Math.max(targetRaw, Number.isFinite(actualPower) && actualPower > 0 ? Math.round(actualPower) : targetRaw));
+    p.level = finalLevel;
+    const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
     this.world?.d?.login?.sendVitals?.(p);
-    this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${rawJump} 級（L${playerLevel} → L${targetRaw}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
+    this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
     try { this.world?.d?.guide?.hint?.(p, 'xiuxian_realm'); } catch { /* 提示為選配 */ }
-    return { ...resultBase, leaped: true, rawJump, target: targetRaw, capped: false, overflow: 0 };
+    return { ...resultBase, leaped: true, rawJump: finalLevel - playerLevel, target: finalLevel, capped: false, overflow: 0 };
   },
 
   // 百分比推進：當前境界 min..cap 的 span×percent，至少 +1 級；不可跨境界，溢出轉破境契機。
@@ -304,6 +349,7 @@ export default {
       const overflow = raw - info.cap;
       p.level = info.cap;
       this.syncExpToLevel(p, info.cap);
+      this.syncSkillsToPower(p, info.cap);
       this._addBreakthroughBonus(p, overflow);
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `【大境界瓶頸鎖頂】你已達「${info.name}」大圓滿（L${info.cap}），溢出的越級頓悟已轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`);
@@ -311,6 +357,7 @@ export default {
     }
     p.level = raw;
     this.syncExpToLevel(p, raw);
+    this.syncSkillsToPower(p, raw);
     this.world?.d?.login?.sendVitals?.(p);
     this._tell(p, `你於「${info.name}」更進一步（L${from} → L${raw}，+${gain} 級）。`);
     return { from, to: raw, gain, capped: false, overflow: 0, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
@@ -353,14 +400,21 @@ export default {
     if (!p) return { skipped: true };
     this.ensure(p);
     if (!this.isActive(p) && !Number.isFinite(Number(toLevel))) return { skipped: true, reason: 'inactive' };
-    const before = this.isActive(p) ? this.levelOf(p) : this.levelOf(p);
+    const before = this.levelOf(p);
+    const from = Number.isFinite(Number(fromLevel)) ? Math.round(Number(fromLevel)) : before;
     const newLevel = Number.isFinite(Number(toLevel)) ? Math.round(Number(toLevel)) : before;
     const cap = getCurrentRealmCap(newLevel);
     const target = Math.min(cap, newLevel + BREAKTHROUGH_BUFFER);
     p.level = target;
-    const from = Number.isFinite(Number(fromLevel)) ? Number(fromLevel) : before;
+    if (target >= 230) {
+      this.syncExpToLevel(p, target);
+      this.syncSkillsToPower(p, target);
+    }
+    this.world?.d?.login?.sendVitals?.(p);
     const buffer = target - newLevel;
-    if (buffer > 0) this._tell(p, `破境成功，靈氣灌體！境界穩固（L${from} → L${target}，+${buffer} 級緩衝）。`);
+    if (buffer > 0 || target > from) {
+      this._tell(p, `破境成功，靈氣灌體！境界穩固（L${from} → L${target}${buffer > 0 ? `，+${buffer} 級緩衝` : ''}）。`);
+    }
     return { from, to: target, buffer, newLevel, cap };
   },
 

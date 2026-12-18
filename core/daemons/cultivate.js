@@ -154,10 +154,27 @@ export default {
     const next = REALMS[me.realm + 1];
     if (!next) return me.tell('你已經到達這個世界所能容納的最高境界了。\n');
     if (me.isFighting()) return me.tell('戰鬥中無法突破！\n');
+    const curLevel = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
+    const enforceLevelGate = w.d.leveling?.isActive?.(me) || w.d.skills.power(me) > 6;
+    const ALT_PILLS = {
+      zhuji: ['zhuji-dan', '築基丹'],
+      jindan: ['jiejin-dan', '結金丹', 'zhuji-dan'],
+      yuanying: ['jiangchen-dan', '降塵丹'],
+      huashen: ['huashen-dan', 'butian-dan', '化神丹', '補天丹'],
+    };
+    const hasRealmPill = (o, key) => {
+      if (o.pill?.effect === 'realm' && o.pill.realm === key) return true;
+      const alts = ALT_PILLS[key] || [];
+      const bare = String(o.protoId || '').split('/').pop();
+      return alts.includes(bare) || alts.includes(o.name);
+    };
     const lacks = [];
+    if (next.minLevel && enforceLevelGate && curLevel < next.minLevel) {
+      lacks.push(`等級需要達 L${next.minLevel}（目前 L${curLevel}）`);
+    }
     if (me.exp < next.exp) lacks.push(`經驗需要 ${next.exp}（目前 ${me.exp}）——打怪、切磋、劇情與懸賞都有經驗，hunt 看附近適合的對手`);
     if (me.maxNeili < next.neili) lacks.push(`內力上限需要 ${next.neili}（目前 ${me.maxNeili}）——dazuo 〈氣血〉 打坐提升內力上限，最多到內功等級允許的 ${this.forceCap(me)}${this.forceCap(me) < next.neili ? '，先把內功練高' : ''}`);
-    const pill = next.item ? me.inv.find((o) => o.pill?.effect === 'realm' && o.pill.realm === next.item) : null;
+    const pill = next.item ? me.inv.find((o) => hasRealmPill(o, next.item)) : null;
     if (next.item && !pill) {
       const mat = [...w.protos.values()].find((x) => x.pill?.effect === 'realm' && x.pill.realm === next.item);
       lacks.push(`需要突破材料（${ITEM_NAMES[next.item]}）${mat ? `——${w.d.require.itemSource(mat.id) || '各地首領身上可能帶著'}（intel 材料 看全部）` : ''}`);
@@ -187,8 +204,10 @@ export default {
     me.act(`${me.name}盤膝而坐，周身真氣鼓盪，衣袍無風自動。\n`, `你盤膝而坐，將全身真氣聚於丹田，向${next.name}的關隘發起衝擊……\n`);
     if (w.rng.chance(chance)) {
       me.realm++;
-      // v99：破境成功「靈氣灌體」+5 級緩衝（只在玩家有 level 進度時套用；不影響舊武俠玩家）。
-      w.d.leveling?.onRealmBreakthrough?.(me);
+      const targetEntry = next.entryLevel && next.entryLevel >= 230
+        ? Math.max(curLevel, next.entryLevel)
+        : (w.d.leveling?.isActive?.(me) ? curLevel : undefined);
+      w.d.leveling?.onRealmBreakthrough?.(me, curLevel, targetEntry);
       me.breakthroughBonus = 0;
       me.fullHeal();
       me.food = me.maxFood;

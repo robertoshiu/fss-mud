@@ -70,6 +70,7 @@ test('新境界可實際突破，且沿用既有材料／天劫不出錯；高�
   w.rng.chance = () => true;
   try {
     for (const [i, name] of [[6, '煉虛'], [7, '合體'], [8, '大乘']]) {
+      p.level = Math.max(p.level || 0, REALMS[i].minLevel || 1);
       p.trialPassed = REALMS[i].id; // 模擬已通過該階星劫（實際天劫見下）
       p.hp = p.maxHp;
       p.exp = REALMS[i].exp;

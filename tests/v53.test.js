@@ -64,17 +64,15 @@ test('擊殺公告：80 級門檻與複數型（一般怪）——只有比玩�
   }
 
   // 複數型（一般主動怪／野獸）：80 級以上只有比玩家高 10 級以上才公告。
-  {
+  for (const [id, lv, name, gap] of [
+    ['w-xiake/shenlong-follower', 80, '神龍教教眾', 25],
+    ['w-xiake/tr-ridge-bear', 88, '雪嶺白羆', 33],
+  ]) {
     const { c, p } = await fighter(w, 150); // S.power 55
-    for (const [id, lv, name, gap] of [
-      ['w-xiake/shenlong-follower', 80, '神龍教教眾', 25],
-      ['w-xiake/tr-ridge-bear', 88, '雪嶺白羆', 33],
-    ]) {
-      const foe = spawn(w, p, id, lv);
-      c.clear();
-      C.die(foe, p);
-      assert.match(strip(c.text()), new RegExp(`【江湖】測試者.*擊敗了比自己高 ${gap} 級的${name}（${lv} 級）`), `${name}（${lv} 級）比玩家高 ${gap} 級 → 弱勝強公告`);
-    }
+    const foe = spawn(w, p, id, lv);
+    c.clear();
+    C.die(foe, p);
+    assert.match(strip(c.text()), new RegExp(`【江湖】測試者.*擊敗了比自己高 ${gap} 級的${name}（${lv} 級）`), `${name}（${lv} 級）比玩家高 ${gap} 級 → 弱勝強公告`);
   }
   {
     const { c, p } = await fighter(w, 220); // S.power 78
@@ -87,15 +85,17 @@ test('擊殺公告：80 級門檻與複數型（一般怪）——只有比玩�
       C.die(foe, p);
       assert.doesNotMatch(strip(c.text()), /【江湖】|擊殺了|擊敗了/, `${what} 未超過 10 級，不公告`);
     }
-    const b89 = spawn(w, p, 'w-xiake/tr-ridge-bear', 89);
-    c.clear();
-    C.die(b89, p);
-    assert.match(strip(c.text()), /【江湖】測試者.*擊敗了比自己高 11 級的雪嶺白羆（89 級）/, '高 11 級 → 弱勝強公告');
-    // 90 級以上的複數型也一樣：只走高 10 級以上的弱勝強。
-    const h90 = spawn(w, p, 'w-xiake/shenlong-follower', 90);
-    c.clear();
-    C.die(h90, p);
-    assert.match(strip(c.text()), /【江湖】測試者.*擊敗了比自己高 12 級的神龍教教眾（90 級）/, '複數型 90 級、高 12 級 → 弱勝強公告');
+    const { c: c1, p: p1 } = await fighter(w, 220); // S.power 78（前兩隻 88 級剛好 diff=10 會跳級至 83，需另起角）
+    const b89 = spawn(w, p1, 'w-xiake/tr-ridge-bear', 89);
+    c1.clear();
+    C.die(b89, p1);
+    assert.match(strip(c1.text()), /【江湖】測試者.*擊敗了比自己高 11 級的雪嶺白羆（89 級）/, '高 11 級 → 弱勝強公告');
+    // 90 級以上的複數型也一樣：用未跳級的 78 級玩家測高 12 級弱勝強。
+    const { c: c2, p: p2 } = await fighter(w, 220); // S.power 78
+    const h90 = spawn(w, p2, 'w-xiake/shenlong-follower', 90);
+    c2.clear();
+    C.die(h90, p2);
+    assert.match(strip(c2.text()), /【江湖】測試者.*擊敗了比自己高 12 級的神龍教教眾（90 級）/, '複數型 90 級、高 12 級 → 弱勝強公告');
   }
   {
     const { c, p } = await fighter(w, 300); // S.power 105

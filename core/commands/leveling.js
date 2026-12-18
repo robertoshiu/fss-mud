@@ -1,4 +1,6 @@
 // 境界進度指令（v99）：查看越級跳級／破境契機／大境界上限；leveling set N 供測試與除錯設定 p.level。
+import { fanrenStageOf } from '../fanren-realms.js';
+
 export default [
   {
     name: 'realm', aliases: ['境界'], free: true,
@@ -36,7 +38,7 @@ export default [
       const level = L.levelOf(me);
       const info = L.getRealmInfo(level);
       const fr = F?.realmOfLevel?.(level) || null;
-      const stage = F?.stageOf?.(me) || '';
+      const stage = fanrenStageOf(level);
       const bonus = Number.isFinite(Number(me.breakthroughBonus)) ? Number(me.breakthroughBonus) : 0;
       const claimed = me.leapfrogClaimed && typeof me.leapfrogClaimed === 'object' ? me.leapfrogClaimed : {};
       const parts = [];
