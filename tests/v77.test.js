@@ -118,7 +118,7 @@ test('三條新劇情：標題／步驟數／behindCombat／等級；真身與�
   assert.ok(main.steps.some((s) => s.goal.type === 'duel' && s.goal.target === 'w-pili/qitiandi-true'), '終戰棄天帝本體');
   assert.ok(main.steps.some((s) => s.goal.type === 'enter' && s.goal.room === 'w-pili/six-heavens-rift'), '踏入六天之界');
   assert.equal(w.protos.get('w-pili/qitiandi').level, 405);
-  assert.equal(w.protos.get('w-pili/qitiandi-true').level, 457);
+  assert.equal(w.protos.get('w-pili/qitiandi-true').level, 900);
   assert.ok(w.protos.get('w-pili/qitiandi-true').flags.includes('spar'), '本體可切磋');
   assert.ok(youdu.steps.some((s) => s.goal.type === 'duel' && s.goal.target === 'w-pili/asura-king'));
   assert.ok(wanjie.steps.some((s) => s.goal.type === 'duel' && s.goal.target === 'w-pili/wanjie-rebel'));

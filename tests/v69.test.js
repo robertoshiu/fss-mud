@@ -138,7 +138,7 @@ test('盜賊／遊俠與開鎖工具加成；工具每次消耗一件；無工�
   assert.equal(w.state.treasure['sanctum-cache'].opened, true);
 });
 
-test('百曉生兵器譜：玩家＋168 模擬玩家依 power 排序、前 10 名與即時稱號；top 保留原功能', async () => {
+test('百曉生兵器譜：玩家＋222 模擬玩家依 power 排序、前 10 名與即時稱號；top 保留原功能', async () => {
   const w = makeWorld();
   const a = await newChar(w, 'ranka', '甲大俠');
   const b = await newChar(w, 'rankb', '乙大俠');
@@ -149,7 +149,7 @@ test('百曉生兵器譜：玩家＋168 模擬玩家依 power 排序、前 10 �
   try {
     const all = rankingEntries(w);
     const sims = all.filter((e) => e.kind === 'sim');
-    assert.equal(sims.length, 168, '榜上包含 168 名模擬玩家');
+    assert.equal(sims.length, 222, '榜上包含 222 名模擬玩家');
     assert.ok(all.some((e) => e.kind === 'player' && e.ref === a.player));
     for (let i = 1; i < all.length; i++) assert.ok(all[i - 1].power >= all[i].power, '依 power 由高到低');
     assert.equal(all[0].power, 50000);

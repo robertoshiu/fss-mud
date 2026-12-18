@@ -16,6 +16,7 @@ import {
   EXTRA_SECT_FAMILIES, EXTRA_FAMILY_DESC, EXTRA_SECT_LORE, EXTRA_SECT_SCHOOLS,
   EXTRA_SECT_ARTS, EXTRA_SECT_MASTERS,
 } from './extra-sects.js';
+import { FANREN_SECT_FAMILIES, FANREN_SECT_MASTERS, FANREN_SECT_LODGES } from './fanren-sects.js';
 
 // 舊 13 派（星團 4 派＋舊異界 9 派）的名稱與內功：不從 realms.js import，避免與 realms→sects 的循環 import
 // 在單機 bundle 的 CommonJS 轉換下拿到 undefined。新 43 派仍用 SECT_FAMILIES。
@@ -518,6 +519,9 @@ export const SECT_MASTERS = [
 Object.assign(SECT_FAMILIES, EXTRA_SECT_FAMILIES);
 Object.assign(SECT_SCHOOLS, EXTRA_SECT_SCHOOLS);
 SECT_MASTERS.push(...EXTRA_SECT_MASTERS);
+// 《凡人修仙傳・人界篇》19 派（v94）：同樣在 installSects 之前併入，讓 19 位掌門成為 rank1 入門師父。
+Object.assign(SECT_FAMILIES, FANREN_SECT_FAMILIES);
+SECT_MASTERS.push(...FANREN_SECT_MASTERS);
 
 // ---------- 二階掌門計畫（RANK2_PLAN）----------
 // 52 個原本只有 rank1 的門派：P 由原掌門升 rank2、rank1 換人／新增大弟子；A 由既有角色任 rank2；
@@ -582,6 +586,7 @@ export const SECT_LODGES = {
   'w-xiake/xiaoyao-valley': { kind: 'sect', place: '逍遙谷的客房' },
   'w-pili/demon-palace': { kind: 'sect', place: '魔界宮殿的客房' },
 };
+Object.assign(SECT_LODGES, FANREN_SECT_LODGES);
 
 // 給新師父的通用「拜師」回答；既有 ask 條目一律保留。
 // Npc.say 會自動加上「」，所以這裡不放引號。

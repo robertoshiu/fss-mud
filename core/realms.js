@@ -3,6 +3,8 @@
 // 由這裡合併進 FAMILIES／SCHOOLS，讓所有 daemon 看到的都是同一份 53 派資料。
 
 import { SECT_FAMILIES, SECT_SCHOOLS } from './content/sects.js';
+import { FANREN_REALMS, FANREN_LADDER, FANREN_LEVEL_CAP, fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap } from './fanren-realms.js';
+import { FANREN_SECT_FAMILIES } from './content/fanren-sects.js';
 
 // 門派規模較大的三個世界：每個世界可多拜一個師門（最多同時兩位師父）；其他區域仍只收一位。
 // 星團與其餘異界維持一位；總上限 = 10 個區域的基本名額 + 3 個加拜名額 = 13 門師門。
@@ -99,6 +101,7 @@ export const FAMILIES = {
 
   // ---------- 各異界新增的 40 個當地門派（東方故事 3、異想世界 3、再戰江湖 6、俠客古道 8、風雲城 2、坦格拉美亞 3、失落的國度 4、金庸修真錄 4、苦境武林 7） ----------
   ...SECT_FAMILIES,
+  ...FANREN_SECT_FAMILIES,
 };
 
 export const NO_FAMILY_RANKS = ['平民', '習武之人', '江湖好手', '一方高手', '絕世高手', '傳說強者', '煉虛真人', '合體尊者', '大乘仙人'];
@@ -141,3 +144,4 @@ export const ORIGINS = {
   commoner: { name: '王國平民', desc: '平凡人家長大，自小跟著長輩練過吐納（基本內功 +5）。' },
   drifter: { name: '星際流浪者', desc: '在各星系間漂泊，身手靈活（基本輕功 +5）。' },
 };
+export { FANREN_REALMS, FANREN_LADDER, FANREN_LEVEL_CAP, fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap };

@@ -5,7 +5,7 @@
 
 import { SECT_ERRANDS } from './quests.js';
 
-export const LEVEL_CAP = 459;
+export const LEVEL_CAP = 1110;
 
 // 以 protoId 對應（同名角色以 id 精準分派）：
 // - 劍聖只取 w-fengyun/jian-sheng，不取 tower/g15「劍聖幻影」。
@@ -14,17 +14,17 @@ export const LEVEL_CAP = 459;
 // - 玄慈取 w-xiuzhen/xiuzhen-shaolin-rank1（少林方丈），不取其他同名／相似名。
 // - 岳不群、左冷禪、東方不敗等已是 rank2／既有師父，升等後 master.teaches 與 skills 會同步上調。
 export const LEVEL_OVERRIDES = Object.freeze({
-  // ===== T9 / 頂點 =====
-  'capital/amaterasu': 459, // 天照帝
-  'w-xiuzhen/shakyamuni': 458, // 釋迦牟尼
-  'w-pili/qitiandi-true': 457, // 棄天帝本體（NEW_LEGENDS 建立）
-  'capital/lachesis': 457, // 拉克西絲
-  'w-xiake/xiaoyaozi': 456, // 逍遙子
+  // ===== T9／四絕頂（L459 凡人上限之上；v94 階梯） =====
+  'capital/amaterasu': 920, // 天照帝
+  'w-xiuzhen/shakyamuni': 910, // 釋迦牟尼
+  'w-pili/qitiandi-true': 900, // 棄天帝本體（NEW_LEGENDS 建立）
+  'capital/lachesis': 890, // 拉克西絲
+  'w-xiake/xiaoyaozi': 475, // 逍遙子
   'capital/atropos': 445, // 阿特洛玻絲
   'capital/clotho': 445, // 克羅索
-  'w-xiake/huang-shang': 437, // 黃裳（NEW_LEGENDS 建立）
-  'w-xiuzhen/dugu-qiubai': 432, // 獨孤求敗
-  'w-jianghu/tong-guan': 427, // 童貫（NEW_LEGENDS 建立）
+  'w-xiake/huang-shang': 468, // 黃裳（NEW_LEGENDS 建立）
+  'w-xiuzhen/dugu-qiubai': 464, // 獨孤求敗
+  'w-jianghu/tong-guan': 460, // 童貫（NEW_LEGENDS 建立）
   'w-xiuzhen/sweeping-monk': 425, // 掃地僧
   'w-pili/wuji-tianzi': 420, // 無忌天子
   'w-pili/yiyeshu': 415, // 一頁書
@@ -138,6 +138,19 @@ export const LEVEL_OVERRIDES = Object.freeze({
   'w-xiuzhen/xiuzhen-shaolin-rank1': 215, // 玄慈（原 180；少林方丈，天龍角色）
 });
 
+// v94 新階梯的八位「四絕頂／T9」：對外公開，供測試、UI 與後續 fanren 內容共用。
+// 注意這八位是覆蓋既有 proto 的等級（不是新角色）；L459 以上屬凡修三境（結丹／元嬰／化神）。
+export const FANREN_TOP_LEVELS = Object.freeze({
+  'capital/amaterasu': 920,
+  'w-xiuzhen/shakyamuni': 910,
+  'w-pili/qitiandi-true': 900,
+  'capital/lachesis': 890,
+  'w-xiake/xiaoyaozi': 475,
+  'w-xiake/huang-shang': 468,
+  'w-xiuzhen/dugu-qiubai': 464,
+  'w-jianghu/tong-guan': 460,
+});
+
 // 設計表提到、但目前世界內容沒有對應 NPC 的名字（不憑空建立；回報時列出）。
 // 這些名字在 core/content 無可調整的 proto；其中阿紫只有模擬玩家 sim/xingxiu-m2，不列入 NPC 重構。
 export const ABSENT_TARGETS = Object.freeze([
@@ -203,7 +216,7 @@ export const NEW_SKILLS = Object.freeze({
 export const NEW_LEGENDS = Object.freeze({
   'w-xiake/huang-shang': {
     zone: 'w-xiake', key: 'huang-shang', room: 'w-xiake/peach-cave',
-    name: '黃裳', title: '九陰真經作者・大內文官', gender: 'male', level: 437,
+    name: '黃裳', title: '九陰真經作者・大內文官', gender: 'male', level: 468,
     ids: ['huang shang', 'huangshang', '黃裳', '九陰真經', '黃裳真人', '九陰祖師'],
     flags: ['spar'],
     desc: '北宋徽宗朝的大內文官，奉旨雕版校刊《道藏》五千四百八十一卷，於其中遍覽天下道門武學，無師自通而悟出《九陰真經》全本。後因明教方臘之亂，滿門盡遭屠戮，他孤身尋仇、閉關四十餘年，將仇家武學盡數破解並融會成經；出關時仇人已老死殆盡，只餘一部《九陰真經》藏於桃花島石洞深處。他一身青布文士袍，指節卻有練爪留下的薄繭，目光洞徹陰陽，談吐間盡是道藏義理。',
@@ -215,9 +228,9 @@ export const NEW_LEGENDS = Object.freeze({
       { item: 'common/comet-core', chance: 0.5 },
     ],
     skills: {
-      force: 437, unarmed: 437, parry: 437, dodge: 437, literate: 100,
-      'jiuyin-zhenjing': 437, 'cuixin-zhang': 437,
-      'jiuyin-baiguzhao': 437, 'luoxuan-jiuying': 437,
+      force: 468, unarmed: 468, parry: 468, dodge: 468, literate: 100,
+      'jiuyin-zhenjing': 468, 'cuixin-zhang': 468,
+      'jiuyin-baiguzhao': 468, 'luoxuan-jiuying': 468,
     },
     enable: {
       force: 'jiuyin-zhenjing', unarmed: 'jiuyin-baiguzhao',
@@ -254,7 +267,7 @@ export const NEW_LEGENDS = Object.freeze({
   },
   'w-jianghu/tong-guan': {
     zone: 'w-jianghu', key: 'tong-guan', room: 'w-jianghu/cliff-top',
-    name: '童貫', title: '北宋六賊・媼相', gender: 'male', level: 427,
+    name: '童貫', title: '北宋六賊・媼相', gender: 'male', level: 460,
     ids: ['tong guan', 'tongguan', '童貫', '童太師', '媼相', '童樞密'],
     flags: ['spar'],
     desc: '北宋權宦，人稱「媼相」，官至樞密使、太師，掌兵權二十餘年。身形高大、面白無鬚，眉宇間卻有沙場征戰的悍氣；一手辟邪劍法與葵花身法已至化境，繡花針藏於袖中，出手時只見寒星一閃便封人穴道。他借皇命網羅江湖秘籍，妄想練成葵花寶典所載的長生不滅；此刻盤踞黑木崖繡閣，靜待八方高手送上門來。',
@@ -266,8 +279,8 @@ export const NEW_LEGENDS = Object.freeze({
       { item: 'common/comet-core', chance: 0.5 },
     ],
     skills: {
-      force: 427, sword: 427, unarmed: 427, parry: 427, dodge: 427,
-      'xixing-dafa': 427, 'bixie-jianfa': 427, 'kuihua-shenfa': 427, 'xiuhua-zhen': 427,
+      force: 460, sword: 460, unarmed: 460, parry: 460, dodge: 460,
+      'xixing-dafa': 460, 'bixie-jianfa': 460, 'kuihua-shenfa': 460, 'xiuhua-zhen': 460,
     },
     enable: {
       force: 'xixing-dafa', sword: 'bixie-jianfa', parry: 'bixie-jianfa',
@@ -304,13 +317,13 @@ export const NEW_LEGENDS = Object.freeze({
   },
   'w-pili/qitiandi-true': {
     zone: 'w-pili', key: 'qitiandi-true', room: 'w-pili/end-wilds',
-    name: '棄天帝本體', title: '六天之界毀滅之神・本體', gender: 'male', level: 457,
+    name: '棄天帝本體', title: '六天之界毀滅之神・本體', gender: 'male', level: 900,
     ids: ['qitiandi true', 'qitiandi-true', '棄天帝本體', '棄天帝真身', '六天之界', '毀滅之神本體'],
     flags: ['boss', 'aggressive', 'spar'],
     desc: '六天之界深處的真正本體，並非降臨神州的神性化身。祂白衣黑翼、金冠垂光，周身環繞著足以令星辰熄滅的毀滅神威；神州磐隱神宮的化身不過是祂投向人間的一縷神念，而此處天荒之境盡頭，才是六天毀滅之神親臨的真相。祂俯視人間，無喜無悲，只道萬物終歸虛無。',
     poem: ['六天之上神光冷，', '一念人間萬劫灰。'],
     copyFrom: 'w-pili/qitiandi',
-    skills: { unarmed: 457, spells: 457, force: 457, dodge: 440, parry: 450, 'yidu-moyan': 457, 'zhuhuang-baodian': 457 },
+    skills: { unarmed: 900, spells: 900, force: 900, dodge: 900, parry: 900, 'yidu-moyan': 900, 'zhuhuang-baodian': 900 },
     enable: { spells: 'yidu-moyan', parry: 'yidu-moyan', force: 'zhuhuang-baodian' },
     flagsCopy: true,
     drops: [
@@ -426,7 +439,7 @@ export function installLevelRebalance(zones, skills = {}) {
       if (Array.isArray(proto.flags)) proto.flags = proto.flags.filter((f) => f !== 'nokill');
     }
   }
-  // 最終保險：全服不得有 >459；模擬玩家不列入（sim 由 daemon 管理，本來也不會超過）。
+  // 最終保險：全服不得有 >1110；模擬玩家不列入（sim 由 daemon 管理，本來也不會超過）。
   for (const zone of Object.values(zones)) {
     if (!zone || typeof zone !== 'object' || !zone.npcs || zone.id === 'sim') continue;
     for (const proto of Object.values(zone.npcs)) {
@@ -458,8 +471,8 @@ export function installLevelRebalance(zones, skills = {}) {
 
 // 依 name 查目標（給人看／測試用；真正套用一律以 protoId 精準對應，避免同名誤調）。
 export const LEVEL_TARGETS_BY_NAME = Object.freeze({
-  '天照帝': 459, '釋迦牟尼': 458, '棄天帝本體': 457, '拉克西絲': 457, '逍遙子': 456,
-  '阿特洛玻絲': 445, '克羅索': 445, '黃裳': 437, '獨孤求敗': 432, '童貫': 427,
+  '天照帝': 920, '釋迦牟尼': 910, '棄天帝本體': 900, '拉克西絲': 890, '逍遙子': 475,
+  '阿特洛玻絲': 445, '克羅索': 445, '黃裳': 468, '獨孤求敗': 464, '童貫': 460,
   '掃地僧': 425, '無忌天子': 420, '一頁書': 415, '素還真': 410,
   '棄天帝神州化身': 405, '棄天帝（神州化身）': 405, '棄天帝': 405,
   '佛劍分說': 400, '劍子仙跡': 400, '疏樓龍宿': 400, '蒼': 405, '風之痕': 405,

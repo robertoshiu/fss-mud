@@ -2,6 +2,9 @@
 
 import { Npc, Player, Item } from '../entity.js';
 import { fill, pronoun, span, markMoves, resolveSpans, WEAPON_COLOR } from '../text.js';
+import {
+  FANREN_LEVEL_CAP, fanrenRealmOf, fanrenStageOf, fanrenRealmGap, fanrenLevelGap,
+} from '../fanren-realms.js';
 
 // 閃避與招架判定的權重（0.5 讓命中率約五到六成，戰鬥節奏較快）
 const DEFENSE = 0.5;
@@ -12,10 +15,101 @@ const CAP_PER_LEVEL = 0.03;
 const CAP_MIN = 0.05;
 const CAP_MAX = 0.95;
 
+// v94：凡修大境界（結丹 459–665／元嬰 666–986／化神 987–1110）戰鬥壓制。
+// 同大境界只看 clamp 後的等級差（±45）；跨大境界再乘大境界壓制係數。
+// 係數上下界 0.25–2.2，避免高階一擊爆表或雙方互打變成 0/Infinity。
+export const LEVEL_DIFF_CLAMP = 45;
+export const LEVEL_FACTOR_MIN = 0.25;
+export const LEVEL_FACTOR_MAX = 2.2;
+export const LEVEL_DIFF_SLOPE = 0.35;
+// 單次傷害的硬上限：避免外部呼叫 receiveDamage 傳入 Infinity／天文數字造成負值或溢位。
+export const MAX_HIT_DAMAGE = 1_000_000_000;
+
 // 有效屬性（玩家依境界加成；NPC 維持基礎值；假物件退回 attrs）
 const attrOf = (l, k) => (typeof l?.attr === 'function' ? l.attr(k) : (l?.attrs?.[k] ?? 20));
 
+// 把 living／proto／等級數字統一成有限等級；非數字退回 1，避免 NaN 傳入戰鬥公式。
+function _levelOf(x) {
+  const direct = typeof x === 'number' ? x : Number(x?.level);
+  if (Number.isFinite(direct)) return Math.max(1, Math.round(direct));
+  // 玩家沒有獨立的 level 欄位，實戰等級同 S.power（主要武功有效等級 ÷ 1.5）。
+  const power = Number(x?.world?.d?.skills?.power?.(x));
+  return Number.isFinite(power) ? Math.max(1, Math.round(power)) : 1;
+}
+
+// 對外公開：目前等級在凡修三境的那一境、哪個小階段。
+export function levelInfo(level) {
+  const L = _levelOf(level);
+  const realm = fanrenRealmOf(L);
+  return {
+    level: L,
+    realm: realm.id,
+    realmName: realm.name,
+    name: realm.name,
+    stage: fanrenStageOf(L),
+    min: realm.min,
+    max: realm.max,
+    suppress: realm.suppress || 1,
+    cap: FANREN_LEVEL_CAP,
+  };
+}
+
+// 未經大境界修正的原始等級差（clamp ±45）；供 UI／測試對照。
+export function rawLevelGap(aLevel, bLevel) {
+  const a = _levelOf(aLevel);
+  const b = _levelOf(bLevel);
+  return Math.max(-LEVEL_DIFF_CLAMP, Math.min(LEVEL_DIFF_CLAMP, Math.round(a - b)));
+}
+
+// 完整等級差：同大境界為 clamp 後的 ±45；跨大境界由 fanrenLevelGap 再加權重，
+// 讓「差 500 級」仍被限制在有限範圍（約 ±174.6），而不是無限放大。
+export function levelGap(aLevel, bLevel) {
+  return fanrenLevelGap(_levelOf(aLevel), _levelOf(bLevel));
+}
+
+// 大境界壓制係數：高境界打低境界 >1（元嬰 1.42、化神 1.72；跨兩境平方），
+// 低打高為倒數。L1–458 的 legacy 境界不參與此倍率，維持既有戰鬥手感。
+export function realmSuppression(aLevel, bLevel) {
+  const a = _levelOf(aLevel);
+  const b = _levelOf(bLevel);
+  const gap = fanrenRealmGap(a, b);
+  if (!gap) return 1;
+  const higherLevel = gap > 0 ? a : b;
+  if (higherLevel < 459) return 1;
+  const higher = fanrenRealmOf(higherLevel);
+  const base = Number(higher.suppress) || 1.2;
+  const factor = Math.pow(base, Math.abs(gap));
+  return Number.isFinite(factor) ? (gap > 0 ? factor : 1 / factor) : 1;
+}
+
+// 最終傷害係數：同階等級差（±35%）× 大境界壓制，整體夾在 0.25–2.2。
+// 對 L1–458 雙方（既有江湖／新地圖前期）一律回 1，不擾動舊有戰鬥公式與測試。
+export function levelFactor(a, b) {
+  const aLevel = _levelOf(a);
+  const bLevel = _levelOf(b);
+  if (Math.max(aLevel, bLevel) < 459) return 1;
+  const rawGap = rawLevelGap(aLevel, bLevel);
+  const sameRealm = 1 + (rawGap / LEVEL_DIFF_CLAMP) * LEVEL_DIFF_SLOPE;
+  const withRealm = sameRealm * realmSuppression(aLevel, bLevel);
+  if (!Number.isFinite(withRealm)) return 1;
+  return Math.max(LEVEL_FACTOR_MIN, Math.min(LEVEL_FACTOR_MAX, withRealm));
+}
+
+// attack() 使用的公開別名；接受 Living／proto／等級數字。
+export function damageFactor(a, b) {
+  return levelFactor(a, b);
+}
+
 export default {
+  LEVEL_DIFF_CLAMP,
+  MAX_HIT_DAMAGE,
+  levelInfo,
+  levelGap,
+  rawLevelGap,
+  realmSuppression,
+  levelFactor,
+  damageFactor,
+
   init(world) {
     this.world = world;
   },
@@ -500,6 +594,8 @@ export default {
     const sp = opts.skill !== undefined ? opts.skill : S.pick(a, cat);
     const atkBoost = S.forceBoost(a, sp);
     const ap = this.attackPower(a, cat);
+    // v94：凡修大境界戰鬥壓制（L459+ 才生效；L1–458 維持 1）。
+    const lvFactor = damageFactor(a, t);
     // 輕功、招架同時激發多門時成功率加總；由哪一門應對依各門成功率高低抽出（神功的發動也看這一門）
     const dodge = this.defenseChance(a, t, 'dodge', ap, atkBoost);
     const parry = this.defenseChance(a, t, 'parry', ap, atkBoost);
@@ -511,7 +607,7 @@ export default {
     const tpl = opts.tpl || S.attackAction(a, cat, sp);
     // 斗轉星移（防守方激發在輕功）：閃開對方的絕招，並用對方那一招的五成力道反擊回去（反彈的是對方的招式，不是自己的）
     if (opts.special && this.procs(t, 'dodge', 'douzhuan-xingyi')) {
-      const would = this.mitigate(this.baseDamage(a, cat) * (opts.mult || 1) * (0.7 + rng.random() * 0.6), t);
+      const would = this.mitigate(this.baseDamage(a, cat) * (opts.mult || 1) * (0.7 + rng.random() * 0.6) * lvFactor, t);
       const back = Math.max(1, Math.round(would * 0.5));
       const move = typeof opts.special === 'string' ? `【${opts.special}】` : '這一招';
       this.msg(room, `${tpl}{HIC}但$n身形一轉，使出「斗轉星移」，$N的${move}落了空，反被原式奉還，五成力道打回$N自己身上！{NOR}`, a, t, vars, { dmg: back });
@@ -548,6 +644,8 @@ export default {
     const crit = critChance > 0 ? rng.chance(Math.min(0.9, critChance)) : false;
     const critFactor = crit ? 2 * (a.isPlayer ? (w.d.jobtree?.critMult?.(a) || 1) : 1) : 1;
     let dmg = this.mitigate(base * (opts.mult || 1) * critFactor * (0.7 + rng.random() * 0.6), t, I?.bonus(a, 'pierce') || 0);
+    // 套用等級／大境界係數後再進護符、防禦、乾坤大挪移等減傷；保持至少 1 點。
+    dmg = Math.max(1, Math.round(dmg * lvFactor));
     const ward = I?.bonus(t, 'ward') || 0;
     if (ward) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(40, ward) / 100)));
     if (t.guard > 0) dmg = Math.max(1, Math.round(dmg / 2));
@@ -610,6 +708,12 @@ export default {
   receiveDamage(t, dmg, a, opts = {}) {
     if (this.world.d.jobtree && t.isPlayer) dmg = this.world.d.jobtree.reduceDamage(t, dmg, a);
     if (this.world.d.formation) dmg = this.world.d.formation.reduceDamage(t, dmg, a);
+    // v94：所有入口的傷害先夾成有限整數；上限兼顧 1110 級 NPC 的氣血與超額擊殺，
+    // 但不讓非法值（NaN／Infinity／負數）把 hp 變成 Infinity 或回血。
+    let incoming = Number(dmg);
+    if (!Number.isFinite(incoming) || incoming <= 0) incoming = 1;
+    const hitCap = Math.min(MAX_HIT_DAMAGE, Math.max(1_000_000, (Number(t.maxHp) || 1) * 1000));
+    dmg = Math.max(1, Math.min(hitCap, Math.round(incoming)));
     // 法提瑪共鳴代償防禦：玩家在 MH 上、已蓄勢 guard，且這一擊本來會令氣血歸零時，
     // 由光盾承傷並保留 1 點氣血＋回復部分氣血（mecha.triggerGuard 會消耗共鳴與冷卻）。
     if (t.isPlayer && t.mech && t.hp - dmg <= 0 && this.world.d.mecha?.armedResonance?.(t, 'guard')) {

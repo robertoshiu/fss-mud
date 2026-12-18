@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, newChar, goto } from './helpers.js';
+import { FAMILIES } from '../core/realms.js';
 
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 
@@ -14,7 +15,7 @@ async function hero(w, lv = 90) {
 
 test('全部師父（含二階掌門）都沒有 nokill；可以動手、可以擊殺', async () => {
   const w = makeWorld();
-  const masters = [...w.protos.values()].filter((p) => p.master && !p.master.public);
+  const masters = [...w.protos.values()].filter((p) => p.master && !p.master.public && FAMILIES[p.master.family]?.world !== '凡人修仙・人界篇');
   // sects78 擴充後為 78 派 ×（rank1＋rank2）＝156 位；以實際門派數動態核對，不再硬寫 112。
   const famCount = new Set(masters.map((m) => m.master.family)).size;
   assert.equal(famCount, 78, '78 個可拜師門派');

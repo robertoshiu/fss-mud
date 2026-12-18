@@ -1,26 +1,27 @@
-// v65：原作戰力重構（等級上限 459、九階戰力表、天龍八部全面升階、T8 黃裳／童貫、棄天帝本體）。
+// v65：原作戰力重構（v94 等級上限 1110、四絕頂 T9、天龍八部全面升階、黃裳／童貫、棄天帝本體）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, newChar, goto } from './helpers.js';
 import {
-  LEVEL_CAP, LEVEL_OVERRIDES, TIANLONG_CAST, ABSENT_TARGETS,
+  LEVEL_CAP, LEVEL_OVERRIDES, FANREN_TOP_LEVELS, TIANLONG_CAST, ABSENT_TARGETS,
   NEW_LEGENDS, NEW_SKILLS, installLevelRebalance,
 } from '../core/content/level-rebalance.js';
+import { FANREN_LEVEL_CAP } from '../core/fanren-realms.js';
 
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 
 // 設計書九階戰力表的明列目標（全部以 protoId 精準對應，避免同名誤調）。
 const KEY_LEVELS = {
-  'capital/amaterasu': 459, // 天照帝
-  'w-xiuzhen/shakyamuni': 458, // 釋迦牟尼
-  'w-pili/qitiandi-true': 457, // 棄天帝本體
-  'capital/lachesis': 457, // 拉克西絲
-  'w-xiake/xiaoyaozi': 456, // 逍遙子
+  'capital/amaterasu': 920, // 天照帝
+  'w-xiuzhen/shakyamuni': 910, // 釋迦牟尼
+  'w-pili/qitiandi-true': 900, // 棄天帝本體
+  'capital/lachesis': 890, // 拉克西絲
+  'w-xiake/xiaoyaozi': 475, // 逍遙子
   'capital/atropos': 445,
   'capital/clotho': 445,
-  'w-xiake/huang-shang': 437, // 黃裳
-  'w-xiuzhen/dugu-qiubai': 432,
-  'w-jianghu/tong-guan': 427, // 童貫
+  'w-xiake/huang-shang': 468, // 黃裳
+  'w-xiuzhen/dugu-qiubai': 464,
+  'w-jianghu/tong-guan': 460, // 童貫
   'w-xiuzhen/sweeping-monk': 425,
   'w-pili/wuji-tianzi': 420,
   'w-pili/yiyeshu': 415,
@@ -137,31 +138,38 @@ function reachable(w, from, to) {
   return false;
 }
 
-test('等級上限 459：validate 乾淨、無 NPC >459、最高為天照帝、300 級不再擠 19 人', () => {
+test('等級上限 1110：validate 乾淨、無 NPC >1110、四絕頂 T9 位於 460–920、300 級不再擠 19 人', () => {
   const w = makeWorld();
   assert.deepEqual(w.validate(), [], 'world.validate() 乾淨');
-  assert.equal(LEVEL_CAP, 459);
+  assert.equal(LEVEL_CAP, 1110);
+  assert.equal(FANREN_LEVEL_CAP, 1110);
   const npcs = [...w.protos.values()].filter((p) => p.kind === 'npc');
   const levels = npcs.map((p) => p.level || 0);
   const max = Math.max(...levels);
-  assert.equal(max, 459, '全服最高 459');
-  assert.equal(w.protos.get('capital/amaterasu').level, 459, '天照帝 459');
-  assert.ok(!levels.some((l) => l > 459), '無任何 NPC >459');
+  assert.ok(max >= 920 && max <= 1110, `全服最高應落在 T9／fanren 新階梯（實際 ${max}）`);
+  assert.equal(w.protos.get('capital/amaterasu').level, 920, '天照帝 920');
+  assert.ok(!levels.some((l) => l > 1110), '無任何 NPC >1110');
 
-  // 九階／八階表：T9 6 位 + T8 群至少 30 位 ≥400。
+  // 四絕頂 T9 八位：全部超過舊凡人上限 459，且不超過 1110。
+  assert.equal(Object.keys(FANREN_TOP_LEVELS).length, 8, '四絕頂八位');
+  for (const [id, level] of Object.entries(FANREN_TOP_LEVELS)) {
+    assert.equal(w.protos.get(id)?.level, level, `${id} T9 等級 ${level}`);
+    assert.ok(level > 459 && level <= 1110, `${id} 位在凡修階梯`);
+  }
+  // T8 群仍至少 30 位 ≥400。
   const t8plus = npcs.filter((p) => (p.level || 0) >= 400);
   assert.ok(t8plus.length >= 30, `T8+ 至少 30 位（實際 ${t8plus.length}）`);
-  assert.equal(w.protos.get('w-pili/qitiandi-true').level, 457);
-  assert.equal(w.protos.get('w-xiuzhen/shakyamuni').level, 458);
-  assert.equal(w.protos.get('w-xiake/huang-shang').level, 437);
-  assert.equal(w.protos.get('w-jianghu/tong-guan').level, 427);
+  assert.equal(w.protos.get('w-pili/qitiandi-true').level, 900);
+  assert.equal(w.protos.get('w-xiuzhen/shakyamuni').level, 910);
+  assert.equal(w.protos.get('w-xiake/huang-shang').level, 468);
+  assert.equal(w.protos.get('w-jianghu/tong-guan').level, 460);
 
   // 原本 20 位 300 級大多移出；現在恰好 300 級的應遠少於 19（模擬玩家不列入）。
   const at300 = npcs.filter((p) => p.level === 300).map((p) => p.id);
   assert.ok(at300.length <= 12, `300 級不再 19 人擠在同一級（實際 ${at300.length}：${at300.join(', ')}）`);
   assert.ok(npcs.filter((p) => p.level >= 300).length >= 60, '300 級以上形成合理梯度');
 
-  // 全表以 protoId 逐項核對；同時確認 LEVEL_OVERRIDES 與世界一致且沒有 >459。
+  // 全表以 protoId 逐項核對；同時確認 LEVEL_OVERRIDES 與世界一致且沒有 >1110。
   for (const [id, level] of Object.entries(KEY_LEVELS)) {
     const p = w.protos.get(id);
     assert.ok(p, `${id} 存在`);
@@ -171,10 +179,10 @@ test('等級上限 459：validate 乾淨、無 NPC >459、最高為天照帝、3
     const p = w.protos.get(id);
     assert.ok(p, `LEVEL_OVERRIDES ${id} 必須對應存在 NPC`);
     assert.equal(p.level, level, `${id} 套用等級`);
-    assert.ok(level <= 459, `${id} 不超過 459`);
+    assert.ok(level <= 1110, `${id} 不超過 1110`);
   }
   // 關鍵人物實際戰鬥力（NPC 的 S.power 取 level）。
-  for (const [id, level] of [['w-pili/cang', 405], ['w-xiake/xiaoyaozi', 456], ['w-xiuzhen/sweeping-monk', 425], ['w-fengyun/xiongba', 300]]) {
+  for (const [id, level] of [['w-pili/cang', 405], ['w-xiake/xiaoyaozi', 475], ['w-xiuzhen/sweeping-monk', 425], ['w-fengyun/xiongba', 300]]) {
     assert.equal(w.d.skills.power(w.protos.get(id)), level, `${id} 實戰等級`);
   }
   assert.equal(w.protos.get('w-pili/qitiandi').title, '毀滅之神・神州化身', '原 qitiandi 標明神州化身');
@@ -188,9 +196,9 @@ test('原作人物目標等級（30+ 位關鍵人物）：九階、五絕、天�
   };
   // 至少覆蓋 30 位關鍵人物（含 T9/T8 全部與五絕、天龍主要角色）。
   const KEY30 = [
-    ['capital/amaterasu', 459], ['w-xiuzhen/shakyamuni', 458], ['w-pili/qitiandi-true', 457],
-    ['capital/lachesis', 457], ['w-xiake/xiaoyaozi', 456], ['capital/atropos', 445], ['capital/clotho', 445],
-    ['w-xiake/huang-shang', 437], ['w-xiuzhen/dugu-qiubai', 432], ['w-jianghu/tong-guan', 427],
+    ['capital/amaterasu', 920], ['w-xiuzhen/shakyamuni', 910], ['w-pili/qitiandi-true', 900],
+    ['capital/lachesis', 890], ['w-xiake/xiaoyaozi', 475], ['capital/atropos', 445], ['capital/clotho', 445],
+    ['w-xiake/huang-shang', 468], ['w-xiuzhen/dugu-qiubai', 464], ['w-jianghu/tong-guan', 460],
     ['w-xiuzhen/sweeping-monk', 425], ['w-pili/wuji-tianzi', 420], ['w-pili/yiyeshu', 415],
     ['w-pili/su-huanzhen', 410], ['w-pili/qitiandi', 405], ['w-pili/cang', 405], ['w-pili/fengzhihen', 405],
     ['w-pili/yiqiunian', 404], ['w-pili/daozun', 403], ['w-pili/laofo', 402], ['w-pili/shengfuzi', 401],
@@ -227,15 +235,15 @@ test('原作人物目標等級（30+ 位關鍵人物）：九階、五絕、天�
   check(KEY30);
 
   // 師徒／同門不倒掛：
-  assert.ok(lv('w-xiake/xiaoyaozi') > lv('w-xiake/wuyazi'), '逍遙子 456 > 無崖子 375');
+  assert.ok(lv('w-xiake/xiaoyaozi') > lv('w-xiake/wuyazi'), '逍遙子 475 > 無崖子 375');
   assert.ok(lv('w-xiake/wuyazi') > lv('w-xiake/xu-zhu'), '無崖子 375 > 虛竹 340');
   assert.ok(lv('w-xiake/wuyazi') > lv('w-xiake/tianshan-tonglao'), '無崖子 375 > 天山童姥 342');
   assert.ok(lv('w-xiake/wuyazi') > lv('w-xiake/li-qiushui'), '無崖子 375 > 李秋水 310');
   assert.ok(lv('w-xiuzhen/wang-chongyang') > lv('w-xiake/zhou-botong'), '王重陽 380 > 周伯通 342');
   assert.ok(lv('w-xiuzhen/wang-chongyang') > lv('w-xiake/qiu-chuji'), '王重陽 380 > 丘處機 230');
   assert.ok(lv('w-xiuzhen/zhang-sanfeng') > lv('w-xiake/zhang-wuji'), '張三豐 385 > 張無忌 342');
-  assert.ok(lv('w-xiuzhen/dugu-qiubai') > lv('w-xiake/yang-guo'), '獨孤求敗 432 > 楊過 340');
-  assert.ok(lv('w-xiuzhen/dugu-qiubai') > lv('w-jianghu/feng-qingyang'), '獨孤求敗 432 > 風清揚 348');
+  assert.ok(lv('w-xiuzhen/dugu-qiubai') > lv('w-xiake/yang-guo'), '獨孤求敗 464 > 楊過 340');
+  assert.ok(lv('w-xiuzhen/dugu-qiubai') > lv('w-jianghu/feng-qingyang'), '獨孤求敗 464 > 風清揚 348');
   assert.ok(lv('w-xiuzhen/sweeping-monk') > lv('w-xiake/murong-bo'), '掃地僧 425 > 慕容博 335');
   assert.ok(lv('w-xiuzhen/sweeping-monk') > lv('w-xiake/xiao-yuanshan'), '掃地僧 425 > 蕭遠山 335');
   assert.ok(lv('w-xiuzhen/sweeping-monk') > lv('w-xiake/jiumozhi'), '掃地僧 425 > 鳩摩智 325');
@@ -298,12 +306,12 @@ test('天龍八部現有角色全面升階（原等級 → 新等級），天龍
   assert.ok(ABSENT_TARGETS.includes('游坦之') && ABSENT_TARGETS.includes('任我行'), '缺漏名字有記錄');
 });
 
-test('T8 黃裳 L437：桃花島石洞、九陰全本與新技能、詩號裝備、可 ask／切磋／擊殺', async () => {
+test('T8 黃裳 L468：桃花島石洞、九陰全本與新技能、詩號裝備、可 ask／切磋／擊殺', async () => {
   const w = makeWorld();
   const h = w.protos.get('w-xiake/huang-shang');
   assert.ok(h, '黃裳 proto 存在');
   assert.equal(h.name, '黃裳');
-  assert.equal(h.level, 437);
+  assert.equal(h.level, 468);
   assert.ok(h.flags.includes('spar'), '黃裳可切磋');
   assert.ok(!h.flags.includes('aggressive'), '黃裳不主動出手');
   assert.ok(Array.isArray(h.poem) && h.poem.length >= 2, '有詩號');
@@ -315,14 +323,14 @@ test('T8 黃裳 L437：桃花島石洞、九陰全本與新技能、詩號裝備
   assert.ok(room, '桃花島石洞存在');
   const living = room.livings().find((l) => l.protoId === 'w-xiake/huang-shang');
   assert.ok(living, '黃裳在桃花島石洞生成');
-  assert.equal(living.level, 437);
+  assert.equal(living.level, 468);
   assert.ok(reachable(w, 'w-xiake/entry', 'w-xiake/peach-cave'), '黃裳所在地可到達');
   // 技能：九陰真經全本心法／摧心掌／九陰白骨爪／螺旋九影；新技能有定義且可用。
   for (const id of ['jiuyin-zhenjing', 'cuixin-zhang', 'jiuyin-baiguzhao', 'luoxuan-jiuying']) {
     assert.ok(h.skills[id] > 0, `黃裳會 ${id}`);
     assert.ok(w.d.skills.def(id), `${id} 定義存在`);
   }
-  assert.equal(h.skills['jiuyin-zhenjing'], 437);
+  assert.equal(h.skills['jiuyin-zhenjing'], 468);
   assert.equal(w.d.skills.name('jiuyin-baiguzhao'), '九陰白骨爪');
   assert.equal(w.d.skills.name('luoxuan-jiuying'), '螺旋九影');
   assert.ok(NEW_SKILLS['jiuyin-baiguzhao'] && NEW_SKILLS['luoxuan-jiuying']);
@@ -345,7 +353,7 @@ test('T8 黃裳 L437：桃花島石洞、九陰全本與新技能、詩號裝備
   const c = await newChar(w, 'huangprobe', '問劍');
   const p = c.player;
   goto(w, p, 'w-xiake/peach-cave');
-  assert.match(strip(await c.cmd('look 黃裳')), /等級 437/);
+  assert.match(strip(await c.cmd('look 黃裳')), /等級 468/);
   const ask = strip(await c.cmd('ask 黃裳 about 九陰真經'));
   assert.match(ask, /九陰真經/, 'ask 黃裳 about 九陰真經 有回答');
   assert.match(strip(await c.cmd('ask 黃裳 about 道藏')), /道藏|校刊/, '師門以外問答');
@@ -357,12 +365,12 @@ test('T8 黃裳 L437：桃花島石洞、九陰全本與新技能、詩號裝備
   assert.deepEqual(w.validate(), [], '互動後世界仍乾淨');
 });
 
-test('T8 童貫 L427：黑木崖繡閣、辟邪劍法／葵花身法／繡花針、詩號裝備、可 ask／切磋／擊殺', async () => {
+test('T8 童貫 L460：黑木崖繡閣、辟邪劍法／葵花身法／繡花針、詩號裝備、可 ask／切磋／擊殺', async () => {
   const w = makeWorld();
   const t = w.protos.get('w-jianghu/tong-guan');
   assert.ok(t, '童貫 proto 存在');
   assert.equal(t.name, '童貫');
-  assert.equal(t.level, 427);
+  assert.equal(t.level, 460);
   assert.ok(t.flags.includes('spar'));
   assert.ok(!t.flags.includes('aggressive'));
   assert.ok(Array.isArray(t.poem) && t.poem.length >= 2, '有詩號');
@@ -370,7 +378,7 @@ test('T8 童貫 L427：黑木崖繡閣、辟邪劍法／葵花身法／繡花針
   const room = w.room('w-jianghu/cliff-top');
   const living = room.livings().find((l) => l.protoId === 'w-jianghu/tong-guan');
   assert.ok(living, '童貫在黑木崖繡閣生成');
-  assert.equal(living.level, 427);
+  assert.equal(living.level, 460);
   assert.ok(reachable(w, 'w-jianghu/entry', 'w-jianghu/cliff-top'), '童貫所在地可到達');
   for (const id of ['bixie-jianfa', 'kuihua-shenfa', 'xiuhua-zhen']) {
     assert.ok(t.skills[id] > 0, `童貫會 ${id}`);
@@ -393,7 +401,7 @@ test('T8 童貫 L427：黑木崖繡閣、辟邪劍法／葵花身法／繡花針
   const c = await newChar(w, 'tongprobe', '問劍');
   const p = c.player;
   goto(w, p, 'w-jianghu/cliff-top');
-  assert.match(strip(await c.cmd('look 童貫')), /等級 427/);
+  assert.match(strip(await c.cmd('look 童貫')), /等級 460/);
   assert.match(strip(await c.cmd('ask 童貫 about 辟邪劍法')), /辟邪劍法/, 'ask 童貫 about 辟邪劍法 有回答');
   assert.match(strip(await c.cmd('ask 童貫 about 葵花寶典')), /葵花/, 'ask 童貫 about 葵花寶典');
   assert.equal(w.d.combat.canAttack(p, living, 'kill'), null, '童貫可被擊殺（非 nokill）');
@@ -404,13 +412,13 @@ test('T8 童貫 L427：黑木崖繡閣、辟邪劍法／葵花身法／繡花針
   assert.deepEqual(w.validate(), [], '互動後世界仍乾淨');
 });
 
-test('棄天帝本體 L457 與神州化身 L405 並存；installer 可重複呼叫不重複生怪／不重複縮放', () => {
+test('棄天帝本體 L900 與神州化身 L405 並存；installer 可重複呼叫不重複生怪／不重複縮放', () => {
   const w = makeWorld();
   const trueBody = w.protos.get('w-pili/qitiandi-true');
   const avatar = w.protos.get('w-pili/qitiandi');
   assert.ok(trueBody && avatar, '本體與化身都存在');
   assert.equal(trueBody.name, '棄天帝本體');
-  assert.equal(trueBody.level, 457);
+  assert.equal(trueBody.level, 900);
   assert.equal(avatar.name, '棄天帝');
   assert.equal(avatar.level, 405);
   assert.match(avatar.title, /神州化身/);

@@ -42,7 +42,7 @@ test('新增 420 件手套／靴子／配飾：84 團各 2 護手、2 靴、1 �
   const newIds = new Set(gearIds);
   const oldNames = new Set([...w.protos.values()].filter((p) => p.kind === 'item' && !newIds.has(p.id)).map((p) => p.name));
   for (const n of newNames) assert.ok(!oldNames.has(n), `新裝備 ${n} 不與既有物品撞名`);
-  for (const s of SIM_SECTS) {
+  for (const s of SIM_SECTS.filter((x) => x.zone !== 'w-fanren-human')) {
     const g = SIM_GEAR[s.id];
     assert.ok(g, `${s.id} 有 SIM_GEAR`);
     assert.equal(g.hands.length, 2, `${s.id} 兩雙護手`);
@@ -54,7 +54,7 @@ test('新增 420 件手套／靴子／配飾：84 團各 2 護手、2 靴、1 �
 
 test('84 團 168 名模擬玩家都穿手套、靴子、配飾（同團甲乙不同），陣亡可從屍體撿到', async () => {
   const w = makeWorld();
-  const sims = w.d.sim.all();
+  const sims = w.d.sim.all().filter((x) => x.room().zone !== 'w-fanren-human');
   assert.equal(sims.length, 168);
   for (const s of sims) {
     assert.ok(s.equip.body, `${s.name} 有身體防具`);
@@ -62,7 +62,7 @@ test('84 團 168 名模擬玩家都穿手套、靴子、配飾（同團甲乙不
     assert.ok(s.equip.feet, `${s.name} 有靴子`);
     assert.ok(s.equip.accessory, `${s.name} 有配飾`);
   }
-  for (const group of SIM_SECTS) {
+  for (const group of SIM_SECTS.filter((x) => x.zone !== 'w-fanren-human')) {
     const members = sims.filter((s) => s.sim.sect === group.id);
     assert.equal(members.length, 2, `${group.id} 兩名都在`);
     const g = SIM_GEAR[group.id];

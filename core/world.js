@@ -4,10 +4,13 @@ import { Room, Item, Npc, Living, Player } from './entity.js';
 import { makeRng } from './rng.js';
 import { MAIN } from './content/quests.js';
 import { FAMILIES } from './realms.js';
+import { FANREN_LEVEL_CAP } from './fanren-realms.js';
 
 export const PULSE_MS = 250;
 const PULSES_PER_HB = 8; // 2 秒
 const PULSES_PER_MIN = 240;
+// v94：全服模擬玩家固定 222 位；啟動與 validate 都據此驗收。
+export const EXPECTED_SIM_PLAYERS = 222;
 
 export class World {
   constructor({ storage, seed, config = {}, logger } = {}) {
@@ -50,7 +53,7 @@ export class World {
   load(content) {
     this.content = content;
     for (const z of content.zones) {
-      this.zones.set(z.id, { id: z.id, name: z.name, reset: z.reset || 600, nextReset: 0, rooms: [], world: z.world || null, story: z.story || null, stories: [z.story, ...(z.stories || [])].filter(Boolean) });
+      this.zones.set(z.id, { id: z.id, name: z.name, reset: z.reset || 600, nextReset: 0, rooms: [], world: z.world || null, aura: z.aura || null, story: z.story || null, stories: [z.story, ...(z.stories || [])].filter(Boolean) });
       for (const [lid, p] of Object.entries(z.npcs || {})) {
         const npc = { ...p, id: `${z.id}/${lid}`, kind: 'npc', zone: z.id };
         // 師傅與 50 級以上高階對手不吃 nokill：載入時拿掉 nokill，可挑戰、可擊殺、陣亡公告。
@@ -129,6 +132,42 @@ export class World {
         for (const ref of p.shop?.sells || []) if (!this.protos.has(this.resolveId(p.zone, ref))) problems.push(`${p.id} 販售 ${ref} 不存在`);
       }
       if (p.kind === 'item' && p.weapon && !skills[p.weapon.skill]) problems.push(`${p.id} 武器技能 ${p.weapon.skill} 不存在`);
+    }
+    // v94：所有具等級的 proto（NPC／模擬玩家）必須是有限數字且不得超過凡修上限 1110。
+    for (const p of this.protos.values()) {
+      if (p.kind !== 'npc' && p.level === undefined) continue;
+      if (!Number.isFinite(p.level)) problems.push(`${p.id} 等級不是有限數字：${p.level}`);
+      else if (p.level > FANREN_LEVEL_CAP) problems.push(`${p.id} 等級 ${p.level} 超過上限 ${FANREN_LEVEL_CAP}`);
+    }
+    // v94：222 位模擬玩家啟動防重名（不改世界狀態；只讀目前存活且在場的模擬玩家）。
+    const sims = this.d.sim?.all?.() || [];
+    if (sims.length !== EXPECTED_SIM_PLAYERS) {
+      problems.push(`模擬玩家應有 ${EXPECTED_SIM_PLAYERS} 位，實際 ${sims.length} 位`);
+    }
+    const simNames = new Set(sims.map((s) => s.name));
+    if (simNames.size !== EXPECTED_SIM_PLAYERS) {
+      problems.push(`模擬玩家應有 ${EXPECTED_SIM_PLAYERS} 個唯一名稱，實際 ${simNames.size} 個`);
+    }
+    const npcNames = [...new Set([...this.protos.values()]
+      .filter((p) => p.kind === 'npc' && !p.sim && p.zone !== 'sim')
+      .map((p) => p.name)
+      .filter((n) => typeof n === 'string' && n.length > 0))];
+    const seenCollision = new Set();
+    for (const sim of sims) {
+      const m = sim.name;
+      if (typeof m !== 'string' || !m) continue;
+      for (const n of npcNames) {
+        const hit = m === n || (m !== n && (m.includes(n) || n.includes(m)));
+        if (!hit) continue;
+        const key = `${m}\u0000${n}`;
+        if (seenCollision.has(key)) continue;
+        seenCollision.add(key);
+        problems.push(`模擬玩家「${m}」與 NPC「${n}」名稱重複或互含`);
+      }
+    }
+    for (const s of sims) {
+      if (!Number.isFinite(s.level)) problems.push(`模擬玩家 ${s.name || s.protoId || '?'} 等級不是有限數字`);
+      else if (s.level > FANREN_LEVEL_CAP) problems.push(`模擬玩家 ${s.name || s.protoId || '?'} 等級 ${s.level} 超過上限 ${FANREN_LEVEL_CAP}`);
     }
     return problems;
   }

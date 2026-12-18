@@ -8,6 +8,7 @@
 
 import { SIM_GEAR } from './sect-gear.js';
 import { EXTRA_SIM_SECTS } from './extra-sects.js';
+import { FANREN_SIM_SECTS } from './fanren-sects.js';
 
 const SIM_NOTE = '（這是一位模擬玩家：inspect 可以查看完整狀態與可掉落物品。不會主動攻擊你。）';
 
@@ -321,6 +322,8 @@ export const SIM_SECTS = [
 // ---------- 78 門派擴充：新增 15 個門派的模擬玩家＋星際賞金獵人團（共 +16 團） ----------
 SIM_SECTS.push(...EXTRA_SIM_SECTS);
 for (const s of EXTRA_SIM_SECTS) if (s.zone === 'capital') { s.zones = HOME; s.levels = [5, 100]; }
+// 《凡人修仙傳・人界篇》54 位模擬玩家（19 派）：加總後 222 位。
+SIM_SECTS.push(...FANREN_SIM_SECTS);
 
 // 7 個原本只有模擬玩家的門派轉正：改用正式門派的內功、兵器、防裝、秘笈與信物掉落（SIM_GEAR 已存在）。
 const CONVERTED_SIM_INFO = {

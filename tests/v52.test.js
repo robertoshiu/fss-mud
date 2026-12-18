@@ -12,9 +12,9 @@ const OPP = {
 test('全地圖方向檢核：所有區域的出口雙向互逆、同層房間方向與地圖排版一致', () => {
   const w = makeWorld();
   const zones = [...w.zones.values()].filter((z) => z.rooms?.length);
-  assert.equal(zones.length, 23, '23 個有房間的區域全部納入檢核（含費摩爾 fillmore）');
+  assert.equal(zones.length, 24, '24 個有房間的區域全部納入檢核（含費摩爾 fillmore、凡人修仙・人界篇）');
   const rooms = [...w.rooms.values()];
-  assert.equal(rooms.length, 793, '793 個房間全部納入檢核（含全部新地圖與金庸補遺）');
+  assert.equal(rooms.length, 823, '823 個房間全部納入檢核（含全部新地圖、金庸補遺與凡人修仙人界篇）');
 
   // 1. 同一區域內的出口必須雙向互逆（方向相反、目標指回來）。
   // 2. 同樓層（z 相同）的出口，在地圖排版上的實際位移必須符合該方向。

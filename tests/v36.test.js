@@ -19,6 +19,7 @@ import wKok from '../core/content/zones/w-kok.js';
 import wLost from '../core/content/zones/w-lost.js';
 import wXiuzhen from '../core/content/zones/w-xiuzhen.js';
 import wPili from '../core/content/zones/w-pili.js';
+import wFanren from '../core/content/fanren-world.js';
 
 const strip = (t) => t.replace(/\{[A-Z]+\}/g, '');
 
@@ -42,6 +43,7 @@ const OLD_WORLD_FAMILIES = {
   rumen: ['儒門', '苦境武林', 'w-pili/haofa-hall', 'haotian-shengong'],
 };
 const XIAKE_IDS = ['gumu', 'shaolin', 'xiaoyao', 'mingjiao', 'gaibang', 'taohua', 'lingjiu', 'wudu', 'xiake-quanzhen', 'emei', 'kongtong', 'baituo', 'xingxiu', 'shenlong', 'dali', 'xueshan', 'murong'];
+const LEGACY_MASTERS = SECT_MASTERS.filter((s) => FAMILIES[s.family]?.world !== '凡人修仙・人界篇');
 
 // 九個異界原有的入門師父：master block 必須保持原樣（不被 installSects 改動）。
 const OLD_MASTERS = {
@@ -118,16 +120,18 @@ test('56 個師門、10 個區域：各區域數量、新增 43 派、俠客古�
   const w = makeWorld();
   const byWorld = {};
   for (const [id, f] of Object.entries(FAMILIES)) {
+    if (f.world === '凡人修仙・人界篇') continue;
     assert.ok(REGIONS.includes(f.world), `${id} 的區域 ${f.world} 要是 10 個區域之一`);
     byWorld[f.world] = (byWorld[f.world] || 0) + 1;
   }
   assert.deepEqual(byWorld, REGION_COUNTS, '十個區域的師門數量');
-  assert.equal(Object.keys(FAMILIES).length, 78, '總共 56 個可拜師師門');
+  assert.equal(Object.keys(FAMILIES).length, 97, '總共 97 個可拜師師門（原 78＋凡人人界 19）');
 
   // 新增的 43 派都在 SECT_FAMILIES，且合併進 FAMILIES 的是同一份資料。
-  assert.equal(Object.keys(SECT_FAMILIES).length, 65);
+  assert.equal(Object.keys(SECT_FAMILIES).length, 84);
   const newByWorld = {};
   for (const [id, f] of Object.entries(SECT_FAMILIES)) {
+    if (id.startsWith('fr-')) continue;
     assert.ok(!OLD_IDS.includes(id), `${id} 不是舊有的 13 派`);
     assert.equal(FAMILIES[id], f, `${id} 已合併進 FAMILIES`);
     newByWorld[f.world] = (newByWorld[f.world] || 0) + 1;
@@ -161,6 +165,7 @@ test('每個師門：home、六個稱號、內功與 rank 1 師父；world.valid
   const S = w.d.skills;
 
   for (const [id, f] of Object.entries(FAMILIES)) {
+    if (f.world === '凡人修仙・人界篇') continue;
     assert.ok(typeof f.name === 'string' && f.name.trim(), `${id} 要有名稱`);
     assert.equal(f.ranks?.length, 6, `${id} 要有六個稱號`);
     for (const r of f.ranks) assert.ok(typeof r === 'string' && r.trim(), `${id} 的稱號不能是空的`);
@@ -208,12 +213,12 @@ test('每個師門：home、六個稱號、內功與 rank 1 師父；world.valid
   }
 
   // 43 位新師父：32 位既有 NPC＋11 位新 NPC，全部 rank 1、非 public、掛在指定房間。
-  assert.equal(SECT_MASTERS.length, 65);
+  assert.equal(LEGACY_MASTERS.length, 65);
   // rank2 擴充後部分 P 類門派換上新的 rank1（新 NPC 或既有師兄），newNpc 數量不再固定 11；
   // 仍要求全部 43 筆、每筆都是有效的新門派入門師父。
-  assert.ok(SECT_MASTERS.filter((s) => s.newNpc).length >= 11, '至少 11 位新 NPC 入門師父');
-  assert.equal(SECT_MASTERS.filter((s) => s.newNpc).length + SECT_MASTERS.filter((s) => !s.newNpc).length, 65);
-  for (const spec of SECT_MASTERS) {
+  assert.ok(LEGACY_MASTERS.filter((s) => s.newNpc).length >= 11, '至少 11 位新 NPC 入門師父');
+  assert.equal(LEGACY_MASTERS.filter((s) => s.newNpc).length + LEGACY_MASTERS.filter((s) => !s.newNpc).length, 65);
+  for (const spec of LEGACY_MASTERS) {
     const family = FAMILIES[spec.family];
     assert.ok(family, `${spec.family} 存在`);
     assert.ok(SECT_FAMILIES[spec.family], `${spec.family} 是新增門派`);
@@ -426,11 +431,12 @@ test('installSects 可重複呼叫：不重複生怪、不重複掛師父，舊�
   const zones = {
     capital: wCapital, 'w-eastern': wEastern, 'w-dream': wDream, 'w-jianghu': wJianghu, 'w-xiake': wXiake, 'w-fengyun': wFengyun,
     'w-kok': wKok, 'w-lost': wLost, 'w-xiuzhen': wXiuzhen, 'w-pili': wPili,
+    'w-fanren-human': wFanren,
   };
   const w0 = makeWorld();
   const beforeSpawns = spawnSignature(w0);
   // 舊師父（星團 8 位＋舊異界 9 位＋新手教頭）的快照，installSects 不應該動到任何一位。
-  const oldMasterIds = [...w0.protos.values()].filter((p) => p.master && !SECT_FAMILIES[p.master.family]).map((p) => p.id);
+  const oldMasterIds = [...w0.protos.values()].filter((p) => p.master && !SECT_FAMILIES[p.master.family] && FAMILIES[p.master.family]?.world !== '凡人修仙・人界篇').map((p) => p.id);
   assert.ok(oldMasterIds.length >= 18, '舊師父至少 18 位');
   const oldMastersBefore = Object.fromEntries(oldMasterIds.map((id) => [id, JSON.stringify(w0.protos.get(id).master)]));
   const totalMastersBefore = [...w0.protos.values()].filter((p) => p.master).length;
@@ -446,8 +452,8 @@ test('installSects 可重複呼叫：不重複生怪、不重複掛師父，舊�
   assert.equal([...w1.protos.values()].filter((p) => p.master).length, totalMastersBefore, '師父總數不變（沒有重複掛師父）');
 
   // 43 位新師父：id 不重複、每位只掛一次、每個房間只有一個生怪、只生成在一個房間。
-  assert.equal(new Set(SECT_MASTERS.map(masterNpcId)).size, 65, '65 位新師父的 id 不重複');
-  for (const spec of SECT_MASTERS) {
+  assert.equal(new Set(LEGACY_MASTERS.map(masterNpcId)).size, 65, '65 位新師父的 id 不重複');
+  for (const spec of LEGACY_MASTERS) {
     const npcId = masterNpcId(spec);
     assert.ok(!oldMasterIds.includes(npcId), `${npcId} 不是舊師父`);
     const spawns = w1.room(spec.room).spawns.filter((s) => s.id === npcId);
@@ -479,7 +485,7 @@ test('installSects 可重複呼叫：不重複生怪、不重複掛師父，舊�
 
 test('21 處新休息處已合併進 LODGES；所有師父房間兩步內都找得到休息處', () => {
   const w = makeWorld();
-  assert.equal(Object.keys(SECT_LODGES).length, 26, '26 處新休息處（原 21＋二階掌門房 5）');
+  assert.equal(Object.keys(SECT_LODGES).length, 43, '43 處新休息處（原 21＋二階掌門房 5＋凡人人界 17）');
   for (const [id, lodge] of Object.entries(SECT_LODGES)) {
     const room = w.room(id);
     assert.ok(room, `${id} 房間存在`);

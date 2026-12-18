@@ -136,7 +136,7 @@ test('全故事重複掃描：12 條 side 目標與四區故事 kill/duel/surviv
   assert.deepEqual(uses.get('w-kok/landa'), ['w-kok#7'], '主線黑暗之龍保留唯一');
   assert.ok(uses.get('w-kok/black-dragon-warden')?.length === 1, '三族盟約終戰改新黑龍守護者');
   assert.deepEqual(uses.get('w-pili/qitiandi'), ['w-pili-shenzhou-finale#4'], '化身 405 只留神州終戰');
-  assert.deepEqual(uses.get('w-pili/qitiandi-true'), ['w-pili-shenzhou-finale#8'], '本體 457 只留神州終戰');
+  assert.deepEqual(uses.get('w-pili/qitiandi-true'), ['w-pili-shenzhou-finale#8'], '本體 900 只留神州終戰');
   assert.deepEqual(uses.get('w-pili/qitiandi-early'), ['w-pili#7'], '神州天罪主線改打初影');
   // 舊 side 重複 Boss 不應再作為該 side 的目標。
   for (const old of oldTargets) {
@@ -259,7 +259,7 @@ test('giver 分流可用 ask 實際接取，且不覆蓋既有主線；舊 Boss 
   assert.ok(w.d.story.lines.get('w-pili-shenzhou-finale').steps.some((s) => s.goal.target === 'w-pili/qitiandi'));
   assert.ok(w.d.story.lines.get('w-pili-shenzhou-finale').steps.some((s) => s.goal.target === 'w-pili/qitiandi-true'));
   assert.equal(w.protos.get('w-pili/qitiandi').level, 405);
-  assert.equal(w.protos.get('w-pili/qitiandi-true').level, 457);
+  assert.equal(w.protos.get('w-pili/qitiandi-true').level, 900);
   for (const old of ['w-lost/crownless-king', 'w-kok/landa', ...oldTargets]) assert.ok(w.protos.get(old), `${old} 仍保留為世界 NPC`);
 });
 

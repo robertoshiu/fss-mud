@@ -13,7 +13,7 @@ import { SIM_SECTS } from '../content/sims.js';
 
 export default {
   RESPAWN_SEC: 540, // 陣亡後 9 分鐘才重生
-  MAX_PER_SECT: 2,
+  MAX_PER_SECT: 3,
   MAX_ALLIES: 4,
   ALLY_GAP: 5, // 結盟討伐的目標要比玩家高 5 級以上（含 5 級，和隔壁房間的危險警示同一個門檻）
 

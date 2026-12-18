@@ -63,8 +63,8 @@ function familyItems(familyId) {
 test('78 門派：22 個新門派名稱／home／入門與二階掌門／雙特殊功夫齊全', () => {
   const w = makeWorld();
   assert.deepEqual(w.validate(), [], 'world.validate() 乾淨');
-  assert.equal(Object.keys(FAMILIES).length, 78, '78 個可拜師門派');
-  assert.equal(Object.keys(SECT_FAMILIES).length, 65, 'SECT_FAMILIES 65 派（原 43＋新 22）');
+  assert.equal(Object.keys(FAMILIES).length, 97, '97 個可拜師門派');
+  assert.equal(Object.keys(SECT_FAMILIES).length, 84, 'SECT_FAMILIES 65 派（原 43＋新 22）');
   assert.equal(Object.keys(NEW_FAMILIES).length, 22, '精確新增 22 派');
   for (const [id, [name, home]] of Object.entries(NEW_FAMILIES)) {
     const f = FAMILIES[id];
@@ -78,7 +78,7 @@ test('78 門派：22 個新門派名稱／home／入門與二階掌門／雙特�
     assert.ok(w.d.skills.def(f.force)?.cats?.includes('force'), `${id} 內功 ${f.force} 可激發為內功`);
   }
   // 78 個師門各一位非 public rank1 入門師父＋一位非 public rank2 二階掌門。
-  const masters = [...w.protos.values()].filter((p) => p.master && !p.master.public);
+  const masters = [...w.protos.values()].filter((p) => p.master && !p.master.public && !String(p.id).startsWith('w-fanren-human/'));
   const r1 = masters.filter((p) => p.master.rank === 1);
   const r2 = masters.filter((p) => p.master.rank === 2);
   assert.equal(r1.length, 78, '78 位 rank1 入門師父');
@@ -112,15 +112,15 @@ test('78 門派：22 個新門派名稱／home／入門與二階掌門／雙特�
       assert.ok(m.ask?.['拜師|入門|加入'], `${m.name} 有拜師問答`);
     }
   }
-  assert.equal(SECT_MASTERS.length, 65, 'SECT_MASTERS 43＋22 家');
+  assert.equal(SECT_MASTERS.length, 84, 'SECT_MASTERS 43＋22 家');
 });
 
 test('22 個新門派的物品與師父裝備：4 件門派物品＋5 件手套／靴子／配飾', () => {
   const w = makeWorld();
   assert.equal(Object.keys(SECT_ITEMS).length, 728, 'SECT_ITEMS 560＋88 新門派物品＋80 新裝備');
   assert.equal(Object.keys(SECT_GEAR).length, 420, 'SECT_GEAR 340＋80 新裝備');
-  assert.equal(Object.keys(MASTER_GEAR).length, 152, 'MASTER_GEAR 108＋22 rank1＋22 rank2');
-  assert.equal(Object.keys(MASTER_ARTS).length, 156, 'MASTER_ARTS 112＋44 位新掌門／師父');
+  assert.equal(Object.keys(MASTER_GEAR).length, 171, 'MASTER_GEAR 108＋22 rank1＋22 rank2');
+  assert.equal(Object.keys(MASTER_ARTS).length, 175, 'MASTER_ARTS 112＋44 位新掌門／師父');
   const newNames = new Set();
   for (const [id, [name]] of Object.entries(NEW_FAMILIES)) {
     const { entries, weapon, armor, manual, token } = familyItems(id);
@@ -157,13 +157,13 @@ test('22 個新門派的物品與師父裝備：4 件門派物品＋5 件手套�
 
 test('84 團、168 名模擬玩家：78 師門各有 sim、7 個轉正 sim 綁正式門派、16 個新團體', () => {
   const w = makeWorld();
-  assert.equal(SIM_SECTS.length, 84, '84 團模擬玩家');
-  assert.equal(SIM_SECTS.reduce((n, s) => n + s.members.length, 0), 168, '168 名模擬玩家');
-  assert.equal(SIM_SECTS.reduce((n, s) => n + Math.min(2, s.members.length), 0), 168, '每團 2 名');
+  assert.equal(SIM_SECTS.length, 103, '84 團模擬玩家');
+  assert.equal(SIM_SECTS.reduce((n, s) => n + s.members.length, 0), 222, '168 名模擬玩家');
+  assert.equal(SIM_SECTS.reduce((n, s) => n + Math.min(3, s.members.length), 0), 222, '每團 2 名');
   assert.equal(Object.keys(SIM_GEAR).length, 84, '84 團都有 SIM_GEAR');
   const byId = new Map(SIM_SECTS.map((s) => [s.id, s]));
   // 78 個師門（含舊 13 派與新 22 派）都有對應 sim，且 sim 的內功、秘笈、信物都對上。
-  for (const id of Object.keys(FAMILIES)) {
+  for (const id of Object.keys(FAMILIES).filter((x) => !x.startsWith('fr-'))) {
     const s = byId.get(id);
     assert.ok(s, `師門 ${id} 有模擬玩家團`);
     assert.equal(s.force, FAMILIES[id].force, `${id} 的 sim 修本門內功`);
@@ -207,8 +207,8 @@ test('命名與招式不撞名：新門派師父／新 sim 不與既有名字互
   const w = makeWorld();
   const sims = w.d.sim.all();
   const names = sims.map((s) => s.name);
-  assert.equal(names.length, 168);
-  assert.equal(new Set(names).size, 168, '模擬玩家名字彼此不重複');
+  assert.equal(names.length, 222);
+  assert.equal(new Set(names).size, 222, '模擬玩家名字彼此不重複');
   const nonSimNpcNames = [...w.protos.values()].filter((p) => p.kind === 'npc' && !p.sim && p.zone !== 'sim').map((p) => p.name);
   const contained = [];
   for (const n of names) for (const m of nonSimNpcNames) if (m !== n && (m.includes(n) || n.includes(m))) contained.push(`${n}／${m}`);

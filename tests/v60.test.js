@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, newChar, goto } from './helpers.js';
+import { FAMILIES } from '../core/realms.js';
 
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 
@@ -159,7 +160,7 @@ test('師門貢獻有實質用途：二階掌門門檻 20 點，可兌換本派�
 
 test('二階掌門全面補齊：78 派各有一位 rank1 入門師父與一位 rank2 掌門；風雲城秦霜→雄霸、劍晨→無名', async () => {
   const w = makeWorld();
-  const masters = [...w.protos.values()].filter((p) => p.master && !p.master.public);
+  const masters = [...w.protos.values()].filter((p) => p.master && !p.master.public && FAMILIES[p.master.family]?.world !== '凡人修仙・人界篇');
   const r1 = masters.filter((p) => p.master.rank === 1);
   const r2 = masters.filter((p) => p.master.rank === 2);
   assert.equal(r1.length, 78, '78 派各一位 rank1 入門師父');

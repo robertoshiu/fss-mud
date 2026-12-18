@@ -28,7 +28,7 @@ const DUELS = [
   ['w-pili', 3, 'w-pili/tunfo', 135, '吞佛童子'],
   ['w-pili', 6, 'w-pili/qitiandi-early', 160, '棄天帝・初影'],
   ['w-xiuzhen', 6, 'w-xiuzhen/wang-tianya', 130, '望天涯'],
-  ['w-xiuzhen-side-book', 2, 'w-xiuzhen/dugu-qiubai', 432, '獨孤求敗'],
+  ['w-xiuzhen-side-book', 2, 'w-xiuzhen/dugu-qiubai', 464, '獨孤求敗'],
   ['w-lost', 6, 'w-lost/crownless-king', 285, '黑暗邪神'],
   ['w-kok', 6, 'w-kok/landa', 275, '黑暗之龍・藍達'],
   ['capital-side-armor', 2, 'capital/ironwolf-warden', 110, '鐵狼衛 沃坦'],
@@ -74,7 +74,7 @@ test('關鍵主線 Boss 步驟已改為 duel：25 步、真身等級不變、Bos
     assert.ok(hint.includes(name), `${name} 提示含名字`);
   }
   const duelGoals = [...S.lines.values()].flatMap((l) => l.steps).filter((s) => s.goal?.type === 'duel');
-  assert.equal(duelGoals.length, 84, '全劇情共 84 個 duel 步驟（含藍圖新劇情、古龍線、金庸補遺、鹿鼎記與風雲補遺）');
+  assert.equal(duelGoals.length, 91, '全劇情共 91 個 duel 步驟（含藍圖新劇情、古龍線、金庸補遺、鹿鼎記、風雲補遺與凡人修仙人界篇）');
   for (const st of duelGoals) {
     const p = w.protos.get(st.goal.target);
     assert.ok(p && (p.flags || []).includes('spar'), `${st.goal.target} 有 spar`);

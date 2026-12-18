@@ -11,17 +11,18 @@ const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 
 test('56 派都有原作向門派簡介；43 個新門派有師門問答；11 位新師父有描述、對白與問答', () => {
   const w = makeWorld();
-  assert.equal(Object.keys(FAMILIES).length, 78);
-  assert.equal(Object.keys(FAMILY_DESC).length, 78, '78 派門派簡介齊全');
+  assert.equal(Object.keys(FAMILIES).length, 97);
+  assert.equal(Object.keys(FAMILY_DESC).length, 97, '97 派門派簡介齊全');
   assert.deepEqual(new Set(Object.keys(FAMILY_DESC)), new Set(Object.keys(FAMILIES)));
   for (const [id, family] of Object.entries(FAMILIES)) {
     assert.ok(family.desc?.length >= 8, `${id} 的門派簡介已寫進 FAMILIES.desc`);
     assert.equal(family.desc, FAMILY_DESC[id], `${id} 的簡介與 FAMILY_DESC 一致`);
   }
 
-  assert.equal(Object.keys(SECT_FAMILIES).length, 65);
-  assert.equal(Object.keys(SECT_LORE).length, 65, '65 個新門派都有師門問答');
-  for (const id of Object.keys(SECT_FAMILIES)) {
+  assert.equal(Object.keys(SECT_FAMILIES).length, 84);
+  const legacySectFams = Object.keys(SECT_FAMILIES).filter((id) => FAMILIES[id].world !== '凡人修仙・人界篇');
+  assert.equal(Object.keys(SECT_LORE).length, 84, '84 個新門派都有師門問答');
+  for (const id of legacySectFams) {
     const lore = SECT_LORE[id];
     assert.ok(lore?.ask && Object.keys(lore.ask).length >= 1, `${id} 有 ask`);
     for (const [key, text] of Object.entries(lore.ask)) {

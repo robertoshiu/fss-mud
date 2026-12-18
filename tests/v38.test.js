@@ -22,11 +22,12 @@ import wPili from '../core/content/zones/w-pili.js';
 import ruins from '../core/content/zones/ruins.js';
 import wilds from '../core/content/zones/wilds.js';
 import hasuha from '../core/content/zones/hasuha.js';
+import wFanren from '../core/content/fanren-world.js';
 
 const ZONES = {
   capital, mountains, 'w-eastern': wEastern, 'w-dream': wDream, 'w-jianghu': wJianghu, 'w-xiake': wXiake,
   'w-fengyun': wFengyun, 'w-kok': wKok, 'w-lost': wLost, 'w-xiuzhen': wXiuzhen, 'w-pili': wPili,
-  ruins, wilds, hasuha,
+  ruins, wilds, hasuha, 'w-fanren-human': wFanren,
 };
 
 // 56 個可拜師門派 → 對應的模擬玩家門派 id（舊 13 派＋新 43 派）。
@@ -56,6 +57,7 @@ const FAMILY_SIM = {
   'ap-knights': 'ap-knights', 'fillmore-knights': 'fillmore-knights', 'norton-paladins': 'norton-paladins', 'xueyin-villa': 'xueyin-villa',
   juedao: 'juedao', fuwei: 'fuwei', meizhuang: 'meizhuang', baijian: 'baijian', jinqian: 'jinqian',
   'elf-rangers': 'elf-rangers', 'necro-council': 'necro-council', 'shadow-council': 'shadow-council', kunlun: 'kunlun', tiandu: 'tiandu',
+  'fr-huangfeng': 'fr-huangfeng', 'fr-yanyue': 'fr-yanyue', 'fr-lingshou': 'fr-lingshou', 'fr-luoyun': 'fr-luoyun', 'fr-huayi': 'fr-huayi', 'fr-gujian': 'fr-gujian', 'fr-hehuan': 'fr-hehuan', 'fr-guiling': 'fr-guiling', 'fr-moyan': 'fr-moyan', 'fr-yuling': 'fr-yuling', 'fr-taiyi': 'fr-taiyi', 'fr-wanfa': 'fr-wanfa', 'fr-tianxing': 'fr-tianxing', 'fr-nixing': 'fr-nixing', 'fr-miaoyin': 'fr-miaoyin', 'fr-yinluo': 'fr-yinluo', 'fr-xiaoji': 'fr-xiaoji', 'fr-dayan': 'fr-dayan', 'fr-tianmo': 'fr-tianmo',
 };
 
 // 11 個新增 sim 門派（其餘 54 個是原本就有的）。
@@ -89,15 +91,15 @@ const masterIds = () => [...new Set(SECT_MASTERS.map(masterNpcId))];
 test('43 個新門派各 4 件物品：兵器／防具／秘笈／信物，類型、數值、內功與世界等級相符', () => {
   const w = makeWorld();
   assert.deepEqual(w.validate(), [], 'world.validate() 乾淨');
-  assert.equal(Object.keys(FAMILIES).length, 78, '78 個可拜師門派');
-  assert.equal(Object.keys(SECT_FAMILIES).length, 65, '65 個新門派');
+  assert.equal(Object.keys(FAMILIES).length, 97, '97 個可拜師門派');
+  assert.equal(Object.keys(SECT_FAMILIES).length, 84, '84 個新門派（原 65＋凡人人界 19）');
 
   // 260 件新門派物品（65 派 × 4）＋30 件舊 13 派補件＋420 件手套／靴子／配飾（84 團 × 5）＋18 名家秘笈。
   assert.equal(Object.keys(SECT_ITEMS).length, 728, 'SECT_ITEMS = 65×4 + 30 舊派補件 + 84×5 手套／靴子／配飾 + 18 名家秘笈');
   const newFamilyItemIds = new Set();
   const seenNames = new Set();
 
-  for (const id of Object.keys(SECT_FAMILIES)) {
+  for (const id of Object.keys(SECT_FAMILIES).filter((id) => FAMILIES[id].world !== '凡人修仙・人界篇')) {
     const { zone, entries, weapon, armor, manual, token } = familyItems(id);
     const family = FAMILIES[id];
     assert.equal(entries.length, 4, `${id} 要有 4 件物品`);
@@ -190,9 +192,9 @@ test('43 個新門派各 4 件物品：兵器／防具／秘笈／信物，類�
 test('78 位入門師父：兵器／防具／隨身信物齊全；新 NPC 用門派裝備；既有 canonical 裝備保留', () => {
   const w = makeWorld();
   assert.deepEqual(w.validate(), [], 'world.validate() 乾淨');
-  const masters = [...w.protos.values()].filter((p) => p.master && p.master.rank === 1 && !p.master.public);
+  const masters = [...w.protos.values()].filter((p) => p.master && p.master.rank === 1 && !p.master.public && FAMILIES[p.master.family]?.world !== '凡人修仙・人界篇');
   assert.equal(masters.length, 78, '78 位 rank 1、非 public 的入門師父（每派一位；二階掌門另 78 位）');
-  assert.equal(Object.keys(MASTER_GEAR).length, 152, 'MASTER_GEAR 涵蓋 78 rank1＋74 rank2 師父');
+  assert.equal(Object.keys(MASTER_GEAR).length, 171, 'MASTER_GEAR 涵蓋 78 rank1＋74 rank2 舊師父＋19 凡人人界 rank1');
   for (const m of masters) assert.ok(MASTER_GEAR[m.id], `${m.id} 有 MASTER_GEAR 設定`);
 
   const resolve = (m, ref) => w.protos.get(w.resolveId(m.zone, ref));
@@ -320,21 +322,21 @@ test('78 位入門師父：兵器／防具／隨身信物齊全；新 NPC 用門
 test('模擬玩家 84 派、168 名：78 個師門都有對應 sim；65 新派的 sim 穿門派裝備、掉秘笈與信物', () => {
   const w = makeWorld();
   assert.deepEqual(w.validate(), [], 'world.validate() 乾淨');
-  assert.equal(SIM_SECTS.length, 84, '84 個模擬玩家門派（78 個師門＋6 非拜師勢力）');
-  assert.equal(SIM_SECTS.reduce((n, s) => n + s.members.length, 0), 168, '共 168 名模擬玩家');
-  assert.equal(SIM_SECTS.reduce((n, s) => n + Math.min(2, s.members.length), 0), 168, '每派最多 2 名，實得 168');
-  for (const s of SIM_SECTS) assert.equal(s.members.length, 2, `${s.id} 有 2 名成員`);
+  assert.equal(SIM_SECTS.length, 103, '103 個模擬玩家門派（78 個師門＋6 非拜師勢力＋19 凡人人界門派）');
+  assert.equal(SIM_SECTS.reduce((n, s) => n + s.members.length, 0), 222, '共 222 名模擬玩家');
+  assert.equal(SIM_SECTS.reduce((n, s) => n + Math.min(3, s.members.length), 0), 222, '每派最多 3 名，實得 222');
+  for (const s of SIM_SECTS) assert.ok(s.members.length === 2 || s.members.length === 3, `${s.id} 有 2–3 名成員`);
   const names = SIM_SECTS.flatMap((s) => s.members.map((m) => m.name));
-  assert.equal(new Set(names).size, 168, '168 個模擬玩家名字不重複');
-  assert.equal(new Set(SIM_SECTS.map((s) => s.id)).size, 84, '84 個 sim 門派 id 不重複');
+  assert.equal(new Set(names).size, 222, '222 個模擬玩家名字不重複');
+  assert.equal(new Set(SIM_SECTS.map((s) => s.id)).size, 103, '103 個 sim 門派 id 不重複');
   // 原本 108 名成員的名字全部保留（只是追加 22 名）。
   for (const name of ['亞瑟', '清霜', '暮遙', '岳寒', '任鷹', '秋雨', '加隆', '路西安', '維克斯', '林大鏢頭', '趙統領', '張小符', '龍青川']) {
     assert.ok(names.includes(name), `原有模擬玩家 ${name} 還在`);
   }
 
   // 56 個可拜師師門都有對應的 sim 門派，且一對一。
-  assert.equal(Object.keys(FAMILY_SIM).length, 78, '78 個師門映射');
-  assert.equal(new Set(Object.values(FAMILY_SIM)).size, 78, '映射不重複');
+  assert.equal(Object.keys(FAMILY_SIM).length, 97, '97 個師門映射');
+  assert.equal(new Set(Object.values(FAMILY_SIM)).size, 97, '映射不重複');
   for (const fam of Object.keys(FAMILIES)) {
     assert.ok(FAMILY_SIM[fam], `師門 ${fam} 有對應 sim`);
     assert.ok(SIM_SECTS.some((s) => s.id === FAMILY_SIM[fam]), `師門 ${fam} 的 sim ${FAMILY_SIM[fam]} 存在`);
@@ -351,7 +353,7 @@ test('模擬玩家 84 派、168 名：78 個師門都有對應 sim；65 新派�
   }
 
   // 43 個新門派：對應 sim 的兵器／防具／秘笈／信物都要是門派物品，而且 cat 與兵器技能一致。
-  for (const fam of Object.keys(SECT_FAMILIES)) {
+  for (const fam of Object.keys(SECT_FAMILIES).filter((id) => !id.startsWith('fr-'))) {
     const { entries, weapon, armor, manual, token } = familyItems(fam);
     const s = simById.get(FAMILY_SIM[fam]);
     assert.ok(s, `${fam} 的 sim ${FAMILY_SIM[fam]} 存在`);
@@ -378,7 +380,7 @@ test('模擬玩家 84 派、168 名：78 個師門都有對應 sim；65 新派�
   }
 
   // 56 個可拜師門派（含舊 13 派）的 sim 都有本派秘笈與信物可掉。
-  for (const [fam, simId] of Object.entries(FAMILY_SIM)) {
+  for (const [fam, simId] of Object.entries(FAMILY_SIM).filter(([fam]) => !fam.startsWith('fr-'))) {
     const s = simById.get(simId);
     assert.ok(s.manual && w.protos.get(s.manual)?.book?.skill, `${fam} 的 sim 有秘笈`);
     assert.ok((s.bonusDrops || []).some((d) => SECT_ITEMS[d.item]?.type === 'misc'), `${fam} 的 sim 有信物掉落`);

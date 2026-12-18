@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { makeWorld, newChar, goto } from './helpers.js';
 import { MASTER_ARTS, SECT_ARTS } from '../core/content/sect-arts.js';
 import skills from '../core/content/skills.js';
+import { FAMILIES } from '../core/realms.js';
 
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 const ATTACK = ['sword', 'blade', 'whip', 'staff', 'unarmed', 'spells'];
@@ -10,10 +11,11 @@ const ATTACK = ['sword', 'blade', 'whip', 'staff', 'unarmed', 'spells'];
 test('156 位師父（78 位入門＋78 位二階掌門）都教至少 2 門非心法特殊功夫，且有可主動出招的絕招', () => {
   const w = makeWorld();
   const S = w.d.skills;
-  const masters = [...w.protos.values()].filter((p) => p.master && !p.master.public);
+  const masters = [...w.protos.values()].filter((p) => p.master && !p.master.public && FAMILIES[p.master.family]?.world !== '凡人修仙・人界篇');
   assert.equal(masters.length, 156);
-  assert.equal(Object.keys(MASTER_ARTS).length, 156, 'MASTER_ARTS 覆蓋全部 156 位師父（含二階掌門）');
-  assert.deepEqual(masters.map((m) => m.id).sort(), Object.keys(MASTER_ARTS).sort(), '每位師父都有特殊功夫 mapping');
+  const legacyArtKeys = Object.keys(MASTER_ARTS).filter((id) => !id.startsWith('w-fanren-human/'));
+  assert.equal(legacyArtKeys.length, 156, 'MASTER_ARTS 要涵蓋全部 156 位舊師父（含二階掌門）');
+  assert.deepEqual(masters.map((m) => m.id).sort(), legacyArtKeys.sort(), '每位師父都有特殊功夫 mapping');
   for (const m of masters) {
     const arts = MASTER_ARTS[m.id];
     const nonForce = arts.filter((id) => !(S.def(id)?.cats || []).includes('force'));

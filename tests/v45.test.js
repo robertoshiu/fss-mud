@@ -14,7 +14,7 @@ test('模擬玩家放開等級限制：不再壓到玩家 +3，也不因玩家�
   assert.equal(D.LEVEL_CAP, undefined);
   assert.equal(D.clampLevel, undefined);
   const sims = D.all();
-  assert.equal(sims.length, 168);
+  assert.equal(sims.length, 222);
   assert.ok(sims.some((s) => s.level > S.power(p) + 3), '低等玩家也能遇到等級高於自己 +3 的模擬玩家');
   const sim = sims[0];
   const room = sim.room();
@@ -26,11 +26,11 @@ test('模擬玩家放開等級限制：不再壓到玩家 +3，也不因玩家�
   assert.ok(sim.level >= baseline, '升級後不受玩家 +3 上限限制');
 });
 
-test('模擬玩家改名：168 個名字彼此不重複、不與任何非模擬 NPC 同名', () => {
+test('模擬玩家改名：222 個名字彼此不重複、不與任何非模擬 NPC 同名', () => {
   const w = makeWorld();
   const sims = w.d.sim.all();
   const names = sims.map((s) => s.name);
-  assert.equal(new Set(names).size, 168, '模擬玩家名字不重複');
+  assert.equal(new Set(names).size, 222, '模擬玩家名字不重複');
   const npcNames = new Set([...w.protos.values()].filter((p) => p.kind === 'npc' && !p.sim && p.zone !== 'sim').map((p) => p.name));
   const clashes = names.filter((n) => npcNames.has(n));
   assert.deepEqual(clashes, [], `模擬玩家不可與現有角色同名：${clashes.join('、')}`);

@@ -395,6 +395,8 @@ export class Player extends Living {
     this.kills = data.kills || 0;
     this.ghost = data.ghost || false;
     this.titles = data.titles || [];
+    // 《凡人修仙傳》修仙專屬進度（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡）；舊存檔無此欄時由 fanren.ensure 惰性建立。
+    this.fanren = data.fanren || null;
     this.advClass = data.advClass || null;
     this.origin = data.origin || 'commoner';
     this.bank = data.bank || 0;
@@ -605,7 +607,7 @@ export class Player extends Living {
       fame: this.fame, wanted: this.wanted, kills: this.kills, deaths: this.deaths, ghost: this.ghost,
       quests: this.quests, fatima: this.fatima, mhOwned: this.mhOwned, mhLoan: this.mhLoan, mhTune: this.mhTune,
       spouse: this.spouse, sworn: this.sworn, nation: this.nation, wiz: this.wiz,
-      recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, advClass: this.advClass, tower: this.tower,
+      recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, fanren: this.fanren || null, advClass: this.advClass, tower: this.tower,
       shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
       shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
       storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,

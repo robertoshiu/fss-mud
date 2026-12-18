@@ -17,10 +17,10 @@ const NEW_SIGNS = ['village/lane-sign', 'starport/boarding-notice', 'hasuha/harb
 const NEW_ROOMS = ['w-xiuzhen/inn', 'mountains/cloud-inn'];
 const XIAKE_MAIN_ROADS = ['east-street', 'main-street', 'west-gate', 'east-dock', 'peach-maze', 'south-road', 'zhongnan-foot', 'jingshi-road', 'beijing-gate', 'shanhai-pass', 'wuliang-mountain'];
 
-test('地圖擴充：793 房／23 有房區、validate 乾淨、details 全覆蓋、LANDMARKS 全部指向存在的房間', () => {
+test('地圖擴充：823 房／24 有房區、validate 乾淨、details 全覆蓋、LANDMARKS 全部指向存在的房間', () => {
   const w = makeWorld();
-  assert.equal(w.rooms.size, 793, '含全部藍圖新地圖與金庸補遺');
-  assert.equal([...w.zones.values()].filter((z) => z.rooms.length).length, 23);
+  assert.equal(w.rooms.size, 823, '含全部藍圖新地圖與金庸補遺');
+  assert.equal([...w.zones.values()].filter((z) => z.rooms.length).length, 24);
   assert.deepEqual(w.validate(), [], '內容參照全部有效');
 
   const noDetails = [...w.rooms.values()].filter((r) => !r.details || !Object.keys(r.details).length);

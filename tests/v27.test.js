@@ -116,11 +116,11 @@ function enterZone(w, p, zone) {
   return room;
 }
 
-test('模擬玩家全世界常駐：開服就有 168 名，沒有玩家的區域也真的在打怪、會陣亡公告並重生', async () => {
+test('模擬玩家全世界常駐：開服就有 222 名，沒有玩家的區域也真的在打怪、會陣亡公告並重生', async () => {
   const w = makeWorld();
   const D = w.d.sim;
-  assert.equal(D.all().length, 168, '開服就生成');
-  assert.equal(SIM_SECTS.reduce((n, s) => n + Math.min(2, s.members.length), 0), 168);
+  assert.equal(D.all().length, 222, '開服就生成');
+  assert.equal(SIM_SECTS.reduce((n, s) => n + Math.min(3, s.members.length), 0), 222);
   const zones = new Set(D.all().map((s) => s.room().zone));
   for (const z of ['capital', 'w-xiake', 'w-jianghu', 'w-pili', 'w-xiuzhen', 'w-fengyun', 'w-kok', 'w-lost', 'w-dream', 'w-eastern']) assert.ok(zones.has(z), z);
   // 玩家待在新手村（沒有任何玩家在練功路線上），模擬玩家照樣在打
@@ -135,7 +135,7 @@ test('模擬玩家全世界常駐：開服就有 168 名，沒有玩家的區域
   assert.ok(D.all().length >= 95, '陣亡的會重生');
 });
 
-test('模擬玩家：每個門派最多 2 名、只在自己世界的練功路線上、學的是該區域門派的內功', async () => {
+test('模擬玩家：每個門派最多 3 名（舊派 2 名）、只在自己世界的練功路線上、學的是該區域門派的內功', async () => {
   const w = makeWorld();
   const D = w.d.sim;
   const { p } = await strongChar(w);
@@ -152,7 +152,7 @@ test('模擬玩家：每個門派最多 2 名、只在自己世界的練功路�
       assert.ok(!s.has('aggressive'));
     }
     assert.equal(Object.keys(per).length, SIM_SECTS.filter((s) => s.zone === z).length, `${z} 每個門派都有`);
-    for (const v of Object.values(per)) assert.ok(v <= 2);
+    for (const v of Object.values(per)) assert.ok(v <= 3);
     // 再進一次也不會超過 2 名
     D.onEnter(p, p.room());
     assert.equal(D.all().filter((s) => s.room().zone === z).length, sims.length);

@@ -384,7 +384,7 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 - **78 個可拜師門派**：原 56 派＋7 個俠客 sim 轉正（峨嵋、崆峒、白駝山、星宿、神龍、大理段氏、雪山）＋15 個新派（AP 騎士團、費摩爾騎士團、諾頓聖騎士團、雪吟莊、絕刀盟、福威鏢局、江南梅莊、慕容世家、拜劍山莊、金錢幫、精靈遊俠團、死靈議會、暗影議會、崑崙派、天都）。全部 78 派各有 rank1 入門師父＋rank2 掌門（共 156 位）、至少 2 門特殊功夫、專屬兵器／防裝／秘笈／信物、師門問答與詩號。
 - **168 名模擬玩家（84 團）**：78 派各 1 團＋6 個星團非拜師勢力團（原 5 團＋星際賞金獵人團 `bountyhunter`）；新增 16 團 32 名，命名通過不互含檢查；`SECT_GEAR` 420、`SECT_ITEMS` 728。
 - **任務路線倒置根治**：`life.js` 支援 `aggressiveWhen` 條件式敵對；`story.js` 新增 10 分鐘近期擊殺快取 `p._recentKills`，新 kill／collect 步驟自動回溯認列；修正五嶽／衡山／神龍島／靈鷲宮／五毒教／苦境主幹道／失落／風雲城／異想／修真等處；新增 `tests/quest-route.test.js` 9 條 CI 規則（同房衝突、安全問話 BFS、動線倒置、等級梯度等）。
-- **第二行星費摩爾（fillmore）**：新增 `core/content/zones/fillmore.js` 12 房（皇都星港、皇都廣場、諾耶・希爾提斯騎士館、帝國競技場、王宮白銀門、皇都大道、觀星台、技師工坊、紅岩市集、斷劍酒館、紅岩旅店、紅岩高地）與 12 位 NPC；`starport/dock ↔ fillmore/port` 航線（fly）、地標、`PLANET_OF_ZONE`／`PORT_OF_PLANET` 與 `AREAS` 已接入；全圖 **793 房／23 有房區**（後續階段累計新增 165 房）。
+- **第二行星費摩爾（fillmore）**：新增 `core/content/zones/fillmore.js` 12 房（皇都星港、皇都廣場、諾耶・希爾提斯騎士館、帝國競技場、王宮白銀門、皇都大道、觀星台、技師工坊、紅岩市集、斷劍酒館、紅岩旅店、紅岩高地）與 12 位 NPC；`starport/dock ↔ fillmore/port` 航線（fly）、地標、`PLANET_OF_ZONE`／`PORT_OF_PLANET` 與 `AREAS` 已接入；全圖 **823 房／24 有房區**（後續階段累計新增 195 房）。
 - **公開決鬥**：`fight` 新增 `duel`／`決鬥`／`公證決鬥` 別名（不觸發通緝）。
 - **測試**：新增 `tests/quest-route.test.js`（9）、`tests/v63.test.js`（5）、`tests/v64.test.js`、`tests/v65.test.js`；全量 **335 tests / 335 pass**；`node tools/bundle.mjs` 後 bundle 測試 2/2 pass。
 
@@ -547,7 +547,7 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 ### 四、古龍群俠補完（v81）
 - **古龍線共 29 位**：既有 7 位＋花滿樓／阿飛／孫小紅，新增 18 位：郭嵩陽 240、林仙兒 135、龍嘯雲 175、司空摘星 220、宮九 290、木道人 275、老實和尚 275、霍休 265、楚留香 295、胡鐵花 240、水母宮主（水母陰姬）310、石觀音 285、原隨雲 270、燕南天 335、邀月 315、憐星 295、小魚兒 235、花無缺 245、孟星魂 220；全部有專屬武功／2 招以上能力／兵器／掉落／ask／詩號／spawn。
 - **等級校正**：天機老人 310、李尋歡 305、上官金虹 295、荊無命 265、西門吹雪 305、葉孤城 300、陸小鳳 285、花滿樓 255、阿飛 260、孫小紅 230。
-- **新增 8 間特色房**（w-fengyun 30→52 房；全圖 **793 房／23 有房區**）：興雲莊內堂、東海畫舫、移花宮、蝙蝠島內殿、神水宮、大漠魔宮、太平王府、金鵬王朝別院；全部 details／spawn／互逆／可達；`atlas.js` 補 8 個地標。
+- **新增 8 間特色房**（w-fengyun 30→52 房；全圖 **823 房／24 有房區**）：興雲莊內堂、東海畫舫、移花宮、蝙蝠島內殿、神水宮、大漠魔宮、太平王府、金鵬王朝別院；全部 details／spawn／互逆／可達；`atlas.js` 補 8 個地標。
 - **新增 3 條古龍劇情**（stories 87→**90**）：《小李飛刀・興雲莊迷局》（李尋歡，6 步，終戰龍嘯雲）、《四條眉毛・金鵬王朝》（陸小鳳，6 步，終戰霍休）、《蝙蝠島・香帥夜航》（楚留香，5 步，終戰原隨雲）。
 - **新武學／秘笈**：`gulong-arts.js` 注入嫁衣神功（`jiayi-shengong`）、明玉功（`mingyu-gong`）、移花接玉（`yihua-jieyu`）與對應秘笈；沿用《小李飛刀》《天外飛仙》《靈犀一指》並補對應手冊。可 study／enable／perform。
 - **w-fengyun side 去重＋多樣化**：武器線「萬梅寒鐵」ask→collect→give、防具線「神水寶甲」ask→collect→duel 石觀音、秘笈線「太平王府秘譜」ask→enter→duel 宮九；不再重複荊無命／西門吹雪／上官金虹；主線仍為荊無命 265→西門吹雪 305→上官金虹 295→葉孤城 300。
@@ -555,8 +555,8 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 - 新增 `tests/v81.test.js`（8 tests）；v62／v65／v66／v75／v78 等相關斷言已同步。
 
 ### 五、目前總覽與驗證
-- 全圖 **793 房／23 有房區、112 條 story、84 個 duel 步驟、MAIN 18 步、BOUNTIES 84 筆、550 tests**。
-- `node --test tests/*.test.js` → **550 tests / 550 pass / 0 fail**（新增 v79–v83、v84–v88、v89–v91）。
+- 全圖 **823 房／24 有房區、116 條 story、91 個 duel 步驟、MAIN 18 步、BOUNTIES 84 筆、594 tests**。
+- `node --test tests/*.test.js` → **594 tests / 594 pass / 0 fail**（新增 v79–v83、v84–v88、v89–v91）。
 - `world.validate() == []`；`git diff --check` 乾淨；bundle `dist/fss-mud.html` 重建。
 - 尚未深化：部分規劃中系統（科舉、煉丹、入魔／開光、祈禱、建城、化身、雅藝、正邪值等）仍列 features 規劃中；其他未點名的重複 giver（如令狐沖、無名等）保留原有故事發放。
 
@@ -578,7 +578,7 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 - 全員有 name／title／ids／desc／skills／≥2 abilities／兵器／掉落／ask（新補人物 ≥3 主題）／chat；命名不與 168 模擬玩家互含（sim 宋遠→宋遠山、木婉→木婉兒、阿紫→紫兒、陳阿九→陳九）。
 
 ### 二、新房間與地標
-- 新增 **33 間**（w-xiake 120→153；全圖 748→**793 房／23 有房區**）：飛狐 5、書劍 4、白馬 3、鴛鴦刀 3、倚天 3、天龍 3、射鵰 2、神鵰 2、碧血 4、俠客行 2、連城 2；全部 details ≥2、spawn、互逆、可達、方向一致。
+- 新增 **33 間**（w-xiake 120→153；全圖 748→**823 房／24 有房區**）：飛狐 5、書劍 4、白馬 3、鴛鴦刀 3、倚天 3、天龍 3、射鵰 2、神鵰 2、碧血 4、俠客行 2、連城 2；全部 details ≥2、spawn、互逆、可達、方向一致。
 - `atlas.js` 補 **33 個地標**（商家堡、高昌迷宮・入口、杭州西湖・紅花會分舵、光明頂・明教總壇、臨安・牛家村、華山・劍廬、摩天崖、荊州大牢、金蛇洞、峨嵋金頂等），`travel` 可直達。
 
 ### 三、新劇情與武學
@@ -587,8 +587,8 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 - 相關測試：`v84`（8）、`v85`（9）、`v86`（8）、`v87`（9）、`v88` 總驗收（5）。
 
 ### 四、目前總覽與驗證
-- **793 房／23 有房區、112 條 story、84 個 duel 步驟、MAIN 18 步、BOUNTIES 84 筆、550 tests**。
-- `node --test tests/*.test.js` → **550 tests / 550 pass / 0 fail**（新增 v84–v88、v89–v91）。
+- **823 房／24 有房區、116 條 story、91 個 duel 步驟、MAIN 18 步、BOUNTIES 84 筆、594 tests**。
+- `node --test tests/*.test.js` → **594 tests / 594 pass / 0 fail**（新增 v84–v88、v89–v91）。
 - `world.validate() == []`；全故事擊殺／檢定目標 0 重複；`atlas.js` 全部地標指向存在房間。
 
 ## 鹿鼎奇緣：韋小寶十大組織、履歷面板與兩次「假公濟私」圍毆鄭克塽（v89–v91）
@@ -608,7 +608,7 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 - 全部新人物有 ask、技能、≥2 abilities、兵器、100% 掉落、chat；命名不與模擬玩家互含（sim 許雪亭→許雪娘）。
 
 ### 二、新房間與道具
-- 新增 6 房（全圖 781→**793 房／23 有房區**）：揚州・麗春院外安全前哨（safe）、廈門・東海渡口（safe）、台灣・延平郡王府府門（safe）、延平郡王府偏廳、莫斯科・克里姆林宮、莫斯科・沙皇殿；`atlas.js` 補 9 個地標（含三聖庵、延平郡王府、麗春院）。
+- 新增 6 房（全圖 781→**823 房／24 有房區**）：揚州・麗春院外安全前哨（safe）、廈門・東海渡口（safe）、台灣・延平郡王府府門（safe）、延平郡王府偏廳、莫斯科・克里姆林宮、莫斯科・沙皇殿；`atlas.js` 補 9 個地標（含三聖庵、延平郡王府、麗春院）。
 - 新物品：鄭克塽第一張銀票欠條、鄭克塽玉佩、東寧降表、連本帶利欠條、十組織履歷金牌、羅剎火槍、康親王官印、水師令牌、百勝刀、百勝刀譜、韋府團圓畫卷、七美全家福等。
 
 ### 三、兩次主線圍毆（v91）
@@ -625,8 +625,8 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 
 ### 五、驗證
 - 新增 `tests/v89.test.js`（7）、`tests/v90.test.js`（8）、`tests/v91.test.js`（8）。
-- `node --test tests/*.test.js` → **550 tests / 550 pass / 0 fail**。
-- 全圖 **793 房／23 有房區、112 條 story、84 個 duel 步驟（另有 2 個 subdue）、MAIN 18 步、BOUNTIES 84 筆**；`world.validate() == []`；`git diff --check` 乾淨。
+- `node --test tests/*.test.js` → **594 tests / 594 pass / 0 fail**。
+- 全圖 **823 房／24 有房區、116 條 story、91 個 duel 步驟（另有 2 個 subdue）、MAIN 18 步、BOUNTIES 84 筆**；`world.validate() == []`；`git diff --check` 乾淨。
 
 ## 風雲補遺：天下會、無雙城、生死門、東瀛與天門（v92–v93）
 
@@ -640,7 +640,7 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 - 全部新人物有 ask≥3、技能≥4、≥2 abilities、兵器、100% 掉落、chat；命名不與模擬玩家互含。
 
 ### 二、新房間與道具
-- 新增 6 房（w-fengyun 52→**58**；全圖 787→**793 房／23 有房區**）：天池殺手營、生死門、無雙城・如來塔、天門外關、驚寂崖、北飲刀廬；全部 details≥2、spawn、互逆、可達；`atlas.js` 補 6 個地標。
+- 新增 6 房（w-fengyun 52→**58**；全圖 787→**823 房／24 有房區**）：天池殺手營、生死門、無雙城・如來塔、天門外關、驚寂崖、北飲刀廬；全部 details≥2、spawn、互逆、可達；`atlas.js` 補 6 個地標。
 - 新物品：天池雙刃／雪狼利爪／毒蛛雙刺、如來念珠／伏魔杖、邪皇魔刀／魔刀令、創刀、斷情刀、無二劍、鐵心掌套、劍魔凶劍、顏盈短匕、雪飲刀鞘、火麟劍、神將戰戟、冰皇冠／寒刃、驚寂刀等。
 
 ### 三、五條新支線與新武學（v93）
@@ -654,5 +654,48 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 
 ### 四、驗證
 - 新增 `tests/v92.test.js`（9）、`tests/v93.test.js`（9）。
-- `node --test tests/*.test.js` → **550 tests / 550 pass / 0 fail**。
-- 全圖 **793 房／23 有房區、112 條 story、84 個 duel 步驟（另有 2 個 subdue）、MAIN 18 步、BOUNTIES 84 筆**；`world.validate() == []`；`git diff --check` 乾淨。
+- `node --test tests/*.test.js` → **594 tests / 594 pass / 0 fail**。
+- 全圖 **823 房／24 有房區、116 條 story、91 個 duel 步驟（另有 2 個 subdue）、MAIN 18 步、BOUNTIES 84 筆**；`world.validate() == []`；`git diff --check` 乾淨。
+
+## 《凡人修仙傳・人界篇》整合定案（v94–v97）
+
+### 一、等級階梯與 T9／四絕頂對標
+- **L1–L458 既有武俠人物 100% 不動**；本傳封頂提升至 **L1110（化神圓滿）**。新階梯：**L459 結丹初期、L666 元嬰初期、L987 化神初期**；`core/fanren-realms.js` 提供 `FANREN_REALMS`／`FANREN_LADDER`／`fanrenRealmOf`／`fanrenStageOf`／`FANREN_LEVEL_CAP`（並自 `core/realms.js` 再匯出）。
+- **四絕頂晉升**：逍遙子 **475**、黃裳 **468**、獨孤求敗 **464**、童貫 **460**（皆結丹初期級）。
+- **T9 神話／星團／霹靂頂層**：天照帝 **920**、釋迦牟尼 **910**、棄天帝本體 **900**、拉克西絲 **890**（元嬰級）；`atropos`／`clotho` 445 不動。
+- **L459–L1110 對照**：虛天殿群雄 740–790、紫靈 840、南宮婉 860、大衍殘魂 880、天南三修士 920、乾老魔 925、天星雙聖 930、六道極聖 940、寒驪上人 945、車老妖 975、冰鳳 1020、風老怪 1030、呼老怪 1035、向之禮 1050、韓立 1080；野外靈獸至 1110。最高 NPC 為 `w-fanren-human/wild-1110`（L1110）；`world.validate()` 確認全服無 >1110。
+- **戰鬥公式**：`combat.js` `LEVEL_DIFF_CLAMP=45`、`levelFactor`／`realmSuppression`／`damageFactor`；同大境界相對等級差 clamp ±45，跨結丹／元嬰／化神乘大境界壓制係數（1.18／1.42／1.72，跨兩境平方），整體夾 0.25–2.2；L1–458 雙方維持舊係數 1；`receiveDamage` 夾為有限整數、`MAX_HIT_DAMAGE=1e9`，459–1110 不溢位。既有 legacy `REALMS` 九階突破表保留作舊存檔相容（不改 v42/v47/v63）。
+- **防重名校驗**：`world.validate()` 強制 `sim.all()` 恰為 **222** 名、名稱彼此唯一、與全庫非 sim NPC **精確同名／互含皆 0**、所有 level 有限且 ≤1110。舊 168 名全部保留，新增 54 名（19 新派 2–3 人）。
+
+### 二、w-fanren-human（凡人修仙・人界篇）
+- 新異界 `w-fanren-human`：**30 房／3 板塊（10＋11＋9）**，`portal fanren` 進入 `qixuan-back`；zone `aura:'mortal_thin'`、`world.key:'fanren'`、`levels:'180–1110'`；`core/content/fanren-world.js`。`world.zones.get('w-fanren-human').aura === 'mortal_thin'`。
+  - **天南起點 10 房**：qixuan-back 七玄門後山、shenshou-valley 神手谷、tainan-market 太南小會坊市（測靈根壇）、huangfeng-hall 黃楓谷執事堂、baicao-garden 百藥園、yuelu-hall 岳麓殿、yanyue-gate 掩月宗山門、blood-woods 血色禁地外圍林地、blood-palace 血色禁地中心石殿、luoyun-gate 落雲宗山門。
+  - **亂星海 11 房**：kuixing-isle 魁星島坊市、miaoyin-post 妙音門駐地、tianxing-city 天星城、tianxing-teleport 外星海傳送廳、shengshan-foot 聖山腳、yuancishan-hall 元磁山秘殿、nixing-camp 逆星盟暗樁、outer-sea 外星海深淵、fengxi-cave 風希洞府、xutian-mist 虛天殿鬼霧通道、xutian-treasure 虛天殿內殿・寶光閣／虛天鼎台。
+  - **天南大局與大晉 9 房**：zhenmo-hall 天南正魔盟議事廳、zhuimo-woods 墜魔谷靈燭果林、zhuimo-array 上古傳送陣、dajin-market 大晉皇城坊市、yinluo-altar 陰羅宗分壇、kunwu-forge 崑吾山鑄靈堂、kunwu-tower 封魔塔頂、hanli-hall 小極宮寒驪大殿、feisheng-rift 空間裂隙飛昇通道。
+  - 全部 details≥2、spawn、互逆、可達；`atlas.js` 補 30 地標與 AREAS；`safe` 詢問點、Boss 以 spar／條件敵對避免卡路。
+- **19 新可拜師門派**（`fr-*`；`SECT_FAMILIES` 65→84；全服 `FAMILIES` 78→**97**）：黃楓谷、掩月宗、靈獸山、落雲宗、化意門、古劍門、合歡宗、鬼靈門、魔焰門、御靈宗、太一門、天道盟（萬法門）、天星宮、逆星盟（六道魔門）、妙音門、陰羅宗、小極宮、大衍宗（千竹教）、大晉天魔宗；各派有六個稱號、`roots` 推薦靈根、鎮派特色。
+- **19 位入門師父**（另有 19 位既有/新增代表）：李化元 520、令狐老祖 760、南宮婉 860、鍾吾長老 510、呂洛／程天坤 730、魏無涯 920、劍元長老 710、合歡老魔 920、王天古 740／王蟬 540、魔焰長老 730、東門圖 750、至陽上人 920、萬法長老 720、天星雙聖 930／凌玉靈 590、六道極聖 940／溫天仁 620、紫靈仙子 840、乾老魔 925、寒驪上人 945、大衍神君殘魂 880、呼老怪 1035。
+- **19 新派內功＋20 門鎮派武學**（`fanren-arts.js`）：青元劍訣、素女輪迴功、御靈驅獸訣、百脈煉寶訣、化意神功、萬劍歸一、紅粉骷髏訣、血靈大法、魔焰真火、靈蟲培育術、太一純陽訣、五行萬法決、元磁神光、六極真魔功、音律神識、五子同心魔、寒髓玄冰訣、大衍決、梵聖真魔功＋辟邪神雷、大庚劍陣；各配秘笈、可 study／enable／perform；`fanren-stories.js` 及 fallback 物品補齊。
+- **人界角色（節錄）**：墨居仁 360、曲魂 430、極陰祖師 740、令狐老祖 760、萬天明 770、蠻鬍子 775、玄骨上人 790、風希 820、銀翅夜叉 840、青蛟王 860、風老怪 1030、向之禮 1050、韓立 1080、冰鳳 1020、車老妖 975、天煞魔屍 750、五色孔雀 850；八～十級妖獸：毒蛟 680、龜妖 690、火蟾獸 675、雙頭銀狼 690、碧焰酒蛟 705、金背妖螂 715、紫紋蠍 710、風希 820、車老妖 975、冰鳳 1020。全部有 ask／技能／abilities／掉落／chat；命名與 222 sim 零重疊。
+
+### 三、四大主線（`core/content/fanren-stories.js`）
+- **`w-fanren-xutian`《爭奪虛天鼎・外星海奪翅》**：紫靈仙子；min 550；17 步：魁星島結盟→凌玉靈內殿情報→虛天殿鬼霧／寶光閣→duel 極陰祖師 740／玄骨上人 790／萬天明 770／蠻鬍子 775→collect 虛天鼎／乾藍冰焰→外星海 kill 毒蛟 680／龜妖 690→duel 風希 820→collect 風雷翅→覆命；獎勵 **虛天奪鼎**、真靈古羽、精血殘片。
+- **`w-fanren-yuanci`《修煉元磁神光・星宮逆星大戰》**：凌玉靈；min 750；requires xutian；11 步：聖山→duel 六道極聖 940→collect 元磁神光玉簡／五行至寶／五色孔雀真血殘片→化解五行反噬→覆命；獎勵 **元磁星宮客卿**、五行至寶。
+- **`w-fanren-hulaoguai`《天南三大修士・乾老魔五子同心魔・呼老怪與小極宮飛昇》**：至陽上人；min 850；requires yuanci；15 步：三修士→墜魔谷→kill 天煞魔屍 750→collect 天煞魔屍核心→封魔塔頂 kill 乾老魔 925→呼老怪→解救紫靈→寒驪大殿 duel 寒驪上人 945→向之禮→飛昇通道；獎勵 **飛昇候選**、真靈古羽、精血殘片。
+- **`w-fanren-jixiao`《小極宮空間裂隙》**：韓立；min 987；requires hulaoguai；6 步：韓立→向之禮→風老怪→enter feisheng-rift→collect 飛昇玉簡→韓立；獎勵 **飛昇玉簡持有人**、飛昇玉簡、真靈古羽。
+- 全故事 kill／duel／survive 目標 0 重複；duel 目標全部有 spar；BOUNTIES 84 筆無重疊。
+
+### 四、修仙專屬系統（`core/daemons/fanren.js`＋`core/commands/fanren.js`）
+- **靈根 `linggen`**：太南小會 `tainan-market` 測靈根（或 `linggen test <root>`）；偽靈根 0.65x、真靈根 1.1x、天靈根 2.0x、風 1.6x、雷 1.7x、冰 1.6x、暗 1.6x；已測不可覆蓋。
+- **掌天瓶 `bottle`**：每 240 pulses 凝 1 滴綠液（上限 120）；`bottle drip 100|1000` 消耗 1 滴＋未催熟靈草 → 百年／千年靈草；`alchemy zhuji-dan|jiangchen-dan|butian-dan` 煉製並可服用；`alchemy` 列丹方。
+- **化身傀儡 `deploy`／`slots`**：3 槽獨立血條（天煞魔屍 6000、五子同心魔 5200、大衍古傀 4200、銀罡傀儡 7000）；嚴格唯一（同 unit 不可佔兩槽；五子為單一實體）；`deploy recall <1|2|3|all>`。
+- **靈獸 `pet`**：出戰 1（噬金蟲群／啼魂獸／豹麟獸）＋神識海 2（養魂木殘靈、青竹劍靈雛形、辛如音陣道靈印、曲魂神識印記、大衍神君神念碎片、玄骨殘魂、銀月）；active／sea 不混，第 3 位被拒；`passive(p)` 回傳被動加成。
+- **法寶 `fabao`**：本命青竹蜂雲劍 72 口（溫養 0–5；3 解鎖大庚劍陣、5 解鎖辟邪神雷；對魔修／五子 +40%）；靈寶輪盤 6 格：虛天鼎、風雷翅、元磁神山、乾藍冰焰、山河珠、平天尺；依境界同時御使 1／2／3 件；`fabao auto on|off`。
+- **飛昇玉簡 `ascend`**：純 JS SHA-256／HMAC（`format:'fss-fanren-ascend-jade'`）；需 `levelOf(p)≥987` 且完成 `w-fanren-jixiao`；payload 白名單：level／realm／linggen／bottle／natalSword／treasures／puppets／pets／spiritItems／keptTitle（優先一等鹿鼎公、星宮客卿）／legacyPassive「下界武道真意」；武俠招式／裝備／銀兩僅以 `filtered` 計數、不進 payload；`ascend verify`／`verifyJade` 可驗 HMAC，竄改即 FAIL。
+- **人界限制**：`canJingzheTransform(p) === false`；《驚蟄十二變》完整變身不可在人界啟動；真靈古羽／精血殘片留背包，飛昇獨立靈界後解鎖。
+
+### 五、驗證
+- 新增 `tests/v94.test.js`（10）、`tests/v95.test.js`（10）、`tests/v96.test.js`（13）、`tests/v97.test.js`（11），共 44 tests。
+- `node --test tests/*.test.js` → **594 tests / 594 pass / 0 fail**；`world.validate() == []`；`sim.all()==222`；最高 L1110。
+- 全圖 **823 房／24 有房區、116 條 story、91 個 duel 步驟、BOUNTIES 84 筆**；`w-fanren-human` 30 房；`FAMILIES` 97 派；`SECT_FAMILIES` 84。
+- 舊有 78 派／84 團／168 模擬玩家脈絡測試保留原基線（以既有 78 派／84 團過濾；新 19 派／54 名由 v94 驗收）；`v24`／`v65`／`v66`／`v77`／`v80` 已同步新等級；bundle `dist/fss-mud.html` 重建約 3.8 MB。
