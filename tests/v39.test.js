@@ -102,10 +102,10 @@ test('全部 58 位師門師父都有詩號；出場時看得到', async () => {
   assert.ok(out.includes(laofo.poem[0]), `look 要顯示老佛的詩號：${out.slice(0, 200)}`);
 });
 
-test('help family 列出 56 派簡介、改名後的師父與原作向說明', async () => {
+test('help family all 列出 56 派簡介、改名後的師父與原作向說明', async () => {
   const w = makeWorld();
   const c = await newChar(w, 'helptest', '幫測者');
-  const help = strip(await c.cmd('help family'));
+  const help = strip(await c.cmd('help family all'));
   for (const [id, family] of Object.entries(FAMILIES)) {
     assert.ok(help.includes(family.name), `help family 要列出 ${family.name}`);
     assert.ok(help.includes(family.desc), `help family 要顯示 ${id} 的完整簡介`);

@@ -170,9 +170,9 @@ test('拜師與問答：ask 掌門 about 拜師、bai 入黃楓谷、ask 墨居�
   goto(w, p, 'w-fanren-human/qixuan-back');
   const askHan = strip(await c.cmd('ask 韓立 about 掌天瓶'));
   assert.match(askHan, /掌天瓶|綠液|小瓶/, `ask 韓立 掌天瓶：${askHan.slice(0, 100)}`);
-  const help = strip(await c.cmd('help family'));
-  for (const name of Object.values(FAMILY_NAMES)) assert.ok(help.includes(name), `help family 顯示 ${name}`);
-  assert.ok(help.includes(FAMILIES['fr-huangfeng'].desc), 'help family 顯示黃楓谷簡介');
+  const help = strip(await c.cmd('help family all'));
+  for (const name of Object.values(FAMILY_NAMES)) assert.ok(help.includes(name), `help family all 顯示 ${name}`);
+  assert.ok(help.includes(FAMILIES['fr-huangfeng'].desc), 'help family all 顯示黃楓谷簡介');
 });
 
 test('54 位新模擬玩家：19 派 54 人、SIM_SECTS 103、sim.all() 222、零重名與互含、無 token 缺失', () => {

@@ -15,7 +15,9 @@ test('預設玩家（p.level === null）擊殺越級強敵會觸發跳級並同�
   const p = c.player;
   const L = w.d.leveling;
 
-  // 模擬「71 級玩家打 100 級 Boss」，存檔中 p.level 仍為 null
+  // 模擬「71 級玩家打 120 級 Boss」（基本 66＋激發特殊 66 → 有效 99 → round(99/1.5)+5 = 71），存檔中 p.level 仍為 null
+  p.skills = { force: 66, dodge: 66, parry: 66, unarmed: 66, 'taiyi-force': 66, 'liuyun-step': 66, 'liuyun-palm': 66 };
+  p.enabled = { force: 'taiyi-force', dodge: 'liuyun-step', parry: 'liuyun-palm', unarmed: 'liuyun-palm' };
   p.level = null;
   p.exp = L.expForCap(p, 71);
   assert.equal(w.d.skills.cap(p), 71);
@@ -30,10 +32,10 @@ test('預設玩家（p.level === null）擊殺越級強敵會觸發跳級並同�
   w.d.combat.die(boss, p);
   const out1 = strip(c.text());
 
-  // 71 打 120：reward 先加戰果經驗後再結算越級跳級，且 skills.cap 與 p.level 同步
+  // 71 打 120：floor((120-71)/2) = 24 → 95 級，且 skills.cap 與 p.level 同步
   assert.ok(p.level >= 95, `預期跳級至 95 級以上，實際 ${p.level}`);
   assert.ok(w.d.skills.cap(p) >= p.level, `跳級後 skills.cap 應至少 ${p.level}，實際 ${w.d.skills.cap(p)}`);
-  assert.match(out1, /臨陣頓悟連升/);
+  assert.match(out1, /【越級成功・臨陣頓悟】/);
   const jumpedLevel = p.level;
 
   // 同一境界再次擊敗同一隻 Boss（diff 仍 >= 10）：應出現明確提示而非靜默無反應
@@ -47,6 +49,83 @@ test('預設玩家（p.level === null）擊殺越級強敵會觸發跳級並同�
   const out2 = strip(c.text());
   assert.equal(p.level, jumpedLevel, '同一境界同一敵人不可重複跳級');
   assert.match(out2, /已領取越級頓悟/);
+});
+
+test('實戰等級 71 級但 skills.cap 105（經驗超前武功）擊敗 100 級強敵仍正確觸發越級跳級', async () => {
+  const w = makeWorld();
+  const c = await newChar(w);
+  const p = c.player;
+  const L = w.d.leveling;
+
+  // 練成 71 級戰力（基本 66＋激發特殊 66 → 有效 99 → round(99/1.5)+5 = 71）
+  p.skills = { force: 66, dodge: 66, parry: 66, unarmed: 66, 'taiyi-force': 66, 'liuyun-step': 66, 'liuyun-palm': 66 };
+  p.enabled = { force: 'taiyi-force', dodge: 'liuyun-step', parry: 'liuyun-palm', unarmed: 'liuyun-palm' };
+  p.level = null;
+  // 經驗超前：skills.cap(p) 高達 105（>= 91），但實戰戰力仍為 71 級
+  p.exp = L.expForCap(p, 105);
+  assert.equal(w.d.skills.power(p), 71);
+  assert.ok(w.d.skills.cap(p) >= 105);
+
+  const boss = w.clone('w-xiake/mao-shiba');
+  boss.name = '艾德蒙';
+  boss.level = 100;
+  boss.moveTo(p.room());
+  boss.hp = 1;
+  c.clear();
+  w.d.combat.die(boss, p);
+  const out = strip(c.text());
+
+  // 71 打 100：diff = 29 → floor(29/2) = 14 → 85 級，不被 cap 105 卡住！
+  assert.equal(p.level, 85, `應從實戰 71 級跳至 85 級，實際 ${p.level}`);
+  assert.match(out, /【越級成功・臨陣頓悟】你以 71 級擊敗高出 29 級的 艾德蒙（100 級），連升 14 級（L71 → L85/);
+});
+
+test('10 級內小幅越級提示（diff=2 無倍率與 diff=6 帶 2 倍加成）與高進度不降級提示', async () => {
+  const w = makeWorld();
+  const c = await newChar(w);
+  const p = c.player;
+  const L = w.d.leveling;
+
+  p.skills = { force: 66, dodge: 66, parry: 66, unarmed: 66, 'taiyi-force': 66, 'liuyun-step': 66, 'liuyun-palm': 66 };
+  p.enabled = { force: 'taiyi-force', dodge: 'liuyun-step', parry: 'liuyun-palm', unarmed: 'liuyun-palm' };
+  p.level = null;
+  p.exp = L.expForCap(p, 120);
+  assert.equal(w.d.skills.power(p), 71);
+
+  // diff = 2：印出【越級成功】與（10 級內小幅越級，不觸發平均數跳級）
+  const e2 = w.clone('w-xiake/mao-shiba');
+  e2.name = '微強敵';
+  e2.level = 73;
+  e2.moveTo(p.room());
+  e2.hp = 1;
+  c.clear();
+  w.d.combat.die(e2, p);
+  const out2 = strip(c.text());
+  assert.match(out2, /【越級成功】你以 71 級擊敗高出 2 級的 微強敵（73 級）（10 級內小幅越級，不觸發平均數跳級）/);
+
+  // diff = 6：印出【越級成功】與經驗 ×2
+  const e6 = w.clone('w-xiake/mao-shiba');
+  e6.name = '小強敵';
+  e6.level = 77;
+  e6.moveTo(p.room());
+  e6.hp = 1;
+  c.clear();
+  w.d.combat.die(e6, p);
+  const out6 = strip(c.text());
+  assert.match(out6, /【越級成功】你以 71 級擊敗高出 6 級的 小強敵（77 級），觸發小幅越級歷練加成（經驗 ×2）/);
+
+  // 若先前 p.level 已達 91，再以 71 級擊敗 100 級強敵不降級且給予明確提示
+  p.level = 91;
+  const e29 = w.clone('w-xiake/mao-shiba');
+  e29.name = '百級強敵';
+  e29.level = 100;
+  e29.moveTo(p.room());
+  e29.hp = 1;
+  c.clear();
+  w.d.combat.die(e29, p);
+  const out29 = strip(c.text());
+  assert.equal(p.level, 91, '已有更高進度不可降回 85');
+  assert.match(out29, /【越級成功】你以 71 級擊敗高出 29 級的 百級強敵（100 級），目前進度已達 L91/);
 });
 
 test('召喚物／跟班（owner／master）造成的傷害計入玩家傷害占比，不會稀釋 30% 門檻', async () => {
@@ -205,4 +284,74 @@ test('全域招式表無重名且 world.validate() 能偵測招式重名', () =>
   } finally {
     secondSkill.performs[secondPfKey].name = origName;
   }
+});
+
+// =========================================================================
+// 4. 師門索引查詢層（sect.js）、sect 指令、help family、nav 尋路與 UI 師門面板
+// =========================================================================
+
+test('sect 指令、help family 精簡／轉交、nav 門派／師父尋路與 ui.sects 面板皆正常運作', async () => {
+  const w = makeWorld();
+  const c = await newChar(w);
+  const p = c.player;
+
+  // 1) sect 總覽、按世界查詢、按門派名／師父名／id 查詢詳情卡
+  const overview = strip(await c.cmd('sect'));
+  assert.match(overview, /星團與九大異界師門總覽/);
+  assert.match(overview, /華山派/);
+  assert.match(overview, /黃楓谷/);
+
+  const byWorld = strip(await c.cmd('sect 苦境武林'));
+  assert.match(byWorld, /苦境武林・師門一覽/);
+  assert.match(byWorld, /儒門/);
+  assert.match(byWorld, /portal pili/);
+
+  const bySect = strip(await c.cmd('sect 華山派'));
+  assert.match(bySect, /華山派（huashan）/);
+  assert.match(bySect, /寧中則/);
+  assert.match(bySect, /傳授武功與絕招/);
+  assert.match(bySect, /紫霞神功/);
+  assert.match(bySect, /前往/);
+
+  const byMaster = strip(await c.cmd('sect 李化元'));
+  assert.match(byMaster, /黃楓谷（fr-huangfeng）/);
+  assert.match(byMaster, /李化元/);
+  assert.match(byMaster, /青元劍訣/);
+  assert.match(byMaster, /靈根需求/);
+
+  // 2) help family 精簡規則（不再洗版），help family <關鍵字> 直接轉交 sect
+  const helpShort = strip(await c.cmd('help family'));
+  assert.ok(helpShort.split('\n').length < 30, `help family 無參數應維持精簡（實際 ${helpShort.split('\n').length} 行）`);
+  assert.match(helpShort, /最多同時保有 13 門/);
+  assert.match(helpShort, /sect 〈門派或師父名〉/);
+
+  const helpForwarded = strip(await c.cmd('help family 黃楓谷'));
+  assert.match(helpForwarded, /黃楓谷（fr-huangfeng）/);
+  assert.match(helpForwarded, /李化元/);
+
+  // 3) nav.resolve 與 path 支援門派名／familyId／師父名
+  assert.equal(w.d.nav.resolve(p, '華山派'), 'w-jianghu/zhengqi-hall');
+  assert.equal(w.d.nav.resolve(p, 'huashan'), 'w-jianghu/zhengqi-hall');
+  assert.equal(w.d.nav.resolve(p, '寧中則'), 'w-jianghu/zhengqi-hall');
+  assert.equal(w.d.nav.resolve(p, '黃楓谷'), 'w-fanren-human/huangfeng-hall');
+  assert.equal(w.d.nav.resolve(p, '李化元'), 'w-fanren-human/huangfeng-hall');
+  const pathOut = strip(await c.cmd('path 格利斯騎士團'));
+  assert.match(pathOut, /往騎士練武場的路|往騎士團大廳的路/);
+
+  // 4) ui.sects(p) 與 ui.map(p) 結構化資料完整
+  goto(w, p, 'capital/training-yard');
+  await c.cmd('bai 懷園');
+  const uiSects = w.d.ui.sects(p);
+  assert.ok(uiSects.worlds.length >= 10);
+  assert.ok(uiSects.sects.length >= 70);
+  assert.equal(uiSects.joinedCount, 1);
+  const knightCard = uiSects.sects.find((s) => s.id === 'knight');
+  assert.equal(knightCard?.joined, true);
+  assert.ok(knightCard?.rank1?.length >= 1);
+  assert.ok(knightCard?.skills?.length >= 1);
+
+  const mapData = w.d.ui.map(p);
+  const yardRoom = mapData.rooms.find((r) => r.id === 'capital/training-yard');
+  assert.equal(yardRoom?.hasMaster, true);
+  assert.ok(yardRoom?.masterNames?.some((n) => n.includes('道格拉斯')), '小地圖房間應附帶師父名稱提示');
 });

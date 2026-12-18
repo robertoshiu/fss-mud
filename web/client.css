@@ -240,6 +240,16 @@ button.wide { width: 100%; padding: 9px 10px; }
 .qguide-command .qguide-v { font-family: var(--mono); color: #c8f7ff; }
 .qguide-prerequisite .qguide-v { color: #d7dceb; }
 .next p { margin: 0; font-size: 13px; line-height: 1.6; }
+.sect-search {
+  width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: 8px;
+  border: 1px solid var(--line); background: #0d1322; color: var(--ink); font-size: 13px;
+}
+.sect-search:focus { outline: none; border-color: var(--gold2); }
+.sect-masters { display: flex; flex-direction: column; gap: 5px; }
+.sect-master { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--ink); }
+.sect-m-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.sect-m-btns { display: flex; gap: 4px; flex: none; }
+.sect-m-btns button { padding: 3px 8px; font-size: 11px; }
 
 /* 圖形地圖 */
 .map-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }

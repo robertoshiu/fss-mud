@@ -368,23 +368,27 @@ test('主線「拜師學藝」可以用新門派完成；help family 列出 10 �
   assert.equal(p.family, 'daozong');
   assert.equal(p.quests.main.step, 4, '拜入新門派也完成「拜師學藝」');
 
-  // help family：10 個區域（含數量）、全部 56 派、全部師父、新規則。
-  const help = strip(await c.cmd('help family'));
+  // help family 精簡規則；help family all 列出 10 個區域（含數量）、全部派別與師父。
+  const helpRules = strip(await c.cmd('help family'));
+  assert.match(helpRules, /最多同時保有 13 門/);
+  assert.match(helpRules, /苦境武林、俠客古道、風雲城/);
+  assert.match(helpRules, /sect/);
+  const help = strip(await c.cmd('help family all'));
   for (const region of REGIONS) {
-    assert.ok(help.includes(`${region}（${REGION_COUNTS[region]}）`), `help family 要列出 ${region}（${REGION_COUNTS[region]}）`);
+    assert.ok(help.includes(`${region}（${REGION_COUNTS[region]}）`), `help family all 要列出 ${region}（${REGION_COUNTS[region]}）`);
   }
   for (const [id, f] of Object.entries(FAMILIES)) {
-    assert.ok(help.includes(f.name), `help family 要列出 ${f.name}（${id}）`);
+    assert.ok(help.includes(f.name), `help family all 要列出 ${f.name}（${id}）`);
   }
   for (const [id, spec] of SECT_MASTERS.entries()) {
     const name = spec.newNpc ? spec.newNpc.name : w.protos.get(spec.npc).name;
-    assert.ok(help.includes(name), `help family 要列出師父 ${name}（${spec.family}）`);
+    assert.ok(help.includes(name), `help family all 要列出師父 ${name}（${spec.family}）`);
   }
   for (const name of ['柳東蘆', '張天師', '寧中則', '小龍女', '秦霜', '蓋茲', '米瑞安', '張三豐', '玉離經']) {
-    assert.ok(help.includes(name), `help family 要列出舊師父 ${name}`);
+    assert.ok(help.includes(name), `help family all 要列出舊師父 ${name}`);
   }
-  // 俠客古道各大門派（含 7 個轉正＋慕容世家；新版圖在動態名單補列）都在 help family。
-  for (const id of XIAKE_IDS) assert.ok(help.includes(FAMILIES[id].name), `help family 要列出俠客古道門派 ${FAMILIES[id].name}`);
+  // 俠客古道各大門派（含 7 個轉正＋慕容世家；新版圖在動態名單補列）都在 help family all。
+  for (const id of XIAKE_IDS) assert.ok(help.includes(FAMILIES[id].name), `help family all 要列出俠客古道門派 ${FAMILIES[id].name}`);
   // 新規則
   assert.match(help, /最多同時保有 13 門師門/);
   assert.match(help, /苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位/);

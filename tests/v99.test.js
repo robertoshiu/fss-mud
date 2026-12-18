@@ -360,33 +360,33 @@ test('combat 傷害占比：玩家 100、其他 300 → 25% < 30%，即使最後
   assert.equal(L.smallGapMultiplier(100, 120), 1);
 });
 
-test('combat.reward 小幅越級倍率對所有玩家生效（未設 level 自動依 skills.cap 回退）', async () => {
+test('combat.reward 小幅越級倍率對所有玩家生效（未設 level 自動依 skills.power 回退）', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
   const L = w.d.leveling;
   const mk = (lvl) => { const n = w.clone('w-xiake/mao-shiba'); n.level = lvl; return n; };
-  // 預設 level === null，exp = 0 時 skills.cap(p) === 10
+  // 預設 level === null，無武功時 skills.power(p) === 5
   p.exp = 0;
   const beforeDefault = p.exp;
-  w.d.combat.reward(p, mk(16), null, 1);
+  w.d.combat.reward(p, mk(11), null, 1);
   const gainDefault = p.exp - beforeDefault;
 
-  // 明設 level = 16（同級 diff = 0，無越級倍率）
-  L.setLevel(p, 16);
+  // 明設 level = 11（同級 diff = 0，無越級倍率）
+  L.setLevel(p, 11);
   p.exp = 0;
   const beforeSame = p.exp;
-  w.d.combat.reward(p, mk(16), null, 1);
+  w.d.combat.reward(p, mk(11), null, 1);
   const gainSame = p.exp - beforeSame;
 
-  // 明設 level = 10（diff = 6，應與預設 level === null 一致）
-  L.setLevel(p, 10);
+  // 明設 level = 5（diff = 6，應與預設 level === null 一致）
+  L.setLevel(p, 5);
   p.exp = 0;
   const beforeExplicit = p.exp;
-  w.d.combat.reward(p, mk(16), null, 1);
+  w.d.combat.reward(p, mk(11), null, 1);
   const gainExplicit = p.exp - beforeExplicit;
 
-  assert.equal(L.smallGapMultiplier(10, 16), 2.0);
+  assert.equal(L.smallGapMultiplier(5, 11), 2.0);
   assert.equal(gainDefault, gainExplicit, '未設 level 應與明設同級時獲得相同越級倍率');
   assert.ok(gainDefault >= Math.round(gainSame * 1.9) && gainDefault <= Math.round(gainSame * 2.1), `同級 ${gainSame}／越級 ${gainDefault} 應約 2 倍`);
   assert.ok(gainSame > 0);

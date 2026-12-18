@@ -385,6 +385,10 @@
       markReady();
       S.quest = d || null;
       paint('quest');
+    } else if (t === 'sects') {
+      markReady();
+      S.sects = d || null;
+      paint('sects');
     } else if (t === 'shop') onShop(d || null);
     else if (t === 'map') {
       markReady();
@@ -525,8 +529,8 @@
   }, { passive: true });
 
   // ---------- 分頁 ----------
-  const TABS = ['status', 'inv', 'skills', 'quest', 'shop', 'map'];
-  const DATA_TABS = new Set(['inv', 'skills', 'quest', 'shop', 'map']);
+  const TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'shop', 'map'];
+  const DATA_TABS = new Set(['inv', 'skills', 'quest', 'sects', 'shop', 'map']);
   const tabBtn = (t) => document.getElementById(`tab-${t}`);
   const tabPanel = (t) => document.getElementById(`tp-${t}`);
   const tabShown = (t) => curTab === t && panelVisible();
@@ -539,6 +543,7 @@
     if (t === 'inv') renderInv();
     else if (t === 'skills') renderSkills();
     else if (t === 'quest') renderQuest();
+    else if (t === 'sects') renderSects();
     else if (t === 'shop') renderShop();
     else if (t === 'map') {
       mapRender();
@@ -1038,6 +1043,106 @@
     ]);
   }
 
+  // ---------- 師門 ----------
+  let sectTab = null;
+  let sectHere = null;
+  let sectFilter = '';
+
+  function sectCard(s) {
+    const masterRow = (tier, m) => h('div', { class: 'sect-master' },
+      h('span', { class: 'sect-m-info' },
+        h('span', { class: 'tag' }, tier),
+        h('b', null, m.name),
+        ` Lv${m.level}・${m.roomName || '未知'}`),
+      m.roomId ? h('span', { class: 'sect-m-btns' },
+        h('button', { type: 'button', 'data-fk': `st:${s.id}:${m.id}`, onclick: () => act(`travel ${m.roomId}`, true) }, '前往'),
+        h('button', { type: 'button', 'data-fk': `sp:${s.id}:${m.id}`, onclick: () => send(`path ${m.roomId}`) }, '路線')) : null);
+
+    const skillLines = arr(s.skills).slice(0, 4).map((sk) => {
+      const pfs = arr(sk.performs);
+      return `${sk.name}${pfs.length ? `（${pfs.join('、')}）` : ''}`;
+    });
+    const moreSkills = arr(s.skills).length > 4 ? ` 等 ${arr(s.skills).length} 門` : '';
+
+    return h('li', { class: 'card' },
+      h('div', { class: 'row-main' },
+        s.joined ? h('span', { class: 'tag on' }, `已拜・貢獻 ${s.contrib}`) : null,
+        s.alignment ? h('span', { class: `tag ${s.alignment === '反派' ? 'warn' : 'slot'}` }, s.alignment) : null,
+        h('span', { class: 'name' }, s.name),
+        h('span', { class: 'lv' }, s.world)),
+      s.desc ? h('p', { class: 'qdesc' }, s.desc) : null,
+      s.roots ? h('div', { class: 'row-sub' }, `靈根要求：${arr(s.roots).join('、')}`) : null,
+      s.transport ? h('div', { class: 'row-sub' }, `交通：${s.transport}`) : null,
+      h('div', { class: 'sect-masters' },
+        arr(s.rank1).map((m) => masterRow('入門', m)),
+        arr(s.rank2).map((m) => masterRow('掌門', m))),
+      (s.force || skillLines.length) ? h('div', { class: 'qguide' },
+        s.force ? h('div', { class: 'qguide-row' }, h('span', { class: 'qguide-k' }, '內功'), h('span', { class: 'qguide-v' }, s.force)) : null,
+        skillLines.length ? h('div', { class: 'qguide-row' }, h('span', { class: 'qguide-k' }, '傳授武學'), h('span', { class: 'qguide-v' }, `${skillLines.join('；')}${moreSkills}`)) : null,
+        (s.manual || s.token) ? h('div', { class: 'qguide-row' }, h('span', { class: 'qguide-k' }, '貢獻兌換'), h('span', { class: 'qguide-v' }, [s.manual && `秘笈 ${s.manual}(12)`, s.token && `信物 ${s.token}(8)`, `稱號「${s.title}」(30)`].filter(Boolean).join('｜'))) : null) : null,
+      h('div', { class: 'btns' },
+        h('button', { type: 'button', 'data-fk': `sd:${s.id}`, onclick: () => send(`sect ${s.id}`) }, '查看文字詳情')));
+  }
+
+  function renderSects() {
+    const box = tabPanel('sects');
+    const d = S.sects;
+    if (!d) return rerender(box, [empty('尚未取得師門資料。')]);
+    if (d.here !== sectHere) {
+      sectHere = d.here;
+      sectTab = d.here ? `w:${d.here}` : 'joined';
+    }
+    const sects = arr(d.sects);
+    const worlds = arr(d.worlds);
+    const joined = sects.filter((s) => s.joined);
+    const tabs = [
+      ['joined', '已拜入', joined.length],
+      ['all', '全部', sects.length],
+      ...worlds.map((w) => [`w:${w.name}`, w.name, w.count]),
+    ];
+    if (!tabs.some(([k]) => k === sectTab)) sectTab = joined.length ? 'joined' : (worlds[0] ? `w:${worlds[0].name}` : 'all');
+
+    const q = sectFilter.trim().toLowerCase();
+    const base = sectTab === 'joined' ? joined : sectTab === 'all' ? sects : sects.filter((s) => s.world === sectTab.slice(2));
+    const shown = q
+      ? sects.filter((s) => s.name.toLowerCase().includes(q)
+        || s.id.toLowerCase().includes(q)
+        || s.world.toLowerCase().includes(q)
+        || arr(s.rank1).concat(arr(s.rank2)).some((m) => m.name.toLowerCase().includes(q))
+        || arr(s.skills).some((sk) => sk.name.toLowerCase().includes(q) || arr(sk.performs).some((pf) => pf.toLowerCase().includes(q))))
+      : base;
+
+    const searchInput = h('input', {
+      type: 'search',
+      class: 'sect-search',
+      'data-fk': 'sect:search',
+      value: sectFilter,
+      placeholder: '搜尋門派、師父、武功或絕招名…',
+      'aria-label': '搜尋師門',
+      oninput: (e) => {
+        sectFilter = e.target.value;
+        renderSects();
+      },
+    });
+    const tabBar = h('div', { class: 'inv-tabs', role: 'tablist', 'aria-label': '師門世界分類' },
+      tabs.map(([k, label, n]) => h('button', {
+        type: 'button', role: 'tab', class: k === sectTab && !q ? 'on' : '', 'aria-selected': String(k === sectTab && !q), 'data-fk': `stab:${k}`,
+        onclick: () => { sectFilter = ''; sectTab = k; renderSects(); },
+      }, `${label} ${n}`)));
+
+    const activeWorldInfo = sectTab.startsWith('w:') ? worlds.find((w) => w.name === sectTab.slice(2)) : null;
+    const summaryLine = activeWorldInfo
+      ? `${activeWorldInfo.name}名額：已拜 ${activeWorldInfo.used}/${activeWorldInfo.limit} 門（全服 ${d.joinedCount}/${d.totalSlots} 門）`
+      : `全服師門進度：已拜 ${d.joinedCount}/${d.totalSlots} 門（苦境武林、俠客古道、風雲城可拜 2 門）`;
+
+    rerender(box, [
+      h('p', { class: 'note' }, summaryLine),
+      searchInput,
+      tabBar,
+      shown.length ? h('ul', { class: 'list' }, shown.map(sectCard)) : empty(q ? `找不到符合「${sectFilter}」的師門。` : sectTab === 'joined' ? '目前還沒有拜入任何師門，請點上方各世界分頁查看師父位置。' : '這個分類目前沒有師門。'),
+    ]);
+  }
+
   // ---------- 商店 ----------
   function onShop(d) {
     const had = !!S.shop;
@@ -1221,7 +1326,10 @@
     const hit = n > 1 ? RS + 4 : CELL - 6;
     const dc = dangerClass(r);
     const flags = [];
-    if (r.hasMaster) flags.push(['師', '有師父可拜師／學藝']);
+    if (r.hasMaster) {
+      const mList = arr(r.masterNames);
+      flags.push(['師', mList.length ? `師父：${mList.join('、')}` : '有師父可拜師／學藝']);
+    }
     if (r.hasShop) flags.push(['店', '有商店']);
     if (r.questTarget) flags.push(['任', '目前任務目標']);
     else if (r.hasQuest) flags.push(['任', '有任務可接']);

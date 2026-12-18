@@ -141,35 +141,42 @@ export default [
     name: 'help', aliases: ['說明', '?'], free: true, usage: 'help [主題|指令]', help: '說明。',
     fn(me, arg, w) {
       const topics = w.content.help || {};
-      if (!arg) return me.tell(topics.index || '沒有說明。\n');
-      if (arg === 'family') {
-        // 門派／師父名單以世界實際內容動態列出：rank1 入門師父 → rank2 掌門（需師門貢獻 20、經驗 5000）。
-        const byFamily = new Map();
-        for (const p of w.protos.values()) {
-          if (!p.master || p.master.public) continue;
-          const f = p.master.family;
-          const e = byFamily.get(f) || { r1: [], r2: [] };
-          (p.master.rank === 2 ? e.r2 : e.r1).push(p.name);
-          byFamily.set(f, e);
+      const raw = String(arg || '').trim();
+      if (!raw) return me.tell(topics.index || '沒有說明。\n');
+      if (raw === 'family' || raw.startsWith('family ')) {
+        const sub = raw.slice('family'.length).trim();
+        if (sub && !/^(?:all|全部|完整)$/i.test(sub)) {
+          const sectCmd = w.cmds.get('sect');
+          if (sectCmd) return sectCmd.fn(me, sub, w);
         }
-        let extra = '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';
-        // 78 門派擴充的 22 個新門派（7 個轉正＋15 個新門派）另有完整簡介；靜態 help 已收錄原有 56 派。
-        for (const [id, desc] of Object.entries(EXTRA_FAMILY_DESC)) {
-          extra += `{HIY}${w.d.rank.familyName(id)}{NOR}\n${desc}\n`;
+        if (/^(?:all|全部|完整)$/i.test(sub)) {
+          const byFamily = new Map();
+          for (const p of w.protos.values()) {
+            if (!p.master || p.master.public) continue;
+            const f = p.master.family;
+            const e = byFamily.get(f) || { r1: [], r2: [] };
+            (p.master.rank === 2 ? e.r2 : e.r1).push(p.name);
+            byFamily.set(f, e);
+          }
+          let extra = '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';
+          for (const [id, desc] of Object.entries(EXTRA_FAMILY_DESC)) {
+            extra += `{HIY}${w.d.rank.familyName(id)}{NOR}\n${desc}\n`;
+          }
+          extra += '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';
+          for (const [id, e] of byFamily) {
+            extra += `  ${pad(w.d.rank.familyName(id), 14)}${e.r1.join('、')} → ${e.r2.join('、') || '（尚無）'}\n`;
+          }
+          extra += '二階掌門要師門貢獻 20 點、經驗 5000，向本派 rank1 入門師父拜師後再 bai 掌門；contribute 看貢獻用途與兌換（本派秘笈 12、信物 8、彗星碎晶 6、專屬稱號 30）。\n';
+          extra += '\n{HIY}◎ 區域稱號威懾 ◎{NOR}\n';
+          extra += '每個師門稱號（以及在該區取得的劇情稱號、contribute 換到的「薪火傳人」）都會威懾該區複數型主動怪：\n';
+          extra += '  1 個稱號 → 比玩家高 10 級以內不主動出手；2 個 → 20 級以內；3 個 → 30 級以內，依此類推。\n';
+          extra += '只影響會重生的複數型主動怪；Boss／人物等非複數型對手不受影響。score 會顯示你目前所在區域的稱號數與威懾級距。\n';
+          return me.tell((topics.family || '') + extra);
         }
-        extra += '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';
-        for (const [id, e] of byFamily) {
-          extra += `  ${pad(w.d.rank.familyName(id), 14)}${e.r1.join('、')} → ${e.r2.join('、') || '（尚無）'}\n`;
-        }
-        extra += '二階掌門要師門貢獻 20 點、經驗 5000，向本派 rank1 入門師父拜師後再 bai 掌門；contribute 看貢獻用途與兌換（本派秘笈 12、信物 8、彗星碎晶 6、專屬稱號 30）。\n';
-        extra += '\n{HIY}◎ 區域稱號威懾 ◎{NOR}\n';
-        extra += '每個師門稱號（以及在該區取得的劇情稱號、contribute 換到的「薪火傳人」）都會威懾該區複數型主動怪：\n';
-        extra += '  1 個稱號 → 比玩家高 10 級以內不主動出手；2 個 → 20 級以內；3 個 → 30 級以內，依此類推。\n';
-        extra += '只影響會重生的複數型主動怪；Boss／人物等非複數型對手不受影響。score 會顯示你目前所在區域的稱號數與威懾級距。\n';
-        return me.tell((topics.family || '') + extra);
+        if (w.d.sect) return me.tell(w.d.sect.rulesSummary(me));
       }
-      if (topics[arg]) return me.tell(topics[arg]);
-      const c = w.cmds.get(arg);
+      if (topics[raw]) return me.tell(topics[raw]);
+      const c = w.cmds.get(raw);
       if (c && (c.level || 0) <= me.wiz) {
         return me.tell(`{HIY}${c.name}{NOR}${c.aliases?.length ? `（也可以用：${c.aliases.join('、')}）` : ''}\n用法：${c.usage || c.name}\n${c.help || ''}\n`);
       }
