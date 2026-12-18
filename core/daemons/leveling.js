@@ -156,8 +156,8 @@ export default {
     return 0;
   },
 
-  // 跳級／推進後同步拉升武功：從玩家技能清單中「所有基本功（type === 'basic'）」等級最低者開始補，
-  // 直到 skills.power(p) 追上 targetLevel；若基本功全達 cap 仍不足，再補等級最低的已激發特殊功。
+  // 跳級／推進後同步拉升武功：先將所有已學基本功補到 goal，再將所有已學特殊功補到 goal；
+  // 兩者皆達 goal 仍不足時，才放開至 cap，依序補基本功、生效特殊功。
   syncSkillsToPower(p, targetLevel) {
     const S = this.world?.d?.skills;
     if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
@@ -169,33 +169,40 @@ export default {
     p.enabled = p.enabled || {};
     const cats = [...new Set(['force', 'dodge', 'parry', S.attackCat(p)])];
 
-    // 第一優先：玩家技能清單中所有已學的基本功（type === 'basic'）＋四類核心基本功（確保戰力一定能推進）
+    // 1. 玩家清單中所有已學基本功（type === 'basic'）＋四類核心基本功
     const basicSet = new Set();
     for (const sk of Object.keys(p.skills)) {
       if ((p.skills[sk] || 0) > 0 && S.def?.(sk)?.type === 'basic') basicSet.add(sk);
     }
     for (const cat of cats) basicSet.add(cat);
-    const basicPool = [...basicSet].map((sk) => ({ skill: sk, cat: sk, isSpecial: false }));
+    const basicPool = [...basicSet].map((sk) => ({ skill: sk, isSpecial: false }));
 
-    // 第二優先（備援）：四類核心已激發的生效特殊功
-    const specialPool = [];
-    const seenSpecial = new Set(basicSet);
+    // 2. 玩家清單中所有已學特殊功（type === 'special'）
+    const specialSet = new Set();
+    for (const sk of Object.keys(p.skills)) {
+      if ((p.skills[sk] || 0) > 0 && S.def?.(sk)?.type === 'special') specialSet.add(sk);
+    }
+    const specialPool = [...specialSet].map((sk) => ({ skill: sk, isSpecial: true }));
+
+    // 3. 備援：核心生效特殊功（第三階段確保 power 必能推進）
+    const activeSpecials = [];
+    const seenActive = new Set();
     for (const cat of cats) {
       const specials = S.list(p, cat);
       if (!specials.length) continue;
-      const activeSp = specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a));
-      if (!seenSpecial.has(activeSp)) {
-        seenSpecial.add(activeSp);
-        specialPool.push({ skill: activeSp, cat, isSpecial: true });
+      const top = specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a));
+      if (!seenActive.has(top)) {
+        seenActive.add(top);
+        activeSpecials.push({ skill: top, isSpecial: true });
       }
     }
 
-    const pickLowest = (list) => {
+    const pickLowest = (list, limit) => {
       let pick = null;
       let minLv = Infinity;
       for (const entry of list) {
         const cur = p.skills[entry.skill] || 0;
-        if (cur >= cap) continue;
+        if (cur >= limit) continue;
         if (cur < minLv) {
           minLv = cur;
           pick = entry;
@@ -205,15 +212,21 @@ export default {
     };
 
     const raised = new Set();
-    const maxSteps = Math.max(4000, (basicPool.length + specialPool.length) * (cap + 1));
+    const maxSteps = Math.max(4000, (basicPool.length + specialPool.length + activeSpecials.length) * (cap + 1));
     let guard = 0;
     while (S.power(p) < goal && guard++ < maxSteps) {
-      const pick = pickLowest(basicPool) || pickLowest(specialPool);
+      // 階段一：基本功 < goal → 階段二：特殊功 < goal → 階段三：放開至 cap（基本功優先，其次生效特殊功）
+      const pick = pickLowest(basicPool, goal)
+        || pickLowest(specialPool, goal)
+        || pickLowest(basicPool, cap)
+        || pickLowest(activeSpecials, cap);
       if (!pick) break;
 
       p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
       raised.add(pick.skill);
-      if (pick.isSpecial) S.syncPrimary?.(p, pick.cat);
+      if (pick.isSpecial) {
+        for (const c of S.enabledAs?.(p, pick.skill) || []) S.syncPrimary?.(p, c);
+      }
     }
     return [...raised];
   },

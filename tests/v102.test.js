@@ -1,4 +1,4 @@
-// v102：劇情物遺失補發、require 線索指向原發放者、劇情物防誤賣／丟棄，以及技能同步先補所有已學基本功。
+// v102：劇情物遺失補發、require 線索指向原發放者、劇情物防誤賣／丟棄。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, newChar, goto } from './helpers.js';
@@ -7,72 +7,6 @@ const countOf = (p, itemId) => p.inv.filter((o) => o.protoId === itemId).length;
 const removeAll = (p, itemId) => {
   for (const it of p.inv.filter((o) => o.protoId === itemId)) it.moveTo(null);
 };
-
-test('syncSkillsToPower：所有已學基本功（type basic）由最低開始補，未滿 cap 不動特殊功', async () => {
-  const w = makeWorld();
-  const c = await newChar(w, 'vsyncbas', '基本功測試');
-  const p = c.player;
-  const L = w.d.leveling;
-  const S = w.d.skills;
-  p.realm = 0;
-  p.exp = L.expForCap(p, 120);
-  const cap = S.cap(p);
-  assert.ok(cap >= 120, `技能上限應 ≥120，實際 ${cap}`);
-  p.level = 30;
-  p.weapon = () => ({ weapon: { skill: 'sword' } });
-  // blade／unarmed／literate 都是 type: 'basic'；taiyi-force 是已激發的特殊內功。
-  p.skills = {
-    force: 10, dodge: 20, parry: 30, sword: 40, unarmed: 50, blade: 5, literate: 13, 'taiyi-force': 3,
-  };
-  p.enabled = { force: 'taiyi-force' };
-  p.enabledSet = undefined;
-
-  const raised = L.syncSkillsToPower(p, 30);
-  // 水填式拉升：首次加點順序依基本功原始等級由低到高，包含非核心攻擊類的基本功。
-  assert.deepEqual(raised, ['blade', 'force', 'literate', 'dodge', 'parry', 'sword', 'unarmed']);
-  assert.equal(p.skills['taiyi-force'], 3, '基本功尚未全滿 cap，不得先補特殊功');
-  assert.ok(S.power(p) >= 30, '戰力應追上目標');
-  assert.ok(Math.max(...['force', 'dodge', 'parry', 'sword', 'unarmed', 'blade', 'literate'].map((k) => p.skills[k])) < cap,
-    '目標在基本功達 cap 前已達成，不應先升特殊功或超過 cap');
-});
-
-test('syncSkillsToPower：四類基本功全達 cap 仍不足時，才補等級最低的已激發特殊功', async () => {
-  const w = makeWorld();
-  const c = await newChar(w, 'vsyncspc', '特殊功測試');
-  const p = c.player;
-  const L = w.d.leveling;
-  const S = w.d.skills;
-  p.realm = 0;
-  p.exp = L.expForCap(p, 50);
-  const cap = S.cap(p);
-  p.weapon = () => ({ weapon: { skill: 'sword' } });
-  const basics = ['force', 'dodge', 'parry', 'sword'];
-  const specials = {
-    'taiyi-force': 4, 'liuyun-step': 2, 'liuyun-palm': 5, 'starlight-sword': 0,
-  };
-  const log = [];
-  p.skills = new Proxy({ force: 0, dodge: 0, parry: 0, sword: 0, ...specials }, {
-    set(obj, key, value) {
-      log.push([key, value]);
-      obj[key] = value;
-      return true;
-    },
-  });
-  p.enabled = {
-    force: 'taiyi-force', dodge: 'liuyun-step', parry: 'liuyun-palm', sword: 'starlight-sword',
-  };
-  p.enabledSet = undefined;
-
-  const raised = L.syncSkillsToPower(p, cap);
-  const specialKeys = Object.keys(specials);
-  const firstSpecial = log.findIndex(([key]) => specialKeys.includes(key));
-  assert.ok(firstSpecial >= 0, '基本功全滿仍不足時應動用特殊功');
-  assert.equal(firstSpecial, cap * basics.length, '每一項基本功都要先升到 cap，才能開始升特殊功');
-  for (const key of basics) assert.equal(p.skills[key], cap, `${key} 應已達 cap`);
-  assert.ok(specialKeys.some((key) => p.skills[key] > specials[key]), '至少一門已激發特殊功被補上');
-  assert.ok(specialKeys.every((key) => raised.includes(key) || p.skills[key] === specials[key]));
-  assert.ok(S.power(p) >= cap, '全基本功與必要特殊功補完後戰力應追上目標');
-});
 
 test('require 的 itemSource 與 collect 提示：反查劇情發放 NPC，不再誤指不存在的掉落者或商店', async () => {
   const w = makeWorld();

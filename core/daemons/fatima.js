@@ -75,7 +75,7 @@ export default {
     if (p.isFighting() && !p.mech) {
       if (p.hp < p.maxHp * 0.5 && data.energy >= 25) {
         data.energy -= 25;
-        const heal = Math.round(p.maxHp * 0.12 + (data.affinity || 0));
+        const heal = Math.round(p.maxHp * 0.12 + (data.affinity || 0) + (data.level || 1) * 3);
         p.hp = Math.min(p.maxHp, p.hp + heal);
         p.room().broadcast(`{HIM}${f.name}按住${p.name}的傷口，指尖亮起柔和的光，${p.name}的傷勢好轉了。{NOR}\n`, p);
         p.tell(`{HIM}${f.name}替你緊急處理傷勢，你恢復了 ${heal} 點氣血。{NOR}\n`);
@@ -90,8 +90,36 @@ export default {
     }
   },
 
-  onKill(p) {
-    if (p.fatima && this.present(p) && this.world.rng.chance(0.2)) p.fatima.affinity = Math.min(100, (p.fatima.affinity || 0) + 1);
+  // 法提瑪升級所需經驗：Lv1 → 75、Lv2 → 150、Lv3 → 275……
+  expNeed(level) {
+    const L = Math.max(1, Number(level) || 1);
+    return L * L * 25 + 50;
+  },
+
+  gainExp(p, amount) {
+    const f = p?.fatima;
+    const gain = Math.round(Number(amount));
+    if (!f || !Number.isFinite(gain) || gain <= 0) return;
+    f.level = Math.max(1, Number(f.level) || 1);
+    f.exp = (Number(f.exp) || 0) + gain;
+    const maxLv = Math.max(100, this.world.d.leveling?.levelOf?.(p) || 100);
+    let up = 0;
+    while (f.level < maxLv && f.exp >= this.expNeed(f.level)) {
+      f.exp -= this.expNeed(f.level);
+      f.level++;
+      up++;
+    }
+    if (up) {
+      if (p.fatimaNpc) p.fatimaNpc.level = 20 + f.level * 5;
+      p.tell(`{HIM}★ 你的法提瑪「${f.name}」在並肩作戰中完成調律，升至 Lv.${f.level}！{NOR}\n`);
+    }
+  },
+
+  onKill(p, npc) {
+    if (p.fatima && this.present(p)) {
+      this.gainExp(p, Math.max(5, (npc?.level || 1) * 2));
+      if (this.world.rng.chance(0.2)) p.fatima.affinity = Math.min(100, (p.fatima.affinity || 0) + 1);
+    }
   },
 
   status(p) {
@@ -100,7 +128,7 @@ export default {
     const t = TEMPLATES[f.template] || TEMPLATES.iris;
     p.tell(`{HIM}你的法提瑪：${f.name}{NOR}
   ${t.look}。性格${t.nature}。
-  好感度：${f.affinity}/100　等級：${f.level}　能量：${f.energy ?? 100}/100
+  好感度：${f.affinity}/100　等級：${f.level}（經驗 ${f.exp || 0}/${this.expNeed(f.level)}）　能量：${f.energy ?? 100}/100
   認證碼：${f.code}
   MH 同步率：${Math.round(Math.min(1.5, 1 + f.affinity / 200) * 100)}%（她同乘時）
   ${this.present(p) ? '她就在你身邊。' : '她現在不在你身邊。'}
@@ -149,6 +177,7 @@ export default {
     it.moveTo(null);
     p.fatimaNpc.say(gain >= 5 ? '這是……給我的？謝、謝謝主人。' : '謝謝。');
     p.tell(`{HIM}${f.name}的好感度提升到 ${f.affinity}。{NOR}\n`);
+    this.gainExp(p, gain * 10);
   },
 
   // ---------- 披露會 ----------
@@ -199,7 +228,7 @@ export default {
     }
     if (!winner) return c.room.broadcast(`${t.name}最後回到光圈中央，輕輕搖了搖頭。這一次，她誰也沒有選。\n`);
     const code = Array.from({ length: 4 }, () => w.rng.int(16 ** 4).toString(16).toUpperCase().padStart(4, '0')).join('-');
-    winner.fatima = { template: c.key, name: t.name, affinity: 10, level: 1, energy: 100, code };
+    winner.fatima = { template: c.key, name: t.name, affinity: 10, level: 1, exp: 0, energy: 100, code };
     c.room.broadcast(`{HIM}${t.name}在${winner.name}面前停下腳步，伸出手：「我選擇您。」認證碼在她的瞳孔裡一閃而逝。{NOR}\n`, winner);
     winner.tell(`{HIM}${t.name}在你面前停下腳步，伸出手：「我選擇您，我的主人。」\n認證碼 ${code} 已經寫入。從今以後，她就是你的法提瑪。{NOR}\n`);
     w.d.channel.system(`{HIM}【披露會】法提瑪「${t.name}」選擇了${winner.name}作為她的主人！{NOR}`);
