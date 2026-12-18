@@ -156,7 +156,8 @@ export default {
     return 0;
   },
 
-  // 跳級／推進後同步拉升核心武功：先從等級最低的基本功開始加，基本功全滿才補等級最低的已激發特殊功。
+  // 跳級／推進後同步拉升武功：從玩家技能清單中「所有基本功（type === 'basic'）」等級最低者開始補，
+  // 直到 skills.power(p) 追上 targetLevel；若基本功全達 cap 仍不足，再補等級最低的已激發特殊功。
   syncSkillsToPower(p, targetLevel) {
     const S = this.world?.d?.skills;
     if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
@@ -168,18 +169,23 @@ export default {
     p.enabled = p.enabled || {};
     const cats = [...new Set(['force', 'dodge', 'parry', S.attackCat(p)])];
 
-    // 第一優先：四類核心基本功
-    const basicPool = cats.map((cat) => ({ skill: cat, cat, isSpecial: false }));
+    // 第一優先：玩家技能清單中所有已學的基本功（type === 'basic'）＋四類核心基本功（確保戰力一定能推進）
+    const basicSet = new Set();
+    for (const sk of Object.keys(p.skills)) {
+      if ((p.skills[sk] || 0) > 0 && S.def?.(sk)?.type === 'basic') basicSet.add(sk);
+    }
+    for (const cat of cats) basicSet.add(cat);
+    const basicPool = [...basicSet].map((sk) => ({ skill: sk, cat: sk, isSpecial: false }));
 
-    // 第二優先（備援）：各類目前生效的最高特殊功
+    // 第二優先（備援）：四類核心已激發的生效特殊功
     const specialPool = [];
-    const seen = new Set(cats);
+    const seenSpecial = new Set(basicSet);
     for (const cat of cats) {
       const specials = S.list(p, cat);
       if (!specials.length) continue;
       const activeSp = specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a));
-      if (!seen.has(activeSp)) {
-        seen.add(activeSp);
+      if (!seenSpecial.has(activeSp)) {
+        seenSpecial.add(activeSp);
         specialPool.push({ skill: activeSp, cat, isSpecial: true });
       }
     }
@@ -199,8 +205,9 @@ export default {
     };
 
     const raised = new Set();
+    const maxSteps = Math.max(4000, (basicPool.length + specialPool.length) * (cap + 1));
     let guard = 0;
-    while (S.power(p) < goal && guard++ < 4000) {
+    while (S.power(p) < goal && guard++ < maxSteps) {
       const pick = pickLowest(basicPool) || pickLowest(specialPool);
       if (!pick) break;
 

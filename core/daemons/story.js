@@ -173,6 +173,36 @@ export default {
     // v99：修真橋接的動態問答（書中仙／凡人橋接）優先；不存在時完全不影響既有 story。
     if (this.world.d.fanren?.onAsk?.(p, npc, topic)) return true;
     this.ensure(p);
+    // 劇情物補發：卡在 collect／give 且身上不足時，回頭問原發放 NPC 可重新領取，避免誤賣／遺失後死鎖。
+    for (const [id, st] of Object.entries(p.quests.lines || {})) {
+      const line = this.lines.get(id);
+      const step = line?.steps?.[st?.step];
+      if (!step || !['collect', 'give'].includes(step.goal?.type)) continue;
+      const itemId = step.goal.item;
+      const need = step.goal.count || 1;
+      const have = p.inv.filter((o) => o.protoId === itemId).length;
+      if (have >= need) continue;
+
+      // 反查這條線前面已完成的步驟裡，是否正是由這位 NPC 發放該物品
+      const giverStep = line.steps.slice(0, st.step).find(
+        (s) => s.goal?.npc === npc.protoId && (s.reward?.items || []).includes(itemId),
+      );
+      if (!giverStep) continue;
+
+      const itemName = this.world.protos.get(itemId)?.name || itemId;
+      const topicKeys = [
+        ...String(giverStep.goal.topic || '').split('|'),
+        '補發', '遺失', '重新', itemName,
+      ].map((x) => x.trim()).filter(Boolean);
+      if (!topicKeys.some((key) => String(topic || '').includes(key))) continue;
+      if (!this.world.protos.has(itemId)) continue;
+
+      for (let i = have; i < need; i++) this.world.clone(itemId).moveTo(p);
+      npc.say(`弄丟了嗎？還好我這裡還留著，這份${itemName}你收好，別再弄不見了。`);
+      p.tell(`{HIG}你從${npc.name}處重新取得了${itemName}。{NOR}\n`);
+      this.checkCollect(p, line);
+      return true;
+    }
     // 韋小寶履歷面板：只有履歷類關鍵字才進 weilu，不搶四十二章經／七美／教訓鄭克塽等既有劇情 ask。
     if (npc?.protoId === 'w-xiake/wei-xiaobao' && /履歷|履歷面板|職務|十組織|官職/.test(String(topic || ''))) {
       const panel = this.world.d.weilu?.resumeText?.(p);

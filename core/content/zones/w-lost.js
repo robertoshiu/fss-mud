@@ -1428,8 +1428,8 @@ const zoneData = {
   };
 
   Object.assign(zoneData.items, {
-    'blood-bat-fang': { name: '血蝠獠牙', ids: ['blood bat fang', 'bat fang', '血蝠獠牙', '獠牙'], unit: '枚', type: 'misc', value: 1200, weight: 1, desc: '暗夜血壇裡老血蝠的獠牙，骨質泛著暗紅血光，仍帶著一絲灼熱的血氣；哈伯特說重鑄血蝠魔杖時，少了這枚引子便壓不住杖上的血焰。' },
-    'abyss-iron-plate': { name: '地獄火護心鐵', ids: ['abyss iron plate', 'hellfire plate', '地獄火護心鐵', '護心鐵'], unit: '塊', type: 'misc', value: 1600, weight: 2, desc: '從艾索魔殿熔岩爐底夾出的赤黑鐵片，表面佈滿細密的蜂窩紋，觸手溫熱。哈伯特說，用它墊在盔內，才擋得住惡魔戰盔反噬的獄火。' },
+    'blood-bat-fang': { name: '血蝠獠牙', ids: ['blood bat fang', 'bat fang', '血蝠獠牙', '獠牙'], unit: '枚', type: 'misc', value: 0, weight: 1, flags: ['quest'], desc: '暗夜血壇裡老血蝠的獠牙，骨質泛著暗紅血光，仍帶著一絲灼熱的血氣；哈伯特說重鑄血蝠魔杖時，少了這枚引子便壓不住杖上的血焰。' },
+    'abyss-iron-plate': { name: '地獄火護心鐵', ids: ['abyss iron plate', 'hellfire plate', '地獄火護心鐵', '護心鐵'], unit: '塊', type: 'misc', value: 0, weight: 2, flags: ['quest'], desc: '從艾索魔殿熔岩爐底夾出的赤黑鐵片，表面佈滿細密的蜂窩紋，觸手溫熱。哈伯特說，用它墊在盔內，才擋得住惡魔戰盔反噬的獄火。' },
   });
 
   Object.assign(zoneData.npcs, {

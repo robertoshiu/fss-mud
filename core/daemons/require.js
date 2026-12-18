@@ -73,6 +73,19 @@ export default {
       if ((npc.shop?.sells || []).some((r) => ref(r) === itemId)) out.push(`${room.name}的${npc.name}有賣`);
     }
     for (const room of w.rooms.values()) if ((room.spawns || []).some((s) => s.kind === 'item' && s.id === itemId)) out.push(`「${room.name}」地上撿得到`);
+    // 沒有掉落者、商店或地上來源時，反查劇情發放者，避免把玩家導向不存在的取得管道。
+    if (!out.length && w.d.story?.lines) {
+      for (const line of w.d.story.lines.values()) {
+        const giverStep = line.steps.find((s) => (s.reward?.items || []).includes(itemId) && s.goal?.npc);
+        if (!giverStep) continue;
+        const npc = w.protos.get(giverStep.goal.npc);
+        if (!npc) continue;
+        const room = w.d.nav?.spawnRoomOf?.(giverStep.goal.npc);
+        const rname = room ? w.room(room)?.name : '';
+        out.push(`由${npc.name}${rname ? `（${rname}）` : ''}交付；若遺失可輸入 ask ${npc.name} about 補發 重新領取`);
+        break;
+      }
+    }
     return out.length ? `${it?.name || itemId}：${out.slice(0, 3).join('；')}。` : '';
   },
 
@@ -328,7 +341,8 @@ export default {
       case 'collect': {
         const need = goal.count || 1;
         const have = p.inv.filter((o) => o.protoId === goal.item).length;
-        return `collect ${name(goal.item)} ×${need}（目前 ${have}/${need}；打倒掉落者或向商店取得）`;
+        const src = this.itemSource(goal.item) || '打倒掉落者或向商店取得';
+        return `collect ${name(goal.item)} ×${need}（目前 ${have}/${need}；${src}）`;
       }
       case 'enter': return `travel ${w.room(goal.room)?.name || goal.room}（enter ${goal.room}）`;
       case 'join': return 'bai 〈各地師父〉（help family 查名單）';
@@ -386,7 +400,10 @@ export default {
     if (goal?.type === 'collect') {
       const need = goal.count || 1;
       const have = p.inv.filter((o) => o.protoId === goal.item).length;
-      if (have < need) parts.push(`背包目前 ${have}/${need}；可打倒掉落者、開箱或向商店取得`);
+      if (have < need) {
+        const src = this.itemSource(goal.item) || '可打倒掉落者、開箱或向商店取得';
+        parts.push(`背包目前 ${have}/${need}；${src}`);
+      }
     }
     if (goal?.type === 'realm') parts.push(`境界條件：${goal.minRealm ?? 7} 階以上（合體）${goal.story ? `，或完成劇情〈${w.d.story?.lines.get(goal.story)?.title || goal.story}〉` : ''}`);
     if (goal?.type === 'trial') parts.push(`試煉塔 ${goal.tower ?? 30} 層${goal.stories?.length ? `，或完成任一條宗師檢定劇情：${goal.stories.map((id) => `〈${w.d.story?.lines.get(id)?.title || id}〉`).join('、')}` : ''}`);

@@ -67307,8 +67307,8 @@ const zoneData = {
   };
 
   Object.assign(zoneData.items, {
-    'blood-bat-fang': { name: '血蝠獠牙', ids: ['blood bat fang', 'bat fang', '血蝠獠牙', '獠牙'], unit: '枚', type: 'misc', value: 1200, weight: 1, desc: '暗夜血壇裡老血蝠的獠牙，骨質泛著暗紅血光，仍帶著一絲灼熱的血氣；哈伯特說重鑄血蝠魔杖時，少了這枚引子便壓不住杖上的血焰。' },
-    'abyss-iron-plate': { name: '地獄火護心鐵', ids: ['abyss iron plate', 'hellfire plate', '地獄火護心鐵', '護心鐵'], unit: '塊', type: 'misc', value: 1600, weight: 2, desc: '從艾索魔殿熔岩爐底夾出的赤黑鐵片，表面佈滿細密的蜂窩紋，觸手溫熱。哈伯特說，用它墊在盔內，才擋得住惡魔戰盔反噬的獄火。' },
+    'blood-bat-fang': { name: '血蝠獠牙', ids: ['blood bat fang', 'bat fang', '血蝠獠牙', '獠牙'], unit: '枚', type: 'misc', value: 0, weight: 1, flags: ['quest'], desc: '暗夜血壇裡老血蝠的獠牙，骨質泛著暗紅血光，仍帶著一絲灼熱的血氣；哈伯特說重鑄血蝠魔杖時，少了這枚引子便壓不住杖上的血焰。' },
+    'abyss-iron-plate': { name: '地獄火護心鐵', ids: ['abyss iron plate', 'hellfire plate', '地獄火護心鐵', '護心鐵'], unit: '塊', type: 'misc', value: 0, weight: 2, flags: ['quest'], desc: '從艾索魔殿熔岩爐底夾出的赤黑鐵片，表面佈滿細密的蜂窩紋，觸手溫熱。哈伯特說，用它墊在盔內，才擋得住惡魔戰盔反噬的獄火。' },
   });
 
   Object.assign(zoneData.npcs, {
@@ -92870,6 +92870,36 @@ __exports.default = {
     // v99：修真橋接的動態問答（書中仙／凡人橋接）優先；不存在時完全不影響既有 story。
     if (this.world.d.fanren?.onAsk?.(p, npc, topic)) return true;
     this.ensure(p);
+    // 劇情物補發：卡在 collect／give 且身上不足時，回頭問原發放 NPC 可重新領取，避免誤賣／遺失後死鎖。
+    for (const [id, st] of Object.entries(p.quests.lines || {})) {
+      const line = this.lines.get(id);
+      const step = line?.steps?.[st?.step];
+      if (!step || !['collect', 'give'].includes(step.goal?.type)) continue;
+      const itemId = step.goal.item;
+      const need = step.goal.count || 1;
+      const have = p.inv.filter((o) => o.protoId === itemId).length;
+      if (have >= need) continue;
+
+      // 反查這條線前面已完成的步驟裡，是否正是由這位 NPC 發放該物品
+      const giverStep = line.steps.slice(0, st.step).find(
+        (s) => s.goal?.npc === npc.protoId && (s.reward?.items || []).includes(itemId),
+      );
+      if (!giverStep) continue;
+
+      const itemName = this.world.protos.get(itemId)?.name || itemId;
+      const topicKeys = [
+        ...String(giverStep.goal.topic || '').split('|'),
+        '補發', '遺失', '重新', itemName,
+      ].map((x) => x.trim()).filter(Boolean);
+      if (!topicKeys.some((key) => String(topic || '').includes(key))) continue;
+      if (!this.world.protos.has(itemId)) continue;
+
+      for (let i = have; i < need; i++) this.world.clone(itemId).moveTo(p);
+      npc.say(`弄丟了嗎？還好我這裡還留著，這份${itemName}你收好，別再弄不見了。`);
+      p.tell(`{HIG}你從${npc.name}處重新取得了${itemName}。{NOR}\n`);
+      this.checkCollect(p, line);
+      return true;
+    }
     // 韋小寶履歷面板：只有履歷類關鍵字才進 weilu，不搶四十二章經／七美／教訓鄭克塽等既有劇情 ask。
     if (npc?.protoId === 'w-xiake/wei-xiaobao' && /履歷|履歷面板|職務|十組織|官職/.test(String(topic || ''))) {
       const panel = this.world.d.weilu?.resumeText?.(p);
@@ -94790,6 +94820,19 @@ __exports.default = {
       if ((npc.shop?.sells || []).some((r) => ref(r) === itemId)) out.push(`${room.name}的${npc.name}有賣`);
     }
     for (const room of w.rooms.values()) if ((room.spawns || []).some((s) => s.kind === 'item' && s.id === itemId)) out.push(`「${room.name}」地上撿得到`);
+    // 沒有掉落者、商店或地上來源時，反查劇情發放者，避免把玩家導向不存在的取得管道。
+    if (!out.length && w.d.story?.lines) {
+      for (const line of w.d.story.lines.values()) {
+        const giverStep = line.steps.find((s) => (s.reward?.items || []).includes(itemId) && s.goal?.npc);
+        if (!giverStep) continue;
+        const npc = w.protos.get(giverStep.goal.npc);
+        if (!npc) continue;
+        const room = w.d.nav?.spawnRoomOf?.(giverStep.goal.npc);
+        const rname = room ? w.room(room)?.name : '';
+        out.push(`由${npc.name}${rname ? `（${rname}）` : ''}交付；若遺失可輸入 ask ${npc.name} about 補發 重新領取`);
+        break;
+      }
+    }
     return out.length ? `${it?.name || itemId}：${out.slice(0, 3).join('；')}。` : '';
   },
 
@@ -95045,7 +95088,8 @@ __exports.default = {
       case 'collect': {
         const need = goal.count || 1;
         const have = p.inv.filter((o) => o.protoId === goal.item).length;
-        return `collect ${name(goal.item)} ×${need}（目前 ${have}/${need}；打倒掉落者或向商店取得）`;
+        const src = this.itemSource(goal.item) || '打倒掉落者或向商店取得';
+        return `collect ${name(goal.item)} ×${need}（目前 ${have}/${need}；${src}）`;
       }
       case 'enter': return `travel ${w.room(goal.room)?.name || goal.room}（enter ${goal.room}）`;
       case 'join': return 'bai 〈各地師父〉（help family 查名單）';
@@ -95103,7 +95147,10 @@ __exports.default = {
     if (goal?.type === 'collect') {
       const need = goal.count || 1;
       const have = p.inv.filter((o) => o.protoId === goal.item).length;
-      if (have < need) parts.push(`背包目前 ${have}/${need}；可打倒掉落者、開箱或向商店取得`);
+      if (have < need) {
+        const src = this.itemSource(goal.item) || '可打倒掉落者、開箱或向商店取得';
+        parts.push(`背包目前 ${have}/${need}；${src}`);
+      }
     }
     if (goal?.type === 'realm') parts.push(`境界條件：${goal.minRealm ?? 7} 階以上（合體）${goal.story ? `，或完成劇情〈${w.d.story?.lines.get(goal.story)?.title || goal.story}〉` : ''}`);
     if (goal?.type === 'trial') parts.push(`試煉塔 ${goal.tower ?? 30} 層${goal.stories?.length ? `，或完成任一條宗師檢定劇情：${goal.stories.map((id) => `〈${w.d.story?.lines.get(id)?.title || id}〉`).join('、')}` : ''}`);
@@ -103537,7 +103584,8 @@ __exports.default = {
     return 0;
   },
 
-  // 跳級／推進後同步拉升核心武功：先從等級最低的基本功開始加，基本功全滿才補等級最低的已激發特殊功。
+  // 跳級／推進後同步拉升武功：從玩家技能清單中「所有基本功（type === 'basic'）」等級最低者開始補，
+  // 直到 skills.power(p) 追上 targetLevel；若基本功全達 cap 仍不足，再補等級最低的已激發特殊功。
   syncSkillsToPower(p, targetLevel) {
     const S = this.world?.d?.skills;
     if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
@@ -103549,18 +103597,23 @@ __exports.default = {
     p.enabled = p.enabled || {};
     const cats = [...new Set(['force', 'dodge', 'parry', S.attackCat(p)])];
 
-    // 第一優先：四類核心基本功
-    const basicPool = cats.map((cat) => ({ skill: cat, cat, isSpecial: false }));
+    // 第一優先：玩家技能清單中所有已學的基本功（type === 'basic'）＋四類核心基本功（確保戰力一定能推進）
+    const basicSet = new Set();
+    for (const sk of Object.keys(p.skills)) {
+      if ((p.skills[sk] || 0) > 0 && S.def?.(sk)?.type === 'basic') basicSet.add(sk);
+    }
+    for (const cat of cats) basicSet.add(cat);
+    const basicPool = [...basicSet].map((sk) => ({ skill: sk, cat: sk, isSpecial: false }));
 
-    // 第二優先（備援）：各類目前生效的最高特殊功
+    // 第二優先（備援）：四類核心已激發的生效特殊功
     const specialPool = [];
-    const seen = new Set(cats);
+    const seenSpecial = new Set(basicSet);
     for (const cat of cats) {
       const specials = S.list(p, cat);
       if (!specials.length) continue;
       const activeSp = specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a));
-      if (!seen.has(activeSp)) {
-        seen.add(activeSp);
+      if (!seenSpecial.has(activeSp)) {
+        seenSpecial.add(activeSp);
         specialPool.push({ skill: activeSp, cat, isSpecial: true });
       }
     }
@@ -103580,8 +103633,9 @@ __exports.default = {
     };
 
     const raised = new Set();
+    const maxSteps = Math.max(4000, (basicPool.length + specialPool.length) * (cap + 1));
     let guard = 0;
-    while (S.power(p) < goal && guard++ < 4000) {
+    while (S.power(p) < goal && guard++ < maxSteps) {
       const pick = pickLowest(basicPool) || pickLowest(specialPool);
       if (!pick) break;
 
