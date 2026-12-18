@@ -110,20 +110,30 @@ button:disabled { opacity: 0.28; cursor: default; }
 .foe-fill { background: linear-gradient(90deg, #7a1e1e, #ff5c5c); }
 .foe-pct { font-family: var(--mono); color: var(--ink); min-width: 3.5em; text-align: right; }
 
-/* 戰鬥快捷列 */
-.chips.combat { background: #1a1220; }
+/* 戰鬥快捷列：上層基礎指令＋類別，下層招式自動換行 */
+.chips.combat { background: #1a1220; flex-direction: column; gap: 6px; padding: 8px 12px; overflow: visible; }
 .chips.combat:not([hidden]) { display: flex; }
 .chips.combat button { border-color: #4a2030; }
 .chips.combat .warn { color: #ff9a9a; }
+.combat-ctrl {
+  display: flex; align-items: center; gap: 6px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.combat-ctrl::-webkit-scrollbar { display: none; }
 
 /* 背包分類頁籤 */
 .inv-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
 .inv-tabs button { border-radius: 999px; padding: 5px 12px; font-size: 13px; }
 .inv-tabs button.on { color: var(--gold); border-color: var(--gold2); font-weight: 600; }
-.perform-chips { display: contents; }
-.perform-chips button { color: var(--gold); }
-.perform-chips button.cd { color: var(--dim); }
-.perform-tabs { display: inline-flex; flex: none; align-items: center; gap: 4px; }
+.perform-chips {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  max-height: 108px; overflow-y: auto; overscroll-behavior: contain;
+  padding-top: 2px;
+}
+.perform-chips:empty { display: none; }
+.perform-chips button { color: var(--gold); padding: 5px 12px; font-size: 13px; }
+.perform-chips button.cd { color: var(--dim); opacity: 0.7; }
+.perform-tabs { display: inline-flex; flex: none; align-items: center; gap: 4px; margin-left: 4px; }
 .perform-tabs button { flex: none; padding: 4px 10px; font-size: 12px; color: var(--dim); border-color: #4a2030; }
 .perform-tabs button.on { color: var(--gold); border-color: var(--gold2); background: rgba(230, 195, 106, 0.08); font-weight: 600; }
 .perform-tabs button .cnt { opacity: 0.65; font-size: 11px; }

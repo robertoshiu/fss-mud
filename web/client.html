@@ -46,14 +46,16 @@
     </div>
     <div id="out" class="out" aria-live="polite" role="log"></div>
     <nav class="chips combat" id="combat-chips" aria-label="戰鬥指令" hidden>
-      <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side" aria-label="面板">☰</button>
-      <button type="button" data-cmd="flee" class="warn">逃跑</button>
-      <button type="button" data-cmd="defend">防禦</button>
-      <button type="button" data-cmd="exert recover">運功療傷</button>
-      <span id="perform-tabs" class="perform-tabs" role="tablist" aria-label="招式類別"></span>
-      <span id="perform-chips" class="perform-chips"></span>
-      <button type="button" data-cmd="eat salve">金創藥</button>
-      <button type="button" data-cmd="hp">氣血</button>
+      <div class="combat-ctrl">
+        <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side" aria-label="面板">☰</button>
+        <button type="button" data-cmd="flee" class="warn">逃跑</button>
+        <button type="button" data-cmd="defend">防禦</button>
+        <button type="button" data-cmd="exert recover">運功療傷</button>
+        <button type="button" data-cmd="eat salve">金創藥</button>
+        <button type="button" data-cmd="hp">氣血</button>
+        <span id="perform-tabs" class="perform-tabs" role="tablist" aria-label="招式類別"></span>
+      </div>
+      <div id="perform-chips" class="perform-chips"></div>
     </nav>
     <nav class="chips" id="chips" aria-label="快捷指令">
       <button type="button" data-cmd="guide">攻略</button><button type="button" data-cmd="features">系統</button><button type="button" data-cmd="help guide">攻略總覽</button><button type="button" data-cmd="supply">補給</button><button type="button" data-cmd="hunt">練功</button>

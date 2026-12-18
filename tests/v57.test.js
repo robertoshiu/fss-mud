@@ -105,8 +105,12 @@ test('戰鬥與武功面板的絕招用「招式類別」頁籤選擇；快捷�
   const html = await fs.readFile(new URL('../web/client.html', import.meta.url), 'utf8');
   const css = await fs.readFile(new URL('../web/client.css', import.meta.url), 'utf8');
   const dist = await fs.readFile(new URL('../dist/fss-mud.html', import.meta.url), 'utf8');
+  assert.match(html, /class="combat-ctrl"/, '戰鬥列上層基礎控制容器');
   assert.match(html, /id="perform-tabs"[^>]*role="tablist"/, '戰鬥列有招式類別頁籤容器');
+  assert.match(css, /\.combat-ctrl\s*\{/, '戰鬥列上層容器樣式');
+  assert.match(css, /\.perform-chips\s*\{[^}]*flex-wrap:\s*wrap[^}]*max-height:\s*108px/s, '招式列改為多行折行與最大高度捲動');
   assert.match(css, /\.perform-tabs/, '招式類別頁籤樣式');
+  assert.match(dist, /class="combat-ctrl"/, '打包檔包含兩層戰鬥列');
   for (const src of [client, dist]) {
     assert.match(src, /perform-tabs/, '客戶端／打包檔有戰鬥絕招類別頁籤');
     assert.match(src, /role="tab"/, '頁籤有 role=tab');
