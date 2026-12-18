@@ -139,7 +139,7 @@ test('新劇情：兩條 story 的 id／標題／步驟數／目標／獎勵與�
   for (const id of ['w-xiuzhen/erlang', 'w-xiuzhen/zhang-sanfeng', 'w-xiuzhen/wang-chongyang', 'w-xiuzhen/sweeping-monk', 'w-xiuzhen/dugu-qiubai', 'w-xiuzhen/heaven-general', 'w-xiuzhen/shakyamuni']) {
     assert.ok(w.protos.has(id), `heaven story 參照 ${id} 存在`);
   }
-  assert.equal([...S.lines.values()].filter((l) => l.zone === 'w-xiuzhen').length, 6, '原有 4 條＋新 2 條=6');
+  assert.equal([...S.lines.values()].filter((l) => l.zone === 'w-xiuzhen').length, 8, '原有 4 條＋新 2 條＋丹武中轉 2 條=8');
 });
 
 test('安全問話路徑：避開無條件主動怪，兩條新 story 的所有 ask／give／giver 房皆可達', () => {

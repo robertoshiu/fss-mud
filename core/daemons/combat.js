@@ -100,6 +100,51 @@ export function damageFactor(a, b) {
   return levelFactor(a, b);
 }
 
+// v99：辟邪神雷對棄天帝／異度魔界等魔類目標 +40%；需玩家已學或已激發 bixie-shenlei。
+export function bixieMultiplier(a, t) {
+  if (!a?.isPlayer) return 1;
+  const learned = (Number(a.skills?.['bixie-shenlei']) || 0) > 0
+    || (Number(a.skills?.['dageng-jianzhen']) || 0) > 0
+    || !!a.fanren?.fabao?.natal?.bixie
+    || a.enabled?.force === 'bixie-shenlei'
+    || Object.values(a.enabledSet || {}).some((v) => (Array.isArray(v) ? v.includes('bixie-shenlei') : v === 'bixie-shenlei'));
+  if (!learned || !t) return 1;
+  const w = a.world || t.world;
+  let flag;
+  try { flag = w?.d?.fanren?.isBixieTarget?.(t); } catch { flag = undefined; }
+  if (flag !== undefined && flag !== null) return flag ? 1.4 : 1;
+  const id = t.protoId || t.id || '';
+  if (id === 'w-pili/qitiandi-true' || id === 'w-pili/qitiandi') return 1.4;
+  const flags = t.flags || t.proto?.flags || [];
+  const has = (f) => (typeof t.has === 'function' ? t.has(f) : flags.includes(f));
+  if (has('demon') || has('yidu') || has('moyu')) return 1.4;
+  const txt = `${t.name || ''} ${t.title || ''} ${t.proto?.name || ''} ${t.proto?.title || ''}`;
+  return /棄天帝|異度魔界/.test(txt) ? 1.4 : 1;
+}
+
+// v99：w-xiuzhen 丹武減傷（透過 bridge fanren 的 hybridDamageReduction／martialResistance；無 helper 時 0）。
+export function hybridDamageReduction(t) {
+  if (!t?.isPlayer) return 0;
+  const w = t.world;
+  const zoneId = t.room?.()?.zone;
+  const aura = w?.zones?.get?.(zoneId)?.aura;
+  const hybridZone = zoneId === 'w-xiuzhen' || aura === 'xiuzhen_hybrid' || !!w?.d?.fanren?.isHybridZone?.(zoneId);
+  if (!hybridZone) return 0;
+  const F = w?.d?.fanren;
+  let red;
+  try { red = F?.hybridDamageReduction?.(t); } catch { red = undefined; }
+  if (red && typeof red === 'object') red = red.reduction ?? red.percent ?? red.value;
+  if (!Number.isFinite(Number(red))) {
+    let mr;
+    try { mr = F?.martialResistance?.(t); } catch { mr = undefined; }
+    if (mr && typeof mr === 'object') mr = mr.value ?? mr.resistance ?? mr.reduction;
+    if (Number.isFinite(Number(mr))) red = Math.min(0.35, Math.max(0, Number(mr) / 1000));
+  }
+  let r = Number(red) || 0;
+  if (r > 1) r = r / 100;
+  return Math.max(0, Math.min(0.9, r));
+}
+
 export default {
   LEVEL_DIFF_CLAMP,
   MAX_HIT_DAMAGE,
@@ -109,6 +154,8 @@ export default {
   realmSuppression,
   levelFactor,
   damageFactor,
+  bixieMultiplier,
+  hybridDamageReduction,
 
   init(world) {
     this.world = world;
@@ -667,6 +714,9 @@ export default {
       dmg = fm.dmg;
       if (fm.note) this.msg(room, fm.note, a, t, vars, { minor: true });
     }
+    // v99：苦境辟邪神雷 +40%（棄天帝／異度魔界等魔類目標；需已學或已激發辟邪神雷）。
+    const bixie = this.bixieMultiplier?.(a, t) || 1;
+    if (bixie > 1) dmg = Math.max(1, Math.round(dmg * bixie));
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
@@ -714,6 +764,11 @@ export default {
     if (!Number.isFinite(incoming) || incoming <= 0) incoming = 1;
     const hitCap = Math.min(MAX_HIT_DAMAGE, Math.max(1_000_000, (Number(t.maxHp) || 1) * 1000));
     dmg = Math.max(1, Math.min(hitCap, Math.round(incoming)));
+    // v99：w-xiuzhen 丹武減傷（優先 bridge fanren 的 hybridDamageReduction／martialResistance；其他區域不受影響）。
+    if (t.isPlayer) {
+      const hr = hybridDamageReduction(t);
+      if (hr > 0) dmg = Math.max(1, Math.round(dmg * (1 - hr)));
+    }
     // 法提瑪共鳴代償防禦：玩家在 MH 上、已蓄勢 guard，且這一擊本來會令氣血歸零時，
     // 由光盾承傷並保留 1 點氣血＋回復部分氣血（mecha.triggerGuard 會消耗共鳴與冷卻）。
     if (t.isPlayer && t.mech && t.hp - dmg <= 0 && this.world.d.mecha?.armedResonance?.(t, 'guard')) {
@@ -722,6 +777,13 @@ export default {
         this.msg(t.room(), `{HIM}${g.label}！${t.name}的座機與法提瑪的共鳴化為光盾，致命傷被硬生生抵銷！{NOR}`, a, t, {}, { minor: true });
         return;
       }
+    }
+    // v99：記錄 NPC 受到的傷害占比（供越級跳級判定：需玩家傷害占比 ≥30%；友方模擬玩家計入其盟主）。
+    if (t instanceof Npc) {
+      const key = a?.isPlayer ? a.id : (a?.ally?.leader?.isPlayer ? a.ally.leader.id : 'other');
+      t.damageBy = t.damageBy || {};
+      t.damageBy[key] = (Number(t.damageBy[key]) || 0) + dmg;
+      t.damageTotal = (Number(t.damageTotal) || 0) + dmg;
     }
     t.hp -= dmg;
     if (t.isPlayer) this.world.d.login.sendVitals(t);
@@ -840,6 +902,12 @@ export default {
       this.reward(player, t, corpse);
       w.d.team?.share(player, t);
       w.d.quest?.onKill(player, t);
+      // v99：只有玩家明設 level 進度時才自動結算越級跳級；傷害占比以 receiveDamage 的累計為準（無紀錄則視為全額）。
+      if (w.d.leveling?.isActive?.(player)) {
+        const total = Number(t.damageTotal) || 0;
+        const share = total > 0 ? Math.max(0, Math.min(1, (Number(t.damageBy?.[player.id]) || 0) / total)) : 1;
+        w.d.leveling.onEnemyDefeated(player, t, share, { fromCombat: true });
+      }
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
     // 80 級以上非複數型對手一律公告（包含比玩家低、人物、Boss、師門師父與非野獸怪物）；已由「以弱勝強」公告者不重複。
@@ -1070,6 +1138,12 @@ export default {
     let exp = Math.round((10 + L * L * 1.5) * factor * share * (npc.rank === 'boss' ? 2 : npc.rank === 'elite' ? 1.5 : 1) * (npc.summoned ? 0.3 : 1));
     if (w.state.comet?.active) exp = Math.round(exp * 1.5);
     exp = Math.round(exp * (w.d.nation?.expBonus(p) || 1));
+    // v99：小幅越級經驗倍率（3–9 級差：1.5→2.5 倍）；只在玩家明設 level 時生效，舊玩家 exp 完全不變。
+    let gapMult = 1;
+    if (w.d.leveling?.isActive?.(p)) {
+      gapMult = Number(w.d.leveling.smallGapMultiplier?.(p, npc)) || 1;
+      if (gapMult > 1) exp = Math.round(exp * gapMult);
+    }
     const pot = Math.round(exp / 2) + 1;
     p.exp += exp;
     p.pot = Math.min(this.potCap(p), p.pot + pot);
@@ -1083,8 +1157,12 @@ export default {
       p.kills++;
       p.fame += Math.max(0, Math.floor(L / 10));
     }
-    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。{NOR}\n`);
+    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。${gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}{NOR}\n`);
     w.d.fatima?.onKill(p, npc);
+  },
+
+  onEnemyDefeated(player, enemy, damageShare = 1, opts = {}) {
+    return this.world.d.leveling?.onEnemyDefeated?.(player, enemy, damageShare, opts) ?? { leaped: false };
   },
 
   potCap(p) {

@@ -39,6 +39,8 @@ import { installLevelLoot } from './level-loot.js';
 import { installLevelRebalance } from './level-rebalance.js';
 import { FAMILIES } from '../realms.js';
 import { installFanrenArts } from './fanren-arts.js';
+import { installAuras } from './aura.js';
+import { installXiuzhenBridge } from './xiuzhen-bridge.js';
 
 // 《凡人修仙傳・人界篇》19 派內功／21 門鎮派武學（v94）：在 SECT_ZONES 與 installSects 之前注入 skills。
 installFanrenArts(skills);
@@ -65,6 +67,9 @@ const SECT_ZONES = {
   wilds,
   hasuha, fillmore,
 };
+// v98：全本傳三級 aura 與《金庸修真錄》丹武中轉／書中仙 overlay（在 installSects 前套用，不改既有 install 順序）。
+installAuras(SECT_ZONES);
+installXiuzhenBridge(SECT_ZONES);
 installSects(SECT_ZONES);
 installSectArts(SECT_ZONES);
 installRelatedArts(SECT_ZONES);

@@ -459,8 +459,8 @@ tests/     node:test 測試
 - 新增 `tests/v81.test.js`（8 tests）；v62／v65／v66／v75／v78 等相關斷言已同步。
 
 ### 五、目前總覽與驗證
-- 全圖 **823 房／24 有房區、116 條 story、91 個 duel 步驟、MAIN 18 步、BOUNTIES 84 筆、594 tests**。
-- `node --test tests/*.test.js` → **594 tests / 594 pass / 0 fail**（新增 v79–v83、v84–v88、v89–v91）。
+- 全圖 **823 房／24 有房區、118 條 story、91 個 duel 步驟、MAIN 18 步、BOUNTIES 84 筆、625 tests**。
+- `node --test tests/*.test.js` → **625 tests / 625 pass / 0 fail**（新增 v79–v83、v84–v88、v89–v91）。
 - `world.validate() == []`；`git diff --check` 乾淨；bundle `dist/fss-mud.html` 重建。
 - 尚未深化：部分規劃中系統（科舉、煉丹、入魔／開光、祈禱、建城、化身、雅藝、正邪值等）仍列 features 規劃中；其他未點名的重複 giver（如令狐沖、無名等）保留原有故事發放。
 
@@ -491,8 +491,8 @@ tests/     node:test 測試
 - 相關測試：`v84`（8）、`v85`（9）、`v86`（8）、`v87`（9）、`v88` 總驗收（5）。
 
 ### 四、目前總覽與驗證
-- **823 房／24 有房區、116 條 story、91 個 duel 步驟、MAIN 18 步、BOUNTIES 84 筆、594 tests**。
-- `node --test tests/*.test.js` → **594 tests / 594 pass / 0 fail**（新增 v84–v88、v89–v91）。
+- **823 房／24 有房區、118 條 story、91 個 duel 步驟、MAIN 18 步、BOUNTIES 84 筆、625 tests**。
+- `node --test tests/*.test.js` → **625 tests / 625 pass / 0 fail**（新增 v84–v88、v89–v91）。
 - `world.validate() == []`；全故事擊殺／檢定目標 0 重複；`atlas.js` 全部地標指向存在房間。
 
 ## 鹿鼎奇緣：韋小寶十大組織、履歷面板與兩次「假公濟私」圍毆鄭克塽（v89–v91）
@@ -529,8 +529,8 @@ tests/     node:test 測試
 
 ### 五、驗證
 - 新增 `tests/v89.test.js`（7）、`tests/v90.test.js`（8）、`tests/v91.test.js`（8）。
-- `node --test tests/*.test.js` → **594 tests / 594 pass / 0 fail**。
-- 全圖 **823 房／24 有房區、116 條 story、91 個 duel 步驟（另有 2 個 subdue）、MAIN 18 步、BOUNTIES 84 筆**；`world.validate() == []`；`git diff --check` 乾淨。
+- `node --test tests/*.test.js` → **625 tests / 625 pass / 0 fail**。
+- 全圖 **823 房／24 有房區、118 條 story、91 個 duel 步驟（另有 2 個 subdue）、MAIN 18 步、BOUNTIES 84 筆**；`world.validate() == []`；`git diff --check` 乾淨。
 
 ## 風雲補遺：天下會、無雙城、生死門、東瀛與天門（v92–v93）
 
@@ -558,8 +558,8 @@ tests/     node:test 測試
 
 ### 四、驗證
 - 新增 `tests/v92.test.js`（9）、`tests/v93.test.js`（9）。
-- `node --test tests/*.test.js` → **594 tests / 594 pass / 0 fail**。
-- 全圖 **823 房／24 有房區、116 條 story、91 個 duel 步驟（另有 2 個 subdue）、MAIN 18 步、BOUNTIES 84 筆**；`world.validate() == []`；`git diff --check` 乾淨。
+- `node --test tests/*.test.js` → **625 tests / 625 pass / 0 fail**。
+- 全圖 **823 房／24 有房區、118 條 story、91 個 duel 步驟（另有 2 個 subdue）、MAIN 18 步、BOUNTIES 84 筆**；`world.validate() == []`；`git diff --check` 乾淨。
 
 ## 《凡人修仙傳・人界篇》整合定案（v94–v97）
 
@@ -600,6 +600,49 @@ tests/     node:test 測試
 
 ### 五、驗證
 - 新增 `tests/v94.test.js`（10）、`tests/v95.test.js`（10）、`tests/v96.test.js`（13）、`tests/v97.test.js`（11），共 44 tests。
-- `node --test tests/*.test.js` → **594 tests / 594 pass / 0 fail**；`world.validate() == []`；`sim.all()==222`；最高 L1110。
-- 全圖 **823 房／24 有房區、116 條 story、91 個 duel 步驟、BOUNTIES 84 筆**；`w-fanren-human` 30 房；`FAMILIES` 97 派；`SECT_FAMILIES` 84。
+- `node --test tests/*.test.js` → **625 tests / 625 pass / 0 fail**；`world.validate() == []`；`sim.all()==222`；最高 L1110。
+- 全圖 **823 房／24 有房區、118 條 story、91 個 duel 步驟、BOUNTIES 84 筆**；`w-fanren-human` 30 房；`FAMILIES` 97 派；`SECT_FAMILIES` 84。
 - 舊有 78 派／84 團／168 模擬玩家脈絡測試保留原基線（以既有 78 派／84 團過濾；新 19 派／54 名由 v94 驗收）；`v24`／`v65`／`v66`／`v77`／`v80` 已同步新等級；bundle `dist/fss-mud.html` 重建約 3.8 MB。
+
+## 金庸修真錄丹武中轉、苦境高武先天與越級跳級（v98–v99）
+
+### 一、三級靈氣標記（aura）與跨界權限
+- `core/content/aura.js` 定義五種 aura：`mortal_wuxia`（純武俠；關閉修仙系統）、`xiuzhen_hybrid`（丹武中轉／高武先天；全面互通）、`pili_high_martial`（苦境高武先天；全面互通、保留儒道釋）、`mortal_thin`（凡人人界；完整修仙、驚蟄十二變完整變身不可用）、`spirit_rich`（獨立靈界續作；全開）。
+- 指派：`w-xiake`／`w-jianghu`／`w-fengyun`／`w-eastern`／`w-dream`／`w-kok`／`w-lost` → **`mortal_wuxia`**；**`w-xiuzhen` → `xiuzhen_hybrid`**；**`w-pili` → `pili_high_martial`**；`w-fanren-human` → `mortal_thin`；星團等已安裝區域 → `xiuzhen_hybrid`。`world.zones.get(zone).aura` 與 room 所在 zone 一致。
+- `fanren.auraOf(p)`／`canUseSystems(p)`／`systemGuard(p)`：純武俠諸界中 `linggen`／`bottle`／`alchemy`／`deploy`／`slots`／`pet`／`fabao` 被擋（訊息提示往 `w-xiuzhen`、`w-pili` 或 `w-fanren-human`）；`w-xiuzhen`／`w-pili`／`w-fanren-human` 可用；`fanren` 狀態仍可看、`ascend` 不擋。`canJingzheTransform(p)` 僅 `spirit_rich` 為 true。
+- `w-pili` 保留三教先天門派與苦境文化，不強塞凡人 19 派；`su-huanzhen` 補「三教先天／先天互通／蓬萊書中仙」ask；`qitiandi-true` 加 `demon` flag；`BIXIE_TARGETS` 含 `w-pili/qitiandi-true`、`w-pili/qitiandi`、`w-fanren-human/wuzi-tongxinmo`、`w-fanren-human/tiansha-moshi` 及 flags `demon`／`yidu`／`moyu` 等。
+
+### 二、w-xiuzhen 丹武中轉（`core/content/xiuzhen-bridge.js`）
+- 保留既有 w-xiuzhen 全部 44 房與原劇情（本輪未縮成 29 房）；`w-xiuzhen-poxu`／`w-xiuzhen-fodao` 兩條新支線；w-xiuzhen 故事 6→**8**。
+- **丹武折算**：`fanren.martialResistance(p)` = 既有內功總修為 × **15%**；`hybridDamageReduction(p)` = `min(0.35, resistance/1000)`；玩家在 `w-xiuzhen`（aura `xiuzhen_hybrid`）受到傷害時由 `combat.receiveDamage` 套用減免（`min 1`），降低武道轉修初期斷層。
+- **蓬萊仙島・書中仙（醉仙亭）**：
+  - `ask 書中仙 about 靈根`：尚未測靈根者走「醉仙亭詩詞試煉」，詩詞全對→**蓬萊仙氣啟靈**，直接覺醒五行或非五行異靈根（免跑太南小會），**純度 110%（+10%）**、獲 **1 次免費重選**（`p.fanren.reroll=1`；再問可重選一次）。
+  - `ask 書中仙 about 洗脈`：已有靈根者觸發 **蓬萊洗脈**，純度 **+5%～+8%**（`5 + pulses%4`），寫入 `washPulse`／`leimingClue`，提示雷鳴大陸・洗靈池前置線索；無靈根先拒。
+  - `ask 書中仙 about 詩詞` 回試煉說明；不搶「劍魂殘卷」等既有 ask。
+- **新故事**：
+  - **`w-xiuzhen-poxu`《武道破虛・丹武中轉》**：書中仙；min 350；6 步（書中仙→張三豐→酒劍仙→醉仙亭→collect 武道金丹→書中仙）；獎勵稱號 **武道破虛**、`w-xiuzhen/wudao-jindan`、`wudao-poxu-token`。
+  - **`w-xiuzhen-fodao`《大雷音寺・佛道舍利》**：釋迦牟尼；min 860；5 步（釋迦牟尼→書中仙→大雷音寺→collect 佛道舍利→釋迦牟尼）；獎勵稱號 **佛道舍利**、`w-xiuzhen/fodao-sheli`。
+  - 新物品：`wudao-jindan` 武道金丹、`fodao-sheli` 佛道舍利、`penglai-wash-clue` 蓬萊洗脈引導、`wudao-poxu-token`；`penglai` 加 safe；`western-heaven` spawn 佛道舍利。
+- **飛昇白名單**：`fanren.exportJade` 的 `spiritItems` 加入武道金丹／佛道舍利，payload 新增 `legacyMarks`（`{id,name,title,passive}`）：武道金丹→「抗魔 +3%」、佛道舍利→「抗心魔 +3%」；HMAC 照舊、`verifyJade` 可驗；未持有時不列入，v96 舊 payload 仍相容。
+
+### 三、苦境辟邪神雷 +40%
+- `combat.bixieMultiplier(a,t)`：玩家已學／啟用 `bixie-shenlei`（或 `dageng-jianzhen`／本命法寶解鎖辟邪）時，對 `w-pili/qitiandi-true`（棄天帝本體 L900）、`w-pili/qitiandi`、flags `demon`／`yidu`／`moyu`、名稱含棄天帝／異度魔界等目標 → **1.4x**；普通目標 1；`attack` 最終傷害套用；`fanren.isBixieTarget`／`bixieBonus` 同步。
+
+### 四、越級平均數跳級與大境界瓶頸（`core/daemons/leveling.js`＋`core/leveling.js` 相容入口）
+- **境界 cap 表**（`REALM_CAPS`／`getCurrentRealmCap`）：煉氣～築基 1–458→459；結丹 459–665→666；元嬰 666–986→987；化神 987–1110→1111；煉虛 1111–1368→1369；合體 1369–1687→1688；大乘 1688–4599→4600。
+- **越級跳級 `onEnemyDefeated(player, enemy, damageShare=1, opts)`**：
+  - 條件：`diff = enemy.level - player.level >= 10`、`damageShare >= 0.30`、同境界同 `protoId` 未認領。
+  - `rawJump = min(floor((diff/2) * damageShare), 60)`；`target = player.level + rawJump`。
+  - **瓶頸鎖頂**：若 target ≥ 當前境界 cap → `player.level = cap`、`overflow = targetRaw - cap`、`player.breakthroughBonus = min(35, +overflow*2)`；不跨大境界；否則直接 `player.level = target`。
+  - `player.leapfrogClaimed[realmKey]` 記錄 `protoId`（同具名同境界只跳 1 次；換境界可再）；回傳 `{leaped, rawJump, target, capped, overflow, realmKey, share, diff, ...}`；訊息含「越級斬殺…連升 N 級」／「修為直抵當前境界大圓滿…溢出底蘊轉為破境契機」。
+  - `player.level` 預設 `null`（舊玩家不受影響）；`leveling.ensure`／`setLevel` 可啟用；`combat.die` 僅對 `isActive`（已明設 `p.level`）的玩家自動觸發，並以 `t.damageBy[player.id] / t.damageTotal` 計傷害占比（玩家 0 傷害→1；<0.30 不跳）。
+- **小幅越級經驗**：`smallGapMultiplier`：diff 3→1.5、6→2.0、9→2.5、10→1；`combat.reward` 對 active 玩家套用；`onEnemyDefeated` 直接呼叫時亦計常規經驗。
+- **百分比推進**：`advanceRealmPercent(p, percent)` 依當前境界 span（cap-min）推進 15%–30%，受 cap 鎖頂；`onStoryComplete`：`w-fanren-xutian` 20%、`w-fanren-yuanci` 25%、`w-fanren-hulaoguai` 30%；`onPill`：結金丹／`zhuji-dan` 15%、降塵丹／`jiangchen-dan` 20%、化神丹／補天丹 25%；已接 `alchemy use`／`eat` 與 story.advance。
+- **破境靈氣灌體**：`onRealmBreakthrough` 於跨大境界成功後 +5 級（例如 666→671，受 cap 保護）；`cultivate.breakthrough` 成功率加 `breakthroughBonus`（≤35%），成功後清空；`p.breakthroughBonus`／`p.leapfrogClaimed`／`p.level` 已寫入 Player 持久化。
+- 指令 `leveling`（aliases `境界進度`／`跳級`）顯示等級、境界、cap、next、breakthroughBonus、已認領跳級名單。
+
+### 五、驗證
+- 新增 `tests/v98.test.js`（10）、`tests/v99.test.js`（21）；`tests/v96` setup 改至 `w-fanren-human/tainan-market`（純武俠關閉修仙系統）。
+- `node --test tests/*.test.js` → **625 tests / 625 pass / 0 fail**；`world.validate() == []`；`sim.all()==222`；最高 L1110。
+- 全圖 **823 房／24 有房區、118 條 story、91 個 duel 步驟、BOUNTIES 84 筆**；`w-xiuzhen` 8 條 story；`w-pili` aura `pili_high_martial`。
+- `w-xiuzhen` 房數維持既有 44 房（規格書所述 29 房為舊值；本輪未刪房）；bundle 重建約 3.8 MB。

@@ -1,0 +1,310 @@
+// 等級進度 daemon（v99）：越級平均數跳級＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
+// 只有玩家明確設了 p.level（測試／修真進度）時才啟用；預設玩家 p.level 為 null，舊武俠行為完全不變。
+
+export const REALM_CAPS = Object.freeze([
+  { key: 'lianqi_zhuji', name: '煉氣～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期' },
+  { key: 'jiedan', name: '結丹', min: 459, cap: 665, next: 666, nextRealm: '元嬰初期' },
+  { key: 'yuanying', name: '元嬰', min: 666, cap: 986, next: 987, nextRealm: '化神初期' },
+  { key: 'huashen', name: '化神', min: 987, cap: 1110, next: 1111, nextRealm: '煉虛初期' },
+  { key: 'lianxu', name: '煉虛', min: 1111, cap: 1368, next: 1369, nextRealm: '合體初期' },
+  { key: 'heti', name: '合體', min: 1369, cap: 1687, next: 1688, nextRealm: '大乘初期' },
+  { key: 'daxing', name: '大乘', min: 1688, cap: 4599, next: 4600, nextRealm: '飛昇' },
+]);
+export const REALM_BRACKETS = REALM_CAPS;
+
+export const MAX_LEAPFROG = 60;
+export const MIN_LEAPFROG_DIFF = 10;
+export const MIN_DAMAGE_SHARE = 0.30;
+export const BREAKTHROUGH_BUFFER = 5;
+export const BREAKTHROUGH_BONUS_MAX = 35;
+
+export const MILESTONES = Object.freeze({
+  'w-fanren-xutian': 0.20,
+  'w-fanren-yuanci': 0.25,
+  'w-fanren-hulaoguai': 0.30,
+});
+
+// 丹藥推進：同時接受 item id、去 zone 前綴 id 與中文名；結金丹／降塵丹／化神丹（補天丹視為化神級）。
+export const PILL_PROGRESS = Object.freeze({
+  'zhuji-dan': 0.15, 'w-fanren-human/zhuji-dan': 0.15, '結金丹': 0.15, '築基丹': 0.15,
+  'jiangchen-dan': 0.20, 'w-fanren-human/jiangchen-dan': 0.20, '降塵丹': 0.20,
+  'huashen-dan': 0.25, 'w-fanren-human/huashen-dan': 0.25, '化神丹': 0.25,
+  'butian-dan': 0.25, 'w-fanren-human/butian-dan': 0.25, '補天丹': 0.25,
+});
+
+export function getRealmInfo(level) {
+  const L = Number(level);
+  const n = Number.isFinite(L) ? Math.max(1, Math.round(L)) : 1;
+  return REALM_CAPS.find((r) => n >= r.min && n <= r.cap) || (n < 1 ? REALM_CAPS[0] : REALM_CAPS[REALM_CAPS.length - 1]);
+}
+
+export function getRealmKey(level) {
+  return getRealmInfo(level).key;
+}
+
+export function getCurrentRealmCap(level) {
+  return getRealmInfo(level).cap;
+}
+
+export function clamp01(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return 0;
+  return Math.max(0, Math.min(1, v));
+}
+
+export function _gapLevel(x) {
+  if (typeof x === 'number') return Number.isFinite(x) ? x : 0;
+  const own = Number(x?.level);
+  if (Number.isFinite(own)) return own;
+  const proto = Number(x?.proto?.level);
+  if (Number.isFinite(proto)) return proto;
+  return 0;
+}
+
+// 小幅越級倍率：3→1.5、6→2.0、9→2.5；其餘（含 <3 或 >=10）1。
+export function smallGapMultiplier(playerOrLevel, enemyOrLevel) {
+  const p = _gapLevel(playerOrLevel);
+  const e = _gapLevel(enemyOrLevel);
+  const diff = e - p;
+  if (diff >= 3 && diff <= 9) return 1.5 + (diff - 3) / 6;
+  return 1;
+}
+
+export default {
+  REALM_CAPS,
+  REALM_BRACKETS,
+  MAX_LEAPFROG,
+  MIN_LEAPFROG_DIFF,
+  MIN_DAMAGE_SHARE,
+  BREAKTHROUGH_BUFFER,
+  BREAKTHROUGH_BONUS_MAX,
+  MILESTONES,
+  PILL_PROGRESS,
+  getRealmInfo,
+  getRealmKey,
+  getCurrentRealmCap,
+  smallGapMultiplier,
+
+  init(world) {
+    this.world = world;
+  },
+
+  // 惰性初始化：不設定 p.level（預設 null），保持舊玩家／舊測試行為。
+  ensure(p) {
+    if (!p || typeof p !== 'object') return p;
+    if (!p.leapfrogClaimed || typeof p.leapfrogClaimed !== 'object' || Array.isArray(p.leapfrogClaimed)) p.leapfrogClaimed = {};
+    for (const k of Object.keys(p.leapfrogClaimed)) if (!Array.isArray(p.leapfrogClaimed[k])) p.leapfrogClaimed[k] = [];
+    if (!Number.isFinite(Number(p.breakthroughBonus))) p.breakthroughBonus = 0;
+    p.breakthroughBonus = Math.max(0, Math.min(BREAKTHROUGH_BONUS_MAX, Math.round(Number(p.breakthroughBonus) || 0)));
+    return p;
+  },
+
+  isActive(p) {
+    return typeof p?.level === 'number' && Number.isFinite(p.level);
+  },
+
+  levelOf(p) {
+    if (!p) return 1;
+    if (this.isActive(p)) return Math.max(1, Math.round(p.level));
+    const S = this.world?.d?.skills;
+    const power = S?.power?.(p);
+    if (Number.isFinite(Number(power))) return Math.max(1, Math.round(Number(power)));
+    const expLevel = Math.floor(Math.cbrt((Number(p.exp) || 0) * 10 + 1000));
+    return Number.isFinite(expLevel) && expLevel > 0 ? expLevel : 1;
+  },
+
+  setLevel(p, n) {
+    const v = Number(n);
+    if (!p || !Number.isFinite(v)) return null;
+    this.ensure(p);
+    p.level = Math.max(1, Math.round(v));
+    return p.level;
+  },
+
+  _gapLevel(x) {
+    if (typeof x === 'number') return x;
+    if (this.isActive(x)) return x.level;
+    const own = Number(x?.level);
+    if (Number.isFinite(own)) return own;
+    if (x?.isPlayer) return this.levelOf(x);
+    const proto = Number(x?.proto?.level);
+    return Number.isFinite(proto) ? proto : 0;
+  },
+
+  smallGapMultiplier(playerOrLevel, enemyOrLevel) {
+    return smallGapMultiplier(this._gapLevel(playerOrLevel), this._gapLevel(enemyOrLevel));
+  },
+
+  _tell(p, text) {
+    p?.tell?.(`${text}\n`);
+  },
+
+  _addBreakthroughBonus(p, overflow) {
+    const add = Math.max(0, Math.round(Number(overflow) || 0)) * 2;
+    p.breakthroughBonus = Math.min(BREAKTHROUGH_BONUS_MAX, Math.max(0, Number(p.breakthroughBonus) || 0) + add);
+    return p.breakthroughBonus;
+  },
+
+  // 戰鬥／直接擊殺後結算：小幅越級經驗（非 combat 時）＋越級平均數跳級（diff>=10、傷害占比>=0.30）。
+  onEnemyDefeated(player, enemy, damageShare = 1, opts = {}) {
+    const p = player;
+    if (!p) return { leaped: false, rawJump: 0, regularExp: 0, multiplier: 1 };
+    if (damageShare && typeof damageShare === 'object') {
+      opts = damageShare;
+      damageShare = opts.share ?? 1;
+    }
+    this.ensure(p);
+    const playerLevel = this.levelOf(p);
+    const enemyLevel = Math.max(0, Math.round(Number(enemy?.level ?? enemy?.proto?.level ?? opts.enemyLevel ?? 0)));
+    const diff = enemyLevel - playerLevel;
+    const rawShare = opts.share !== undefined ? opts.share : damageShare;
+    const share = rawShare === undefined || rawShare === null ? 1 : clamp01(rawShare);
+    const multiplier = smallGapMultiplier(playerLevel, enemyLevel);
+    const enemyId = enemy?.protoId || enemy?.id || enemy?.name || 'unknown';
+    let regularExp = 0;
+
+    // Step 1：非 combat 來源才自行加經驗；combat.reward 已處理，不重複加。
+    if (!opts.fromCombat) {
+      const S = this.world?.d?.skills;
+      const cap = S?.cap ? Number(S.cap(p)) : 1;
+      const factor = Math.max(0.1, Math.min(1.5, enemyLevel / Math.max(1, cap || 1)));
+      const rank = enemy?.rank || enemy?.proto?.rank;
+      const rankMul = rank === 'boss' ? 2 : rank === 'elite' ? 1.5 : 1;
+      const summonMul = enemy?.summoned ? 0.3 : 1;
+      regularExp = Math.round((10 + enemyLevel * enemyLevel * 1.5) * factor * share * rankMul * summonMul * multiplier);
+      if (regularExp > 0) p.exp = (Number(p.exp) || 0) + regularExp;
+    }
+
+    const realmKey = getRealmKey(playerLevel);
+    const claimed = Array.isArray(p.leapfrogClaimed[realmKey]) ? p.leapfrogClaimed[realmKey] : (p.leapfrogClaimed[realmKey] = []);
+    const resultBase = {
+      leaped: false, rawJump: 0, target: playerLevel, capped: false, overflow: 0,
+      realmKey, regularExp, multiplier, share, diff, playerLevel, enemyLevel, enemyId,
+    };
+
+    // Step 2：未達越級門檻／傷害占比不足／同境界已認領 → 不跳級。
+    if (diff < MIN_LEAPFROG_DIFF || share < MIN_DAMAGE_SHARE || claimed.includes(enemyId)) return resultBase;
+    const rawJump = Math.min(Math.floor((diff / 2) * share), MAX_LEAPFROG);
+    if (rawJump <= 0) return { ...resultBase, rawJump };
+
+    const cap = getCurrentRealmCap(playerLevel);
+    const targetRaw = playerLevel + rawJump;
+    claimed.push(enemyId);
+    if (targetRaw >= cap) {
+      const overflow = targetRaw - cap;
+      p.level = cap;
+      this._addBreakthroughBonus(p, overflow);
+      this._tell(p, `你越級斬敵大有所悟，修為直抵當前境界大圓滿（L${cap}），溢出底蘊轉為破境契機！`);
+      return { ...resultBase, leaped: true, rawJump, target: cap, capped: true, overflow };
+    }
+    p.level = targetRaw;
+    this._tell(p, `你越級斬殺 ${enemy?.name || '強敵'}，臨陣頓悟連升 ${rawJump} 級！`);
+    return { ...resultBase, leaped: true, rawJump, target: targetRaw, capped: false, overflow: 0 };
+  },
+
+  // 百分比推進：當前境界 min..cap 的 span×percent，至少 +1 級；不可跨境界，溢出轉破境契機。
+  advanceRealmPercent(player, percent, opts = {}) {
+    const p = player;
+    if (!p) return { from: 0, to: 0, gain: 0, capped: false, overflow: 0 };
+    this.ensure(p);
+    const from = this.levelOf(p);
+    const info = getRealmInfo(from);
+    const span = info.cap - info.min;
+    const pct = Math.max(0, Math.min(0.5, Number(percent) || 0));
+    const gain = Math.max(1, Math.round(span * pct));
+    const raw = from + gain;
+    if (raw >= info.cap) {
+      const overflow = raw - info.cap;
+      p.level = info.cap;
+      this._addBreakthroughBonus(p, overflow);
+      this._tell(p, `你於「${info.name}」更進一步，修為直抵當前境界大圓滿（L${info.cap}），溢出底蘊轉為破境契機！`);
+      return { from, to: info.cap, gain, capped: true, overflow, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
+    }
+    p.level = raw;
+    this._tell(p, `你於「${info.name}」更進一步（L${from} → L${raw}，+${gain} 級）。`);
+    return { from, to: raw, gain, capped: false, overflow: 0, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
+  },
+
+  // 完成人界大主線的百分比推進（只對已啟用 level 的玩家生效）。
+  onStoryComplete(p, storyId) {
+    this.ensure(p);
+    const pct = MILESTONES[storyId];
+    if (!Number.isFinite(pct)) return { skipped: true, reason: 'not-milestone', storyId };
+    if (!this.isActive(p)) return { skipped: true, reason: 'inactive', storyId };
+    const res = this.advanceRealmPercent(p, pct, { source: 'story', storyId });
+    return { ...res, storyId, milestone: pct };
+  },
+
+  _pillPercent(itemIdOrName) {
+    if (itemIdOrName === undefined || itemIdOrName === null) return null;
+    const raw = String(itemIdOrName).trim();
+    if (Object.prototype.hasOwnProperty.call(PILL_PROGRESS, raw)) return PILL_PROGRESS[raw];
+    const bare = raw.includes('/') ? raw.slice(raw.lastIndexOf('/') + 1) : raw;
+    if (Object.prototype.hasOwnProperty.call(PILL_PROGRESS, bare)) return PILL_PROGRESS[bare];
+    for (const [k, v] of Object.entries(PILL_PROGRESS)) {
+      if (k.includes('/')) continue;
+      if (raw.includes(k) || bare.includes(k)) return v;
+    }
+    return null;
+  },
+
+  onPill(p, itemIdOrName) {
+    this.ensure(p);
+    const pct = this._pillPercent(itemIdOrName);
+    if (pct === null) return { skipped: true, reason: 'unknown-pill', item: itemIdOrName };
+    if (!this.isActive(p)) return { skipped: true, reason: 'inactive', item: itemIdOrName, percent: pct };
+    const res = this.advanceRealmPercent(p, pct, { source: 'pill', item: itemIdOrName });
+    return { ...res, percent: pct, item: itemIdOrName };
+  },
+
+  // 破境成功「靈氣灌體」：+5 級緩衝，但不跨當前境界 cap；預設玩家沒有 p.level 時完全不動。
+  onRealmBreakthrough(p, fromLevel, toLevel) {
+    if (!p) return { skipped: true };
+    this.ensure(p);
+    if (!this.isActive(p) && !Number.isFinite(Number(toLevel))) return { skipped: true, reason: 'inactive' };
+    const before = this.isActive(p) ? this.levelOf(p) : this.levelOf(p);
+    const newLevel = Number.isFinite(Number(toLevel)) ? Math.round(Number(toLevel)) : before;
+    const cap = getCurrentRealmCap(newLevel);
+    const target = Math.min(cap, newLevel + BREAKTHROUGH_BUFFER);
+    p.level = target;
+    const from = Number.isFinite(Number(fromLevel)) ? Number(fromLevel) : before;
+    const buffer = target - newLevel;
+    if (buffer > 0) this._tell(p, `破境成功，靈氣灌體！境界穩固（L${from} → L${target}，+${buffer} 級緩衝）。`);
+    return { from, to: target, buffer, newLevel, cap };
+  },
+
+  onBreakthrough(p) {
+    if (!p) return { skipped: true };
+    this.ensure(p);
+    if (!this.isActive(p)) return { skipped: true, reason: 'inactive' };
+    const before = this.levelOf(p);
+    const cap = getCurrentRealmCap(before);
+    const target = Math.min(cap, before + BREAKTHROUGH_BUFFER);
+    p.level = target;
+    const buffer = target - before;
+    if (buffer > 0) this._tell(p, `破境成功，靈氣灌體！（L${before} → L${target}，+${buffer} 級緩衝）`);
+    return { from: before, to: target, buffer, cap };
+  },
+
+  // 顯示：等級、境界、cap、next、破境契機、各境界已認領跳級名單。
+  statusText(p) {
+    this.ensure(p);
+    const L = this.levelOf(p);
+    const info = getRealmInfo(L);
+    const active = this.isActive(p);
+    let o = `◎ 境界進度（${active ? '已啟用 p.level' : '未啟用（以戰力估算）'}）◎\n`;
+    o += `  等級：${L}｜境界：${info.name}（${info.min}–${info.cap}）\n`;
+    o += `  當前境界上限：L${info.cap}；下一境界：L${info.next} ${info.nextRealm || ''}\n`;
+    o += `  破境契機：${Number(p.breakthroughBonus) || 0}/${BREAKTHROUGH_BONUS_MAX}（突破成功率 +${Number(p.breakthroughBonus) || 0}%）\n`;
+    const claims = p.leapfrogClaimed || {};
+    const entries = Object.entries(claims).filter(([, v]) => Array.isArray(v) && v.length);
+    if (entries.length) {
+      o += '  已認領越級跳級（同境界同目標只跳一次）：\n';
+      for (const [k, list] of entries) o += `    ${getRealmInfo((REALM_CAPS.find((r) => r.key === k) || {}).min || 1).name}：${list.join('、')}\n`;
+    } else {
+      o += '  已認領越級跳級：尚無\n';
+    }
+    o += '  門檻：越級差 ≥10、傷害占比 ≥30%、單次最多 +60 級；大境界瓶頸鎖頂，溢出轉破境契機（上限 35）。\n';
+    return o;
+  },
+};

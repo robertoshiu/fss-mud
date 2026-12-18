@@ -31,6 +31,7 @@ export default [
     usage: 'linggen [test [root]|list]',
     help: '查看或測量靈根（需在太南小會坊市・測靈根壇）。linggen test 隨機測；linggen test wind 可指定風靈根（亦可傳 id 或中文名：wei／zhen／tian／wind／thunder／ice／dark）。靈根一旦測出不可覆蓋。',
     fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       const raw = String(arg || '').trim();
@@ -48,6 +49,7 @@ export default [
     usage: 'bottle [status|drip [100|1000]]',
     help: '查看掌天瓶狀態：每 240 pulse（約 1 分鐘）凝聚 1 滴綠液，上限 120 滴。bottle drip 100 消耗 1 滴綠液＋1 株未催熟靈草，催熟成百年靈草；bottle drip 1000 催熟成千年靈草。',
     fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       const raw = String(arg || '').trim();
@@ -66,6 +68,7 @@ export default [
     usage: 'alchemy [丹名|use 丹名]',
     help: '煉丹：alchemy 列丹方與持有材料；alchemy zhuji-dan 煉築基丹（百年靈草1＋綠液1）；alchemy jiangchen-dan 煉降塵丹（千年靈草1＋綠液1）；alchemy butian-dan 煉補天丹（千年靈草2＋綠液2）。alchemy use <丹名> 服用增加修為；也可用 eat <丹名>。',
     fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       return me.tell(F.alchemy(me, arg));
@@ -76,6 +79,7 @@ export default [
     usage: 'deploy [<1|2|3> <單位>|recall <1|2|3|all>|list]',
     help: '部署化身／傀儡到三槽之一（slot 1–3）：deploy 1 天煞魔屍、deploy 2 五子同心魔、deploy 3 大衍古傀、deploy 1 銀罡傀儡。同一 unit 不可佔兩槽；五子同心魔為單一獨立實體只佔一槽。recall <1|2|3|all> 收回；deploy 不帶參數看可部署清單。',
     fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       return me.tell(F.deploy(me, arg));
@@ -86,6 +90,7 @@ export default [
     usage: 'slots',
     help: '查看化身／傀儡三槽：每槽獨立 HP 與槽位狀態；與 deploy／recall 搭配。',
     fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       return me.tell(F.slots(me, arg));
@@ -96,6 +101,7 @@ export default [
     usage: 'pet [active <靈獸>|sea <靈獸>|sea clear|none]',
     help: '靈獸／跟班：出戰位限 1 位（噬金蟲群／啼魂獸／豹麟獸；pet <名> 或 pet active <名>）；神識海最多 2 位（養魂木殘靈、青竹劍靈雛形、辛如音陣道靈印、曲魂神識印記、大衍神君神念碎片、玄骨殘魂、銀月（玲瓏妖妃分魂）；pet sea <名>；再輸入同一位可卸下，pet sea clear 清空）。出戰與神識海不可混放。',
     fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       return me.tell(F.pet(me, arg));
@@ -106,6 +112,7 @@ export default [
     usage: 'fabao [status|temper|equip <法寶>|unequip <法寶>|auto on|off|list]',
     help: '本命法寶青竹蜂雲劍（72 口，溫養 0–5；3 解鎖大庚劍陣、5 解鎖辟邪神雷）與六格法寶輪盤（虛天鼎、風雷翅、元磁神山、乾藍冰焰、山河珠、平天尺）。fabao temper 溫養一級；fabao equip <名> 祭入輪盤（需持有對應靈寶或已解鎖）；fabao auto on|off；依境界可同時御使：結丹1／元嬰2／化神3。',
     fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       return me.tell(F.fabao(me, arg));

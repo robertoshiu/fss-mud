@@ -397,6 +397,12 @@ export class Player extends Living {
     this.titles = data.titles || [];
     // 《凡人修仙傳》修仙專屬進度（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡）；舊存檔無此欄時由 fanren.ensure 惰性建立。
     this.fanren = data.fanren || null;
+    // v99 境界進度：預設 null（舊武俠玩家完全不啟用）；只有明設 level 的玩家才觸發越級跳級／百分比推進。
+    this.level = typeof data.level === 'number' && Number.isFinite(data.level) ? data.level : null;
+    this.leapfrogClaimed = data.leapfrogClaimed && typeof data.leapfrogClaimed === 'object' && !Array.isArray(data.leapfrogClaimed)
+      ? Object.fromEntries(Object.entries(data.leapfrogClaimed).map(([k, v]) => [k, Array.isArray(v) ? [...v] : []]))
+      : {};
+    this.breakthroughBonus = Number.isFinite(Number(data.breakthroughBonus)) ? Math.max(0, Math.min(35, Number(data.breakthroughBonus))) : 0;
     this.advClass = data.advClass || null;
     this.origin = data.origin || 'commoner';
     this.bank = data.bank || 0;
@@ -608,6 +614,7 @@ export class Player extends Living {
       quests: this.quests, fatima: this.fatima, mhOwned: this.mhOwned, mhLoan: this.mhLoan, mhTune: this.mhTune,
       spouse: this.spouse, sworn: this.sworn, nation: this.nation, wiz: this.wiz,
       recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, fanren: this.fanren || null, advClass: this.advClass, tower: this.tower,
+      level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
       shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
       shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
       storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,

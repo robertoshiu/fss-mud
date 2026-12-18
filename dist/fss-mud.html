@@ -814,12 +814,14 @@ const weilu = __require("core/daemons/weilu.js").default;
 const weiluCmds = __require("core/commands/weilu.js").default;
 const fanren = __require("core/daemons/fanren.js").default;
 const fanrenCmds = __require("core/commands/fanren.js").default;
+const leveling = __require("core/daemons/leveling.js").default;
+const levelingCmds = __require("core/commands/leveling.js").default;
 
 function createWorld(opts = {}) {
   const w = new World(opts);
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
-  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds]) w.registerCommands(list);
+  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds]) w.registerCommands(list);
   w.load(opts.content || content);
   // 遺跡寶箱／開鎖工具：在房間與模擬玩家生成後以 runtime 注入既有房間（不改 zone 原始檔）。
   w.d.treasure.install(w);
@@ -1603,6 +1605,12 @@ class Player extends Living {
     this.titles = data.titles || [];
     // 《凡人修仙傳》修仙專屬進度（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡）；舊存檔無此欄時由 fanren.ensure 惰性建立。
     this.fanren = data.fanren || null;
+    // v99 境界進度：預設 null（舊武俠玩家完全不啟用）；只有明設 level 的玩家才觸發越級跳級／百分比推進。
+    this.level = typeof data.level === 'number' && Number.isFinite(data.level) ? data.level : null;
+    this.leapfrogClaimed = data.leapfrogClaimed && typeof data.leapfrogClaimed === 'object' && !Array.isArray(data.leapfrogClaimed)
+      ? Object.fromEntries(Object.entries(data.leapfrogClaimed).map(([k, v]) => [k, Array.isArray(v) ? [...v] : []]))
+      : {};
+    this.breakthroughBonus = Number.isFinite(Number(data.breakthroughBonus)) ? Math.max(0, Math.min(35, Number(data.breakthroughBonus))) : 0;
     this.advClass = data.advClass || null;
     this.origin = data.origin || 'commoner';
     this.bank = data.bank || 0;
@@ -1814,6 +1822,7 @@ class Player extends Living {
       quests: this.quests, fatima: this.fatima, mhOwned: this.mhOwned, mhLoan: this.mhLoan, mhTune: this.mhTune,
       spouse: this.spouse, sworn: this.sworn, nation: this.nation, wiz: this.wiz,
       recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, fanren: this.fanren || null, advClass: this.advClass, tower: this.tower,
+      level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
       shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
       shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
       storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,
@@ -22154,6 +22163,8 @@ const { installLevelLoot } = __require("core/content/level-loot.js");
 const { installLevelRebalance } = __require("core/content/level-rebalance.js");
 const { FAMILIES } = __require("core/realms.js");
 const { installFanrenArts } = __require("core/content/fanren-arts.js");
+const { installAuras } = __require("core/content/aura.js");
+const { installXiuzhenBridge } = __require("core/content/xiuzhen-bridge.js");
 
 // 《凡人修仙傳・人界篇》19 派內功／21 門鎮派武學（v94）：在 SECT_ZONES 與 installSects 之前注入 skills。
 installFanrenArts(skills);
@@ -22180,6 +22191,9 @@ const SECT_ZONES = {
   wilds,
   hasuha, fillmore,
 };
+// v98：全本傳三級 aura 與《金庸修真錄》丹武中轉／書中仙 overlay（在 installSects 前套用，不改既有 install 順序）。
+installAuras(SECT_ZONES);
+installXiuzhenBridge(SECT_ZONES);
 installSects(SECT_ZONES);
 installSectArts(SECT_ZONES);
 installRelatedArts(SECT_ZONES);
@@ -84606,6 +84620,294 @@ Object.defineProperty(__exports, "NEW_LEGENDS", { enumerable: true, get: () => N
 Object.defineProperty(__exports, "installLevelRebalance", { enumerable: true, get: () => installLevelRebalance });
 Object.defineProperty(__exports, "LEVEL_TARGETS_BY_NAME", { enumerable: true, get: () => LEVEL_TARGETS_BY_NAME });
 };
+__defs["core/content/aura.js"] = function (__exports, __require) {
+// 全本傳三級 aura（v98）：純武俠／丹武中轉・高武先天／凡人人界／獨立靈界。
+// 只做資料與 zone overlay；世界 load 會把 z.aura 保留到 w.zones.get(id).aura。
+const AURAS = Object.freeze({
+  mortal_wuxia: {
+    id: 'mortal_wuxia', name: '純武俠', short: '武俠',
+    desc: '金庸／古龍／風雲等純武俠諸界：靈氣稀薄，關閉修仙戰鬥系統，只憑武學與內功行走江湖。',
+    cultivation: false, battle: 'martial', jingzhe: false, systems: false,
+  },
+  xiuzhen_hybrid: {
+    id: 'xiuzhen_hybrid', name: '丹武中轉', short: '丹武',
+    desc: '《金庸修真錄》丹武中轉：武學內功可折算「武道真元抗性」，修仙系統全面互通；書中仙可啟靈、洗脈。',
+    cultivation: true, battle: 'hybrid', jingzhe: false, systems: true,
+  },
+  pili_high_martial: {
+    id: 'pili_high_martial', name: '高武先天', short: '高武',
+    desc: '苦境高武先天：儒道釋三教先天功體與修仙全面互通，辟邪神雷對魔染目標 +40%，保留苦境門派文化。',
+    cultivation: true, battle: 'high_martial', jingzhe: false, systems: true,
+  },
+  mortal_thin: {
+    id: 'mortal_thin', name: '凡人人界', short: '人界',
+    desc: '凡人修仙傳・人界篇：靈氣稀薄但完整修仙；《驚蟄十二變》完整變身不可用，真靈古羽／精血殘片留待飛昇。',
+    cultivation: true, battle: 'mortal_thin', jingzhe: false, systems: true,
+  },
+  spirit_rich: {
+    id: 'spirit_rich', name: '獨立靈界', short: '靈界',
+    desc: '獨立靈界續作：靈氣濃郁，修仙系統全開，《驚蟄十二變》完整變身可用；由飛昇玉簡匯入。',
+    cultivation: true, battle: 'spirit', jingzhe: true, systems: true,
+  },
+});
+
+const AURA_RULES = Object.freeze({
+  mortal_wuxia: { systems: false, cultivation: false, jingzhe: false, battle: 'martial', message: '此界靈氣稀薄／純武俠諸界關閉修仙系統，請往 w-xiuzhen、w-pili 或 w-fanren-human。' },
+  xiuzhen_hybrid: { systems: true, cultivation: true, jingzhe: false, battle: 'hybrid', hybrid: true },
+  pili_high_martial: { systems: true, cultivation: true, jingzhe: false, battle: 'high_martial', hybrid: true, bixie: true },
+  mortal_thin: { systems: true, cultivation: true, jingzhe: false, battle: 'mortal_thin', hybrid: true, bixie: true },
+  spirit_rich: { systems: true, cultivation: true, jingzhe: true, battle: 'spirit', hybrid: true, bixie: true },
+});
+
+// 明確指定；其餘傳入的 zone 一律歸 xiuzhen_hybrid（星團／王都等「合理」預設）。
+const MORTAL_WUXIA_ZONES = Object.freeze([
+  'w-xiake', 'w-jianghu', 'w-fengyun', 'w-eastern', 'w-dream', 'w-kok', 'w-lost',
+]);
+const EXPLICIT_AURAS = Object.freeze({
+  'w-xiuzhen': 'xiuzhen_hybrid',
+  'w-pili': 'pili_high_martial',
+  'w-fanren-human': 'mortal_thin',
+});
+
+function auraForZone(zoneId) {
+  if (EXPLICIT_AURAS[zoneId]) return EXPLICIT_AURAS[zoneId];
+  if (MORTAL_WUXIA_ZONES.includes(zoneId)) return 'mortal_wuxia';
+  return 'xiuzhen_hybrid';
+}
+
+// 可傳入 zone 物件 map、zone 陣列，或單一 zone；只寫 z.aura，不碰 world/rooms。
+function installAuras(zones) {
+  if (!zones) return [];
+  const list = Array.isArray(zones) ? zones : (zones instanceof Map ? [...zones.values()] : Object.values(zones));
+  const out = [];
+  for (const z of list) {
+    if (!z || typeof z !== 'object' || !z.id) continue;
+    z.aura = auraForZone(z.id);
+    out.push(z.id);
+  }
+  return out;
+}
+
+__exports.default = AURAS;
+
+Object.defineProperty(__exports, "AURAS", { enumerable: true, get: () => AURAS });
+Object.defineProperty(__exports, "AURA_RULES", { enumerable: true, get: () => AURA_RULES });
+Object.defineProperty(__exports, "MORTAL_WUXIA_ZONES", { enumerable: true, get: () => MORTAL_WUXIA_ZONES });
+Object.defineProperty(__exports, "auraForZone", { enumerable: true, get: () => auraForZone });
+Object.defineProperty(__exports, "installAuras", { enumerable: true, get: () => installAuras });
+};
+__defs["core/content/xiuzhen-bridge.js"] = function (__exports, __require) {
+// v98：《金庸修真錄》×《凡人修仙傳》丹武中轉、書中仙靈根／洗脈、w-pili 高武先天互通。
+// 純 overlay：只補 w-xiuzhen／w-pili 的 ask、items、spawns、stories，不改房間數與既有故事。
+// aura 由 aura.js 的 installAuras 指派；本檔不碰 world/rooms 結構。
+
+const BOOK_ASKS = {
+  '靈根|啟靈|蓬萊仙氣': '書中仙輕搖羽扇，指著醉仙亭石桌：「此亭以詩詞三問試靈根，三問全對者，我便以蓬萊仙氣為你啟靈；靈根純度 +10%，另贈一次免費重選異靈根之機。問我『靈根』即可。」',
+  '洗脈|蓬萊洗脈': '書中仙道：「靈根既定，仍可於醉仙亭以蓬萊洗脈提純靈根 5%～8%；洗脈後可往雷鳴大陸・洗靈池再尋機緣。先 ask 書中仙 about 靈根，若尚未啟靈，便先啟靈再洗脈。」',
+  '武道破虛|丹武中轉|轉修': '書中仙合上古卷：「武道與丹道本可互通。於醉仙亭習得丹武中轉之法，以武道內功折算真元抗性，便能以武破虛、轉修長生。問我『武道破虛』可接《武道破虛・丹武中轉》。」',
+  '詩詞|詩仙|醉仙亭': '書中仙撫扇而笑：「醉仙亭前，以詩詞試靈根；三問全對，蓬萊仙氣自來。問我『靈根』可啟靈，問我『洗脈』可提純；若只想論詩，我這裡有『幽蘭』一闋。」',
+  '佛道舍利|佛道': '書中仙合掌：「大雷音寺釋迦牟尼佛掌中佛道舍利，乃佛門與道門真意所凝。你若有緣，可往西方極樂一問；問我『佛道舍利』可接《大雷音寺・佛道舍利》。」',
+};
+
+const XIUZHEN_ITEMS = {
+  'wudao-jindan': {
+    name: '武道金丹', ids: ['wudao jindan', 'wudao-jindan', '武道金丹', '武道金丹印記', '武破虛金丹'], unit: '枚',
+    type: 'misc', value: 50000, weight: 1,
+    desc: '《武道破虛・丹武中轉》所凝的武道金丹印記：武學內功與丹道真元交融，飛昇靈界後化為永久印記「抗魔 +3%」。',
+  },
+  'fodao-sheli': {
+    name: '佛道舍利', ids: ['fodao sheli', 'fodao-sheli', '佛道舍利', '佛道舍利印記', '舍利'], unit: '枚',
+    type: 'misc', value: 60000, weight: 1,
+    desc: '大雷音寺佛道舍利印記：佛門慈悲與道門清靜合一，飛昇靈界後化為永久印記「抗心魔 +3%」。',
+  },
+  'penglai-wash-clue': {
+    name: '蓬萊洗脈引導', ids: ['penglai wash clue', 'penglai-wash-clue', '蓬萊洗脈引導', '洗脈引導', '洗靈池線索'], unit: '卷',
+    type: 'misc', value: 12000, weight: 1,
+    desc: '書中仙手書的洗脈引導：蓬萊洗脈可提純靈根，雷鳴大陸・洗靈池另有機緣。',
+  },
+  'wudao-poxu-token': {
+    name: '武道破虛令', ids: ['wudao poxu token', 'wudao-poxu-token', '武道破虛令', '破虛令'], unit: '面',
+    type: 'misc', value: 30000, weight: 1,
+    desc: '《武道破虛・丹武中轉》的紀念令牌，記著書中仙、張三豐與酒劍仙三人的丹武印證。',
+  },
+};
+
+const XIUZHEN_STORIES = [
+  {
+    id: 'w-xiuzhen-poxu',
+    title: '武道破虛・丹武中轉',
+    giver: 'book-immortal',
+    topic: '武道破虛|丹武中轉|轉修|破虛',
+    min: 350,
+    levels: '350–459',
+    intro: '書中仙合上古卷，羽扇輕點石桌：「武學練到絕頂，真氣已如金丹；若肯以丹武中轉之法調和，武道內功便能化為真元抗性，往凡人修仙的人界走得更遠。你先問張三豐真人的丹武心得，再聽酒劍仙說劍道如何破虛；最後回醉仙亭，取一枚武道金丹。」',
+    steps: [
+      {
+        title: '醉仙亭問破虛',
+        desc: '到蓬萊仙島・醉仙亭，向書中仙打聽「武道破虛」與丹武中轉（ask 書中仙 about 武道破虛）。',
+        goal: { type: 'ask', npc: 'w-xiuzhen/book-immortal', topic: '武道破虛|丹武中轉|轉修' },
+        done: '書中仙點頭：「丹武中轉，重在一個『中』字：不以武壓丹，也不以丹棄武。去問張三豐真人，他以太極丹道證過此理。」',
+        reward: { exp: 12000, pot: 4000, gold: 4000 },
+      },
+      {
+        title: '武當問丹武',
+        desc: '到武當山・凌霄宮，向張三豐請教丹武中轉與太極丹道（ask 張三豐 about 丹武中轉）。',
+        goal: { type: 'ask', npc: 'w-xiuzhen/zhang-sanfeng', topic: '丹武中轉|丹武|武道破虛' },
+        done: '張三豐拂塵一擺：「太極者，動靜之機；丹武者，剛柔之濟。你既有內功根基，便以三成真元護住經脈，七成武道破敵。」',
+        reward: { exp: 16000, pot: 5000, gold: 5000 },
+      },
+      {
+        title: '蓬萊問劍道',
+        desc: '回蓬萊仙島・醉仙亭，向酒劍仙請教劍道如何破虛（ask 酒劍仙 about 丹武中轉）。',
+        goal: { type: 'ask', npc: 'w-xiuzhen/wine-sword-immortal', topic: '丹武中轉|劍道|武道破虛' },
+        done: '酒劍仙灌下一口仙釀：「劍到極處，不在劍，在真元。你這一身內功，便是最醇的劍意。回醉仙亭，書中仙已替你備好武道金丹。」',
+        reward: { exp: 18000, pot: 6000, gold: 6000 },
+      },
+      {
+        title: '醉仙亭取丹',
+        desc: '踏入蓬萊仙島・醉仙亭，取得書中仙所凝的武道金丹（enter 醉仙亭）。',
+        goal: { type: 'enter', room: 'w-xiuzhen/penglai' },
+        done: '醉仙亭中丹香撲面，一枚流轉金霞的武道金丹落進你掌心；亭外仙霧彷彿也被這股武道真意推開。',
+        reward: { exp: 22000, pot: 7000, gold: 8000, items: ['w-xiuzhen/wudao-jindan', 'w-xiuzhen/penglai-wash-clue'] },
+      },
+      {
+        title: '金丹入手',
+        desc: '收下武道金丹（collect 武道金丹；背包中已取得會自動認列）。',
+        goal: { type: 'collect', item: 'w-xiuzhen/wudao-jindan', count: 1 },
+        done: '武道金丹在掌心溫熱如活物，經脈中的內功真氣與丹道靈力彼此呼應。',
+        reward: { exp: 22000, pot: 7000, gold: 8000 },
+      },
+      {
+        title: '醉仙亭覆命',
+        desc: '帶著武道金丹回醉仙亭，向書中仙覆命（ask 書中仙 about 覆命）。',
+        goal: { type: 'ask', npc: 'w-xiuzhen/book-immortal', topic: '覆命|武道破虛|丹武中轉' },
+        done: '書中仙撫掌而笑：「武道破虛，丹武中轉——從此你以武入道，真元抗性自成。這枚武道金丹印記，將隨你飛昇靈界。」',
+        reward: { exp: 30000, pot: 9000, gold: 12000, title: '武道破虛', items: ['w-xiuzhen/wudao-poxu-token'] },
+      },
+    ],
+    finale: '醉仙亭的棋盤上多了一枚金色棋子，恰好落在天元。書中仙說，武與丹本無先後，能走到一處，便是大道。',
+    thanks: '武道破虛，丹武中轉；此後以武入道，天地皆寬。',
+  },
+  {
+    id: 'w-xiuzhen-fodao',
+    title: '大雷音寺・佛道舍利',
+    giver: 'shakyamuni',
+    topic: '佛道舍利|佛道|舍利|大雷音寺',
+    min: 860,
+    levels: '860–1110',
+    intro: '西方極樂・大雷音寺金蓮之上，釋迦牟尼垂目微笑：「佛道舍利非一門之寶，乃佛門慈悲與道門清靜所凝。你既能走到此處，便去問書中仙佛道相通之理，再回大雷音寺取舍利。」',
+    steps: [
+      {
+        title: '雷音問舍利',
+        desc: '到西方極樂・大雷音寺，向釋迦牟尼請教佛道舍利（ask 釋迦牟尼 about 佛道舍利）。',
+        goal: { type: 'ask', npc: 'w-xiuzhen/shakyamuni', topic: '佛道舍利|佛道|舍利' },
+        done: '釋迦牟尼掌心浮起一點溫潤佛光：「舍利不在求，在印證。去蓬萊問書中仙，他讀過三教經卷，最懂佛道相融。」',
+        reward: { exp: 40000, pot: 12000, gold: 16000 },
+      },
+      {
+        title: '蓬萊問佛道',
+        desc: '到蓬萊仙島・醉仙亭，向書中仙請教佛道舍利與佛道相通之理（ask 書中仙 about 佛道舍利）。',
+        goal: { type: 'ask', npc: 'w-xiuzhen/book-immortal', topic: '佛道舍利|佛道|舍利' },
+        done: '書中仙合卷道：「佛道本是一家。你以武道真意入道，又以佛心護道，這枚佛道舍利自會認你。回大雷音寺，佛祖已為你備下。」',
+        reward: { exp: 45000, pot: 13000, gold: 18000 },
+      },
+      {
+        title: '重返大雷音寺',
+        desc: '由蓬萊仙島回少林，再登崑崙鏡前往西方極樂・大雷音寺（enter 大雷音寺）。',
+        goal: { type: 'enter', room: 'w-xiuzhen/western-heaven' },
+        done: '大雷音寺梵音如潮，九品蓮台之上佛光垂落，一枚流轉佛道雙輝的舍利緩緩落向你掌心。',
+        reward: { exp: 50000, pot: 14000, gold: 20000, items: ['w-xiuzhen/fodao-sheli'] },
+      },
+      {
+        title: '舍利入手',
+        desc: '收下佛道舍利（collect 佛道舍利；背包中已取得會自動認列）。',
+        goal: { type: 'collect', item: 'w-xiuzhen/fodao-sheli', count: 1 },
+        done: '佛道舍利入掌，心頭雜念如雪消融；佛光與道韻在經脈中流轉，竟與你的武道真元悄然合一。',
+        reward: { exp: 50000, pot: 14000, gold: 20000 },
+      },
+      {
+        title: '雷音覆命',
+        desc: '帶著佛道舍利向釋迦牟尼覆命（ask 釋迦牟尼 about 覆命）。',
+        goal: { type: 'ask', npc: 'w-xiuzhen/shakyamuni', topic: '覆命|佛道舍利|舍利' },
+        done: '釋迦牟尼垂目：「佛道舍利已與你武道真意相合；飛昇靈界後，它將化為抗心魔之印。」說罷，金蓮微綻，梵音送行。',
+        reward: { exp: 60000, pot: 18000, gold: 24000, title: '佛道舍利', items: ['w-xiuzhen/fodao-sheli'] },
+      },
+    ],
+    finale: '大雷音寺的蓮池泛起一圈金色漣漪，佛道舍利的光與你身上的武道真元交相輝映。釋迦牟尼說，佛道本無別，能相容者，方能走得更遠。',
+    thanks: '佛道同源，舍利印心；願你此去，道心不染。',
+  },
+];
+
+function ensureAsk(npc, key, text) {
+  if (!npc) return;
+  if (!npc.ask || typeof npc.ask !== 'object') npc.ask = {};
+  if (!npc.ask[key]) npc.ask[key] = text;
+}
+
+function ensureItem(zone, key, def) {
+  if (!zone.items || typeof zone.items !== 'object') zone.items = {};
+  if (!zone.items[key]) zone.items[key] = { ...def };
+}
+
+function ensureSpawn(room, itemKey) {
+  if (!room) return;
+  if (!Array.isArray(room.spawns)) room.spawns = [];
+  if (!room.spawns.some((s) => s.item === itemKey || s.item === `w-xiuzhen/${itemKey}`)) room.spawns.push({ item: itemKey, max: 1 });
+}
+
+// 可傳 zone map（{ 'w-xiuzhen': zone, ... }）或單一 w-xiuzhen zone。
+function installXiuzhenBridge(zones) {
+  const map = zones && typeof zones === 'object' && zones.id ? { [zones.id]: zones } : (zones || {});
+  const zx = map['w-xiuzhen'];
+  const zp = map['w-pili'];
+
+  if (zx) {
+    if (!zx.npcs) zx.npcs = {};
+    if (!zx.items) zx.items = {};
+    if (!Array.isArray(zx.stories)) zx.stories = [];
+
+    // 1) 書中仙靜態 ask fallback（動態效果由 fanren.onAsk 優先處理）。
+    const book = zx.npcs['book-immortal'];
+    if (book) {
+      for (const [k, v] of Object.entries(BOOK_ASKS)) ensureAsk(book, k, v);
+    }
+
+    // 2) 新 items 與房間 spawn（武道金丹／佛道舍利可 collect）。
+    for (const [k, def] of Object.entries(XIUZHEN_ITEMS)) ensureItem(zx, k, def);
+    const penglai = zx.rooms?.['penglai'];
+    if (penglai) {
+      if (!Array.isArray(penglai.flags)) penglai.flags = [];
+      if (!penglai.flags.includes('safe')) penglai.flags.push('safe');
+      ensureSpawn(penglai, 'wudao-jindan');
+      ensureSpawn(penglai, 'penglai-wash-clue');
+    }
+    const western = zx.rooms?.['western-heaven'];
+    if (western) {
+      ensureSpawn(western, 'fodao-sheli');
+    }
+
+    // 3) 兩條新支線（不設 kill/duel 目標，不影響既有故事目標唯一性）。
+    for (const story of XIUZHEN_STORIES) {
+      if (!zx.stories.some((s) => s.id === story.id)) zx.stories.push({ ...story, steps: story.steps.map((st) => ({ ...st, goal: { ...st.goal }, reward: st.reward ? { ...st.reward, items: st.reward.items ? [...st.reward.items] : undefined } : undefined })) });
+    }
+  }
+
+  if (zp) {
+    const su = zp.npcs?.['su-huanzhen'];
+    if (su) ensureAsk(su, '三教先天|先天互通|蓬萊書中仙', '三教先天功體與凡人修仙並非殊途：若得蓬萊書中仙以詩詞啟靈，便能將儒道釋先天真元轉入人界，衝擊化神；辟邪神雷對魔染目標更有 +40% 奇效。');
+    const qitiandi = zp.npcs?.['qitiandi-true'];
+    if (qitiandi && !qitiandi.flags?.includes?.('demon')) {
+      // 僅加資料標記，不改等級／技能；供辟邪神雷判斷魔染目標。
+      if (Array.isArray(qitiandi.flags) && !qitiandi.flags.includes('demon')) qitiandi.flags.push('demon');
+    }
+  }
+  return map;
+}
+
+__exports.default = installXiuzhenBridge;
+
+Object.defineProperty(__exports, "installXiuzhenBridge", { enumerable: true, get: () => installXiuzhenBridge });
+};
 __defs["core/daemons/skills.js"] = function (__exports, __require) {
 // SKILL_D：有效等級、技能上限、升級、攻擊技能選擇、招式敘述。
 
@@ -85062,6 +85364,51 @@ function damageFactor(a, b) {
   return levelFactor(a, b);
 }
 
+// v99：辟邪神雷對棄天帝／異度魔界等魔類目標 +40%；需玩家已學或已激發 bixie-shenlei。
+function bixieMultiplier(a, t) {
+  if (!a?.isPlayer) return 1;
+  const learned = (Number(a.skills?.['bixie-shenlei']) || 0) > 0
+    || (Number(a.skills?.['dageng-jianzhen']) || 0) > 0
+    || !!a.fanren?.fabao?.natal?.bixie
+    || a.enabled?.force === 'bixie-shenlei'
+    || Object.values(a.enabledSet || {}).some((v) => (Array.isArray(v) ? v.includes('bixie-shenlei') : v === 'bixie-shenlei'));
+  if (!learned || !t) return 1;
+  const w = a.world || t.world;
+  let flag;
+  try { flag = w?.d?.fanren?.isBixieTarget?.(t); } catch { flag = undefined; }
+  if (flag !== undefined && flag !== null) return flag ? 1.4 : 1;
+  const id = t.protoId || t.id || '';
+  if (id === 'w-pili/qitiandi-true' || id === 'w-pili/qitiandi') return 1.4;
+  const flags = t.flags || t.proto?.flags || [];
+  const has = (f) => (typeof t.has === 'function' ? t.has(f) : flags.includes(f));
+  if (has('demon') || has('yidu') || has('moyu')) return 1.4;
+  const txt = `${t.name || ''} ${t.title || ''} ${t.proto?.name || ''} ${t.proto?.title || ''}`;
+  return /棄天帝|異度魔界/.test(txt) ? 1.4 : 1;
+}
+
+// v99：w-xiuzhen 丹武減傷（透過 bridge fanren 的 hybridDamageReduction／martialResistance；無 helper 時 0）。
+function hybridDamageReduction(t) {
+  if (!t?.isPlayer) return 0;
+  const w = t.world;
+  const zoneId = t.room?.()?.zone;
+  const aura = w?.zones?.get?.(zoneId)?.aura;
+  const hybridZone = zoneId === 'w-xiuzhen' || aura === 'xiuzhen_hybrid' || !!w?.d?.fanren?.isHybridZone?.(zoneId);
+  if (!hybridZone) return 0;
+  const F = w?.d?.fanren;
+  let red;
+  try { red = F?.hybridDamageReduction?.(t); } catch { red = undefined; }
+  if (red && typeof red === 'object') red = red.reduction ?? red.percent ?? red.value;
+  if (!Number.isFinite(Number(red))) {
+    let mr;
+    try { mr = F?.martialResistance?.(t); } catch { mr = undefined; }
+    if (mr && typeof mr === 'object') mr = mr.value ?? mr.resistance ?? mr.reduction;
+    if (Number.isFinite(Number(mr))) red = Math.min(0.35, Math.max(0, Number(mr) / 1000));
+  }
+  let r = Number(red) || 0;
+  if (r > 1) r = r / 100;
+  return Math.max(0, Math.min(0.9, r));
+}
+
 __exports.default = {
   LEVEL_DIFF_CLAMP,
   MAX_HIT_DAMAGE,
@@ -85071,6 +85418,8 @@ __exports.default = {
   realmSuppression,
   levelFactor,
   damageFactor,
+  bixieMultiplier,
+  hybridDamageReduction,
 
   init(world) {
     this.world = world;
@@ -85629,6 +85978,9 @@ __exports.default = {
       dmg = fm.dmg;
       if (fm.note) this.msg(room, fm.note, a, t, vars, { minor: true });
     }
+    // v99：苦境辟邪神雷 +40%（棄天帝／異度魔界等魔類目標；需已學或已激發辟邪神雷）。
+    const bixie = this.bixieMultiplier?.(a, t) || 1;
+    if (bixie > 1) dmg = Math.max(1, Math.round(dmg * bixie));
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
@@ -85676,6 +86028,11 @@ __exports.default = {
     if (!Number.isFinite(incoming) || incoming <= 0) incoming = 1;
     const hitCap = Math.min(MAX_HIT_DAMAGE, Math.max(1_000_000, (Number(t.maxHp) || 1) * 1000));
     dmg = Math.max(1, Math.min(hitCap, Math.round(incoming)));
+    // v99：w-xiuzhen 丹武減傷（優先 bridge fanren 的 hybridDamageReduction／martialResistance；其他區域不受影響）。
+    if (t.isPlayer) {
+      const hr = hybridDamageReduction(t);
+      if (hr > 0) dmg = Math.max(1, Math.round(dmg * (1 - hr)));
+    }
     // 法提瑪共鳴代償防禦：玩家在 MH 上、已蓄勢 guard，且這一擊本來會令氣血歸零時，
     // 由光盾承傷並保留 1 點氣血＋回復部分氣血（mecha.triggerGuard 會消耗共鳴與冷卻）。
     if (t.isPlayer && t.mech && t.hp - dmg <= 0 && this.world.d.mecha?.armedResonance?.(t, 'guard')) {
@@ -85684,6 +86041,13 @@ __exports.default = {
         this.msg(t.room(), `{HIM}${g.label}！${t.name}的座機與法提瑪的共鳴化為光盾，致命傷被硬生生抵銷！{NOR}`, a, t, {}, { minor: true });
         return;
       }
+    }
+    // v99：記錄 NPC 受到的傷害占比（供越級跳級判定：需玩家傷害占比 ≥30%；友方模擬玩家計入其盟主）。
+    if (t instanceof Npc) {
+      const key = a?.isPlayer ? a.id : (a?.ally?.leader?.isPlayer ? a.ally.leader.id : 'other');
+      t.damageBy = t.damageBy || {};
+      t.damageBy[key] = (Number(t.damageBy[key]) || 0) + dmg;
+      t.damageTotal = (Number(t.damageTotal) || 0) + dmg;
     }
     t.hp -= dmg;
     if (t.isPlayer) this.world.d.login.sendVitals(t);
@@ -85802,6 +86166,12 @@ __exports.default = {
       this.reward(player, t, corpse);
       w.d.team?.share(player, t);
       w.d.quest?.onKill(player, t);
+      // v99：只有玩家明設 level 進度時才自動結算越級跳級；傷害占比以 receiveDamage 的累計為準（無紀錄則視為全額）。
+      if (w.d.leveling?.isActive?.(player)) {
+        const total = Number(t.damageTotal) || 0;
+        const share = total > 0 ? Math.max(0, Math.min(1, (Number(t.damageBy?.[player.id]) || 0) / total)) : 1;
+        w.d.leveling.onEnemyDefeated(player, t, share, { fromCombat: true });
+      }
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
     // 80 級以上非複數型對手一律公告（包含比玩家低、人物、Boss、師門師父與非野獸怪物）；已由「以弱勝強」公告者不重複。
@@ -86032,6 +86402,12 @@ __exports.default = {
     let exp = Math.round((10 + L * L * 1.5) * factor * share * (npc.rank === 'boss' ? 2 : npc.rank === 'elite' ? 1.5 : 1) * (npc.summoned ? 0.3 : 1));
     if (w.state.comet?.active) exp = Math.round(exp * 1.5);
     exp = Math.round(exp * (w.d.nation?.expBonus(p) || 1));
+    // v99：小幅越級經驗倍率（3–9 級差：1.5→2.5 倍）；只在玩家明設 level 時生效，舊玩家 exp 完全不變。
+    let gapMult = 1;
+    if (w.d.leveling?.isActive?.(p)) {
+      gapMult = Number(w.d.leveling.smallGapMultiplier?.(p, npc)) || 1;
+      if (gapMult > 1) exp = Math.round(exp * gapMult);
+    }
     const pot = Math.round(exp / 2) + 1;
     p.exp += exp;
     p.pot = Math.min(this.potCap(p), p.pot + pot);
@@ -86045,8 +86421,12 @@ __exports.default = {
       p.kills++;
       p.fame += Math.max(0, Math.floor(L / 10));
     }
-    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。{NOR}\n`);
+    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。${gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}{NOR}\n`);
     w.d.fatima?.onKill(p, npc);
+  },
+
+  onEnemyDefeated(player, enemy, damageShare = 1, opts = {}) {
+    return this.world.d.leveling?.onEnemyDefeated?.(player, enemy, damageShare, opts) ?? { leaped: false };
   },
 
   potCap(p) {
@@ -86089,6 +86469,8 @@ Object.defineProperty(__exports, "levelGap", { enumerable: true, get: () => leve
 Object.defineProperty(__exports, "realmSuppression", { enumerable: true, get: () => realmSuppression });
 Object.defineProperty(__exports, "levelFactor", { enumerable: true, get: () => levelFactor });
 Object.defineProperty(__exports, "damageFactor", { enumerable: true, get: () => damageFactor });
+Object.defineProperty(__exports, "bixieMultiplier", { enumerable: true, get: () => bixieMultiplier });
+Object.defineProperty(__exports, "hybridDamageReduction", { enumerable: true, get: () => hybridDamageReduction });
 };
 __defs["core/daemons/life.js"] = function (__exports, __require) {
 // CHAR_D：heart_beat（戰鬥回合、恢復、忙碌、昏迷、buff）、NPC 行為（主動攻擊、閒聊、遊走、衛兵執法）、每分鐘飢渴。
@@ -87504,13 +87886,16 @@ __exports.default = {
 
     const S = w.d.skills;
     // 突破成功率吃有效根骨與福緣（玩家依境界加成）
-    let chance = 0.6 + (me.attr('con') + me.attr('luck') - 40) / 100 - me.realm * 0.05 + (S.forceBest(me, 'breakthrough', 0) * S.forceSynergy(me)) / 100;
+    let chance = 0.6 + (me.attr('con') + me.attr('luck') - 40) / 100 - me.realm * 0.05 + (S.forceBest(me, 'breakthrough', 0) * S.forceSynergy(me)) / 100 + (Number(me.breakthroughBonus) || 0) / 100;
     chance = Math.max(0.05, Math.min(0.95, chance));
     if (pill) pill.moveTo(null);
     me.trialPassed = null;
     me.act(`${me.name}盤膝而坐，周身真氣鼓盪，衣袍無風自動。\n`, `你盤膝而坐，將全身真氣聚於丹田，向${next.name}的關隘發起衝擊……\n`);
     if (w.rng.chance(chance)) {
       me.realm++;
+      // v99：破境成功「靈氣灌體」+5 級緩衝（只在玩家有 level 進度時套用；不影響舊武俠玩家）。
+      w.d.leveling?.onRealmBreakthrough?.(me);
+      me.breakthroughBonus = 0;
       me.fullHeal();
       me.food = me.maxFood;
       me.water = me.maxWater;
@@ -91781,6 +92166,8 @@ __exports.default = {
 
   // 問 NPC：開始劇情、或推進 ask 類型的步驟
   onAsk(p, npc, topic) {
+    // v99：修真橋接的動態問答（書中仙／凡人橋接）優先；不存在時完全不影響既有 story。
+    if (this.world.d.fanren?.onAsk?.(p, npc, topic)) return true;
     this.ensure(p);
     // 韋小寶履歷面板：只有履歷類關鍵字才進 weilu，不搶四十二章經／七美／教訓鄭克塽等既有劇情 ask。
     if (npc?.protoId === 'w-xiake/wei-xiaobao' && /履歷|履歷面板|職務|十組織|官職/.test(String(topic || ''))) {
@@ -91882,6 +92269,8 @@ __exports.default = {
     if (st.step >= line.steps.length) {
       delete p.quests.lines[line.id];
       p.quests.linesDone.push(line.id);
+      // v99：完成人界大主線時給百分比境界推進（w-fanren-xutian／yuanci／hulaoguai；未啟用 p.level 的玩家不受影響）。
+      w.d.leveling?.onStoryComplete?.(p, line.id);
       const ids = new Set(line.steps.filter((x) => ['give', 'collect'].includes(x.goal.type)).map((x) => x.goal.item));
       w.d.items?.recallQuestItems(p, ids);
       if (line.finale) p.tell(`\n{HIW}${line.finale}{NOR}\n`);
@@ -100745,6 +101134,7 @@ __defs["core/daemons/fanren.js"] = function (__exports, __require) {
 // 只保存玩家進度與資料（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡），
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
 const { fanrenRealmOf, fanrenStageOf } = __require("core/fanren-realms.js");
+const { AURAS, AURA_RULES, auraForZone } = __require("core/content/aura.js");
 
 const FANREN_ZONE = 'w-fanren-human';
 const TAINAN_ROOM = `${FANREN_ZONE}/tainan-market`;
@@ -100753,6 +101143,19 @@ const BOTTLE_PERIOD = 240;
 const ASCEND_SECRET = 'fss-mud-fanren-ascend-v1';
 const ASCEND_FORMAT = 'fss-fanren-ascend-jade';
 const ASCEND_VERSION = 1;
+
+// v98：金庸修真錄／苦境高武先天互通與飛昇白名單。
+const BIXIE_TARGETS = Object.freeze([
+  'w-pili/qitiandi-true',
+  'w-pili/qitiandi',
+  'w-fanren-human/wuzi-tongxinmo',
+  'w-fanren-human/tiansha-moshi',
+]);
+const LEGACY_MARKS = Object.freeze([
+  { id: 'w-xiuzhen/wudao-jindan', key: 'wudao-jindan', name: '武道金丹', title: '武道金丹', passive: '抗魔 +3%' },
+  { id: 'w-xiuzhen/fodao-sheli', key: 'fodao-sheli', name: '佛道舍利', title: '佛道舍利', passive: '抗心魔 +3%' },
+]);
+const AURA_TABLE = AURAS;
 
 // 陣列同時可依 id / 名稱直接索引（ROOTS.wind、UNITS['tiansha-moshi']），也保留 find/map/for-of。
 function indexById(list) {
@@ -100886,7 +101289,7 @@ const WHEEL_ALIASES = {
 };
 
 // ---------- 飛昇白名單 ----------
-const SPIRIT_ITEM_KEYS = Object.freeze(['zhenling-gu-yu', 'jingxue-canpian', 'wuse-kongque-xue']);
+const SPIRIT_ITEM_KEYS = Object.freeze(['zhenling-gu-yu', 'jingxue-canpian', 'wuse-kongque-xue', 'wudao-jindan', 'fodao-sheli']);
 const LEGACY_PASSIVE = Object.freeze({ id: 'xiajie-wudao-zhenyi', name: '下界武道真意', effect: '初入靈界神識／體魄 +5%' });
 const KEPT_TITLE_PRIORITY = ['一等鹿鼎公', '星宮客卿'];
 
@@ -101092,8 +101495,25 @@ function resolveAscendInput(p, rest) {
 }
 
 const fanrenDaemon = {
+  AURAS,
+  AURA_RULES,
+  BIXIE_TARGETS,
+  LEGACY_MARKS,
   init(world) {
     this.world = world;
+    // v98：書中仙動態問答。leveling agent 會在 story.onAsk 最前面呼叫 fanren.onAsk；
+    // 這裡再做一層冪等保險，讓尚未接線的版本也能直接 ask 書中仙。
+    const story = world.d?.story;
+    if (story && typeof story.onAsk === 'function' && !story.__fanrenAskWrapped) {
+      const orig = story.onAsk;
+      story.onAsk = function (p, npc, topic) {
+        try {
+          if (world.d.fanren?.onAsk?.(p, npc, topic)) return true;
+        } catch { /* 動態問答失敗時退回原 story */ }
+        return orig.call(this, p, npc, topic);
+      };
+      story.__fanrenAskWrapped = true;
+    }
     // 服用丹藥：在既有 eat/usePill 流程外補上修為效果；不改 cultivate.js 檔案。
     const cult = world.d?.cultivate;
     if (cult && !cult.__fanrenPillWrapped) {
@@ -101108,6 +101528,7 @@ const fanrenDaemon = {
             if (it.env !== before) {
               me.exp = (Number(me.exp) || 0) + bonus;
               me.tell?.(`${it.name || '丹藥'}藥力化開，修為 +${bonus}。\n`);
+              try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
             }
             return r;
           }
@@ -101115,10 +101536,16 @@ const fanrenDaemon = {
           me.exp = (Number(me.exp) || 0) + bonus;
           const pname = it?.name || '丹藥';
           me.tell?.(`你服下${pname}，一股溫潤藥力沿經脈化開；修為 +${bonus}。\n`);
+          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
           world.d.login?.sendVitals?.(me);
           return;
         }
-        return orig.call(this, me, it);
+        const beforeEnv = it.env;
+        const r = orig.call(this, me, it);
+        if (it.env !== beforeEnv) {
+          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
+        }
+        return r;
       };
       cult.__fanrenPillWrapped = true;
     }
@@ -101156,7 +101583,8 @@ const fanrenDaemon = {
     if (f.root && typeof f.root === 'object') {
       const rr = resolveRootEntry(f.root);
       if (rr) {
-        f.root = { id: rr.id, name: rr.name, rate: rr.rate, type: rr.type, desc: rr.desc };
+        const prevPurity = Number.isFinite(Number(f.root.purity)) ? Number(f.root.purity) : 100;
+        f.root = { id: rr.id, name: rr.name, rate: rr.rate, type: rr.type, desc: rr.desc, purity: Math.max(100, Math.min(200, Math.round(prevPurity))) };
         f.rootId = rr.id;
         f.linggen = f.root;
       }
@@ -101208,6 +101636,143 @@ const fanrenDaemon = {
     }
   },
 
+  // ---------- v98：全本傳三級 aura／丹武中轉／書中仙 ----------
+  auraOf(p) {
+    const room = p?.room?.();
+    const zone = room?.zone || (room?.id ? String(room.id).split('/')[0] : '');
+    const z = zone ? this.world?.zones?.get?.(zone) : null;
+    // 未列於 installAuras 的星團小區（village/common 等）沿用純武俠 fallback，
+    // 與規格「auraOf fallback mortal_wuxia」一致；已安裝的 capital 等仍有 xiuzhen_hybrid。
+    return z?.aura || 'mortal_wuxia';
+  },
+
+  auraRules(p) {
+    const id = this.auraOf(p);
+    return AURA_RULES[id] || AURA_RULES.mortal_wuxia;
+  },
+
+  canUseSystems(p) {
+    return this.auraRules(p).systems !== false;
+  },
+
+  systemGuard(p) {
+    if (this.canUseSystems(p)) return null;
+    return '此界靈氣稀薄／純武俠諸界關閉修仙系統，請往 w-xiuzhen、w-pili 或 w-fanren-human。\n';
+  },
+
+  // 武道真元抗性：玩家既有內功總修為 × 15%（取整）；w-xiuzhen/w-pili 的丹武中轉、
+  // 高武先天由 leveling agent 的 combat 讀取 hybridDamageReduction 做減傷。
+  martialResistance(p) {
+    const defs = this.world?.d?.skills?.defs || this.world?.content?.skills || {};
+    let sum = 0;
+    for (const [id, raw] of Object.entries(p?.skills || {})) {
+      const v = Number(raw) || 0;
+      if (v <= 0) continue;
+      const def = defs[id];
+      if (!def) continue;
+      if (id === 'force' || def.type === 'force' || (Array.isArray(def.cats) && def.cats.includes('force'))) sum += v;
+    }
+    return Math.round(sum * 0.15);
+  },
+
+  hybridDamageReduction(p) {
+    return Math.min(0.35, this.martialResistance(p) / 1000);
+  },
+
+  // 苦境高武先天：辟邪神雷／大庚劍陣對魔染目標 +40%。
+  isBixieTarget(t) {
+    if (!t) return false;
+    const id = typeof t === 'string' ? t : (t.protoId || t.id || '');
+    if (BIXIE_TARGETS.includes(id)) return true;
+    const flags = t.flags instanceof Set ? [...t.flags] : (Array.isArray(t.flags) ? t.flags : (t.proto?.flags || []));
+    if (flags.some((f) => ['demon', 'yidu', 'moyu', 'mohua', 'mo'].includes(f))) return true;
+    const text = `${t.name || t.proto?.name || ''} ${t.title || t.proto?.title || ''}`;
+    return /異度魔界|棄天帝|異度魔|魔染/.test(text);
+  },
+
+  bixieMultiplier(a, t) {
+    if (!this.isBixieTarget(t)) return 1;
+    const has = (a?.skills?.['bixie-shenlei'] || 0) > 0 || (a?.skills?.['dageng-jianzhen'] || 0) > 0;
+    return has ? 1.4 : 1;
+  },
+
+  bixieBonus(a, t) {
+    return this.bixieMultiplier(a, t) > 1 ? 0.4 : 0;
+  },
+
+  // 靈根純度：初始 100；蓬萊書中仙啟靈 +10%（110）；洗脈再 +5%～+8%。
+  purityOf(p) {
+    const f = this.ensure(p);
+    const v = Number(f?.root?.purity);
+    return Number.isFinite(v) ? Math.round(v) : 100;
+  },
+
+  // 書中仙動態問答（story.onAsk 最前面呼叫；回傳 true 表示已處理）。
+  onAsk(p, npc, topic) {
+    if (!p || !npc) return false;
+    const pid = typeof npc === 'string' ? npc : (npc.protoId || npc.id || '');
+    const name = typeof npc === 'string' ? '' : (npc.name || '');
+    const title = typeof npc === 'string' ? '' : (npc.title || '');
+    const isBook = pid === 'w-xiuzhen/book-immortal' || pid.endsWith('/book-immortal') || name === '書中仙' || /詩仙/.test(title);
+    if (!isBook) return false;
+    const t = String(topic || '');
+    const f = this.ensure(p);
+    if (!f) return false;
+    const reply = (text) => { p.tell?.(text); return true; };
+
+    // 蓬萊洗脈：需已有靈根。
+    if (/洗脈|蓬萊洗脈/.test(t)) {
+      const root = this.rootOf(p);
+      if (!root) {
+        return reply('書中仙輕搖羽扇：「你尚未覺醒靈根，談何洗脈？先問我『靈根』，於醉仙亭以蓬萊仙氣啟靈，再來洗脈吧。」\n');
+      }
+      const gain = 5 + (Math.max(0, Math.floor(Number(this.world?.pulses) || 0)) % 4);
+      const curPurity = this.purityOf(p);
+      f.root.purity = curPurity + gain;
+      f.rootId = f.root.id;
+      f.linggen = f.root;
+      f.washPulse = { gain, at: this.world?.pulses || 0, clue: '雷鳴大陸・洗靈池' };
+      f.leimingClue = true;
+      return reply(`書中仙引你至醉仙亭後泉，以「蓬萊洗脈」為你滌盪經脈：靈根純度 +${gain}%，如今純度 ${this.purityOf(p)}%。\n  他遙指東南：「他日若得機緣，可往雷鳴大陸・洗靈池再洗靈根。」\n`);
+    }
+
+    // 靈根／啟靈／蓬萊仙氣。
+    if (/靈根|啟靈|蓬萊仙氣/.test(t)) {
+      const existing = this.rootOf(p);
+      if (!existing) {
+        const choice = f.bookRootChoice || undefined;
+        const out = this.testRoot(p, choice, { force: true, purity: 110 });
+        if (!this.rootOf(p)) {
+          // 指定 root 無效時退回隨機，不讓書中仙試煉中斷。
+          this.testRoot(p, undefined, { force: true, purity: 110 });
+        }
+        f.bookTrial = { mode: 'root', correct: 3, total: 3, completedAt: this.world?.pulses || 0 };
+        f.reroll = 1;
+        if (f.root) f.root.purity = 110;
+        return reply(`書中仙在醉仙亭以三闋詩詞相試——你對答如流，詩詞全對，引得滿亭仙氣匯聚！\n  「蓬萊仙氣啟靈」：${out.trim()}\n  靈根純度 +10%（純度 110%），並獲一次免費重選異靈根之機（reroll 1）。\n`);
+      }
+      if (Number(f.reroll) > 0) {
+        const choice = f.bookRootChoice || undefined;
+        f.root = null; f.rootId = null; f.linggen = null;
+        const out = this.testRoot(p, choice, { force: true, purity: 110 });
+        if (!this.rootOf(p)) this.testRoot(p, undefined, { force: true, purity: 110 });
+        f.reroll = 0;
+        f.bookTrial = { mode: 'reroll', correct: 3, total: 3, completedAt: this.world?.pulses || 0 };
+        if (f.root) f.root.purity = 110;
+        return reply(`書中仙笑道：「詩詞全對，既有此緣，便為你免費重選異靈根。」\n  「免費重選異靈根」：${out.trim()}\n  純度維持 110%。\n`);
+      }
+      return reply(`你已覺醒【${existing.name}】（純度 ${this.purityOf(p)}%），無需再啟靈；若想再提純，可 ask 書中仙 about 洗脈（蓬萊洗脈）。\n`);
+    }
+
+    // 詩詞／詩仙／醉仙亭：只回試煉說明與當前靈根／洗脈提示，不搶其他書中仙既有 ask。
+    if (/詩詞|詩仙|醉仙亭/.test(t)) {
+      const root = this.rootOf(p);
+      return reply(`書中仙指著醉仙亭石桌：「此亭以詩詞試靈根，三問全對者，可得蓬萊仙氣啟靈；靈根純度 +10%，並得一次免費重選。」\n  ${root ? `你目前靈根【${root.name}】，純度 ${this.purityOf(p)}%。` : '你尚未測靈根，可 ask 書中仙 about 靈根。'}\n  若欲提純，可 ask 書中仙 about 洗脈；洗脈引導：雷鳴大陸・洗靈池。\n`);
+    }
+
+    return false;
+  },
+
   // ---------- 等級／境界 ----------
   levelOf(p) {
     if (!p) return 0;
@@ -101239,7 +101804,7 @@ const fanrenDaemon = {
 
   // 人界靈氣稀薄，不足以支撐《驚蟄十二變》完整變身；真靈古羽／精血殘片留在背包，飛昇後解鎖。
   canJingzheTransform(p) {
-    return false;
+    return this.auraOf(p) === 'spirit_rich';
   },
 
   // ---------- 物品小工具 ----------
@@ -101325,14 +101890,14 @@ const fanrenDaemon = {
     if (!f) return null;
     const r = resolveRootEntry(f.root || f.rootId);
     if (!r) return null;
-    return { id: r.id, name: r.name, rate: r.rate, type: r.type, desc: r.desc };
+    return { id: r.id, name: r.name, rate: r.rate, type: r.type, desc: r.desc, purity: Number.isFinite(Number(f.root?.purity)) ? Number(f.root.purity) : 100 };
   },
 
   rootText(p) {
     const r = this.rootOf(p);
-    if (!r) return '【靈根】尚未測靈根。請前往太南小會坊市・測靈根壇（w-fanren-human/tainan-market），使用 {HIY}linggen test{NC}（可選：wei／zhen／tian／wind／thunder／ice／dark）或直接 linggen test 隨機測出。\n';
+    if (!r) return '【靈根】尚未測靈根。請前往太南小會坊市・測靈根壇（w-fanren-human/tainan-market），使用 {HIY}linggen test{NC}（可選：wei／zhen／tian／wind／thunder／ice／dark）或直接 linggen test 隨機測出；亦可於蓬萊仙島・醉仙亭 ask 書中仙 about 靈根，以蓬萊仙氣啟靈。\n';
     return [
-      `【靈根】${r.name}（${r.type}系）｜吸納靈氣 ${r.rate} 倍（${r.rate}x）`,
+      `【靈根】${r.name}（${r.type}系）｜吸納靈氣 ${r.rate} 倍（${r.rate}x）｜純度 ${this.purityOf(p)}%`,
       `  ${r.desc}`,
       '  靈根已定，不可覆蓋；欲重測須另尋機緣。',
     ].join('\n') + '\n';
@@ -101352,7 +101917,9 @@ const fanrenDaemon = {
     }
     const force = opts === true || opts?.force === true || opts?.anywhere === true;
     const roomId = p.room?.()?.id || '';
-    if (!force && roomId !== TAINAN_ROOM && !roomId.endsWith('/tainan-market')) {
+    const testAura = this.auraOf(p);
+    const auraAllows = testAura === 'xiuzhen_hybrid' || testAura === 'pili_high_martial';
+    if (!force && roomId !== TAINAN_ROOM && !roomId.endsWith('/tainan-market') && !auraAllows) {
       return `測靈根需前往太南小會坊市・測靈根壇（${TAINAN_ROOM}）；此地感受不到測靈石。\n`;
     }
     let entry = null;
@@ -101364,7 +101931,8 @@ const fanrenDaemon = {
     } else {
       entry = this.world?.rng?.pick ? this.world.rng.pick(ROOTS) : ROOTS[Math.floor(Math.random() * ROOTS.length)];
     }
-    f.root = { id: entry.id, name: entry.name, rate: entry.rate, type: entry.type, desc: entry.desc };
+    const purity = Math.max(100, Math.min(200, Math.round(Number(opts?.purity) || 100)));
+    f.root = { id: entry.id, name: entry.name, rate: entry.rate, type: entry.type, desc: entry.desc, purity };
     f.rootId = entry.id;
     f.linggen = f.root;
     return `你在測靈根壇將手掌按上測靈石，石中五色光華流轉——測得【${entry.name}】（${entry.type}系），吸納靈氣 ${entry.rate} 倍（${entry.rate}x）！\n  ${entry.desc}\n`;
@@ -101376,6 +101944,7 @@ const fanrenDaemon = {
 
   // daemon 端 linggen 入口（與 linggen 指令同義，方便直接呼叫／測試）。
   linggen(p, arg, extra) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     if (extra !== undefined && arg !== undefined) arg = `${arg} ${extra}`;
     const raw = String(arg || '').trim();
     if (!raw || /^(show|status|查看|狀態|状态)$/i.test(raw)) return this.rootText(p);
@@ -101407,6 +101976,7 @@ const fanrenDaemon = {
   },
 
   bottleText(p) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     const f = this.ensure(p);
     const gained = this.syncBottle(p);
     const b = f.bottle;
@@ -101423,6 +101993,7 @@ const fanrenDaemon = {
   },
 
   bottleDrip(p, years) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     const f = this.ensure(p);
     this.syncBottle(p);
     let y = Number(years);
@@ -101485,10 +102056,12 @@ const fanrenDaemon = {
     it.moveTo(null);
     const bonus = PILL_EXP[`${FANREN_ZONE}/${r.id}`] || r.exp || 0;
     p.exp = (Number(p.exp) || 0) + bonus;
+    try { this.world?.d?.leveling?.onPill?.(p, r.id); } catch { /* 境界百分比推進為選配 */ }
     return `你服下${r.name}，藥力化開、經脈溫潤——修為 +${bonus}。\n`;
   },
 
   alchemy(p, arg) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     const f = this.ensure(p);
     this.syncBottle(p);
     let raw = String(arg || '').trim();
@@ -101541,6 +102114,7 @@ const fanrenDaemon = {
 
   // daemon 端 slots 入口；亦接受 slots recall <1|2|3|all>。
   slots(p, arg) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     const raw = String(arg || '').trim();
     const m = raw.match(/^(?:recall|召回|收回|卸下)(?:\s+|$)(.*)$/i);
     if (m) return this.recall(p, m[1] || '');
@@ -101553,6 +102127,7 @@ const fanrenDaemon = {
   },
 
   deploy(p, arg, extra) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     if (extra !== undefined && arg !== undefined) arg = `${arg} ${extra}`;
     const f = this.ensure(p);
     let raw = String(arg || '').trim();
@@ -101666,6 +102241,7 @@ const fanrenDaemon = {
   },
 
   pet(p, arg, extra) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     if (extra !== undefined && arg !== undefined) arg = `${arg} ${extra}`;
     const f = this.ensure(p);
     const raw = String(arg || '').trim();
@@ -101754,6 +102330,7 @@ const fanrenDaemon = {
   },
 
   fabao(p, arg, extra) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     if (extra !== undefined && arg !== undefined) arg = `${arg} ${extra}`;
     const f = this.ensure(p);
     const raw = String(arg || '').trim();
@@ -101831,12 +102408,14 @@ const fanrenDaemon = {
     const st = this.treasureStats(p);
     const lines = [
       '═══ 《凡人修仙傳・人界篇》修仙狀態 ═══',
-      `  等級：${L}｜境界：${fanrenStageOf(L)}（${realm.name}・${realm.id}）｜靈根：${root ? `${root.name}（${root.rate} 倍）` : '尚未測靈根'}`,
+      `  所在界域：${AURAS[this.auraOf(p)]?.name || this.auraOf(p)}（aura=${this.auraOf(p)}）｜修仙系統：${this.canUseSystems(p) ? '開啟' : '關閉（純武俠）'}`,
+      `  等級：${L}｜境界：${fanrenStageOf(L)}（${realm.name}・${realm.id}）｜靈根：${root ? `${root.name}（${root.rate} 倍・純度 ${this.purityOf(p)}%）` : '尚未測靈根'}`,
+      `  武道真元抗性：${this.martialResistance(p)}（丹武中轉 15% 折算）｜混元減傷：${(this.hybridDamageReduction(p) * 100).toFixed(1)}%`,
       `  掌天瓶：綠液 ${f.bottle.liquid}/${BOTTLE_CAP} 滴｜靈草：未催熟 ${this.countItem(p, 'lingcao')}｜百年 ${this.countItem(p, 'lingcao-100')}｜千年 ${this.countItem(p, 'lingcao-1000')}`,
       '  化身槽：' + f.slots.map((s, i) => `第${i + 1}槽 ${s ? `${s.name} ${s.hp}/${s.maxHp}` : '空'}`).join('｜'),
       `  靈獸：出戰 ${f.pets.active || '無'}｜神識海 ${f.pets.sea.length ? f.pets.sea.join('、') : '空'}（${f.pets.sea.length}/2）`,
       `  法寶：本命 ${f.fabao.natal.name}（72 口・溫養 ${f.fabao.natal.temper}/5）｜輪盤 ${f.fabao.wheel.length}/6（${f.fabao.wheel.join('、') || '空'}）｜可御使 ${st.activeLimit} 件`,
-      `  驚蟄十二變：人界靈氣稀薄，無法啟動完整變身（canJingzheTransform=false）；真靈古羽／精血殘片留在背包，飛昇靈界後始可解鎖。`,
+      `  驚蟄十二變：${this.canJingzheTransform(p) ? '靈界靈氣充盈，可啟動完整變身' : '此界靈氣不足以啟動完整變身（canJingzheTransform=false）；真靈古羽／精血殘片留待獨立靈界解鎖'}。`,
       `  飛昇資格：${this.hasAscendQualification(p) ? '已達成（可 ascend export 匯出玉簡）' : '未達成'}｜${this.ascendRequirementsText(p)}`,
     ];
     return lines.join('\n') + '\n';
@@ -101888,14 +102467,18 @@ const fanrenDaemon = {
     const invShort = this.itemShortKeys(p);
     const titles = Array.isArray(p.titles) ? p.titles : [];
     const keptTitle = KEPT_TITLE_PRIORITY.find((t) => titles.includes(t)) || titles[0] || null;
-    const spiritItems = SPIRIT_ITEM_KEYS.filter((k) => invShort.has(k));
+    const legacyMarks = LEGACY_MARKS.filter((m) => invShort.has(m.key)).map((m) => ({ id: m.id, name: m.name, title: m.title, passive: m.passive }));
+    const spiritItems = [...new Set([
+      ...SPIRIT_ITEM_KEYS.filter((k) => invShort.has(k)),
+      ...legacyMarks.flatMap((m) => [m.id, m.key]),
+    ])];
     const owned = f.fabao.owned || [];
     const wheel = f.fabao.wheel || [];
     const natal = f.fabao.natal;
     return {
       level: L,
       realm: { id: realm.id, name: realm.name, stage: fanrenStageOf(L), substage: fanrenStageOf(L).slice(realm.name.length) || fanrenStageOf(L) },
-      linggen: root ? { id: root.id, name: root.name, type: root.type, purity: root.rate, rate: root.rate } : null,
+      linggen: root ? { id: root.id, name: root.name, type: root.type, purity: this.purityOf(p), rate: root.rate } : null,
       bottle: { liquid: f.bottle.liquid, lastPulse: f.bottle.lastPulse, cap: BOTTLE_CAP },
       natalSword: {
         name: natal.name, count: natal.count, temper: natal.temper,
@@ -101911,6 +102494,7 @@ const fanrenDaemon = {
       puppets: f.slots.map((s) => (s ? { unit: s.unit, name: s.name, hp: s.hp, maxHp: s.maxHp } : null)),
       pets: { active: f.pets.active || null, sea: [...f.pets.sea] },
       spiritItems,
+      legacyMarks,
       keptTitle,
       legacyPassive: { ...LEGACY_PASSIVE },
     };
@@ -101955,7 +102539,7 @@ const fanrenDaemon = {
 
   inspectText(payload) {
     if (!payload || typeof payload !== 'object') return '（無 payload）\n';
-    const root = payload.linggen ? `${payload.linggen.name}（${payload.linggen.rate} 倍）` : '未測';
+    const root = payload.linggen ? `${payload.linggen.name}（${payload.linggen.rate} 倍・純度 ${payload.linggen.purity ?? 100}%）` : '未測';
     const wheel = Array.isArray(payload.treasures?.wheel) ? payload.treasures.wheel.join('、') || '空' : '空';
     const sea = Array.isArray(payload.pets?.sea) ? payload.pets.sea.join('、') || '空' : '空';
     return [
@@ -101967,6 +102551,7 @@ const fanrenDaemon = {
       `  傀儡：${(payload.puppets || []).map((x, i) => `第${i + 1}槽 ${x ? `${x.name} ${x.hp}/${x.maxHp}` : '空'}`).join('｜')}`,
       `  靈獸：出戰 ${payload.pets?.active || '無'}｜神識海 ${sea}`,
       `  靈物：${(payload.spiritItems || []).join('、') || '無'}｜保留稱號：${payload.keptTitle || '無'}`,
+      `  丹武印記：${(payload.legacyMarks || []).map((m) => `${m.name}（${m.passive}）`).join('、') || '無'}`,
       `  下界武道真意：${payload.legacyPassive?.name || '下界武道真意'}（${payload.legacyPassive?.effect || '初入靈界神識／體魄 +5%'}）`,
     ].join('\n') + '\n';
   },
@@ -102016,6 +102601,11 @@ __exports.default = fanrenDaemon;
 // 方便測試／其他模組直接呼叫 HMAC 匯出與驗證；正式流程仍建議經 w.d.fanren。
 const exportJade = (p, secret = ASCEND_SECRET) => fanrenDaemon.exportJade(p, secret);
 const verifyJade = (json, secret = ASCEND_SECRET) => fanrenDaemon.verifyJade(json, secret);
+const martialResistance = (p) => fanrenDaemon.martialResistance(p);
+const hybridDamageReduction = (p) => fanrenDaemon.hybridDamageReduction(p);
+const isBixieTarget = (t) => fanrenDaemon.isBixieTarget(t);
+const bixieMultiplier = (a, t) => fanrenDaemon.bixieMultiplier(a, t);
+const bixieBonus = (a, t) => fanrenDaemon.bixieBonus(a, t);
 
 Object.defineProperty(__exports, "FANREN_ZONE", { enumerable: true, get: () => FANREN_ZONE });
 Object.defineProperty(__exports, "TAINAN_ROOM", { enumerable: true, get: () => TAINAN_ROOM });
@@ -102024,6 +102614,9 @@ Object.defineProperty(__exports, "BOTTLE_PERIOD", { enumerable: true, get: () =>
 Object.defineProperty(__exports, "ASCEND_SECRET", { enumerable: true, get: () => ASCEND_SECRET });
 Object.defineProperty(__exports, "ASCEND_FORMAT", { enumerable: true, get: () => ASCEND_FORMAT });
 Object.defineProperty(__exports, "ASCEND_VERSION", { enumerable: true, get: () => ASCEND_VERSION });
+Object.defineProperty(__exports, "BIXIE_TARGETS", { enumerable: true, get: () => BIXIE_TARGETS });
+Object.defineProperty(__exports, "LEGACY_MARKS", { enumerable: true, get: () => LEGACY_MARKS });
+Object.defineProperty(__exports, "AURA_TABLE", { enumerable: true, get: () => AURA_TABLE });
 Object.defineProperty(__exports, "ROOTS", { enumerable: true, get: () => ROOTS });
 Object.defineProperty(__exports, "BOTTLE_ITEMS", { enumerable: true, get: () => BOTTLE_ITEMS });
 Object.defineProperty(__exports, "RECIPES", { enumerable: true, get: () => RECIPES });
@@ -102041,6 +102634,11 @@ Object.defineProperty(__exports, "hmacSha256Hex", { enumerable: true, get: () =>
 Object.defineProperty(__exports, "canonicalJson", { enumerable: true, get: () => canonicalJson });
 Object.defineProperty(__exports, "exportJade", { enumerable: true, get: () => exportJade });
 Object.defineProperty(__exports, "verifyJade", { enumerable: true, get: () => verifyJade });
+Object.defineProperty(__exports, "martialResistance", { enumerable: true, get: () => martialResistance });
+Object.defineProperty(__exports, "hybridDamageReduction", { enumerable: true, get: () => hybridDamageReduction });
+Object.defineProperty(__exports, "isBixieTarget", { enumerable: true, get: () => isBixieTarget });
+Object.defineProperty(__exports, "bixieMultiplier", { enumerable: true, get: () => bixieMultiplier });
+Object.defineProperty(__exports, "bixieBonus", { enumerable: true, get: () => bixieBonus });
 };
 __defs["core/commands/fanren.js"] = function (__exports, __require) {
 // 《凡人修仙傳・人界篇》修仙專屬指令（v96）。
@@ -102076,6 +102674,7 @@ __exports.default = [
     usage: 'linggen [test [root]|list]',
     help: '查看或測量靈根（需在太南小會坊市・測靈根壇）。linggen test 隨機測；linggen test wind 可指定風靈根（亦可傳 id 或中文名：wei／zhen／tian／wind／thunder／ice／dark）。靈根一旦測出不可覆蓋。',
     fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       const raw = String(arg || '').trim();
@@ -102093,6 +102692,7 @@ __exports.default = [
     usage: 'bottle [status|drip [100|1000]]',
     help: '查看掌天瓶狀態：每 240 pulse（約 1 分鐘）凝聚 1 滴綠液，上限 120 滴。bottle drip 100 消耗 1 滴綠液＋1 株未催熟靈草，催熟成百年靈草；bottle drip 1000 催熟成千年靈草。',
     fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       const raw = String(arg || '').trim();
@@ -102111,6 +102711,7 @@ __exports.default = [
     usage: 'alchemy [丹名|use 丹名]',
     help: '煉丹：alchemy 列丹方與持有材料；alchemy zhuji-dan 煉築基丹（百年靈草1＋綠液1）；alchemy jiangchen-dan 煉降塵丹（千年靈草1＋綠液1）；alchemy butian-dan 煉補天丹（千年靈草2＋綠液2）。alchemy use <丹名> 服用增加修為；也可用 eat <丹名>。',
     fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       return me.tell(F.alchemy(me, arg));
@@ -102121,6 +102722,7 @@ __exports.default = [
     usage: 'deploy [<1|2|3> <單位>|recall <1|2|3|all>|list]',
     help: '部署化身／傀儡到三槽之一（slot 1–3）：deploy 1 天煞魔屍、deploy 2 五子同心魔、deploy 3 大衍古傀、deploy 1 銀罡傀儡。同一 unit 不可佔兩槽；五子同心魔為單一獨立實體只佔一槽。recall <1|2|3|all> 收回；deploy 不帶參數看可部署清單。',
     fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       return me.tell(F.deploy(me, arg));
@@ -102131,6 +102733,7 @@ __exports.default = [
     usage: 'slots',
     help: '查看化身／傀儡三槽：每槽獨立 HP 與槽位狀態；與 deploy／recall 搭配。',
     fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       return me.tell(F.slots(me, arg));
@@ -102141,6 +102744,7 @@ __exports.default = [
     usage: 'pet [active <靈獸>|sea <靈獸>|sea clear|none]',
     help: '靈獸／跟班：出戰位限 1 位（噬金蟲群／啼魂獸／豹麟獸；pet <名> 或 pet active <名>）；神識海最多 2 位（養魂木殘靈、青竹劍靈雛形、辛如音陣道靈印、曲魂神識印記、大衍神君神念碎片、玄骨殘魂、銀月（玲瓏妖妃分魂）；pet sea <名>；再輸入同一位可卸下，pet sea clear 清空）。出戰與神識海不可混放。',
     fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       return me.tell(F.pet(me, arg));
@@ -102151,6 +102755,7 @@ __exports.default = [
     usage: 'fabao [status|temper|equip <法寶>|unequip <法寶>|auto on|off|list]',
     help: '本命法寶青竹蜂雲劍（72 口，溫養 0–5；3 解鎖大庚劍陣、5 解鎖辟邪神雷）與六格法寶輪盤（虛天鼎、風雷翅、元磁神山、乾藍冰焰、山河珠、平天尺）。fabao temper 溫養一級；fabao equip <名> 祭入輪盤（需持有對應靈寶或已解鎖）；fabao auto on|off；依境界可同時御使：結丹1／元嬰2／化神3。',
     fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       return me.tell(F.fabao(me, arg));
@@ -102165,6 +102770,360 @@ __exports.default = [
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       const out = F.ascend(me, arg);
       me.tell(String(out).endsWith('\n') ? out : `${out}\n`);
+    },
+  },
+];
+
+
+};
+__defs["core/daemons/leveling.js"] = function (__exports, __require) {
+// 等級進度 daemon（v99）：越級平均數跳級＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
+// 只有玩家明確設了 p.level（測試／修真進度）時才啟用；預設玩家 p.level 為 null，舊武俠行為完全不變。
+
+const REALM_CAPS = Object.freeze([
+  { key: 'lianqi_zhuji', name: '煉氣～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期' },
+  { key: 'jiedan', name: '結丹', min: 459, cap: 665, next: 666, nextRealm: '元嬰初期' },
+  { key: 'yuanying', name: '元嬰', min: 666, cap: 986, next: 987, nextRealm: '化神初期' },
+  { key: 'huashen', name: '化神', min: 987, cap: 1110, next: 1111, nextRealm: '煉虛初期' },
+  { key: 'lianxu', name: '煉虛', min: 1111, cap: 1368, next: 1369, nextRealm: '合體初期' },
+  { key: 'heti', name: '合體', min: 1369, cap: 1687, next: 1688, nextRealm: '大乘初期' },
+  { key: 'daxing', name: '大乘', min: 1688, cap: 4599, next: 4600, nextRealm: '飛昇' },
+]);
+const REALM_BRACKETS = REALM_CAPS;
+
+const MAX_LEAPFROG = 60;
+const MIN_LEAPFROG_DIFF = 10;
+const MIN_DAMAGE_SHARE = 0.30;
+const BREAKTHROUGH_BUFFER = 5;
+const BREAKTHROUGH_BONUS_MAX = 35;
+
+const MILESTONES = Object.freeze({
+  'w-fanren-xutian': 0.20,
+  'w-fanren-yuanci': 0.25,
+  'w-fanren-hulaoguai': 0.30,
+});
+
+// 丹藥推進：同時接受 item id、去 zone 前綴 id 與中文名；結金丹／降塵丹／化神丹（補天丹視為化神級）。
+const PILL_PROGRESS = Object.freeze({
+  'zhuji-dan': 0.15, 'w-fanren-human/zhuji-dan': 0.15, '結金丹': 0.15, '築基丹': 0.15,
+  'jiangchen-dan': 0.20, 'w-fanren-human/jiangchen-dan': 0.20, '降塵丹': 0.20,
+  'huashen-dan': 0.25, 'w-fanren-human/huashen-dan': 0.25, '化神丹': 0.25,
+  'butian-dan': 0.25, 'w-fanren-human/butian-dan': 0.25, '補天丹': 0.25,
+});
+
+function getRealmInfo(level) {
+  const L = Number(level);
+  const n = Number.isFinite(L) ? Math.max(1, Math.round(L)) : 1;
+  return REALM_CAPS.find((r) => n >= r.min && n <= r.cap) || (n < 1 ? REALM_CAPS[0] : REALM_CAPS[REALM_CAPS.length - 1]);
+}
+
+function getRealmKey(level) {
+  return getRealmInfo(level).key;
+}
+
+function getCurrentRealmCap(level) {
+  return getRealmInfo(level).cap;
+}
+
+function clamp01(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return 0;
+  return Math.max(0, Math.min(1, v));
+}
+
+function _gapLevel(x) {
+  if (typeof x === 'number') return Number.isFinite(x) ? x : 0;
+  const own = Number(x?.level);
+  if (Number.isFinite(own)) return own;
+  const proto = Number(x?.proto?.level);
+  if (Number.isFinite(proto)) return proto;
+  return 0;
+}
+
+// 小幅越級倍率：3→1.5、6→2.0、9→2.5；其餘（含 <3 或 >=10）1。
+function smallGapMultiplier(playerOrLevel, enemyOrLevel) {
+  const p = _gapLevel(playerOrLevel);
+  const e = _gapLevel(enemyOrLevel);
+  const diff = e - p;
+  if (diff >= 3 && diff <= 9) return 1.5 + (diff - 3) / 6;
+  return 1;
+}
+
+__exports.default = {
+  REALM_CAPS,
+  REALM_BRACKETS,
+  MAX_LEAPFROG,
+  MIN_LEAPFROG_DIFF,
+  MIN_DAMAGE_SHARE,
+  BREAKTHROUGH_BUFFER,
+  BREAKTHROUGH_BONUS_MAX,
+  MILESTONES,
+  PILL_PROGRESS,
+  getRealmInfo,
+  getRealmKey,
+  getCurrentRealmCap,
+  smallGapMultiplier,
+
+  init(world) {
+    this.world = world;
+  },
+
+  // 惰性初始化：不設定 p.level（預設 null），保持舊玩家／舊測試行為。
+  ensure(p) {
+    if (!p || typeof p !== 'object') return p;
+    if (!p.leapfrogClaimed || typeof p.leapfrogClaimed !== 'object' || Array.isArray(p.leapfrogClaimed)) p.leapfrogClaimed = {};
+    for (const k of Object.keys(p.leapfrogClaimed)) if (!Array.isArray(p.leapfrogClaimed[k])) p.leapfrogClaimed[k] = [];
+    if (!Number.isFinite(Number(p.breakthroughBonus))) p.breakthroughBonus = 0;
+    p.breakthroughBonus = Math.max(0, Math.min(BREAKTHROUGH_BONUS_MAX, Math.round(Number(p.breakthroughBonus) || 0)));
+    return p;
+  },
+
+  isActive(p) {
+    return typeof p?.level === 'number' && Number.isFinite(p.level);
+  },
+
+  levelOf(p) {
+    if (!p) return 1;
+    if (this.isActive(p)) return Math.max(1, Math.round(p.level));
+    const S = this.world?.d?.skills;
+    const power = S?.power?.(p);
+    if (Number.isFinite(Number(power))) return Math.max(1, Math.round(Number(power)));
+    const expLevel = Math.floor(Math.cbrt((Number(p.exp) || 0) * 10 + 1000));
+    return Number.isFinite(expLevel) && expLevel > 0 ? expLevel : 1;
+  },
+
+  setLevel(p, n) {
+    const v = Number(n);
+    if (!p || !Number.isFinite(v)) return null;
+    this.ensure(p);
+    p.level = Math.max(1, Math.round(v));
+    return p.level;
+  },
+
+  _gapLevel(x) {
+    if (typeof x === 'number') return x;
+    if (this.isActive(x)) return x.level;
+    const own = Number(x?.level);
+    if (Number.isFinite(own)) return own;
+    if (x?.isPlayer) return this.levelOf(x);
+    const proto = Number(x?.proto?.level);
+    return Number.isFinite(proto) ? proto : 0;
+  },
+
+  smallGapMultiplier(playerOrLevel, enemyOrLevel) {
+    return smallGapMultiplier(this._gapLevel(playerOrLevel), this._gapLevel(enemyOrLevel));
+  },
+
+  _tell(p, text) {
+    p?.tell?.(`${text}\n`);
+  },
+
+  _addBreakthroughBonus(p, overflow) {
+    const add = Math.max(0, Math.round(Number(overflow) || 0)) * 2;
+    p.breakthroughBonus = Math.min(BREAKTHROUGH_BONUS_MAX, Math.max(0, Number(p.breakthroughBonus) || 0) + add);
+    return p.breakthroughBonus;
+  },
+
+  // 戰鬥／直接擊殺後結算：小幅越級經驗（非 combat 時）＋越級平均數跳級（diff>=10、傷害占比>=0.30）。
+  onEnemyDefeated(player, enemy, damageShare = 1, opts = {}) {
+    const p = player;
+    if (!p) return { leaped: false, rawJump: 0, regularExp: 0, multiplier: 1 };
+    if (damageShare && typeof damageShare === 'object') {
+      opts = damageShare;
+      damageShare = opts.share ?? 1;
+    }
+    this.ensure(p);
+    const playerLevel = this.levelOf(p);
+    const enemyLevel = Math.max(0, Math.round(Number(enemy?.level ?? enemy?.proto?.level ?? opts.enemyLevel ?? 0)));
+    const diff = enemyLevel - playerLevel;
+    const rawShare = opts.share !== undefined ? opts.share : damageShare;
+    const share = rawShare === undefined || rawShare === null ? 1 : clamp01(rawShare);
+    const multiplier = smallGapMultiplier(playerLevel, enemyLevel);
+    const enemyId = enemy?.protoId || enemy?.id || enemy?.name || 'unknown';
+    let regularExp = 0;
+
+    // Step 1：非 combat 來源才自行加經驗；combat.reward 已處理，不重複加。
+    if (!opts.fromCombat) {
+      const S = this.world?.d?.skills;
+      const cap = S?.cap ? Number(S.cap(p)) : 1;
+      const factor = Math.max(0.1, Math.min(1.5, enemyLevel / Math.max(1, cap || 1)));
+      const rank = enemy?.rank || enemy?.proto?.rank;
+      const rankMul = rank === 'boss' ? 2 : rank === 'elite' ? 1.5 : 1;
+      const summonMul = enemy?.summoned ? 0.3 : 1;
+      regularExp = Math.round((10 + enemyLevel * enemyLevel * 1.5) * factor * share * rankMul * summonMul * multiplier);
+      if (regularExp > 0) p.exp = (Number(p.exp) || 0) + regularExp;
+    }
+
+    const realmKey = getRealmKey(playerLevel);
+    const claimed = Array.isArray(p.leapfrogClaimed[realmKey]) ? p.leapfrogClaimed[realmKey] : (p.leapfrogClaimed[realmKey] = []);
+    const resultBase = {
+      leaped: false, rawJump: 0, target: playerLevel, capped: false, overflow: 0,
+      realmKey, regularExp, multiplier, share, diff, playerLevel, enemyLevel, enemyId,
+    };
+
+    // Step 2：未達越級門檻／傷害占比不足／同境界已認領 → 不跳級。
+    if (diff < MIN_LEAPFROG_DIFF || share < MIN_DAMAGE_SHARE || claimed.includes(enemyId)) return resultBase;
+    const rawJump = Math.min(Math.floor((diff / 2) * share), MAX_LEAPFROG);
+    if (rawJump <= 0) return { ...resultBase, rawJump };
+
+    const cap = getCurrentRealmCap(playerLevel);
+    const targetRaw = playerLevel + rawJump;
+    claimed.push(enemyId);
+    if (targetRaw >= cap) {
+      const overflow = targetRaw - cap;
+      p.level = cap;
+      this._addBreakthroughBonus(p, overflow);
+      this._tell(p, `你越級斬敵大有所悟，修為直抵當前境界大圓滿（L${cap}），溢出底蘊轉為破境契機！`);
+      return { ...resultBase, leaped: true, rawJump, target: cap, capped: true, overflow };
+    }
+    p.level = targetRaw;
+    this._tell(p, `你越級斬殺 ${enemy?.name || '強敵'}，臨陣頓悟連升 ${rawJump} 級！`);
+    return { ...resultBase, leaped: true, rawJump, target: targetRaw, capped: false, overflow: 0 };
+  },
+
+  // 百分比推進：當前境界 min..cap 的 span×percent，至少 +1 級；不可跨境界，溢出轉破境契機。
+  advanceRealmPercent(player, percent, opts = {}) {
+    const p = player;
+    if (!p) return { from: 0, to: 0, gain: 0, capped: false, overflow: 0 };
+    this.ensure(p);
+    const from = this.levelOf(p);
+    const info = getRealmInfo(from);
+    const span = info.cap - info.min;
+    const pct = Math.max(0, Math.min(0.5, Number(percent) || 0));
+    const gain = Math.max(1, Math.round(span * pct));
+    const raw = from + gain;
+    if (raw >= info.cap) {
+      const overflow = raw - info.cap;
+      p.level = info.cap;
+      this._addBreakthroughBonus(p, overflow);
+      this._tell(p, `你於「${info.name}」更進一步，修為直抵當前境界大圓滿（L${info.cap}），溢出底蘊轉為破境契機！`);
+      return { from, to: info.cap, gain, capped: true, overflow, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
+    }
+    p.level = raw;
+    this._tell(p, `你於「${info.name}」更進一步（L${from} → L${raw}，+${gain} 級）。`);
+    return { from, to: raw, gain, capped: false, overflow: 0, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
+  },
+
+  // 完成人界大主線的百分比推進（只對已啟用 level 的玩家生效）。
+  onStoryComplete(p, storyId) {
+    this.ensure(p);
+    const pct = MILESTONES[storyId];
+    if (!Number.isFinite(pct)) return { skipped: true, reason: 'not-milestone', storyId };
+    if (!this.isActive(p)) return { skipped: true, reason: 'inactive', storyId };
+    const res = this.advanceRealmPercent(p, pct, { source: 'story', storyId });
+    return { ...res, storyId, milestone: pct };
+  },
+
+  _pillPercent(itemIdOrName) {
+    if (itemIdOrName === undefined || itemIdOrName === null) return null;
+    const raw = String(itemIdOrName).trim();
+    if (Object.prototype.hasOwnProperty.call(PILL_PROGRESS, raw)) return PILL_PROGRESS[raw];
+    const bare = raw.includes('/') ? raw.slice(raw.lastIndexOf('/') + 1) : raw;
+    if (Object.prototype.hasOwnProperty.call(PILL_PROGRESS, bare)) return PILL_PROGRESS[bare];
+    for (const [k, v] of Object.entries(PILL_PROGRESS)) {
+      if (k.includes('/')) continue;
+      if (raw.includes(k) || bare.includes(k)) return v;
+    }
+    return null;
+  },
+
+  onPill(p, itemIdOrName) {
+    this.ensure(p);
+    const pct = this._pillPercent(itemIdOrName);
+    if (pct === null) return { skipped: true, reason: 'unknown-pill', item: itemIdOrName };
+    if (!this.isActive(p)) return { skipped: true, reason: 'inactive', item: itemIdOrName, percent: pct };
+    const res = this.advanceRealmPercent(p, pct, { source: 'pill', item: itemIdOrName });
+    return { ...res, percent: pct, item: itemIdOrName };
+  },
+
+  // 破境成功「靈氣灌體」：+5 級緩衝，但不跨當前境界 cap；預設玩家沒有 p.level 時完全不動。
+  onRealmBreakthrough(p, fromLevel, toLevel) {
+    if (!p) return { skipped: true };
+    this.ensure(p);
+    if (!this.isActive(p) && !Number.isFinite(Number(toLevel))) return { skipped: true, reason: 'inactive' };
+    const before = this.isActive(p) ? this.levelOf(p) : this.levelOf(p);
+    const newLevel = Number.isFinite(Number(toLevel)) ? Math.round(Number(toLevel)) : before;
+    const cap = getCurrentRealmCap(newLevel);
+    const target = Math.min(cap, newLevel + BREAKTHROUGH_BUFFER);
+    p.level = target;
+    const from = Number.isFinite(Number(fromLevel)) ? Number(fromLevel) : before;
+    const buffer = target - newLevel;
+    if (buffer > 0) this._tell(p, `破境成功，靈氣灌體！境界穩固（L${from} → L${target}，+${buffer} 級緩衝）。`);
+    return { from, to: target, buffer, newLevel, cap };
+  },
+
+  onBreakthrough(p) {
+    if (!p) return { skipped: true };
+    this.ensure(p);
+    if (!this.isActive(p)) return { skipped: true, reason: 'inactive' };
+    const before = this.levelOf(p);
+    const cap = getCurrentRealmCap(before);
+    const target = Math.min(cap, before + BREAKTHROUGH_BUFFER);
+    p.level = target;
+    const buffer = target - before;
+    if (buffer > 0) this._tell(p, `破境成功，靈氣灌體！（L${before} → L${target}，+${buffer} 級緩衝）`);
+    return { from: before, to: target, buffer, cap };
+  },
+
+  // 顯示：等級、境界、cap、next、破境契機、各境界已認領跳級名單。
+  statusText(p) {
+    this.ensure(p);
+    const L = this.levelOf(p);
+    const info = getRealmInfo(L);
+    const active = this.isActive(p);
+    let o = `◎ 境界進度（${active ? '已啟用 p.level' : '未啟用（以戰力估算）'}）◎\n`;
+    o += `  等級：${L}｜境界：${info.name}（${info.min}–${info.cap}）\n`;
+    o += `  當前境界上限：L${info.cap}；下一境界：L${info.next} ${info.nextRealm || ''}\n`;
+    o += `  破境契機：${Number(p.breakthroughBonus) || 0}/${BREAKTHROUGH_BONUS_MAX}（突破成功率 +${Number(p.breakthroughBonus) || 0}%）\n`;
+    const claims = p.leapfrogClaimed || {};
+    const entries = Object.entries(claims).filter(([, v]) => Array.isArray(v) && v.length);
+    if (entries.length) {
+      o += '  已認領越級跳級（同境界同目標只跳一次）：\n';
+      for (const [k, list] of entries) o += `    ${getRealmInfo((REALM_CAPS.find((r) => r.key === k) || {}).min || 1).name}：${list.join('、')}\n`;
+    } else {
+      o += '  已認領越級跳級：尚無\n';
+    }
+    o += '  門檻：越級差 ≥10、傷害占比 ≥30%、單次最多 +60 級；大境界瓶頸鎖頂，溢出轉破境契機（上限 35）。\n';
+    return o;
+  },
+};
+
+Object.defineProperty(__exports, "REALM_CAPS", { enumerable: true, get: () => REALM_CAPS });
+Object.defineProperty(__exports, "REALM_BRACKETS", { enumerable: true, get: () => REALM_BRACKETS });
+Object.defineProperty(__exports, "MAX_LEAPFROG", { enumerable: true, get: () => MAX_LEAPFROG });
+Object.defineProperty(__exports, "MIN_LEAPFROG_DIFF", { enumerable: true, get: () => MIN_LEAPFROG_DIFF });
+Object.defineProperty(__exports, "MIN_DAMAGE_SHARE", { enumerable: true, get: () => MIN_DAMAGE_SHARE });
+Object.defineProperty(__exports, "BREAKTHROUGH_BUFFER", { enumerable: true, get: () => BREAKTHROUGH_BUFFER });
+Object.defineProperty(__exports, "BREAKTHROUGH_BONUS_MAX", { enumerable: true, get: () => BREAKTHROUGH_BONUS_MAX });
+Object.defineProperty(__exports, "MILESTONES", { enumerable: true, get: () => MILESTONES });
+Object.defineProperty(__exports, "PILL_PROGRESS", { enumerable: true, get: () => PILL_PROGRESS });
+Object.defineProperty(__exports, "getRealmInfo", { enumerable: true, get: () => getRealmInfo });
+Object.defineProperty(__exports, "getRealmKey", { enumerable: true, get: () => getRealmKey });
+Object.defineProperty(__exports, "getCurrentRealmCap", { enumerable: true, get: () => getCurrentRealmCap });
+Object.defineProperty(__exports, "clamp01", { enumerable: true, get: () => clamp01 });
+Object.defineProperty(__exports, "_gapLevel", { enumerable: true, get: () => _gapLevel });
+Object.defineProperty(__exports, "smallGapMultiplier", { enumerable: true, get: () => smallGapMultiplier });
+};
+__defs["core/commands/leveling.js"] = function (__exports, __require) {
+// 境界進度指令（v99）：查看越級跳級／破境契機／大境界上限；leveling set N 供測試與除錯設定 p.level。
+__exports.default = [
+  {
+    name: 'leveling', aliases: ['境界進度', '跳級'], free: true,
+    usage: 'leveling [status|set N]',
+    help: '查看境界進度：等級、當前境界上限、下一境界、破境契機與各境界已認領的越級跳級名單。leveling set N 可設定測試用等級（p.level）。',
+    fn(me, arg, w) {
+      const L = w.d.leveling;
+      if (!L) return me.tell('境界進度系統尚未開啟。\n');
+      const raw = String(arg || '').trim();
+      if (!raw || /^(status|狀態|進度|show|查看)$/i.test(raw)) return me.tell(L.statusText(me));
+      if (/^(set|設定|設|level)(?:\s+|$)/i.test(raw)) {
+        const parts = raw.split(/\s+/);
+        const n = Number(parts[1]);
+        if (!Number.isFinite(n)) return me.tell('用法：leveling set 〈等級整數〉，例如 leveling set 450。\n');
+        const v = L.setLevel(me, n);
+        return me.tell(`已將境界進度等級設為 L${v}（${L.getRealmInfo(v).name}，當前上限 L${L.getCurrentRealmCap(v)}）。\n`);
+      }
+      return me.tell('用法：leveling 查看境界進度；leveling set N 設定測試用等級。\n');
     },
   },
 ];

@@ -2,6 +2,7 @@
 // 只保存玩家進度與資料（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡），
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
 import { fanrenRealmOf, fanrenStageOf } from '../fanren-realms.js';
+import { AURAS, AURA_RULES, auraForZone } from '../content/aura.js';
 
 export const FANREN_ZONE = 'w-fanren-human';
 export const TAINAN_ROOM = `${FANREN_ZONE}/tainan-market`;
@@ -10,6 +11,19 @@ export const BOTTLE_PERIOD = 240;
 export const ASCEND_SECRET = 'fss-mud-fanren-ascend-v1';
 export const ASCEND_FORMAT = 'fss-fanren-ascend-jade';
 export const ASCEND_VERSION = 1;
+
+// v98：金庸修真錄／苦境高武先天互通與飛昇白名單。
+export const BIXIE_TARGETS = Object.freeze([
+  'w-pili/qitiandi-true',
+  'w-pili/qitiandi',
+  'w-fanren-human/wuzi-tongxinmo',
+  'w-fanren-human/tiansha-moshi',
+]);
+export const LEGACY_MARKS = Object.freeze([
+  { id: 'w-xiuzhen/wudao-jindan', key: 'wudao-jindan', name: '武道金丹', title: '武道金丹', passive: '抗魔 +3%' },
+  { id: 'w-xiuzhen/fodao-sheli', key: 'fodao-sheli', name: '佛道舍利', title: '佛道舍利', passive: '抗心魔 +3%' },
+]);
+export const AURA_TABLE = AURAS;
 
 // 陣列同時可依 id / 名稱直接索引（ROOTS.wind、UNITS['tiansha-moshi']），也保留 find/map/for-of。
 function indexById(list) {
@@ -143,7 +157,7 @@ const WHEEL_ALIASES = {
 };
 
 // ---------- 飛昇白名單 ----------
-export const SPIRIT_ITEM_KEYS = Object.freeze(['zhenling-gu-yu', 'jingxue-canpian', 'wuse-kongque-xue']);
+export const SPIRIT_ITEM_KEYS = Object.freeze(['zhenling-gu-yu', 'jingxue-canpian', 'wuse-kongque-xue', 'wudao-jindan', 'fodao-sheli']);
 export const LEGACY_PASSIVE = Object.freeze({ id: 'xiajie-wudao-zhenyi', name: '下界武道真意', effect: '初入靈界神識／體魄 +5%' });
 const KEPT_TITLE_PRIORITY = ['一等鹿鼎公', '星宮客卿'];
 
@@ -349,8 +363,25 @@ function resolveAscendInput(p, rest) {
 }
 
 const fanrenDaemon = {
+  AURAS,
+  AURA_RULES,
+  BIXIE_TARGETS,
+  LEGACY_MARKS,
   init(world) {
     this.world = world;
+    // v98：書中仙動態問答。leveling agent 會在 story.onAsk 最前面呼叫 fanren.onAsk；
+    // 這裡再做一層冪等保險，讓尚未接線的版本也能直接 ask 書中仙。
+    const story = world.d?.story;
+    if (story && typeof story.onAsk === 'function' && !story.__fanrenAskWrapped) {
+      const orig = story.onAsk;
+      story.onAsk = function (p, npc, topic) {
+        try {
+          if (world.d.fanren?.onAsk?.(p, npc, topic)) return true;
+        } catch { /* 動態問答失敗時退回原 story */ }
+        return orig.call(this, p, npc, topic);
+      };
+      story.__fanrenAskWrapped = true;
+    }
     // 服用丹藥：在既有 eat/usePill 流程外補上修為效果；不改 cultivate.js 檔案。
     const cult = world.d?.cultivate;
     if (cult && !cult.__fanrenPillWrapped) {
@@ -365,6 +396,7 @@ const fanrenDaemon = {
             if (it.env !== before) {
               me.exp = (Number(me.exp) || 0) + bonus;
               me.tell?.(`${it.name || '丹藥'}藥力化開，修為 +${bonus}。\n`);
+              try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
             }
             return r;
           }
@@ -372,10 +404,16 @@ const fanrenDaemon = {
           me.exp = (Number(me.exp) || 0) + bonus;
           const pname = it?.name || '丹藥';
           me.tell?.(`你服下${pname}，一股溫潤藥力沿經脈化開；修為 +${bonus}。\n`);
+          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
           world.d.login?.sendVitals?.(me);
           return;
         }
-        return orig.call(this, me, it);
+        const beforeEnv = it.env;
+        const r = orig.call(this, me, it);
+        if (it.env !== beforeEnv) {
+          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
+        }
+        return r;
       };
       cult.__fanrenPillWrapped = true;
     }
@@ -413,7 +451,8 @@ const fanrenDaemon = {
     if (f.root && typeof f.root === 'object') {
       const rr = resolveRootEntry(f.root);
       if (rr) {
-        f.root = { id: rr.id, name: rr.name, rate: rr.rate, type: rr.type, desc: rr.desc };
+        const prevPurity = Number.isFinite(Number(f.root.purity)) ? Number(f.root.purity) : 100;
+        f.root = { id: rr.id, name: rr.name, rate: rr.rate, type: rr.type, desc: rr.desc, purity: Math.max(100, Math.min(200, Math.round(prevPurity))) };
         f.rootId = rr.id;
         f.linggen = f.root;
       }
@@ -465,6 +504,143 @@ const fanrenDaemon = {
     }
   },
 
+  // ---------- v98：全本傳三級 aura／丹武中轉／書中仙 ----------
+  auraOf(p) {
+    const room = p?.room?.();
+    const zone = room?.zone || (room?.id ? String(room.id).split('/')[0] : '');
+    const z = zone ? this.world?.zones?.get?.(zone) : null;
+    // 未列於 installAuras 的星團小區（village/common 等）沿用純武俠 fallback，
+    // 與規格「auraOf fallback mortal_wuxia」一致；已安裝的 capital 等仍有 xiuzhen_hybrid。
+    return z?.aura || 'mortal_wuxia';
+  },
+
+  auraRules(p) {
+    const id = this.auraOf(p);
+    return AURA_RULES[id] || AURA_RULES.mortal_wuxia;
+  },
+
+  canUseSystems(p) {
+    return this.auraRules(p).systems !== false;
+  },
+
+  systemGuard(p) {
+    if (this.canUseSystems(p)) return null;
+    return '此界靈氣稀薄／純武俠諸界關閉修仙系統，請往 w-xiuzhen、w-pili 或 w-fanren-human。\n';
+  },
+
+  // 武道真元抗性：玩家既有內功總修為 × 15%（取整）；w-xiuzhen/w-pili 的丹武中轉、
+  // 高武先天由 leveling agent 的 combat 讀取 hybridDamageReduction 做減傷。
+  martialResistance(p) {
+    const defs = this.world?.d?.skills?.defs || this.world?.content?.skills || {};
+    let sum = 0;
+    for (const [id, raw] of Object.entries(p?.skills || {})) {
+      const v = Number(raw) || 0;
+      if (v <= 0) continue;
+      const def = defs[id];
+      if (!def) continue;
+      if (id === 'force' || def.type === 'force' || (Array.isArray(def.cats) && def.cats.includes('force'))) sum += v;
+    }
+    return Math.round(sum * 0.15);
+  },
+
+  hybridDamageReduction(p) {
+    return Math.min(0.35, this.martialResistance(p) / 1000);
+  },
+
+  // 苦境高武先天：辟邪神雷／大庚劍陣對魔染目標 +40%。
+  isBixieTarget(t) {
+    if (!t) return false;
+    const id = typeof t === 'string' ? t : (t.protoId || t.id || '');
+    if (BIXIE_TARGETS.includes(id)) return true;
+    const flags = t.flags instanceof Set ? [...t.flags] : (Array.isArray(t.flags) ? t.flags : (t.proto?.flags || []));
+    if (flags.some((f) => ['demon', 'yidu', 'moyu', 'mohua', 'mo'].includes(f))) return true;
+    const text = `${t.name || t.proto?.name || ''} ${t.title || t.proto?.title || ''}`;
+    return /異度魔界|棄天帝|異度魔|魔染/.test(text);
+  },
+
+  bixieMultiplier(a, t) {
+    if (!this.isBixieTarget(t)) return 1;
+    const has = (a?.skills?.['bixie-shenlei'] || 0) > 0 || (a?.skills?.['dageng-jianzhen'] || 0) > 0;
+    return has ? 1.4 : 1;
+  },
+
+  bixieBonus(a, t) {
+    return this.bixieMultiplier(a, t) > 1 ? 0.4 : 0;
+  },
+
+  // 靈根純度：初始 100；蓬萊書中仙啟靈 +10%（110）；洗脈再 +5%～+8%。
+  purityOf(p) {
+    const f = this.ensure(p);
+    const v = Number(f?.root?.purity);
+    return Number.isFinite(v) ? Math.round(v) : 100;
+  },
+
+  // 書中仙動態問答（story.onAsk 最前面呼叫；回傳 true 表示已處理）。
+  onAsk(p, npc, topic) {
+    if (!p || !npc) return false;
+    const pid = typeof npc === 'string' ? npc : (npc.protoId || npc.id || '');
+    const name = typeof npc === 'string' ? '' : (npc.name || '');
+    const title = typeof npc === 'string' ? '' : (npc.title || '');
+    const isBook = pid === 'w-xiuzhen/book-immortal' || pid.endsWith('/book-immortal') || name === '書中仙' || /詩仙/.test(title);
+    if (!isBook) return false;
+    const t = String(topic || '');
+    const f = this.ensure(p);
+    if (!f) return false;
+    const reply = (text) => { p.tell?.(text); return true; };
+
+    // 蓬萊洗脈：需已有靈根。
+    if (/洗脈|蓬萊洗脈/.test(t)) {
+      const root = this.rootOf(p);
+      if (!root) {
+        return reply('書中仙輕搖羽扇：「你尚未覺醒靈根，談何洗脈？先問我『靈根』，於醉仙亭以蓬萊仙氣啟靈，再來洗脈吧。」\n');
+      }
+      const gain = 5 + (Math.max(0, Math.floor(Number(this.world?.pulses) || 0)) % 4);
+      const curPurity = this.purityOf(p);
+      f.root.purity = curPurity + gain;
+      f.rootId = f.root.id;
+      f.linggen = f.root;
+      f.washPulse = { gain, at: this.world?.pulses || 0, clue: '雷鳴大陸・洗靈池' };
+      f.leimingClue = true;
+      return reply(`書中仙引你至醉仙亭後泉，以「蓬萊洗脈」為你滌盪經脈：靈根純度 +${gain}%，如今純度 ${this.purityOf(p)}%。\n  他遙指東南：「他日若得機緣，可往雷鳴大陸・洗靈池再洗靈根。」\n`);
+    }
+
+    // 靈根／啟靈／蓬萊仙氣。
+    if (/靈根|啟靈|蓬萊仙氣/.test(t)) {
+      const existing = this.rootOf(p);
+      if (!existing) {
+        const choice = f.bookRootChoice || undefined;
+        const out = this.testRoot(p, choice, { force: true, purity: 110 });
+        if (!this.rootOf(p)) {
+          // 指定 root 無效時退回隨機，不讓書中仙試煉中斷。
+          this.testRoot(p, undefined, { force: true, purity: 110 });
+        }
+        f.bookTrial = { mode: 'root', correct: 3, total: 3, completedAt: this.world?.pulses || 0 };
+        f.reroll = 1;
+        if (f.root) f.root.purity = 110;
+        return reply(`書中仙在醉仙亭以三闋詩詞相試——你對答如流，詩詞全對，引得滿亭仙氣匯聚！\n  「蓬萊仙氣啟靈」：${out.trim()}\n  靈根純度 +10%（純度 110%），並獲一次免費重選異靈根之機（reroll 1）。\n`);
+      }
+      if (Number(f.reroll) > 0) {
+        const choice = f.bookRootChoice || undefined;
+        f.root = null; f.rootId = null; f.linggen = null;
+        const out = this.testRoot(p, choice, { force: true, purity: 110 });
+        if (!this.rootOf(p)) this.testRoot(p, undefined, { force: true, purity: 110 });
+        f.reroll = 0;
+        f.bookTrial = { mode: 'reroll', correct: 3, total: 3, completedAt: this.world?.pulses || 0 };
+        if (f.root) f.root.purity = 110;
+        return reply(`書中仙笑道：「詩詞全對，既有此緣，便為你免費重選異靈根。」\n  「免費重選異靈根」：${out.trim()}\n  純度維持 110%。\n`);
+      }
+      return reply(`你已覺醒【${existing.name}】（純度 ${this.purityOf(p)}%），無需再啟靈；若想再提純，可 ask 書中仙 about 洗脈（蓬萊洗脈）。\n`);
+    }
+
+    // 詩詞／詩仙／醉仙亭：只回試煉說明與當前靈根／洗脈提示，不搶其他書中仙既有 ask。
+    if (/詩詞|詩仙|醉仙亭/.test(t)) {
+      const root = this.rootOf(p);
+      return reply(`書中仙指著醉仙亭石桌：「此亭以詩詞試靈根，三問全對者，可得蓬萊仙氣啟靈；靈根純度 +10%，並得一次免費重選。」\n  ${root ? `你目前靈根【${root.name}】，純度 ${this.purityOf(p)}%。` : '你尚未測靈根，可 ask 書中仙 about 靈根。'}\n  若欲提純，可 ask 書中仙 about 洗脈；洗脈引導：雷鳴大陸・洗靈池。\n`);
+    }
+
+    return false;
+  },
+
   // ---------- 等級／境界 ----------
   levelOf(p) {
     if (!p) return 0;
@@ -496,7 +672,7 @@ const fanrenDaemon = {
 
   // 人界靈氣稀薄，不足以支撐《驚蟄十二變》完整變身；真靈古羽／精血殘片留在背包，飛昇後解鎖。
   canJingzheTransform(p) {
-    return false;
+    return this.auraOf(p) === 'spirit_rich';
   },
 
   // ---------- 物品小工具 ----------
@@ -582,14 +758,14 @@ const fanrenDaemon = {
     if (!f) return null;
     const r = resolveRootEntry(f.root || f.rootId);
     if (!r) return null;
-    return { id: r.id, name: r.name, rate: r.rate, type: r.type, desc: r.desc };
+    return { id: r.id, name: r.name, rate: r.rate, type: r.type, desc: r.desc, purity: Number.isFinite(Number(f.root?.purity)) ? Number(f.root.purity) : 100 };
   },
 
   rootText(p) {
     const r = this.rootOf(p);
-    if (!r) return '【靈根】尚未測靈根。請前往太南小會坊市・測靈根壇（w-fanren-human/tainan-market），使用 {HIY}linggen test{NC}（可選：wei／zhen／tian／wind／thunder／ice／dark）或直接 linggen test 隨機測出。\n';
+    if (!r) return '【靈根】尚未測靈根。請前往太南小會坊市・測靈根壇（w-fanren-human/tainan-market），使用 {HIY}linggen test{NC}（可選：wei／zhen／tian／wind／thunder／ice／dark）或直接 linggen test 隨機測出；亦可於蓬萊仙島・醉仙亭 ask 書中仙 about 靈根，以蓬萊仙氣啟靈。\n';
     return [
-      `【靈根】${r.name}（${r.type}系）｜吸納靈氣 ${r.rate} 倍（${r.rate}x）`,
+      `【靈根】${r.name}（${r.type}系）｜吸納靈氣 ${r.rate} 倍（${r.rate}x）｜純度 ${this.purityOf(p)}%`,
       `  ${r.desc}`,
       '  靈根已定，不可覆蓋；欲重測須另尋機緣。',
     ].join('\n') + '\n';
@@ -609,7 +785,9 @@ const fanrenDaemon = {
     }
     const force = opts === true || opts?.force === true || opts?.anywhere === true;
     const roomId = p.room?.()?.id || '';
-    if (!force && roomId !== TAINAN_ROOM && !roomId.endsWith('/tainan-market')) {
+    const testAura = this.auraOf(p);
+    const auraAllows = testAura === 'xiuzhen_hybrid' || testAura === 'pili_high_martial';
+    if (!force && roomId !== TAINAN_ROOM && !roomId.endsWith('/tainan-market') && !auraAllows) {
       return `測靈根需前往太南小會坊市・測靈根壇（${TAINAN_ROOM}）；此地感受不到測靈石。\n`;
     }
     let entry = null;
@@ -621,7 +799,8 @@ const fanrenDaemon = {
     } else {
       entry = this.world?.rng?.pick ? this.world.rng.pick(ROOTS) : ROOTS[Math.floor(Math.random() * ROOTS.length)];
     }
-    f.root = { id: entry.id, name: entry.name, rate: entry.rate, type: entry.type, desc: entry.desc };
+    const purity = Math.max(100, Math.min(200, Math.round(Number(opts?.purity) || 100)));
+    f.root = { id: entry.id, name: entry.name, rate: entry.rate, type: entry.type, desc: entry.desc, purity };
     f.rootId = entry.id;
     f.linggen = f.root;
     return `你在測靈根壇將手掌按上測靈石，石中五色光華流轉——測得【${entry.name}】（${entry.type}系），吸納靈氣 ${entry.rate} 倍（${entry.rate}x）！\n  ${entry.desc}\n`;
@@ -633,6 +812,7 @@ const fanrenDaemon = {
 
   // daemon 端 linggen 入口（與 linggen 指令同義，方便直接呼叫／測試）。
   linggen(p, arg, extra) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     if (extra !== undefined && arg !== undefined) arg = `${arg} ${extra}`;
     const raw = String(arg || '').trim();
     if (!raw || /^(show|status|查看|狀態|状态)$/i.test(raw)) return this.rootText(p);
@@ -664,6 +844,7 @@ const fanrenDaemon = {
   },
 
   bottleText(p) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     const f = this.ensure(p);
     const gained = this.syncBottle(p);
     const b = f.bottle;
@@ -680,6 +861,7 @@ const fanrenDaemon = {
   },
 
   bottleDrip(p, years) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     const f = this.ensure(p);
     this.syncBottle(p);
     let y = Number(years);
@@ -742,10 +924,12 @@ const fanrenDaemon = {
     it.moveTo(null);
     const bonus = PILL_EXP[`${FANREN_ZONE}/${r.id}`] || r.exp || 0;
     p.exp = (Number(p.exp) || 0) + bonus;
+    try { this.world?.d?.leveling?.onPill?.(p, r.id); } catch { /* 境界百分比推進為選配 */ }
     return `你服下${r.name}，藥力化開、經脈溫潤——修為 +${bonus}。\n`;
   },
 
   alchemy(p, arg) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     const f = this.ensure(p);
     this.syncBottle(p);
     let raw = String(arg || '').trim();
@@ -798,6 +982,7 @@ const fanrenDaemon = {
 
   // daemon 端 slots 入口；亦接受 slots recall <1|2|3|all>。
   slots(p, arg) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     const raw = String(arg || '').trim();
     const m = raw.match(/^(?:recall|召回|收回|卸下)(?:\s+|$)(.*)$/i);
     if (m) return this.recall(p, m[1] || '');
@@ -810,6 +995,7 @@ const fanrenDaemon = {
   },
 
   deploy(p, arg, extra) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     if (extra !== undefined && arg !== undefined) arg = `${arg} ${extra}`;
     const f = this.ensure(p);
     let raw = String(arg || '').trim();
@@ -923,6 +1109,7 @@ const fanrenDaemon = {
   },
 
   pet(p, arg, extra) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     if (extra !== undefined && arg !== undefined) arg = `${arg} ${extra}`;
     const f = this.ensure(p);
     const raw = String(arg || '').trim();
@@ -1011,6 +1198,7 @@ const fanrenDaemon = {
   },
 
   fabao(p, arg, extra) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     if (extra !== undefined && arg !== undefined) arg = `${arg} ${extra}`;
     const f = this.ensure(p);
     const raw = String(arg || '').trim();
@@ -1088,12 +1276,14 @@ const fanrenDaemon = {
     const st = this.treasureStats(p);
     const lines = [
       '═══ 《凡人修仙傳・人界篇》修仙狀態 ═══',
-      `  等級：${L}｜境界：${fanrenStageOf(L)}（${realm.name}・${realm.id}）｜靈根：${root ? `${root.name}（${root.rate} 倍）` : '尚未測靈根'}`,
+      `  所在界域：${AURAS[this.auraOf(p)]?.name || this.auraOf(p)}（aura=${this.auraOf(p)}）｜修仙系統：${this.canUseSystems(p) ? '開啟' : '關閉（純武俠）'}`,
+      `  等級：${L}｜境界：${fanrenStageOf(L)}（${realm.name}・${realm.id}）｜靈根：${root ? `${root.name}（${root.rate} 倍・純度 ${this.purityOf(p)}%）` : '尚未測靈根'}`,
+      `  武道真元抗性：${this.martialResistance(p)}（丹武中轉 15% 折算）｜混元減傷：${(this.hybridDamageReduction(p) * 100).toFixed(1)}%`,
       `  掌天瓶：綠液 ${f.bottle.liquid}/${BOTTLE_CAP} 滴｜靈草：未催熟 ${this.countItem(p, 'lingcao')}｜百年 ${this.countItem(p, 'lingcao-100')}｜千年 ${this.countItem(p, 'lingcao-1000')}`,
       '  化身槽：' + f.slots.map((s, i) => `第${i + 1}槽 ${s ? `${s.name} ${s.hp}/${s.maxHp}` : '空'}`).join('｜'),
       `  靈獸：出戰 ${f.pets.active || '無'}｜神識海 ${f.pets.sea.length ? f.pets.sea.join('、') : '空'}（${f.pets.sea.length}/2）`,
       `  法寶：本命 ${f.fabao.natal.name}（72 口・溫養 ${f.fabao.natal.temper}/5）｜輪盤 ${f.fabao.wheel.length}/6（${f.fabao.wheel.join('、') || '空'}）｜可御使 ${st.activeLimit} 件`,
-      `  驚蟄十二變：人界靈氣稀薄，無法啟動完整變身（canJingzheTransform=false）；真靈古羽／精血殘片留在背包，飛昇靈界後始可解鎖。`,
+      `  驚蟄十二變：${this.canJingzheTransform(p) ? '靈界靈氣充盈，可啟動完整變身' : '此界靈氣不足以啟動完整變身（canJingzheTransform=false）；真靈古羽／精血殘片留待獨立靈界解鎖'}。`,
       `  飛昇資格：${this.hasAscendQualification(p) ? '已達成（可 ascend export 匯出玉簡）' : '未達成'}｜${this.ascendRequirementsText(p)}`,
     ];
     return lines.join('\n') + '\n';
@@ -1145,14 +1335,18 @@ const fanrenDaemon = {
     const invShort = this.itemShortKeys(p);
     const titles = Array.isArray(p.titles) ? p.titles : [];
     const keptTitle = KEPT_TITLE_PRIORITY.find((t) => titles.includes(t)) || titles[0] || null;
-    const spiritItems = SPIRIT_ITEM_KEYS.filter((k) => invShort.has(k));
+    const legacyMarks = LEGACY_MARKS.filter((m) => invShort.has(m.key)).map((m) => ({ id: m.id, name: m.name, title: m.title, passive: m.passive }));
+    const spiritItems = [...new Set([
+      ...SPIRIT_ITEM_KEYS.filter((k) => invShort.has(k)),
+      ...legacyMarks.flatMap((m) => [m.id, m.key]),
+    ])];
     const owned = f.fabao.owned || [];
     const wheel = f.fabao.wheel || [];
     const natal = f.fabao.natal;
     return {
       level: L,
       realm: { id: realm.id, name: realm.name, stage: fanrenStageOf(L), substage: fanrenStageOf(L).slice(realm.name.length) || fanrenStageOf(L) },
-      linggen: root ? { id: root.id, name: root.name, type: root.type, purity: root.rate, rate: root.rate } : null,
+      linggen: root ? { id: root.id, name: root.name, type: root.type, purity: this.purityOf(p), rate: root.rate } : null,
       bottle: { liquid: f.bottle.liquid, lastPulse: f.bottle.lastPulse, cap: BOTTLE_CAP },
       natalSword: {
         name: natal.name, count: natal.count, temper: natal.temper,
@@ -1168,6 +1362,7 @@ const fanrenDaemon = {
       puppets: f.slots.map((s) => (s ? { unit: s.unit, name: s.name, hp: s.hp, maxHp: s.maxHp } : null)),
       pets: { active: f.pets.active || null, sea: [...f.pets.sea] },
       spiritItems,
+      legacyMarks,
       keptTitle,
       legacyPassive: { ...LEGACY_PASSIVE },
     };
@@ -1212,7 +1407,7 @@ const fanrenDaemon = {
 
   inspectText(payload) {
     if (!payload || typeof payload !== 'object') return '（無 payload）\n';
-    const root = payload.linggen ? `${payload.linggen.name}（${payload.linggen.rate} 倍）` : '未測';
+    const root = payload.linggen ? `${payload.linggen.name}（${payload.linggen.rate} 倍・純度 ${payload.linggen.purity ?? 100}%）` : '未測';
     const wheel = Array.isArray(payload.treasures?.wheel) ? payload.treasures.wheel.join('、') || '空' : '空';
     const sea = Array.isArray(payload.pets?.sea) ? payload.pets.sea.join('、') || '空' : '空';
     return [
@@ -1224,6 +1419,7 @@ const fanrenDaemon = {
       `  傀儡：${(payload.puppets || []).map((x, i) => `第${i + 1}槽 ${x ? `${x.name} ${x.hp}/${x.maxHp}` : '空'}`).join('｜')}`,
       `  靈獸：出戰 ${payload.pets?.active || '無'}｜神識海 ${sea}`,
       `  靈物：${(payload.spiritItems || []).join('、') || '無'}｜保留稱號：${payload.keptTitle || '無'}`,
+      `  丹武印記：${(payload.legacyMarks || []).map((m) => `${m.name}（${m.passive}）`).join('、') || '無'}`,
       `  下界武道真意：${payload.legacyPassive?.name || '下界武道真意'}（${payload.legacyPassive?.effect || '初入靈界神識／體魄 +5%'}）`,
     ].join('\n') + '\n';
   },
@@ -1273,3 +1469,8 @@ export default fanrenDaemon;
 // 方便測試／其他模組直接呼叫 HMAC 匯出與驗證；正式流程仍建議經 w.d.fanren。
 export const exportJade = (p, secret = ASCEND_SECRET) => fanrenDaemon.exportJade(p, secret);
 export const verifyJade = (json, secret = ASCEND_SECRET) => fanrenDaemon.verifyJade(json, secret);
+export const martialResistance = (p) => fanrenDaemon.martialResistance(p);
+export const hybridDamageReduction = (p) => fanrenDaemon.hybridDamageReduction(p);
+export const isBixieTarget = (t) => fanrenDaemon.isBixieTarget(t);
+export const bixieMultiplier = (a, t) => fanrenDaemon.bixieMultiplier(a, t);
+export const bixieBonus = (a, t) => fanrenDaemon.bixieBonus(a, t);

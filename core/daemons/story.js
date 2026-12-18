@@ -170,6 +170,8 @@ export default {
 
   // 問 NPC：開始劇情、或推進 ask 類型的步驟
   onAsk(p, npc, topic) {
+    // v99：修真橋接的動態問答（書中仙／凡人橋接）優先；不存在時完全不影響既有 story。
+    if (this.world.d.fanren?.onAsk?.(p, npc, topic)) return true;
     this.ensure(p);
     // 韋小寶履歷面板：只有履歷類關鍵字才進 weilu，不搶四十二章經／七美／教訓鄭克塽等既有劇情 ask。
     if (npc?.protoId === 'w-xiake/wei-xiaobao' && /履歷|履歷面板|職務|十組織|官職/.test(String(topic || ''))) {
@@ -271,6 +273,8 @@ export default {
     if (st.step >= line.steps.length) {
       delete p.quests.lines[line.id];
       p.quests.linesDone.push(line.id);
+      // v99：完成人界大主線時給百分比境界推進（w-fanren-xutian／yuanci／hulaoguai；未啟用 p.level 的玩家不受影響）。
+      w.d.leveling?.onStoryComplete?.(p, line.id);
       const ids = new Set(line.steps.filter((x) => ['give', 'collect'].includes(x.goal.type)).map((x) => x.goal.item));
       w.d.items?.recallQuestItems(p, ids);
       if (line.finale) p.tell(`\n{HIW}${line.finale}{NOR}\n`);

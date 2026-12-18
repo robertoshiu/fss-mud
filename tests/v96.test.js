@@ -16,6 +16,8 @@ async function setup() {
   const p = c.player;
   const D = w.d.fanren;
   D.ensure(p);
+  // v98 aura：純武俠諸界關閉修仙系統；v96 的修仙系統測試改在凡人修仙・人界篇（tainan-market）進行。
+  goto(w, p, 'w-fanren-human/tainan-market');
   return { w, c, p, D };
 }
 
