@@ -83111,8 +83111,9 @@ __exports.default = {
 };
 __defs["core/content/help.js"] = function (__exports, __require) {
 // 說明文件。help 〈主題〉。
+const { XIUXIAN_TOPICS } = __require("core/daemons/guide.js");
 
-__exports.default = {
+const _help = {
   index: `{HIC}◎ 星團群俠錄・說明目錄 ◎{NOR}
   help newbie    新手導覽（先看這個）
   help world     世界觀：究加太陽星團
@@ -83531,7 +83532,2216 @@ features（功能／系統總覽）列出依你實力已解鎖／未解鎖的系
 `,
 };
 
+const HELP = {
+  ..._help,
+  ...XIUXIAN_TOPICS,
+  spirit: XIUXIAN_TOPICS.pet,
+  realm: _help.realm + '\n\n' + XIUXIAN_TOPICS.realm,
+  index: _help.index + '  help xiuxian   修仙新功能總覽：靈根／掌天瓶／法寶／3 槽化身／靈獸神識海／aura／realm／ascend（guide xiuxian 亦可）\n',
+};
+__exports.default = HELP;
 
+
+};
+__defs["core/daemons/guide.js"] = function (__exports, __require) {
+// GUIDE_D：新手引導。重要時機第一次發生時跳出一句提示（每種只出現一次，set hints off 可關），
+// 以及 next 指令的「下一步做什麼」建議。
+
+const { REALMS } = __require("core/realms.js");
+const { MAIN } = __require("core/content/quests.js");
+const { AREAS } = __require("core/content/atlas.js");
+
+const HINTS = {
+  firstFight: '戰鬥開始了。打不過就 flee 逃跑，對方蓄力時用 defend 防禦；學了門派武功後可以用 perform 放絕招。網頁版下方會換成戰鬥按鈕。',
+  lowHp: '你的氣血不多了！可以 flee 逃跑、exert recover 用內力療傷、或 eat salve 吃金創藥。到旅店、神殿或異界入口 rest 可以一次補滿（travel 旅店）。設定 set wimpy 30，血量低於三成時會自動逃跑。',
+  firstKill: '打倒怪物了！用 loot 拿走屍體上的東西（set autoloot on 會自動拿）。名字有顏色的裝備帶有特殊屬性：綠色精良、藍色稀有、金色傳說。',
+  hungry: '肚子餓或口渴時會一直掉血。用 eat 吃東西、drink 喝水；溪邊、湖邊、渡口可以 fill 把水袋裝滿。不知道去哪補給就輸入 supply，或 travel 旅店（休息一次會吃飽喝足）。',
+  pot: '你累積了一些潛能，可以拿來學武功了：到星墜村的練武場 learn trainer sword 10（基本劍法學 10 次）。武功越高，打怪越輕鬆。',
+  breakthrough: '你的經驗已經夠突破到「練氣」境界了！先 dazuo 打坐把內力上限練到 100，再輸入 breakthrough。境界越高，氣血越多，也能穿更好的裝備。',
+  family: '拜師之後，用 skills 〈師父〉 看他能教什麼，learn 學門派武功，再用 enable 激發（例如 enable sword starlight-sword）才會生效。',
+  capital: '這裡是格利斯王都。不知道路的話，輸入 travel 看地標清單，travel 〈地標〉 會自動帶你過去。',
+  gear: '你拿到了一件帶特殊屬性的裝備！look 它可以看詳細數值。到兵器鋪或防具鋪可以用 enhance 強化。',
+  heavy: '你的背包快裝不下了。賣掉用不到的東西（當鋪 sell），或到錢莊用 store 寄存。',
+  gate: '萬界星門通往九個異界，每個都有自己的劇情線。輸入 portal 看清單（含建議等級），stories 看劇情進度。大廳的帳房艾洛是錢莊分號，也收懸賞委託。',
+  features: '【系統總覽】原版復刻系統已陸續開放：押鏢、式神、六扇門緝捕、開鎖、兵器譜、MH 改裝、Fatima 共鳴、KOK 二轉／附魔／陣法、左右互搏／經脈等。輸入 features（或 功能／系統總覽）看依你實力已解鎖／未解鎖的入口與 travel 地點；help guide 看攻略總覽。',
+  duel: '檢定戰／公證決鬥：對有 spar 的人物可用 duel（或 fight）切磋；劇情 duel 採壓制功力，打掉對方半數氣血即過關，不必擊殺真身；survive 則撐過指定回合。',
+  sectContrib: '師門貢獻可用於兌換：本派秘笈 12、信物 8、彗星碎晶 6、專屬稱號 30；二階掌門需師門貢獻 20、經驗 5000。輸入 contribute 看用途與兌換，ask 師父 about 任務 接師門任務。',
+  forge: '裝備強化：到王都鐵匠鋪、防具鋪或各異界鑄兵師，輸入 enhance 〈裝備〉，最多 +10；+4 以上需彗星碎晶。',
+  escort: '押鏢：到福威鏢局（travel 福威鏢局）輸入 escort 接鏢，三條路線各有劫鏢波次；完成可領賞，冷卻 1200 pulses。',
+  hubo: '左右互搏：到百花谷（travel 百花谷）找周伯通 ask 周伯通 about 左右互搏，再用 hubo 學習；學會後有 18% 追擊。',
+  meridian: '奇經八脈：輸入 meridian 看八脈進度，chongxue 用潛能與星團幣打通，增加五維／內力上限。',
+  shikigami: '式神：到平安京（travel 平安京）用 seal／收服 收服式神（最多 3 隻），shikigami 查看與召喚；參戰式神有強攻／護盾／治療／咒縛。',
+  track: '六扇門緝捕：到天朝京城六扇門衙門（travel 六扇門衙門）輸入 track 接海捕文書，依 3 條線索追查江洋大盜，回報領賞。',
+  treasure: '開鎖：到遺跡、沉沒王宮、鎖妖塔等地的寶箱，用 search 搜尋、disarm 拆陷阱、picklock 開鎖；盜賊與工具可加成。',
+  jobtree: 'KOK 二轉職業樹：Lv120+ 到坦格拉美亞紅石城（travel 紅石城）輸入 jobtree 選二轉職業（4 基礎→12 進階）並取得被動。',
+  enchant: '武器附魔：KOK 紅石城輸入 enchant，可附火／冰／雷／聖光（1200 星團幣＋碎晶）。',
+  refit: 'MH 改裝：在機庫搭乘 MH 後輸入 refit／tuneup，引擎、裝甲、光劍各 3 階，永久保留。',
+  formation: '陣法合招：組隊後輸入 formation，可佈天罡伏神陣（2–3 人）或三先天合招，對 Boss 有加成。',
+  resonance: 'Fatima 同步共鳴：搭 MH、法提瑪在身邊、同步率 ≥90%、能量 ≥30 時輸入 resonance（或 resonance guard 代償防禦）。',
+  ranking: '百曉生兵器譜：輸入 ranking（兵器譜／實力榜）看線上玩家＋168 模擬玩家的實力排名；前十有稱號。',
+  gulong: '古龍線：到風雲城（travel 風雲閣／天機閣）找天機老人、李尋歡、陸小鳳、西門吹雪、葉孤城、上官金虹、荊無命、花滿樓、阿飛、孫小紅；主線「王圖一夢」可從天機老人開始。',
+  poem: '詩號：look 或 look 〈人物〉 會顯示人物的詩號（天機老人、李尋歡、陸小鳳、西門吹雪、葉孤城等）；poems 系統已實作，人物介紹與詩號一併收錄。',
+  mine: '開採／採集 mine／gather：規劃中／尚未開放；目前鍛造強化可用 enhance（王都鐵匠鋪、防具鋪或各異界鑄兵師）。',
+  planned: '以下系統規劃中／尚未開放：科舉 exam、煉丹 alchemy、入魔／開光、祈禱 pray、建城 build、晉升 promote、化身 avatar、雅藝 play、正邪值等；features 會標示「規劃中」，目前請先體驗已解鎖系統。',
+  exam: '科舉 exam：規劃中／尚未開放。目前可先看 features 的已解鎖系統。',
+  alchemy: '煉丹 alchemy：規劃中／尚未開放。目前可先看 features 的已解鎖系統。',
+  kaiguang: '開光 kaiguang：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
+  demonize: '入魔 demonize：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
+  pray: '祈禱 pray：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
+  build: '建城 build：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
+  promote: '晉升 promote：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
+  avatar: '化身 avatar：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
+  play: '雅藝 play：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
+  arts: '雅藝／琴棋書畫：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
+  alignment: '正邪值：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
+};
+
+// v83：原版復刻系統總覽（依玩家 power 解鎖；planned 者誠實標示未開放）
+const FEATURES = [
+  { id: 'poem', name: '詩號 poem', min: 1, travel: '風雲閣', where: '各地人物（look 人物）', command: 'look 〈人物〉', desc: '人物詩號收錄於 poems.js；look 或 look 人物可看到角色詩號與介紹。' },
+  { id: 'duel', name: '檢定戰與公證決鬥', min: 10, travel: '探花詩台', where: '各地 spar 人物（探花詩台、萬梅山莊等）', command: 'duel 〈對手〉（或 fight）', desc: '和 spar 人物切磋檢定；劇情 duel 壓制功力後打掉半數氣血即可過關，非擊殺真身。' },
+  { id: 'sect', name: '師門與師門貢獻', min: 20, travel: '王都', where: '王都練武場／各異界師門', command: 'bai 〈師父〉；contribute；ask 師父 about 任務', desc: '拜師學藝、師門任務、師門貢獻兌換秘笈／信物／碎晶／稱號，二階掌門需貢獻 20＋經驗 5000。' },
+  { id: 'forge', name: '裝備強化 enhance', min: 20, travel: '王都', where: '王都鐵匠鋪／防具鋪、各異界鑄兵師', command: 'enhance 〈裝備〉', desc: '最多 +10；武器每級傷害 +6%，防具每級護甲 +1；+4 以上需彗星碎晶。' },
+  { id: 'meridian', name: '奇經八脈 meridian', min: 30, travel: '王都', where: '隨處可輸入（建議先有內力基礎）', command: 'meridian；chongxue 〈脈〉', desc: '八脈逐步打通，增加五維與內力上限，永久保留。' },
+  { id: 'escort', name: '押鏢 escort', min: 40, travel: '福威鏢局', where: '福威鏢局・揚州分號', command: 'escort（接鏢／查看／回報）', desc: '襄陽／蘇州／京師三路線，劫鏢波次；完成有賞，冷卻 1200 pulses。' },
+  { id: 'hubo', name: '左右互搏 hubo', min: 45, travel: '百花谷', where: '俠客古道・百花谷', command: 'hubo；ask 周伯通 about 左右互搏', desc: '向周伯通學習；學成後 18% 機率追擊，每次攻擊多補一刀。' },
+  { id: 'shikigami', name: '式神 shikigami', min: 60, travel: '平安京', where: '異想世界・平安京一帶', command: 'seal／收服；shikigami', desc: '收服最多 3 隻式神、召喚 1 隻參戰（強攻／護盾／治療／咒縛）。' },
+  { id: 'track', name: '六扇門緝捕 track', min: 90, travel: '六扇門衙門', where: '東方故事・六扇門衙門', command: 'track；track status／track go／track report', desc: '接海捕文書→3 條線索→江洋大盜→回報領賞；完成冷卻 1200 pulses。' },
+  { id: 'treasure', name: '開鎖 search／picklock', min: 100, travel: '星核之間', where: '遺跡、沉沒王宮、鎖妖塔等寶箱', command: 'search；disarm；picklock', desc: '六個一次性寶箱，普通鎖／機關鎖／陷阱箱；盜賊與工具加成，失敗會受傷。' },
+  { id: 'jobtree', name: 'KOK 二轉職業樹', min: 120, travel: '紅石城', where: '坦格拉美亞・紅石城', command: 'jobtree', desc: '4 基礎→12 進階職業，選職後取得二轉被動；限 w-kok 進行。' },
+  { id: 'enchant', name: '武器附魔 enchant', min: 120, travel: '紅石城', where: '坦格拉美亞・紅石城', command: 'enchant 〈屬性〉', desc: '火／冰／雷／聖光四種元素附魔，1200 星團幣＋碎晶。' },
+  { id: 'refit', name: 'MH 改裝 refit', min: 150, travel: '機庫', where: '王都騎士團機庫／各機庫', command: 'refit（engine／armor／sword）', desc: '引擎／裝甲／光劍各 3 階，花費星團幣與彗星碎晶／核晶，永久保留。' },
+  { id: 'formation', name: '陣法合招 formation', min: 170, travel: '王都', where: '組隊後隨處可用', command: 'formation', desc: '天罡伏神陣／三先天合招（2–3 人），減傷、定時合招、對 Boss 加成。' },
+  { id: 'resonance', name: 'Fatima 同步共鳴 resonance', min: 180, travel: '機庫', where: '機庫（搭 MH、法提瑪在身邊）', command: 'resonance；resonance guard', desc: '同步率 ≥90%、能量 ≥30：攻擊共鳴必中增傷，或代償防禦擋致命傷。' },
+  { id: 'gulong', name: '古龍線人物與紫禁之巔', min: 250, travel: '天機閣', where: '風雲城・天機閣／風雲閣／萬梅山莊', command: 'ask 天機老人 about 紫禁之巔；stories', desc: '天機老人、李尋歡、陸小鳳、西門吹雪、葉孤城、上官金虹、荊無命、花滿樓、阿飛、孫小紅。' },
+  { id: 'ranking', name: '百曉生兵器譜 ranking', min: 250, travel: '風雲閣', where: '風雲城・風雲閣（隨處可查）', command: 'ranking（兵器譜／實力榜）', desc: '線上玩家＋168 模擬玩家實力排行；前十名取得兵器譜稱號。' },
+];
+const PLANNED_FEATURES = [
+  { id: 'exam', name: '科舉 exam' }, { id: 'alchemy', name: '煉丹 alchemy' },
+  { id: 'kaiguang', name: '開光 kaiguang' }, { id: 'demonize', name: '入魔 demonize' },
+  { id: 'pray', name: '祈禱 pray' }, { id: 'build', name: '建城 build' },
+  { id: 'promote', name: '晉升 promote' }, { id: 'avatar', name: '化身 avatar' },
+  { id: 'play', name: '雅藝 play' }, { id: 'alignment', name: '正邪值 alignment' },
+  { id: 'arts', name: '雅藝／琴棋書畫 arts' }, { id: 'mine', name: '開採／採集 mine／gather' },
+];
+
+const FEATURE_RULES = [
+  ['features', () => true],
+  ['duel', ({ power, hasSpar, hasDuelGoal }) => power >= 10 || hasSpar || hasDuelGoal],
+  ['forge', ({ power }) => power >= 20],
+  ['sectContrib', ({ power, contrib, hasSect }) => contrib >= 12 || (power >= 20 && hasSect)],
+  ['meridian', ({ power }) => power >= 30],
+  ['escort', ({ power }) => power >= 40],
+  ['hubo', ({ power, room }) => power >= 45 || room?.id === 'w-xiake/peach-cave'],
+  ['shikigami', ({ power }) => power >= 60],
+  ['track', ({ power }) => power >= 90],
+  ['treasure', ({ power }) => power >= 100],
+  ['jobtree', ({ power }) => power >= 120],
+  ['enchant', ({ power }) => power >= 120],
+  ['refit', ({ power, hasMech }) => power >= 150 || hasMech],
+  ['formation', ({ power }) => power >= 170],
+  ['resonance', ({ power, hasFatima }) => power >= 180 || (hasFatima && power >= 60)],
+  ['ranking', ({ power }) => power >= 250],
+  ['gulong', ({ power }) => power >= 250],
+  ['poem', ({ hasPoem }) => hasPoem],
+];
+
+const XIUXIAN_TOPICS = {
+  xiuxian: "【凡人修仙・人界篇 新功能總覽】\n本總覽：guide xiuxian（help xiuxian 同文）｜各主題：guide linggen、guide bottle、guide fabao、guide deploy、guide pet／spirit、guide aura、guide realm、guide ascend。\n本傳修仙分三級靈氣：純武俠（mortal_wuxia）、丹武中轉／高武先天（xiuzhen_hybrid／pili_high_martial）、凡人人界（mortal_thin）。純武俠諸界關閉修仙系統；想修仙請往 w-xiuzhen（金庸修真錄）、w-pili（苦境武林）或 portal fanren 的凡人人界。\n入門六步：1) 測靈根：linggen（凡人人界太南小會測靈根壇）或 ask 書中仙 about 靈根（w-xiuzhen 蓬萊醉仙亭，詩詞全對 +10% 純度）／ask 書中仙 about 洗脈（+5%～8%）。2) 掌天瓶：bottle、bottle drip <靈草>、alchemy、alchemy use <丹>。3) 法寶：fabao、fabao temper、fabao equip [1-6] <法寶>、fabao auto <on|off|順序>。4) 化身：deploy、deploy <1-3> <單位>、deploy recall、avatar mode <攻伐|替劫>。5) 靈獸：pet summon <靈獸>、spirit bind <1|2> <殘靈>、spirit unbind <1|2|all>。6) 境界與飛昇：realm、realm aura、breakthrough、ascend check／export／verify。\n首次提示：踏入凡人人界或醉仙亭會提示測靈根與掌天瓶；成功 deploy／fabao equip／spirit bind 會有一次提示；輸入 guide <主題> 或 help <主題> 可隨時重看（xiuxian、linggen、bottle、fabao、deploy、pet、aura、realm、ascend）。\n數值核心：L459 結丹、L666 元嬰、L987 化神；越級單挑高出 10 級以上可跳級（傷害占比須 ≥30%，單次最多 60 級；同具名每境界只 1 次）；大境界瓶頸鎖頂（458／665／986／1110），溢出轉破境底蘊。",
+  linggen: "【靈根玩法】\n取得：凡人太南小會坊市（tainan-market）輸入 linggen test [root]；或至 w-xiuzhen/penglai 醉仙亭 ask 書中仙 about 靈根（詩詞全對，免跑太南小會，純度 110%、附 1 次免費重選）；已有靈根者可 ask 書中仙 about 洗脈（純度 +5%～8%，得雷鳴大陸・洗靈池線索）。\n查詢：linggen／linggen list；重選：再向書中仙 ask 靈根（免費 reroll）。\n靈根：偽靈根 0.65x（五行零排斥）、真靈根 1.1x、天靈根 2.0x、風靈根 1.6x、雷靈根 1.7x、冰靈根 1.6x、暗靈根 1.6x。純度影響成長；純武俠諸界不可測靈根（請往 w-xiuzhen、w-pili、w-fanren-human）。",
+  bottle: "【掌天瓶與煉丹】\nbottle 看綠液（每 240 pulses 約 1 分鐘凝聚 1 滴，上限 120）；bottle collect 立即結算。\nbottle drip 100／bottle drip 1000：消耗 1 滴綠液＋1 株未催熟靈草，催熟為百年／千年靈草；bottle drip 靈草（或 bottle drip 千年）會自動選背包未催熟靈草，默認百年。\nalchemy 列丹方與材料；alchemy <丹名> 煉製：zhuji-dan 築基丹（百年靈草1＋綠液1）、jiangchen-dan 降塵丹（千年靈草1＋綠液1）、butian-dan 補天丹（千年靈草2＋綠液2）。alchemy use <丹名> 或 eat <丹名> 服用；結金丹／降塵丹／化神丹另推進當前境界 15%–25%（受瓶頸鎖頂）。\n材料：tainan-market／baicao-garden／w-xiuzhen 百藥園；靈草可於凡人人界與金庸修真錄採集或商店購買；掌天瓶在凡人人界與 w-xiuzhen／w-pili 可用。",
+  fabao: "【法寶輪盤與本命青竹蜂雲劍】\nfabao 看本命、溫養、6 格輪盤與 autoOrder；本命青竹蜂雲劍 72 口（溫養 0–5，不掉落；溫養 3 解鎖大庚劍陣、5 解鎖辟邪神雷；對魔修與五子同心魔 +40%）。\nfabao temper 溫養一級。fabao equip [1-6] <法寶>：指定槽位放入／替換（不重複同一法寶）；fabao equip <法寶> 自動找空槽；fabao unequip <法寶> 卸下。可祭法寶：虛天鼎、風雷翅、元磁神山、乾藍冰焰、山河珠、平天尺。取得地點：虛天殿寶光閣（虛天鼎）、外星海風希洞府（風雷翅）、元磁山秘殿（元磁神山）、小極宮寒驪大殿／虛天殿（乾藍冰焰）、大晉／墜魔谷（山河珠、平天尺）；未持有時 fabao equip 會提示可取得地點與 guide fabao。\nfabao auto on|off；fabao auto 虛天鼎,風雷翅 或 fabao auto 1,2,3 設定順序（不存在者略過）。\n依境界同時御使：結丹 1／元嬰 2／化神 3 件；每回合享 1 次「神識御寶」免費副動作。法寶不佔手腳兵器槽。辟邪神雷對苦境棄天帝本體（L900）與異度魔界 +40% 破魔。純武俠諸界（w-xiake 等）輪盤封印；請往 w-xiuzhen、w-pili 或凡人人界。",
+  deploy: "【化身與傀儡 3 槽】\ndeploy 看可部署清單；deploy <1|2|3> <單位>（或 deploy <單位> <槽位>）部署；deploy recall <1|2|3|all>（或 slots recall）收回；slots 看三槽獨立 HP。\n可部署：天煞魔屍（HP 6000）、五子同心魔（HP 5200，單一獨立實體只佔 1 槽）、大衍古傀（HP 4200）、銀罡傀儡（HP 7000）。\n嚴格唯一槽位：同一單位不可佔兩槽；重複時回【槽位衝突】。avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）切換模式，預設攻伐；avatar 無參顯示 3 槽與模式。純武俠界不可部署；請往 w-xiuzhen、w-pili、w-fanren-human。神識海寄宿「大衍神君神念碎片」可使三槽傀儡攻防 +15%。",
+  pet: "【靈獸與神識海】\n出戰（限 1）：pet summon <靈獸> 或 pet <靈獸>／pet active <靈獸>；可選 噬金蟲群、啼魂獸、豹麟獸；pet none 卸下。\n神識海（最多 2，純被動、不受傷害，不佔場上實體）：spirit bind <1|2> <殘靈> 設定第 1／2 位；spirit unbind <1|2|all>；spirit 查看。可選 養魂木殘靈、青竹劍靈雛形、辛如音陣道靈印、曲魂神識印記、大衍神君神念碎片、玄骨殘魂、銀月（玲瓏妖妃分魂）；各有被動加成。pet sea <名> 與 spirit bind 共用同一份神識海；出戰寵不可放入神識海，第 3 位會被拒。純武俠諸界封印。",
+  aura: "【三級靈氣與跨界權限】\nmortal_wuxia 純武俠（w-xiake、w-jianghu、w-fengyun、w-eastern、w-dream、w-kok、w-lost）：關閉修仙系統，只留武學招式／內功／兵器；法寶輪盤、3 槽化身、靈根、掌天瓶暫封印。\nxiuzhen_hybrid 丹武中轉（w-xiuzhen 金庸修真錄；星團等）：武學與修仙全面互通；w-xiuzhen 內既有內功總修為 ×15% 折算「武道真元抗性」，受擊減傷最多 35%；可 ask 書中仙 about 靈根／洗脈（醉仙亭）。\npili_high_martial 苦境高武先天（w-pili）：武學、三教先天神通與修仙法寶、3 槽化身全面互通；不強塞凡人 19 派；辟邪神雷對棄天帝本體（L900）／異度魔界 +40%。\nmortal_thin 凡人人界（w-fanren-human）：完整修仙（19 派、掌天瓶、三大主線、化神飛昇）；完整《驚蟄十二變》須飛昇靈界（spirit_rich）方能啟用；真靈古羽／精血殘片留背包。\nspirit_rich 靈界淨土（獨立續作）：全開，含完整驚蟄十二變。\n指令：realm aura 顯示目前 aura 與權限；跨界時會出現【靈氣界】橫幅；純武俠被阻時會提示前往「金庸修真錄」「苦境武林」或「凡人人界」。w-xiuzhen=xiuzhen_hybrid、w-pili=pili_high_martial、w-fanren-human=mortal_thin。",
+  realm: "【境界、越級跳級與瓶頸鎖頂】\nrealm（或 境界）顯示目前等級、境界（結丹 L459／元嬰 L666／化神 L987）、當前 cap、next、breakthroughBonus、leapfrogClaimed 摘要與破境提示；realm aura 顯示目前靈氣界與權限。\n大境界 cap：煉氣～築基 458→459；結丹 665→666；元嬰 986→987；化神 1110→1111（靈界煉虛）；煉虛 1368→1369；合體 1687→1688；大乘 4599→4600。\n越級跳級：擊殺高出自身 ≥10 級之敵人，傷害占比 k≥30%，ΔL=min(floor((Lm-Lp)/2×k),60)；單挑 k=1；組隊／NPC 助戰 k=自身傷害占比；<30% 不跳。同一具名對手在每個大境界只觸發 1 次（leapfrogClaimed[境界]）。\n瓶頸鎖頂：目標等級不得跨大境界；觸及 cap 強制鎖在該境界大圓滿，overflow 轉 breakthroughBonus=min(35, +overflow×2)；達 cap 後請輸入 breakthrough，備齊丹藥（結金丹／降塵丹／化神丹）或完成試煉。\n破境：breakthrough 成功率受根骨、福緣、breakthroughBonus（≤+35%）影響；成功破入新大境界贈 +5 級靈氣灌體緩衝（例 666→671，受 cap 保護）。\n百分比推進：主線 w-fanren-xutian +20%、w-fanren-yuanci +25%、w-fanren-hulaoguai +30%；丹藥 結金丹 15%／降塵丹 20%／化神丹、補天丹 25%（受 cap 鎖頂）。\n小幅越級：擊殺高 3–9 級敵人經驗 ×1.5（3 級）～×2.5（9 級）；高出 10 級以上改觸發跳級（經驗倍率回 1，由頓悟跳級取代）。首次達 L450 或首次跳級會提示 realm；輸入 guide realm 可重看。",
+  ascend: "【飛昇玉簡】\n資格：等級 ≥ L987（化神初期）且完成《小極宮空間裂隙》（w-fanren-jixiao）；ascend check（或 ascend status）列出等級、主線、靈根、資格與缺項；未達時 ascend export 會顯示【飛昇資格未滿】。\nascend export：成功只輸出純 JSON 玉簡（format fss-fanren-ascend-jade）；payload 白名單：level、realm、linggen、bottle、natalSword、treasures、puppets、pets、spiritItems、keptTitle（一等鹿鼎公／星宮客卿優先）、legacyPassive 下界武道真意、legacyMarks（武道金丹→抗魔 +3%、佛道舍利→抗心魔 +3%）；武俠招式／裝備／銀兩僅以 filtered 計數、不進 payload。\nascend verify <json>（或 ascend verify last）驗 HMAC-SHA256，回 OK／FAIL；ascend inspect <json> 查看內容；竄改即 FAIL。\n取得條件：完成 w-fanren-hulaoguai→w-fanren-jixiao，於小極宮空間裂隙（feisheng-rift）取得飛昇玉簡；飛昇後獨立靈界保留化神等級 L987–L1110，武俠資產轉永久被動「下界武道真意（初入靈界神識／體魄 +5%）」並保留 1 個代表稱號。\n驚蟄十二變：人界無法啟動完整變身；輸入 jingzhe（或 驚蟄十二變）會提示【靈氣不足】，真靈古羽／精血殘片安全保存，飛昇靈界（spirit_rich）後解鎖。",
+};
+
+Object.assign(HINTS, {
+  xiuxian_linggen: "你感應到天地靈氣！可於太南小會測靈壇，或赴東海蓬萊仙島向書中仙應詩啟靈，覺醒五行或異靈根。",
+  xiuxian_bottle: "掌天瓶每逢子時凝聚綠液，輸入 bottle drip <靈草> 可將靈草催熟至百年／千年，再輸入 alchemy 開爐煉丹。",
+  xiuxian_fabao: "修仙法寶不佔手腳兵器槽！請輸入 fabao equip 放入 6 格輪盤，戰鬥中每回合享有免費神識御寶副動作；達結丹／元嬰／化神可同時御使 1／2／3 件法寶。",
+  xiuxian_deploy: "身外化身與傀儡共用 3 個獨立實體槽（嚴禁重複部署相同單位，五子同心魔為單一實體佔 1 槽）；輸入 deploy 1 天煞魔屍 即可於戰鬥中自動協戰。",
+  xiuxian_pet: "神識海可常駐寄宿 2 位輔助殘靈／器靈（純被動、不受傷害），輸入 spirit bind 1 養魂木殘靈 立即生效。",
+  xiuxian_realm: "越級單挑擊殺高出 10 級以上強敵，將依等級差距平均數直接跳級！觸及境界鎖頂（458／665／986）時，輸入 realm 查看破境任務與丹藥需求。",
+  xiuxian_ascend: "你已具備偷渡靈界資格！輸入 ascend check 確認所有可攜帶的修真資產，並輸入 ascend export 產出飛昇玉簡供獨立靈界續作匯入。",
+});
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+  },
+  hints: HINTS,
+  HINTS,
+  featureData: FEATURES,
+  plannedFeatures: PLANNED_FEATURES,
+
+  hint(p, key) {
+    if (!p?.isPlayer || p.settings?.hints === false) return;
+    p.hintsSeen ||= [];
+    if (p.hintsSeen.includes(key) || !HINTS[key]) return;
+    p.hintsSeen.push(key);
+    p.tell(`{HIG}【提示】${HINTS[key]}{NOR}\n`);
+  },
+
+  // next 指令（v83）：固定三項——① 主線下一步 ② 最適合等級的未解支線 ③ 下一個可解鎖／未體驗的原版復刻系統
+  next(p) {
+    const w = this.world;
+    const power = w.d.skills.power(p);
+    if (p.ghost) return ['沿著虛數迴廊往北走，到「復生之門」輸入 out 就能復活。'];
+    const tips = [];
+    const q = MAIN[p.quests.main.step];
+    if (q) tips.push(`① 主線下一步「${q.title}」：${q.desc}（travel quest 自動前往）`);
+    else {
+      const story = w.d.story?.active(p)[0];
+      if (story) {
+        const [line, st] = story;
+        tips.push(`① 主線／劇情下一步「${line.title}」：${line.steps[st.step]?.desc || ''}`);
+      } else tips.push('① 主線下一步：主線已走完，可挑戰星辰試煉塔或完成各地劇情（stories）。');
+    }
+    const line = this.bestSideStory(p, power);
+    if (line) {
+      const key = w.d.nav?.worlds?.().find((x) => x.zone === line.zone)?.key;
+      const here = p.room()?.zone;
+      const roomId = line.giver ? w.d.nav?.spawnRoomOf?.(line.giver) : null;
+      const room = roomId ? w.room(roomId) : null;
+      const portal = key && here !== line.zone ? `先 portal ${key}，再` : '';
+      tips.push(`② 推薦支線《${line.title}》（${w.d.story?.levelsOf?.(line) || line.levels || '?'}）：${w.d.story?.startHint?.(line) || ''}${portal ? `；${portal}` : ''}${room ? ` travel ${room.name}` : ''}`);
+    } else {
+      const spot = this.trainingSpot(p, power);
+      tips.push(`② ${spot || '目前沒有符合等級的未接支線，先練功或輸入 stories 查看劇情。'}`);
+    }
+    const feat = this.nextFeature(p, power);
+    if (feat) tips.push(`③ 原版復刻系統：${feat.name}（${feat.unlocked ? '已解鎖' : `Lv${feat.min}+ 解鎖`}）— ${feat.command}${feat.travel ? `；travel ${feat.travel}` : ''}。輸入 features 看全部。`);
+    else tips.push('③ 原版復刻系統：全部已看過，輸入 features 複習。');
+    return tips.slice(0, 3);
+  },
+
+  // 依等級／進度挑最適合的未解支線：min 門檻先過濾，再取等級區間最接近者。
+  bestSideStory(p, power) {
+    const w = this.world;
+    const list = w.d.story?.available?.(p, true) || [];
+    const done = new Set(p.quests.linesDone || []);
+    const active = new Set(Object.keys(p.quests.lines || {}));
+    const cand = list.filter(({ line, locked }) => !locked && line && !done.has(line.id) && !active.has(line.id)
+      && power >= (Number(line.min) || 0) - 5);
+    if (!cand.length) return null;
+    const score = ({ line }) => {
+      const nums = (String(line.levels || '').match(/\d+/g) || []).map(Number);
+      const lo = Number(line.min) || nums[0] || 0;
+      const hi = nums.length ? nums[nums.length - 1] : lo + 20;
+      const target = power < lo ? lo : power > hi ? hi : power;
+      return Math.abs(target - power) + (power < lo ? 30 : 0) + Math.abs(lo - power) * 0.15;
+    };
+    return cand.sort((a, b) => score(a) - score(b) || (Number(a.line.min) || 0) - (Number(b.line.min) || 0))[0].line;
+  },
+
+  // 下一個可解鎖／尚未體驗的原版復刻系統
+  nextFeature(p, power = null) {
+    const pw = power == null ? this.world.d.skills.power(p) : power;
+    const list = this.featureList(p).filter((f) => f.implemented);
+    // 優先推薦「剛解鎖、最接近目前實力」的系統（Lv60→式神、Lv100→開鎖、Lv150→改裝、Lv250→古龍）
+    const unlocked = list.filter((f) => f.unlocked).sort((a, b) => b.min - a.min);
+    if (unlocked.length) return unlocked.find((f) => !f.seen) || unlocked[0];
+    const locked = list.filter((f) => !f.unlocked).sort((a, b) => a.min - b.min);
+    if (locked.length) return locked[0];
+    return list.sort((a, b) => a.min - b.min)[0] || null;
+  },
+
+  featureEvidence(p, id) {
+    switch (id) {
+      case 'sect': return !!(p.sectList?.().length || p.family);
+      case 'meridian': return !!(p.meridians && Object.keys(p.meridians).length);
+      case 'escort': return !!(p.escortDone || p.escort?.done);
+      case 'hubo': return !!(p.huboLearned || p.hubo?.learned);
+      case 'shikigami': return !!(p.shikigami?.length || p.shikigamiOwned?.length);
+      case 'track': return !!(p.trackDone || p.track?.done);
+      case 'jobtree': return !!p.advClass;
+      case 'refit': return !!(p.mhTune && Object.keys(p.mhTune).length);
+      case 'resonance': return !!p.fatima;
+      case 'ranking': return !!p.rankingTitle;
+      default: return false;
+    }
+  },
+
+  featureList(p) {
+    const power = this.world.d.skills.power(p);
+    const seen = p.featuresSeen || [];
+    const out = FEATURES.map((f) => ({
+      ...f, implemented: true, unlocked: power >= f.min,
+      seen: seen.includes(f.id) || this.featureEvidence(p, f.id),
+      status: power >= f.min ? '已解鎖' : '未解鎖',
+    }));
+    for (const f of PLANNED_FEATURES) {
+      out.push({ ...f, min: null, travel: null, where: null, command: '（尚未開放）', desc: '規劃中／尚未開放', implemented: false, unlocked: false, seen: false, status: '規劃中／尚未開放' });
+    }
+    return out;
+  },
+
+  // features 指令（v83）：回傳文字；features 〈代號〉 看詳情。
+  features(p, arg = '') {
+    const w = this.world;
+    const power = w.d.skills.power(p);
+    const list = this.featureList(p);
+    const q = String(arg || '').trim();
+    if (q) {
+      const low = q.toLowerCase();
+      const f = list.find((x) => x.id === low || x.name.toLowerCase().includes(low) || x.name.includes(q));
+      if (!f) return `沒有這個系統代號「${q}」。輸入 features 看系統總覽。\n`;
+      if (f.implemented) {
+        p.featuresSeen ||= [];
+        if (!p.featuresSeen.includes(f.id)) p.featuresSeen.push(f.id);
+      }
+      let o = `{HIC}◆ ${f.name} ◆{NOR}\n狀態：${f.implemented ? (f.unlocked ? '已解鎖' : `未解鎖（需要 Lv${f.min}，目前 Lv${power}，還差 ${Math.max(0, f.min - power)} 級）`) : '規劃中／尚未開放'}\n`;
+      if (f.implemented) {
+        o += `入口：${f.command}\n地點：${f.where}\n前往：travel ${f.travel}\n說明：${f.desc}\n`;
+        if (f.seen) o += '（已看過此系統）\n';
+      } else o += '此系統尚未實作，features 不會假裝已開放；目前請先體驗已解鎖系統。\n';
+      return o;
+    }
+    const un = list.filter((f) => f.implemented && f.unlocked);
+    const locked = list.filter((f) => f.implemented && !f.unlocked);
+    const planned = list.filter((f) => !f.implemented);
+    let o = `{HIC}◎ 原版復刻系統總覽（目前 Lv${power}）◎{NOR}\n`;
+    o += `{HIG}已解鎖（${un.length}）{NOR}\n`;
+    for (const f of un) {
+      o += `  ${f.seen ? '✔' : '○'} {HIY}${f.name}{NOR}（Lv${f.min}+）${f.seen ? ' 已看過' : ''}\n`;
+      o += `      入口：${f.command}｜travel ${f.travel}（${f.where}）\n      ${f.desc}\n`;
+    }
+    o += `{YEL}未解鎖（${locked.length}）{NOR}\n`;
+    for (const f of locked) {
+      o += `  ○ ${f.name}（需 Lv${f.min}，目前 Lv${power}，還差 ${Math.max(0, f.min - power)} 級）｜入口：${f.command}｜travel ${f.travel}\n`;
+    }
+    o += `{CYN}規劃中／尚未開放（${planned.length}）：${planned.map((f) => f.name).join('、')}{NOR}\n`;
+    o += `輸入 features 〈代號〉 看詳情；help guide 看攻略總覽；next 給三個下一步。\n`;
+    return o;
+  },
+
+  hasDuelGoal(p) {
+    const w = this.world;
+    const main = MAIN[p.quests.main.step];
+    if (main?.goal?.type === 'duel' || main?.goal?.type === 'survive') return true;
+    for (const [line, st] of w.d.story?.active?.(p) || []) {
+      const step = w.d.story.current(line, st);
+      if (step?.goal?.type === 'duel' || step?.goal?.type === 'survive') return true;
+    }
+    return false;
+  },
+
+  // v83：依等級／地點／狀態觸發第一次提示（每種一次；set hints off 可關）。
+  tick(p) {
+    if (!p?.isPlayer || p.settings?.hints === false) return [];
+    const w = this.world;
+    const room = p.room?.();
+    const power = w.d.skills.power(p);
+    const sects = p.sectList?.() || [];
+    const contrib = Math.max(Number(p.contrib) || 0, ...sects.map((s) => Number(s.contrib) || 0));
+    const ctx = {
+      power, room, contrib,
+      hasSect: !!(sects.length || p.family),
+      hasMech: !!p.mech,
+      hasFatima: !!p.fatima,
+      hasSpar: !!(room?.livings?.().some((l) => l !== p && l.has?.('spar') && !l.isFatima)),
+      hasDuelGoal: this.hasDuelGoal(p),
+      hasPoem: !!(room?.livings?.().some((l) => l !== p && (l.proto?.poem?.length || l.poem?.length))),
+    };
+    const fired = [];
+    for (const [key, when] of FEATURE_RULES) {
+      if (p.hintsSeen?.includes(key)) continue;
+      if (!when(ctx)) continue;
+      const before = p.hintsSeen?.length || 0;
+      this.hint(p, key);
+      if ((p.hintsSeen?.length || 0) > before) {
+        fired.push(key);
+        const fid = key === 'sectContrib' ? 'sect' : key;
+        if (FEATURES.some((f) => f.id === fid)) {
+          p.featuresSeen ||= [];
+          if (!p.featuresSeen.includes(fid)) p.featuresSeen.push(fid);
+        }
+      }
+    }
+    return fired;
+  },
+
+  enter(p, room) {
+    return this.tick(p);
+  },
+
+  onCommand(p, cmd) {
+    return this.tick(p);
+  },
+
+  // 依實力推薦練功地點：主線走到異界篇之後（或實力 25 以上），優先推薦劇情還沒完成的異界
+  trainingSpot(p, power) {
+    const w = this.world;
+    const range = (txt) => (String(txt).match(/\d+/g) || []).map(Number);
+    const fits = (txt, slack = 0) => {
+      const [lo, hi] = range(txt);
+      return lo !== undefined && power >= lo - slack && power <= (hi ?? lo) + slack;
+    };
+    const gap = (t) => {
+      const [lo, hi] = range(t);
+      return Math.abs((lo + (hi ?? lo)) / 2 - power);
+    };
+    const done = new Set(p.quests.linesDone || []);
+    const active = new Set(Object.keys(p.quests.lines || {}));
+    const worlds = w.d.nav?.worlds() || [];
+    const allLines = [...(w.d.story?.lines.values() || [])];
+    const wantWorld = power >= 25 || p.quests.main.step >= MAIN.findIndex((q) => q.id === 'portal');
+    if (wantWorld) {
+      const pickWorld = worlds
+        .filter((x) => fits(x.levels))
+        .map((x) => ({
+          x,
+          // 同一個異界可能有好幾條劇情：挑第一條還沒走過、實力也夠的
+          line: allLines.find((l) => l.zone === x.zone && !done.has(l.id) && !active.has(l.id) && power >= (l.min ?? 0) && (!l.levels || fits(l.levels, 10))),
+        }))
+        .filter(({ line }) => line)
+        // 等級區間的中點最接近目前實力的優先
+        .sort((a, b) => gap(a.x.levels) - gap(b.x.levels))[0];
+      if (pickWorld) {
+        const { x, line } = pickWorld;
+        return `以你目前的實力（約 ${power}），可以去異界「${x.name.replace(/^異界・/, '')}」：到萬界星門輸入 portal ${x.key}，那裡的劇情線「${line.title}」你還沒走過。`;
+      }
+    }
+    const home = AREAS.filter((a) => (a.zone !== 'village' || power < 10) && fits(a.levels)).sort((a, b) => gap(a.levels) - gap(b.levels))[0];
+    const z = home && w.zones.get(home.zone);
+    if (z) return z.id === 'village' ? `以你目前的實力（約 ${power}），先在星墜村附近練練：村東的野豬、墜落地點的晶化野獸，再到練武場 learn trainer 學基本功。` : `以你目前的實力（約 ${power}），適合去「${z.name}」練功：${home.how}。`;
+    const any = wantWorld && worlds.find((x) => fits(x.levels, 10));
+    if (any) return `以你目前的實力（約 ${power}），可以去異界「${any.name.replace(/^異界・/, '')}」練功（萬界星門 portal ${any.key}）。`;
+    return null;
+  },
+  // ---------- v100：修仙主題導引、首次情境提示、aura 橫幅 ----------
+  topic(p, arg) {
+    const raw = String(arg || '').trim();
+    if (!raw) return null;
+    const low = raw.toLowerCase();
+    const alias = { spirit: 'pet', '靈獸': 'pet', '神識海': 'spirit', '修仙': 'xiuxian', '靈根': 'linggen', '掌天瓶': 'bottle', '法寶': 'fabao', '化身': 'deploy', '境界': 'realm', '飛昇': 'ascend' };
+    const key = XIUXIAN_TOPICS[low] ? low : (alias[raw] || alias[low] || low);
+    if (XIUXIAN_TOPICS[key]) {
+      this.checkHints(p);
+      return XIUXIAN_TOPICS[key] + '\n';
+    }
+    this.world?.d?.service?.guide?.(p);
+    p.tell?.('{CYN}（未知主題；修仙新功能可輸入 guide xiuxian，或 guide linggen／bottle／fabao／deploy／pet／aura／realm／ascend。）{NOR}\n');
+    return null;
+  },
+
+  auraBanner(aura) {
+    switch (aura) {
+      case 'mortal_wuxia': return '【此界靈氣微弱】修仙法寶輪盤與化身傀儡暫時封印，回歸純武俠招式對決。';
+      case 'xiuzhen_hybrid': return '【丹武／高武靈氣界】武學、先天神通與修仙法寶、3 槽化身傀儡全面互通！';
+      case 'pili_high_martial': return '【丹武／高武靈氣界】苦境高武先天：武學、先天神通與修仙法寶、3 槽化身傀儡全面互通！';
+      case 'mortal_thin': return '【凡人修仙人界】開放靈根、掌天瓶、法寶輪盤與化神飛昇；完整《驚蟄十二變》須飛昇靈界方能啟用。';
+      case 'spirit_rich': return '【靈界淨土】靈氣充盈，修仙法寶、化身傀儡與完整《驚蟄十二變》全面解鎖！';
+      default: return '【靈氣界】' + (aura || '未知') + '：請輸入 realm aura 查看權限。';
+    }
+  },
+
+  // 進入房間：跨 aura 顯示非一次性橫幅；並檢查首次情境提示。
+  onEnterRoom(l, target) {
+    if (!l?.isPlayer || !target) return [];
+    const w = this.world;
+    const aura = w.zones.get(target.zone)?.aura || 'mortal_wuxia';
+    if (l.lastAura !== aura) {
+      l.lastAura = aura;
+      l.tell?.('{HIC}' + this.auraBanner(aura) + '{NOR}\n');
+    }
+    return this.checkHints(l);
+  },
+
+  // 依目前等級／房間／背包／狀態補發一次性新功能提示；guide/help 可重看。
+  checkHints(p) {
+    if (!p?.isPlayer || p.settings?.hints === false) return [];
+    const w = this.world;
+    const fired = [];
+    const fire = (key, ok) => {
+      if (!ok) return;
+      const before = p.hintsSeen?.length || 0;
+      this.hint(p, key);
+      if ((p.hintsSeen?.length || 0) > before) fired.push(key);
+    };
+    const room = p.room?.();
+    const f = p.fanren || {};
+    let level = Number.isFinite(Number(p.level)) ? Number(p.level) : null;
+    if (level == null) {
+      try { level = w.d.leveling?.levelOf?.(p) ?? w.d.fanren?.levelOf?.(p) ?? w.d.skills.power(p); } catch { level = w.d.skills.power(p); }
+    }
+    const done = new Set(p.quests?.linesDone || p.quests?.done || []);
+    fire('xiuxian_linggen', ['w-fanren-human/tainan-market', 'w-xiuzhen/penglai'].includes(room?.id));
+    fire('xiuxian_bottle', room?.zone === 'w-fanren-human');
+    fire('xiuxian_fabao', !!(f.fabao && ((f.fabao.wheel?.length || 0) > 0 || (f.fabao.owned?.length || 0) > 0 || (f.fabao.natal?.temper || 0) > 0)));
+    fire('xiuxian_deploy', !!(Array.isArray(f.slots) && f.slots.some(Boolean)));
+    fire('xiuxian_pet', !!(f.pets && (f.pets.active || (f.pets.sea?.length || 0) > 0)));
+    const claimed = Object.values(p.leapfrogClaimed || {}).some((a) => Array.isArray(a) && a.length > 0);
+    fire('xiuxian_realm', (Number.isFinite(level) && level >= 450) || claimed);
+    fire('xiuxian_ascend', (Number.isFinite(level) && level >= 987) || done.has('w-fanren-jixiao'));
+    return fired;
+  },
+};
+
+Object.defineProperty(__exports, "HINTS", { enumerable: true, get: () => HINTS });
+Object.defineProperty(__exports, "XIUXIAN_TOPICS", { enumerable: true, get: () => XIUXIAN_TOPICS });
+};
+__defs["core/content/atlas.js"] = function (__exports, __require) {
+// 地標、區域等級表、星港航線、行星劃分（travel、areas、fly 指令用）。
+
+// travel 〈地標〉：名稱 → 房間
+const LANDMARKS = [
+  ['星墜村', 'village/square'], ['村中診所', 'village/clinic'], ['練武場', 'village/training-ground'],
+  ['星辰小廟', 'village/temple'], ['墜落地點', 'village/crash-site'], ['雜貨鋪', 'village/store'],
+  ['王都', 'capital/plaza'], ['王都廣場', 'capital/plaza'], ['法提瑪工房', 'capital/fatima-workshop'],
+  ['機庫', 'capital/hangar'], ['騎士團', 'capital/training-yard'], ['騎士團長', 'capital/knight-hall'],
+  ['魔導院', 'capital/mage-tower'], ['魔導院長', 'capital/mage-library'], ['星辰神殿', 'capital/temple'], ['王宮', 'capital/palace-court'],
+  ['酒館', 'capital/tavern'], ['藥鋪', 'capital/apothecary'], ['錢莊', 'capital/bank'], ['當鋪', 'capital/pawnshop'],
+  ['武器店', 'capital/smithy'], ['防具店', 'capital/armory'], ['星港', 'starport/dock'], ['試煉塔', 'tower/hall'], ['萬界星門', 'gate/hall'], ['星門', 'gate/hall'],
+  ['太一宗', 'mountains/taiyi-gate'], ['太一宗掌門', 'mountains/taiyi-hall'], ['流雲門', 'mountains/practice-ground'],
+  ['流雲門掌門', 'mountains/liuyun-hall'], ['觀星台', 'mountains/star-dial'],
+  ['荒野', 'wilds/plain'], ['舊戰場', 'wilds/battlefield'], ['盜賊前哨', 'wilds/outpost'], ['裂谷', 'wilds/canyon'],
+  ['遺跡', 'ruins/entrance'], ['星核之間', 'ruins/core'],
+  ['沉星林', 'eastwood/edge'], ['遺跡深層', 'abyss/gate'], ['雷劫峰', 'peak/foot'],
+  ['獵人小屋', 'eastwood/hunter-cabin'], ['沉星林之心', 'eastwood/star-heart'],
+  ['原型記錄體', 'abyss/memory-vault'], ['古修洞府', 'peak/hermit-cave'], ['雷劫峰頂', 'peak/summit'],
+  ['拉特蘭港', 'hasuha/port'], ['傭兵公會', 'hasuha/guild'], ['拉特蘭神殿', 'hasuha/temple'], ['拉特蘭旅店', 'hasuha/inn'],
+];
+
+// areas 指令：建議等級（和怪物 level、玩家實力同一把尺：大約是你主要武功的等級）
+const AREAS = [
+  { zone: 'village', levels: '1–10', how: '出生地' },
+  { zone: 'eastwood', levels: '12–34', how: '星墜村後山坡往北' },
+  { zone: 'mountains', levels: '8–25', how: '王都西門往西' },
+  { zone: 'wilds', levels: '15–45', how: '王都北門往北' },
+  { zone: 'ruins', levels: '25–45', how: '荒野裂谷往北' },
+  { zone: 'hasuha', levels: '40–72', how: '王都星港搭航線（fly）' },
+  { zone: 'abyss', levels: '50–85', how: '遺跡星核之間往下' },
+  { zone: 'peak', levels: '70–115', how: '星隱山觀星台往上' },
+  { zone: 'tower', levels: '16–450', how: '王都西市集往北；四十五層，每層擊敗守關者才能上樓' },
+  { zone: 'fillmore', levels: '80–260', how: '王都星港搭航線（fly）到費摩爾皇都星港' },
+];
+
+// 星港航線：出發的房間 → 可以去的地方
+const ROUTES = {
+  'starport/dock': [
+    { key: 'hasuha', name: '哈斯哈聯合共和國・拉特蘭港', to: 'hasuha/port', cost: 200 },
+    { key: 'fillmore', name: '費摩爾帝國・皇都星港', to: 'fillmore/port', cost: 400 },
+  ],
+  'hasuha/port': [{ key: 'grees', name: '德爾塔・貝倫・格利斯王都星港', to: 'starport/dock', cost: 200 }],
+  'fillmore/port': [{ key: 'grees', name: '德爾塔・貝倫・格利斯王都星港', to: 'starport/dock', cost: 400 }],
+};
+
+// 不在德爾塔・貝倫的區域
+const PLANET_OF_ZONE = { hasuha: 'hasuha', fillmore: 'fillmore' };
+const PLANET_NAMES = { delta: '德爾塔・貝倫', hasuha: '哈斯哈', fillmore: '費摩爾' };
+const PORT_OF_PLANET = { delta: 'starport/dock', hasuha: 'hasuha/port', fillmore: 'fillmore/port' };
+
+// 九個異界的主要城鎮、門派駐地、客棧、商店與名勝（依 map-audit 逐筆驗證 room id；國度/星團客棧待建）。
+// 第三欄 { alias: true } 是別名：resolve/travel 可用，但 travel 清單只列主名，避免清單被別名灌滿。
+const WORLD_LANDMARKS = [
+  [
+    "雪亭鎮",
+    "w-eastern/ferry"
+  ],
+  [
+    "老榕樹廣場",
+    "w-eastern/ferry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "雪亭鎮廣場",
+    "w-eastern/ferry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "諾達尼亞城",
+    "w-eastern/castle-yard"
+  ],
+  [
+    "諾達尼亞城前庭",
+    "w-eastern/castle-yard",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "聖騎士大廳",
+    "w-eastern/castle-hall"
+  ],
+  [
+    "喬陰縣",
+    "w-eastern/east-town"
+  ],
+  [
+    "喬陰縣街",
+    "w-eastern/east-town",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天朝喬陰縣",
+    "w-eastern/east-town",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "封山劍廬",
+    "w-eastern/east-temple"
+  ],
+  [
+    "白象禪院",
+    "w-eastern/east-temple",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "雪吟莊",
+    "w-eastern/east-peak"
+  ],
+  [
+    "天邪殿",
+    "w-eastern/east-peak",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "謫仙島",
+    "w-eastern/isle-pier"
+  ],
+  [
+    "謫仙島渡口",
+    "w-eastern/isle-pier",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "靈雲道觀",
+    "w-eastern/isle-shrine"
+  ],
+  [
+    "地氣塔",
+    "w-eastern/nether-abyss"
+  ],
+  [
+    "地獄地氣塔",
+    "w-eastern/nether-abyss",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "混沌封印殿",
+    "w-eastern/demon-hall"
+  ],
+  [
+    "江津武館",
+    "w-dream/plaza"
+  ],
+  [
+    "武館前院",
+    "w-dream/plaza",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "江津武館前院",
+    "w-dream/plaza",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天劍派",
+    "w-dream/castle-hall"
+  ],
+  [
+    "劍心堂",
+    "w-dream/castle-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天劍派劍心堂",
+    "w-dream/castle-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天劍靜室",
+    "w-dream/bedchamber"
+  ],
+  [
+    "御法宗",
+    "w-dream/clock-tower"
+  ],
+  [
+    "御法宗總壇",
+    "w-dream/clock-tower",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "御法宗外門鎮",
+    "w-dream/clock-town"
+  ],
+  [
+    "外門鎮",
+    "w-dream/clock-town",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "皇極藏書閣",
+    "w-dream/library-gate"
+  ],
+  [
+    "藏書閣",
+    "w-dream/library-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "影魔塔",
+    "w-dream/star-desert"
+  ],
+  [
+    "影魔塔下",
+    "w-dream/star-desert",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "絕刀殿",
+    "w-dream/hourglass"
+  ],
+  [
+    "影魔塔絕刀殿",
+    "w-dream/hourglass",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "封印之地",
+    "w-dream/rift-edge"
+  ],
+  [
+    "魔界之門",
+    "w-dream/rift-edge",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "魔道深淵",
+    "w-dream/throne"
+  ],
+  [
+    "封印之地魔道深淵",
+    "w-dream/throne",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "臨安城門",
+    "w-jianghu/town-gate"
+  ],
+  [
+    "臨安城",
+    "w-jianghu/town-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "春風樓",
+    "w-jianghu/inn"
+  ],
+  [
+    "臨安打鐵鋪",
+    "w-jianghu/smithy"
+  ],
+  [
+    "龍門鏢局",
+    "w-jianghu/smithy",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "臨安武林廣場",
+    "w-jianghu/plaza"
+  ],
+  [
+    "武林廣場",
+    "w-jianghu/plaza",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "長江北渡口",
+    "w-jianghu/crossroads"
+  ],
+  [
+    "長江渡口",
+    "w-jianghu/crossroads",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "北渡口",
+    "w-jianghu/crossroads",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "華山思過崖",
+    "w-jianghu/siguo-cliff"
+  ],
+  [
+    "思過崖",
+    "w-jianghu/siguo-cliff",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "華山・蒼龍嶺",
+    "w-jianghu/huashan-ridge"
+  ],
+  [
+    "蒼龍嶺",
+    "w-jianghu/huashan-ridge",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "少林方丈院",
+    "w-jianghu/shaolin-hall"
+  ],
+  [
+    "少林寺",
+    "w-jianghu/shaolin-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "黑木崖日月堂",
+    "w-jianghu/cliff-hall"
+  ],
+  [
+    "黑木崖",
+    "w-jianghu/cliff-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "日月堂",
+    "w-jianghu/cliff-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "泰山玉皇頂",
+    "w-jianghu/taishan-summit"
+  ],
+  [
+    "玉皇頂",
+    "w-jianghu/taishan-summit",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "揚州中央廣場",
+    "w-xiake/east-street"
+  ],
+  [
+    "揚州",
+    "w-xiake/east-street",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "中央廣場",
+    "w-xiake/east-street",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "大榕樹",
+    "w-xiake/east-street",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "醉仙樓",
+    "w-xiake/tavern"
+  ],
+  [
+    "揚州醉仙樓",
+    "w-xiake/tavern",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "榮寶齋",
+    "w-xiake/shop"
+  ],
+  [
+    "揚州當鋪",
+    "w-xiake/shop",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "榮寶齋當鋪",
+    "w-xiake/shop",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "揚州西門",
+    "w-xiake/west-gate"
+  ],
+  [
+    "西門",
+    "w-xiake/west-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "襄陽古渡口",
+    "w-xiake/ferry"
+  ],
+  [
+    "襄陽",
+    "w-xiake/ferry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "古渡口",
+    "w-xiake/ferry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "大理城",
+    "w-xiake/dali-city"
+  ],
+  [
+    "五華樓",
+    "w-xiake/dali-city",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "大理",
+    "w-xiake/dali-city",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "光明頂",
+    "w-xiake/guangming-top"
+  ],
+  [
+    "聖火廳",
+    "w-xiake/guangming-top",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "全真教重陽宮",
+    "w-xiake/chongyang-palace"
+  ],
+  [
+    "重陽宮",
+    "w-xiake/chongyang-palace",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "全真教",
+    "w-xiake/chongyang-palace",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "少林寺山門",
+    "w-xiake/shaolin-gate"
+  ],
+  [
+    "少林寺",
+    "w-xiake/shaolin-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "少林山門",
+    "w-xiake/shaolin-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "華山・蒼龍嶺",
+    "w-xiake/huashan-path"
+  ],
+  [
+    "蒼龍嶺",
+    "w-xiake/huashan-path",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天下會風雲堂",
+    "w-fengyun/tianxia-hall"
+  ],
+  [
+    "天下會",
+    "w-fengyun/tianxia-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "風雲堂",
+    "w-fengyun/tianxia-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "金獅鏢局千金肆",
+    "w-fengyun/tea-pavilion"
+  ],
+  [
+    "千金肆",
+    "w-fengyun/tea-pavilion",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "金獅鏢局",
+    "w-fengyun/tea-pavilion",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "風雲城中心廣場",
+    "w-fengyun/gate-plaza"
+  ],
+  [
+    "中心廣場",
+    "w-fengyun/gate-plaza",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天機閣",
+    "w-fengyun/rite-hall"
+  ],
+  [
+    "風雲閣",
+    "w-fengyun/stands"
+  ],
+  [
+    "無雙城劍聖殿",
+    "w-fengyun/wushuang-hall"
+  ],
+  [
+    "無雙城",
+    "w-fengyun/wushuang-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "劍聖殿",
+    "w-fengyun/wushuang-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "中華閣無名居",
+    "w-fengyun/zhonghua-pavilion"
+  ],
+  [
+    "中華閣",
+    "w-fengyun/zhonghua-pavilion",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "無名居",
+    "w-fengyun/zhonghua-pavilion",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "無神絕宮絕神殿",
+    "w-fengyun/wushen-palace"
+  ],
+  [
+    "無神絕宮",
+    "w-fengyun/wushen-palace",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "絕神殿",
+    "w-fengyun/wushen-palace",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天門天極殿",
+    "w-fengyun/tianmen"
+  ],
+  [
+    "天門",
+    "w-fengyun/tianmen",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天極殿",
+    "w-fengyun/tianmen",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "紫禁之巔",
+    "w-fengyun/summit"
+  ],
+  [
+    "紫禁巔",
+    "w-fengyun/summit",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "愚人鎮渡口",
+    "w-lost/entry"
+  ],
+  [
+    "愚人鎮",
+    "w-lost/entry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "新手渡口",
+    "w-lost/entry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "迪納鎮",
+    "w-lost/peddler-camp"
+  ],
+  [
+    "摩里斯貨棧",
+    "w-lost/peddler-camp",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "迪納鎮摩里斯貨棧",
+    "w-lost/peddler-camp",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "沉沒的坎德斯城門",
+    "w-lost/sunken-gate"
+  ],
+  [
+    "坎德斯城門",
+    "w-lost/sunken-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "沉沒的坎德斯",
+    "w-lost/sunken-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "坎德斯王道",
+    "w-lost/kings-road"
+  ],
+  [
+    "王道",
+    "w-lost/kings-road",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "拜瑞爾聖堂遺跡",
+    "w-lost/cathedral-nave"
+  ],
+  [
+    "拜瑞爾聖堂",
+    "w-lost/cathedral-nave",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "聖堂遺跡",
+    "w-lost/cathedral-nave",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "牧師聖鐘樓",
+    "w-lost/bell-tower"
+  ],
+  [
+    "聖鐘樓",
+    "w-lost/bell-tower",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "光明聖殿密室",
+    "w-lost/archive"
+  ],
+  [
+    "光明聖殿",
+    "w-lost/archive",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "索丹魔塔",
+    "w-lost/mage-spire"
+  ],
+  [
+    "星象頂層",
+    "w-lost/mage-spire",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "索丹魔塔星象頂層",
+    "w-lost/mage-spire",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "邪神要塞黑暗王座",
+    "w-lost/throne-hall"
+  ],
+  [
+    "黑暗王座",
+    "w-lost/throne-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "邪神要塞",
+    "w-lost/throne-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "索丹法師書殿",
+    "w-lost/royal-library"
+  ],
+  [
+    "索丹書殿",
+    "w-lost/royal-library",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "半駝廢小屋",
+    "w-pili/teahouse"
+  ],
+  [
+    "半駝廢",
+    "w-pili/teahouse",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "琉璃仙境",
+    "w-pili/liuli"
+  ],
+  [
+    "雲渡山",
+    "w-pili/yundu-top"
+  ],
+  [
+    "佛蓮台",
+    "w-pili/yundu-top",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "雲渡山佛蓮台",
+    "w-pili/yundu-top",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "萬聖巖",
+    "w-pili/wansheng"
+  ],
+  [
+    "大日殿",
+    "w-pili/wansheng",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "萬聖巖大日殿",
+    "w-pili/wansheng",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "苦境群俠台",
+    "w-pili/sect-square"
+  ],
+  [
+    "群俠台",
+    "w-pili/sect-square",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "玄宗高坡",
+    "w-pili/xuanzong-camp"
+  ],
+  [
+    "玄宗",
+    "w-pili/xuanzong-camp",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "昊法修堂",
+    "w-pili/haofa-hall"
+  ],
+  [
+    "菩提學院",
+    "w-pili/bodhi-academy"
+  ],
+  [
+    "萬堺朝城",
+    "w-pili/wanjie-court"
+  ],
+  [
+    "天都武君殿",
+    "w-pili/tiandu-hall"
+  ],
+  [
+    "天都",
+    "w-pili/tiandu-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "武君殿",
+    "w-pili/tiandu-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "史坎布雷冒險者之家",
+    "w-kok/adv-house"
+  ],
+  [
+    "冒險者之家",
+    "w-kok/adv-house",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "史坎布雷",
+    "w-kok/adv-house",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "綠色矮人酒吧",
+    "w-kok/tavern"
+  ],
+  [
+    "矮人酒吧",
+    "w-kok/tavern",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "紅石城凱亞神殿",
+    "w-kok/redstone-gate"
+  ],
+  [
+    "紅石城",
+    "w-kok/redstone-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "凱亞神殿",
+    "w-kok/redstone-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "魔法塔閣樓",
+    "w-kok/magic-tower"
+  ],
+  [
+    "魔法塔",
+    "w-kok/magic-tower",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "史坎布雷下水道",
+    "w-kok/sewer"
+  ],
+  [
+    "下水道",
+    "w-kok/sewer",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "坦格拉美亞大道",
+    "w-kok/north-gate"
+  ],
+  [
+    "坦格拉美亞",
+    "w-kok/north-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "北門大道",
+    "w-kok/north-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "摩亞達廢墟",
+    "w-kok/moata-ruins"
+  ],
+  [
+    "摩亞達之塔",
+    "w-kok/moata-ruins",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "摩亞達",
+    "w-kok/moata-ruins",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "浮冰港寒冰島",
+    "w-kok/ice-port"
+  ],
+  [
+    "浮冰港",
+    "w-kok/ice-port",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "寒冰島",
+    "w-kok/ice-port",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "米羅西亞火焰泉",
+    "w-kok/fire-spring"
+  ],
+  [
+    "火焰泉",
+    "w-kok/fire-spring",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "米羅西亞",
+    "w-kok/fire-spring",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "無門塔瘋神神殿",
+    "w-kok/gateless-tower"
+  ],
+  [
+    "無門塔",
+    "w-kok/gateless-tower",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "瘋神神殿",
+    "w-kok/gateless-tower",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "生命之谷新手學堂",
+    "w-xiuzhen/entry"
+  ],
+  [
+    "生命之谷",
+    "w-xiuzhen/entry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "新手學堂",
+    "w-xiuzhen/entry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "揚州武廟",
+    "w-xiuzhen/wumiao"
+  ],
+  [
+    "南賢閣",
+    "w-xiuzhen/wumiao",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "揚州武廟南賢閣",
+    "w-xiuzhen/wumiao",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "蘇州劍池",
+    "w-xiuzhen/sword-pool"
+  ],
+  [
+    "干將爐",
+    "w-xiuzhen/sword-pool",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "干將莫邪",
+    "w-xiuzhen/sword-pool",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "武當山凌霄宮",
+    "w-xiuzhen/wudang"
+  ],
+  [
+    "武當山",
+    "w-xiuzhen/wudang",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "凌霄宮",
+    "w-xiuzhen/wudang",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "終南山重陽宮",
+    "w-xiuzhen/zhongnan"
+  ],
+  [
+    "終南山",
+    "w-xiuzhen/zhongnan",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "重陽宮",
+    "w-xiuzhen/zhongnan",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "獨孤劍塚",
+    "w-xiuzhen/sword-tomb"
+  ],
+  [
+    "劍塚",
+    "w-xiuzhen/sword-tomb",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "深谷獨孤劍塚",
+    "w-xiuzhen/sword-tomb",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "嵩山少林藏經閣",
+    "w-xiuzhen/shaolin"
+  ],
+  [
+    "少林寺",
+    "w-xiuzhen/shaolin",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "藏經閣",
+    "w-xiuzhen/shaolin",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "蓬萊仙島",
+    "w-xiuzhen/penglai"
+  ],
+  [
+    "醉仙亭",
+    "w-xiuzhen/penglai",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "蓬萊仙島醉仙亭",
+    "w-xiuzhen/penglai",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "西方極樂大雷音寺",
+    "w-xiuzhen/western-heaven"
+  ],
+  [
+    "西方極樂",
+    "w-xiuzhen/western-heaven",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "大雷音寺",
+    "w-xiuzhen/western-heaven",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "崑崙之巔崑崙鏡",
+    "w-xiuzhen/kunlun-mirror"
+  ],
+  [
+    "崑崙鏡",
+    "w-xiuzhen/kunlun-mirror",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "崑崙之巔",
+    "w-xiuzhen/kunlun-mirror",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "白駝山莊",
+    "w-xiake/villa-gate"
+  ],
+  [
+    "白駝山",
+    "w-xiake/villa-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "桃花島",
+    "w-xiake/peach-pavilion"
+  ],
+  [
+    "積翠亭",
+    "w-xiake/peach-pavilion",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "俠客島",
+    "w-xiake/xiake-isle"
+  ],
+  [
+    "俠客島碼頭",
+    "w-xiake/xiake-isle",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "北京正陽門",
+    "w-xiake/beijing-gate"
+  ],
+  [
+    "北京",
+    "w-xiake/beijing-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "正陽門",
+    "w-xiake/beijing-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "靈鷲宮",
+    "w-xiake/lingjiu-hall"
+  ],
+  [
+    "靈鷲宮大殿",
+    "w-xiake/lingjiu-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "古墓",
+    "w-xiake/tomb-hall"
+  ],
+  [
+    "活死人墓",
+    "w-xiake/tomb-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "寒玉床",
+    "w-xiake/tomb-hall",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "天龍寺",
+    "w-xiake/tianlong-temple"
+  ],
+  [
+    "牟尼堂",
+    "w-xiake/tianlong-temple",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "五毒教祭壇",
+    "w-xiake/wudu-altar"
+  ],
+  [
+    "五毒教",
+    "w-xiake/wudu-altar",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "公開亭",
+    "w-pili/entry"
+  ],
+  [
+    "時間城",
+    "w-pili/time-city"
+  ],
+  [
+    "時間樹",
+    "w-pili/time-city",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "涼心居",
+    "w-pili/liangxin-house"
+  ],
+  [
+    "封劍塔",
+    "w-pili/fengjian-tower"
+  ],
+  [
+    "騰龍殿",
+    "w-pili/tenglong-hall"
+  ],
+  [
+    "磐隱神宮",
+    "w-pili/heaven-altar"
+  ],
+  [
+    "第四神柱",
+    "w-pili/heaven-altar",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "火焰魔城",
+    "w-pili/ash-pass"
+  ],
+  [
+    "魔界玄都",
+    "w-pili/xuandu-gate"
+  ],
+  [
+    "玄都",
+    "w-pili/xuandu-gate",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "風雲城南城門",
+    "w-fengyun/entry"
+  ],
+  [
+    "南城門",
+    "w-fengyun/entry",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "紫禁皇城",
+    "w-fengyun/wind-eye"
+  ],
+  [
+    "太和殿階",
+    "w-fengyun/wind-eye",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "興雲莊",
+    "w-fengyun/sutra-pavilion"
+  ],
+  [
+    "梅園書閣",
+    "w-fengyun/sutra-pavilion",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "黃金塔",
+    "w-fengyun/ring-heaven"
+  ],
+  [
+    "五嶽祭壇",
+    "w-xiuzhen/taishan-altar"
+  ],
+  [
+    "泰山幻境",
+    "w-xiuzhen/taishan-altar",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "秦皇陵紫禁地宮",
+    "w-xiuzhen/qin-tomb"
+  ],
+  [
+    "秦皇陵",
+    "w-xiuzhen/qin-tomb",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "同福客棧",
+    "w-xiuzhen/inn"
+  ],
+  [
+    "同福棧",
+    "w-xiuzhen/inn",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "金庸修真錄客棧",
+    "w-xiuzhen/inn",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "松風客棧",
+    "mountains/cloud-inn"
+  ],
+  [
+    "星隱山客棧",
+    "mountains/cloud-inn",
+    {
+      "alias": true
+    }
+  ],
+  [
+    "松風棧",
+    "mountains/cloud-inn",
+    {
+      "alias": true
+    }
+  ]
+];
+LANDMARKS.push(...WORLD_LANDMARKS);
+// 第二行星費摩爾帝國（fillmore）的地標。
+LANDMARKS.push(
+  ['費摩爾皇都星港', 'fillmore/port'],
+  ['皇都廣場', 'fillmore/plaza'],
+  ['諾耶・希爾提斯騎士館', 'fillmore/knight-hall'],
+  ['帝國競技場', 'fillmore/arena'],
+  ['王宮白銀門', 'fillmore/palace-gate'],
+  ['費摩爾觀星台', 'fillmore/observatory'],
+  ['紅岩高地', 'fillmore/red-rock'],
+  ['紅岩旅店', 'fillmore/inn'],
+  ['斷劍酒館', 'fillmore/tavern'],
+);
+// 藍圖中已規劃但尚未獨立成房的高階地點：先以別名指向現有對應場景，讓 travel／path 可直達。
+LANDMARKS.push(
+  ['萬壽道藏', 'w-xiake/wanshou-cave', { alias: true }],
+  ['百花谷', 'w-xiake/baihua-valley', { alias: true }],
+  ['絕情谷底', 'w-xiake/jueqing-bottom', { alias: true }],
+  ['皇城密庫', 'w-jianghu/royal-vault-entry', { alias: true }],
+  ['梅莊', 'w-jianghu/meizhuang-gate', { alias: true }],
+  ['福威鏢局', 'w-xiake/escort', { alias: true }],
+  ['鎖妖塔', 'w-xiuzhen/lock-tower-1', { alias: true }],
+  ['天界・南天門', 'w-xiuzhen/south-heaven-gate', { alias: true }],
+  ['凌霄寶殿', 'w-xiuzhen/lingxiao-hall', { alias: true }],
+  ['六天之界', 'w-pili/six-heavens-rift', { alias: true }],
+  ['凌雲窟', 'w-fengyun/lingyun-cave', { alias: true }],
+  ['拜劍山莊', 'w-fengyun/baijian-courtyard', { alias: true }],
+  ['金錢幫', 'w-fengyun/tea-pavilion', { alias: true }],
+  ['精靈月光城', 'w-kok/moonlit-gate', { alias: true }],
+  ['死靈塔', 'w-kok/necro-tower', { alias: true }],
+  ['月光村', 'w-lost/moon-village', { alias: true }],
+  ['沉沒王宮', 'w-lost/sunken-palace-throne', { alias: true }],
+  ['平安京', 'w-dream/suzaku-gate', { alias: true }],
+  ['天朝京城', 'w-eastern/imperial-gate', { alias: true }],
+  ['諾頓王國', 'w-eastern/norton-bastion', { alias: true }],
+  ['AP 騎士團駐地', 'hasuha/ap-barracks', { alias: true }],
+  ['費摩爾皇都', 'fillmore/port', { alias: true }],
+);
+// 藍圖後續階段新地圖的地標。
+LANDMARKS.push(
+  ['蜀山鎖妖塔・鎮門', 'w-xiuzhen/lock-tower-1'],
+  ['鎖妖塔第七層・鎮獄殿', 'w-xiuzhen/lock-tower-7'],
+  ['蓬萊仙市', 'w-xiuzhen/penglai-market'],
+  ['靈泉客棧', 'w-xiuzhen/lingquan-inn'],
+  ['東海龍宮', 'w-xiuzhen/east-sea-gate'],
+  ['水晶龍王殿', 'w-xiuzhen/dragon-king-hall'],
+  ['月華宮', 'w-kok/moonlit-palace'],
+  ['銀葉庭', 'w-kok/silverleaf-garden'],
+  ['矮人鐵爐堡', 'w-kok/dwarf-gate'],
+  ['鍛造王座', 'w-kok/dwarf-king-hall'],
+  ['地心熔爐', 'w-kok/dwarf-forge'],
+  ['聖光騎士堡', 'w-kok/holy-gate'],
+  ['大聖堂', 'w-kok/holy-cathedral'],
+  ['龍骨關', 'w-kok/dragon-gate'],
+  ['龍焰谷地', 'w-kok/dragon-valley'],
+  ['公會試煉場', 'w-kok/trial-ground'],
+  ['月光酒館', 'w-lost/moon-tavern'],
+  ['重整公會營地', 'w-lost/moon-camp'],
+  ['遺詔密室', 'w-lost/sunken-palace-vault'],
+  ['古神封印祭壇', 'w-lost/ancient-altar'],
+  ['封印核心', 'w-lost/ancient-altar-heart'],
+  ['百花谷茅屋', 'w-xiake/baihua-hut'],
+  ['蝶泉', 'w-xiake/baihua-spring'],
+  ['絕情谷底寒潭', 'w-xiake/jueqing-coldpool'],
+  ['萬壽道藏藏經廊', 'w-xiake/wanshou-library'],
+  ['萬壽道藏悟道石室', 'w-xiake/wanshou-altar'],
+  ['血刀門總壇', 'w-xiake/xuedao-mainhall'],
+  ['血刀門地牢', 'w-xiake/xuedao-cell'],
+  ['梅莊琴室', 'w-jianghu/meizhuang-qin'],
+  ['梅莊棋軒', 'w-jianghu/meizhuang-qi'],
+  ['梅莊書齋', 'w-jianghu/meizhuang-shu'],
+  ['梅莊畫閣', 'w-jianghu/meizhuang-hua'],
+  ['梅莊湖底地牢', 'w-jianghu/meizhuang-dungeon'],
+  ['向陽巷', 'w-jianghu/xiangyang-alley'],
+  ['福威鏢局老宅', 'w-jianghu/fuwei-old-house'],
+  ['五霸岡', 'w-jianghu/wubagang-top'],
+  ['皇城密庫大殿', 'w-jianghu/royal-vault-hall'],
+  ['血菩提岩洞', 'w-fengyun/blood-bodhi'],
+  ['十強武道石壁', 'w-fengyun/ten-walls'],
+  ['火麒麟巢穴', 'w-fengyun/qilin-nest'],
+  ['拜劍山莊問劍正廳', 'w-fengyun/baijian-hall'],
+  ['三分校場', 'w-fengyun/sanfen-ground'],
+  ['議事三堂', 'w-fengyun/three-halls'],
+  ['冰封神殿', 'w-fengyun/ice-palace'],
+  ['龍元密壇', 'w-fengyun/dragon-altar'],
+  ['六天古殿', 'w-pili/six-heavens-temple'],
+  ['棄天帝降臨之巔', 'w-pili/six-heavens-altar'],
+  ['死國魖族深淵', 'w-pili/youdu-abyss'],
+  ['死國王座', 'w-pili/youdu-throne'],
+  ['萬堺朝城外環', 'w-pili/wanjie-outer'],
+  ['皇城南門', 'w-eastern/imperial-gate'],
+  ['六扇門衙門', 'w-eastern/six-doors'],
+  ['太學書院', 'w-eastern/academy'],
+  ['御花園', 'w-eastern/garden'],
+  ['天朝鑄造坊', 'w-eastern/tianchao-forge'],
+  ['聖殿騎士堡', 'w-eastern/norton-bastion'],
+  ['龍骨荒原', 'w-eastern/dragonbone-waste'],
+  ['精靈泉', 'w-eastern/spirit-spring'],
+  ['幽冥鬼市', 'w-eastern/ghost-market'],
+  ['幽冥鬼市深層', 'w-eastern/ghost-market-deep'],
+  ['朱雀門', 'w-dream/suzaku-gate'],
+  ['御靈大道', 'w-dream/onmyo-avenue'],
+  ['百鬼夜行街', 'w-dream/hyakki-street'],
+  ['羅生門', 'w-dream/rashomon'],
+  ['大江山妖巢', 'w-dream/oeyama-nest'],
+  ['皇極禁宮內殿', 'w-dream/huangji-inner'],
+  ['皇極禁宮寶庫', 'w-dream/huangji-vault'],
+  ['王都魔導前線', 'capital/magi-trench'],
+  ['王都地下避難所', 'capital/bunker'],
+  ['AP 騎士團駐地營房', 'hasuha/ap-barracks'],
+  ['魔導大戰前線壕溝', 'hasuha/arcane-trench'],
+  ['拉特蘭地下掩體', 'hasuha/lateran-bunker'],
+  ['費摩爾貴族區', 'fillmore/noble-quarter'],
+  ['帝國競技場地下', 'fillmore/arena-undercroft'],
+);
+// v81 古龍線新場景地標。
+LANDMARKS.push(
+  ['興雲莊內堂', 'w-fengyun/xingyun-hall'],
+  ['東海畫舫', 'w-fengyun/hua-fang'],
+  ['移花宮', 'w-fengyun/yihua-palace'],
+  ['蝙蝠島內殿', 'w-fengyun/bat-island-hall'],
+  ['神水宮', 'w-fengyun/shenshui-palace'],
+  ['大漠魔宮', 'w-fengyun/damo-palace'],
+  ['太平王府', 'w-fengyun/taiping-mansion'],
+  ['金鵬王朝別院', 'w-fengyun/jinpeng-hall'],
+);
+// v84–v87 金庸補遺新場景地標。
+LANDMARKS.push(
+  ['遼東雪原', 'w-xiake/liaodong-snowfield'],
+  ['商家堡', 'w-xiake/shangjia-fort'],
+  ['藥王谷', 'w-xiake/yao-valley'],
+  ['苗人鳳居所・雪谷', 'w-xiake/miao-snow-valley'],
+  ['胡家舊居・刀廬', 'w-xiake/hujia-cottage'],
+  ['杭州西湖・紅花會分舵', 'w-xiake/hangzhou-westlake'],
+  ['六和塔', 'w-xiake/liuhe-pagoda'],
+  ['回疆沙漠', 'w-xiake/huijiang-desert'],
+  ['天山雙鷹居', 'w-xiake/tianshan-shuangying'],
+  ['高昌迷宮・入口', 'w-xiake/gaochang-maze-gate'],
+  ['高昌迷宮・深處', 'w-xiake/gaochang-maze-deep'],
+  ['高昌迷宮・寶庫', 'w-xiake/gaochang-treasure'],
+  ['鴛鴦客棧', 'w-xiake/yuanyang-inn'],
+  ['鴛鴦橋', 'w-xiake/yuanyang-bridge'],
+  ['仁者無敵堂', 'w-xiake/renzhe-hall'],
+  ['光明頂・明教總壇', 'w-xiake/guangming-altar'],
+  ['武當山・紫霄宮', 'w-xiake/wudang-zixiao'],
+  ['峨嵋金頂・清修台', 'w-xiake/emei-summit'],
+  ['曼陀山莊', 'w-xiake/mantuo-villa'],
+  ['燕子塢', 'w-xiake/yanziwu'],
+  ['聚賢莊', 'w-xiake/juxian-zhuang'],
+  ['臨安・牛家村', 'w-xiake/niujiacun'],
+  ['嘉興・醉仙樓', 'w-xiake/jiaxing-tavern'],
+  ['峨嵋金頂', 'w-xiake/emei-jinding'],
+  ['絕情谷・斷腸崖', 'w-xiake/duanchang-cliff'],
+  ['華山・劍廬', 'w-xiake/huashan-jianlu'],
+  ['華山・思過崖', 'w-xiake/huashan-siguo'],
+  ['金蛇洞', 'w-xiake/jinshe-cave'],
+  ['溫家堡', 'w-xiake/wenjia-bao'],
+  ['雪山派・凌霄城', 'w-xiake/snow-mountain'],
+  ['摩天崖', 'w-xiake/moti-ya'],
+  ['荊州大牢', 'w-xiake/jingzhou-prison'],
+  ['天寧寺', 'w-xiake/tianning-temple'],
+);
+// v89–v91 鹿鼎記新場景地標。
+LANDMARKS.push(
+  ['揚州・麗春院外安全前哨', 'w-xiake/lichun-court'],
+  ['廈門・東海渡口', 'w-xiake/xiamen-ferry'],
+  ['台灣・延平郡王府府門', 'w-xiake/yanping-gate'],
+  ['台灣・延平郡王府偏廳', 'w-xiake/yanping-side-hall'],
+  ['莫斯科・克里姆林宮', 'w-xiake/moscow-palace'],
+  ['莫斯科・沙皇殿', 'w-xiake/moscow-throne'],
+  ['三聖庵', 'w-xiake/sansheng-an'],
+  ['延平郡王府', 'w-xiake/yanping-palace'],
+  ['麗春院', 'w-xiake/lichun'],
+);
+// v92–v93 風雲補遺新場景地標。
+LANDMARKS.push(
+  ['天池殺手營', 'w-fengyun/tianchi-camp'],
+  ['生死門', 'w-fengyun/shengsi-gate'],
+  ['無雙城・如來塔', 'w-fengyun/wushuang-tower'],
+  ['天門外關', 'w-fengyun/tianmen-outer'],
+  ['驚寂崖', 'w-fengyun/jingji-cliff'],
+  ['北飲刀廬', 'w-fengyun/nie-house'],
+);
+// v94 凡人修仙傳・人界篇新場景地標與區域。
+LANDMARKS.push(
+  ['七玄門後山', 'w-fanren-human/qixuan-back'],
+  ['神手谷', 'w-fanren-human/shenshou-valley'],
+  ['太南小會坊市', 'w-fanren-human/tainan-market'],
+  ['黃楓谷執事堂', 'w-fanren-human/huangfeng-hall'],
+  ['百藥園', 'w-fanren-human/baicao-garden'],
+  ['岳麓殿', 'w-fanren-human/yuelu-hall'],
+  ['掩月宗山門', 'w-fanren-human/yanyue-gate'],
+  ['血色禁地外圍林地', 'w-fanren-human/blood-woods'],
+  ['血色禁地中心石殿', 'w-fanren-human/blood-palace'],
+  ['落雲宗山門', 'w-fanren-human/luoyun-gate'],
+  ['魁星島坊市', 'w-fanren-human/kuixing-isle'],
+  ['妙音門駐地', 'w-fanren-human/miaoyin-post'],
+  ['天星城', 'w-fanren-human/tianxing-city'],
+  ['天星城・外星海傳送廳', 'w-fanren-human/tianxing-teleport'],
+  ['聖山腳', 'w-fanren-human/shengshan-foot'],
+  ['元磁山秘殿', 'w-fanren-human/yuancishan-hall'],
+  ['逆星盟暗樁', 'w-fanren-human/nixing-camp'],
+  ['外星海深淵', 'w-fanren-human/outer-sea'],
+  ['風希洞府', 'w-fanren-human/fengxi-cave'],
+  ['虛天殿鬼霧通道', 'w-fanren-human/xutian-mist'],
+  ['虛天殿內殿・寶光閣', 'w-fanren-human/xutian-treasure'],
+  ['天南正魔盟議事廳', 'w-fanren-human/zhenmo-hall'],
+  ['墜魔谷靈燭果林', 'w-fanren-human/zhuimo-woods'],
+  ['墜魔谷上古傳送陣', 'w-fanren-human/zhuimo-array'],
+  ['大晉皇城坊市', 'w-fanren-human/dajin-market'],
+  ['陰羅宗分壇', 'w-fanren-human/yinluo-altar'],
+  ['崑吾山鑄靈堂', 'w-fanren-human/kunwu-forge'],
+  ['崑吾山封魔塔頂', 'w-fanren-human/kunwu-tower'],
+  ['小極宮寒驪大殿', 'w-fanren-human/hanli-hall'],
+  ['小極宮空間裂隙飛昇通道', 'w-fanren-human/feisheng-rift'],
+);
+AREAS.push({ zone: 'w-fanren-human', levels: '180–1110', how: '萬界星門 portal fanren' });
+
+Object.defineProperty(__exports, "LANDMARKS", { enumerable: true, get: () => LANDMARKS });
+Object.defineProperty(__exports, "AREAS", { enumerable: true, get: () => AREAS });
+Object.defineProperty(__exports, "ROUTES", { enumerable: true, get: () => ROUTES });
+Object.defineProperty(__exports, "PLANET_OF_ZONE", { enumerable: true, get: () => PLANET_OF_ZONE });
+Object.defineProperty(__exports, "PLANET_NAMES", { enumerable: true, get: () => PLANET_NAMES });
+Object.defineProperty(__exports, "PORT_OF_PLANET", { enumerable: true, get: () => PORT_OF_PLANET });
+Object.defineProperty(__exports, "WORLD_LANDMARKS", { enumerable: true, get: () => WORLD_LANDMARKS });
 };
 __defs["core/content/poems.js"] = function (__exports, __require) {
 // 詩號補充檔：由 tools/import-poems.mjs 從 poems.txt 產生，也可以直接手改。
@@ -86871,6 +89081,7 @@ __exports.default = {
       this.poems(l, target);
       w.d.login.sendRoom(l);
       w.d.quest?.onEnter(l, target);
+      w.d.guide?.onEnterRoom?.(l, target);
       if (from?.zone !== target.zone) w.d.sim?.onEnter(l, target);
       if (target.zone === 'capital') w.d.guide?.hint(l, 'capital');
       if (target.id === 'gate/hall') w.d.guide?.hint(l, 'gate');
@@ -86897,6 +89108,7 @@ __exports.default = {
       this.poems(l, target);
       this.world.d.login.sendRoom(l);
       this.world.d.quest?.onEnter(l, target);
+      this.world.d.guide?.onEnterRoom?.(l, target);
       if (from?.zone !== target.zone) this.world.d.sim?.onEnter(l, target);
     }
     if (l.isPlayer) this.world.d.fatima?.follow(l);
@@ -90067,1765 +92279,6 @@ const SHORT = { north: 'n', south: 's', east: 'e', west: 'w', up: 'u', down: 'd'
 Object.defineProperty(__exports, "DIR_NAMES", { enumerable: true, get: () => DIR_NAMES });
 Object.defineProperty(__exports, "cnum", { enumerable: true, get: () => cnum });
 };
-__defs["core/content/atlas.js"] = function (__exports, __require) {
-// 地標、區域等級表、星港航線、行星劃分（travel、areas、fly 指令用）。
-
-// travel 〈地標〉：名稱 → 房間
-const LANDMARKS = [
-  ['星墜村', 'village/square'], ['村中診所', 'village/clinic'], ['練武場', 'village/training-ground'],
-  ['星辰小廟', 'village/temple'], ['墜落地點', 'village/crash-site'], ['雜貨鋪', 'village/store'],
-  ['王都', 'capital/plaza'], ['王都廣場', 'capital/plaza'], ['法提瑪工房', 'capital/fatima-workshop'],
-  ['機庫', 'capital/hangar'], ['騎士團', 'capital/training-yard'], ['騎士團長', 'capital/knight-hall'],
-  ['魔導院', 'capital/mage-tower'], ['魔導院長', 'capital/mage-library'], ['星辰神殿', 'capital/temple'], ['王宮', 'capital/palace-court'],
-  ['酒館', 'capital/tavern'], ['藥鋪', 'capital/apothecary'], ['錢莊', 'capital/bank'], ['當鋪', 'capital/pawnshop'],
-  ['武器店', 'capital/smithy'], ['防具店', 'capital/armory'], ['星港', 'starport/dock'], ['試煉塔', 'tower/hall'], ['萬界星門', 'gate/hall'], ['星門', 'gate/hall'],
-  ['太一宗', 'mountains/taiyi-gate'], ['太一宗掌門', 'mountains/taiyi-hall'], ['流雲門', 'mountains/practice-ground'],
-  ['流雲門掌門', 'mountains/liuyun-hall'], ['觀星台', 'mountains/star-dial'],
-  ['荒野', 'wilds/plain'], ['舊戰場', 'wilds/battlefield'], ['盜賊前哨', 'wilds/outpost'], ['裂谷', 'wilds/canyon'],
-  ['遺跡', 'ruins/entrance'], ['星核之間', 'ruins/core'],
-  ['沉星林', 'eastwood/edge'], ['遺跡深層', 'abyss/gate'], ['雷劫峰', 'peak/foot'],
-  ['獵人小屋', 'eastwood/hunter-cabin'], ['沉星林之心', 'eastwood/star-heart'],
-  ['原型記錄體', 'abyss/memory-vault'], ['古修洞府', 'peak/hermit-cave'], ['雷劫峰頂', 'peak/summit'],
-  ['拉特蘭港', 'hasuha/port'], ['傭兵公會', 'hasuha/guild'], ['拉特蘭神殿', 'hasuha/temple'], ['拉特蘭旅店', 'hasuha/inn'],
-];
-
-// areas 指令：建議等級（和怪物 level、玩家實力同一把尺：大約是你主要武功的等級）
-const AREAS = [
-  { zone: 'village', levels: '1–10', how: '出生地' },
-  { zone: 'eastwood', levels: '12–34', how: '星墜村後山坡往北' },
-  { zone: 'mountains', levels: '8–25', how: '王都西門往西' },
-  { zone: 'wilds', levels: '15–45', how: '王都北門往北' },
-  { zone: 'ruins', levels: '25–45', how: '荒野裂谷往北' },
-  { zone: 'hasuha', levels: '40–72', how: '王都星港搭航線（fly）' },
-  { zone: 'abyss', levels: '50–85', how: '遺跡星核之間往下' },
-  { zone: 'peak', levels: '70–115', how: '星隱山觀星台往上' },
-  { zone: 'tower', levels: '16–450', how: '王都西市集往北；四十五層，每層擊敗守關者才能上樓' },
-  { zone: 'fillmore', levels: '80–260', how: '王都星港搭航線（fly）到費摩爾皇都星港' },
-];
-
-// 星港航線：出發的房間 → 可以去的地方
-const ROUTES = {
-  'starport/dock': [
-    { key: 'hasuha', name: '哈斯哈聯合共和國・拉特蘭港', to: 'hasuha/port', cost: 200 },
-    { key: 'fillmore', name: '費摩爾帝國・皇都星港', to: 'fillmore/port', cost: 400 },
-  ],
-  'hasuha/port': [{ key: 'grees', name: '德爾塔・貝倫・格利斯王都星港', to: 'starport/dock', cost: 200 }],
-  'fillmore/port': [{ key: 'grees', name: '德爾塔・貝倫・格利斯王都星港', to: 'starport/dock', cost: 400 }],
-};
-
-// 不在德爾塔・貝倫的區域
-const PLANET_OF_ZONE = { hasuha: 'hasuha', fillmore: 'fillmore' };
-const PLANET_NAMES = { delta: '德爾塔・貝倫', hasuha: '哈斯哈', fillmore: '費摩爾' };
-const PORT_OF_PLANET = { delta: 'starport/dock', hasuha: 'hasuha/port', fillmore: 'fillmore/port' };
-
-// 九個異界的主要城鎮、門派駐地、客棧、商店與名勝（依 map-audit 逐筆驗證 room id；國度/星團客棧待建）。
-// 第三欄 { alias: true } 是別名：resolve/travel 可用，但 travel 清單只列主名，避免清單被別名灌滿。
-const WORLD_LANDMARKS = [
-  [
-    "雪亭鎮",
-    "w-eastern/ferry"
-  ],
-  [
-    "老榕樹廣場",
-    "w-eastern/ferry",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "雪亭鎮廣場",
-    "w-eastern/ferry",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "諾達尼亞城",
-    "w-eastern/castle-yard"
-  ],
-  [
-    "諾達尼亞城前庭",
-    "w-eastern/castle-yard",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "聖騎士大廳",
-    "w-eastern/castle-hall"
-  ],
-  [
-    "喬陰縣",
-    "w-eastern/east-town"
-  ],
-  [
-    "喬陰縣街",
-    "w-eastern/east-town",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "天朝喬陰縣",
-    "w-eastern/east-town",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "封山劍廬",
-    "w-eastern/east-temple"
-  ],
-  [
-    "白象禪院",
-    "w-eastern/east-temple",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "雪吟莊",
-    "w-eastern/east-peak"
-  ],
-  [
-    "天邪殿",
-    "w-eastern/east-peak",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "謫仙島",
-    "w-eastern/isle-pier"
-  ],
-  [
-    "謫仙島渡口",
-    "w-eastern/isle-pier",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "靈雲道觀",
-    "w-eastern/isle-shrine"
-  ],
-  [
-    "地氣塔",
-    "w-eastern/nether-abyss"
-  ],
-  [
-    "地獄地氣塔",
-    "w-eastern/nether-abyss",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "混沌封印殿",
-    "w-eastern/demon-hall"
-  ],
-  [
-    "江津武館",
-    "w-dream/plaza"
-  ],
-  [
-    "武館前院",
-    "w-dream/plaza",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "江津武館前院",
-    "w-dream/plaza",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "天劍派",
-    "w-dream/castle-hall"
-  ],
-  [
-    "劍心堂",
-    "w-dream/castle-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "天劍派劍心堂",
-    "w-dream/castle-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "天劍靜室",
-    "w-dream/bedchamber"
-  ],
-  [
-    "御法宗",
-    "w-dream/clock-tower"
-  ],
-  [
-    "御法宗總壇",
-    "w-dream/clock-tower",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "御法宗外門鎮",
-    "w-dream/clock-town"
-  ],
-  [
-    "外門鎮",
-    "w-dream/clock-town",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "皇極藏書閣",
-    "w-dream/library-gate"
-  ],
-  [
-    "藏書閣",
-    "w-dream/library-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "影魔塔",
-    "w-dream/star-desert"
-  ],
-  [
-    "影魔塔下",
-    "w-dream/star-desert",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "絕刀殿",
-    "w-dream/hourglass"
-  ],
-  [
-    "影魔塔絕刀殿",
-    "w-dream/hourglass",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "封印之地",
-    "w-dream/rift-edge"
-  ],
-  [
-    "魔界之門",
-    "w-dream/rift-edge",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "魔道深淵",
-    "w-dream/throne"
-  ],
-  [
-    "封印之地魔道深淵",
-    "w-dream/throne",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "臨安城門",
-    "w-jianghu/town-gate"
-  ],
-  [
-    "臨安城",
-    "w-jianghu/town-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "春風樓",
-    "w-jianghu/inn"
-  ],
-  [
-    "臨安打鐵鋪",
-    "w-jianghu/smithy"
-  ],
-  [
-    "龍門鏢局",
-    "w-jianghu/smithy",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "臨安武林廣場",
-    "w-jianghu/plaza"
-  ],
-  [
-    "武林廣場",
-    "w-jianghu/plaza",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "長江北渡口",
-    "w-jianghu/crossroads"
-  ],
-  [
-    "長江渡口",
-    "w-jianghu/crossroads",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "北渡口",
-    "w-jianghu/crossroads",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "華山思過崖",
-    "w-jianghu/siguo-cliff"
-  ],
-  [
-    "思過崖",
-    "w-jianghu/siguo-cliff",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "華山・蒼龍嶺",
-    "w-jianghu/huashan-ridge"
-  ],
-  [
-    "蒼龍嶺",
-    "w-jianghu/huashan-ridge",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "少林方丈院",
-    "w-jianghu/shaolin-hall"
-  ],
-  [
-    "少林寺",
-    "w-jianghu/shaolin-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "黑木崖日月堂",
-    "w-jianghu/cliff-hall"
-  ],
-  [
-    "黑木崖",
-    "w-jianghu/cliff-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "日月堂",
-    "w-jianghu/cliff-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "泰山玉皇頂",
-    "w-jianghu/taishan-summit"
-  ],
-  [
-    "玉皇頂",
-    "w-jianghu/taishan-summit",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "揚州中央廣場",
-    "w-xiake/east-street"
-  ],
-  [
-    "揚州",
-    "w-xiake/east-street",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "中央廣場",
-    "w-xiake/east-street",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "大榕樹",
-    "w-xiake/east-street",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "醉仙樓",
-    "w-xiake/tavern"
-  ],
-  [
-    "揚州醉仙樓",
-    "w-xiake/tavern",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "榮寶齋",
-    "w-xiake/shop"
-  ],
-  [
-    "揚州當鋪",
-    "w-xiake/shop",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "榮寶齋當鋪",
-    "w-xiake/shop",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "揚州西門",
-    "w-xiake/west-gate"
-  ],
-  [
-    "西門",
-    "w-xiake/west-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "襄陽古渡口",
-    "w-xiake/ferry"
-  ],
-  [
-    "襄陽",
-    "w-xiake/ferry",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "古渡口",
-    "w-xiake/ferry",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "大理城",
-    "w-xiake/dali-city"
-  ],
-  [
-    "五華樓",
-    "w-xiake/dali-city",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "大理",
-    "w-xiake/dali-city",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "光明頂",
-    "w-xiake/guangming-top"
-  ],
-  [
-    "聖火廳",
-    "w-xiake/guangming-top",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "全真教重陽宮",
-    "w-xiake/chongyang-palace"
-  ],
-  [
-    "重陽宮",
-    "w-xiake/chongyang-palace",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "全真教",
-    "w-xiake/chongyang-palace",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "少林寺山門",
-    "w-xiake/shaolin-gate"
-  ],
-  [
-    "少林寺",
-    "w-xiake/shaolin-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "少林山門",
-    "w-xiake/shaolin-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "華山・蒼龍嶺",
-    "w-xiake/huashan-path"
-  ],
-  [
-    "蒼龍嶺",
-    "w-xiake/huashan-path",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "天下會風雲堂",
-    "w-fengyun/tianxia-hall"
-  ],
-  [
-    "天下會",
-    "w-fengyun/tianxia-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "風雲堂",
-    "w-fengyun/tianxia-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "金獅鏢局千金肆",
-    "w-fengyun/tea-pavilion"
-  ],
-  [
-    "千金肆",
-    "w-fengyun/tea-pavilion",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "金獅鏢局",
-    "w-fengyun/tea-pavilion",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "風雲城中心廣場",
-    "w-fengyun/gate-plaza"
-  ],
-  [
-    "中心廣場",
-    "w-fengyun/gate-plaza",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "天機閣",
-    "w-fengyun/rite-hall"
-  ],
-  [
-    "風雲閣",
-    "w-fengyun/stands"
-  ],
-  [
-    "無雙城劍聖殿",
-    "w-fengyun/wushuang-hall"
-  ],
-  [
-    "無雙城",
-    "w-fengyun/wushuang-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "劍聖殿",
-    "w-fengyun/wushuang-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "中華閣無名居",
-    "w-fengyun/zhonghua-pavilion"
-  ],
-  [
-    "中華閣",
-    "w-fengyun/zhonghua-pavilion",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "無名居",
-    "w-fengyun/zhonghua-pavilion",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "無神絕宮絕神殿",
-    "w-fengyun/wushen-palace"
-  ],
-  [
-    "無神絕宮",
-    "w-fengyun/wushen-palace",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "絕神殿",
-    "w-fengyun/wushen-palace",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "天門天極殿",
-    "w-fengyun/tianmen"
-  ],
-  [
-    "天門",
-    "w-fengyun/tianmen",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "天極殿",
-    "w-fengyun/tianmen",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "紫禁之巔",
-    "w-fengyun/summit"
-  ],
-  [
-    "紫禁巔",
-    "w-fengyun/summit",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "愚人鎮渡口",
-    "w-lost/entry"
-  ],
-  [
-    "愚人鎮",
-    "w-lost/entry",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "新手渡口",
-    "w-lost/entry",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "迪納鎮",
-    "w-lost/peddler-camp"
-  ],
-  [
-    "摩里斯貨棧",
-    "w-lost/peddler-camp",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "迪納鎮摩里斯貨棧",
-    "w-lost/peddler-camp",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "沉沒的坎德斯城門",
-    "w-lost/sunken-gate"
-  ],
-  [
-    "坎德斯城門",
-    "w-lost/sunken-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "沉沒的坎德斯",
-    "w-lost/sunken-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "坎德斯王道",
-    "w-lost/kings-road"
-  ],
-  [
-    "王道",
-    "w-lost/kings-road",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "拜瑞爾聖堂遺跡",
-    "w-lost/cathedral-nave"
-  ],
-  [
-    "拜瑞爾聖堂",
-    "w-lost/cathedral-nave",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "聖堂遺跡",
-    "w-lost/cathedral-nave",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "牧師聖鐘樓",
-    "w-lost/bell-tower"
-  ],
-  [
-    "聖鐘樓",
-    "w-lost/bell-tower",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "光明聖殿密室",
-    "w-lost/archive"
-  ],
-  [
-    "光明聖殿",
-    "w-lost/archive",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "索丹魔塔",
-    "w-lost/mage-spire"
-  ],
-  [
-    "星象頂層",
-    "w-lost/mage-spire",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "索丹魔塔星象頂層",
-    "w-lost/mage-spire",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "邪神要塞黑暗王座",
-    "w-lost/throne-hall"
-  ],
-  [
-    "黑暗王座",
-    "w-lost/throne-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "邪神要塞",
-    "w-lost/throne-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "索丹法師書殿",
-    "w-lost/royal-library"
-  ],
-  [
-    "索丹書殿",
-    "w-lost/royal-library",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "半駝廢小屋",
-    "w-pili/teahouse"
-  ],
-  [
-    "半駝廢",
-    "w-pili/teahouse",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "琉璃仙境",
-    "w-pili/liuli"
-  ],
-  [
-    "雲渡山",
-    "w-pili/yundu-top"
-  ],
-  [
-    "佛蓮台",
-    "w-pili/yundu-top",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "雲渡山佛蓮台",
-    "w-pili/yundu-top",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "萬聖巖",
-    "w-pili/wansheng"
-  ],
-  [
-    "大日殿",
-    "w-pili/wansheng",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "萬聖巖大日殿",
-    "w-pili/wansheng",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "苦境群俠台",
-    "w-pili/sect-square"
-  ],
-  [
-    "群俠台",
-    "w-pili/sect-square",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "玄宗高坡",
-    "w-pili/xuanzong-camp"
-  ],
-  [
-    "玄宗",
-    "w-pili/xuanzong-camp",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "昊法修堂",
-    "w-pili/haofa-hall"
-  ],
-  [
-    "菩提學院",
-    "w-pili/bodhi-academy"
-  ],
-  [
-    "萬堺朝城",
-    "w-pili/wanjie-court"
-  ],
-  [
-    "天都武君殿",
-    "w-pili/tiandu-hall"
-  ],
-  [
-    "天都",
-    "w-pili/tiandu-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "武君殿",
-    "w-pili/tiandu-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "史坎布雷冒險者之家",
-    "w-kok/adv-house"
-  ],
-  [
-    "冒險者之家",
-    "w-kok/adv-house",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "史坎布雷",
-    "w-kok/adv-house",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "綠色矮人酒吧",
-    "w-kok/tavern"
-  ],
-  [
-    "矮人酒吧",
-    "w-kok/tavern",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "紅石城凱亞神殿",
-    "w-kok/redstone-gate"
-  ],
-  [
-    "紅石城",
-    "w-kok/redstone-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "凱亞神殿",
-    "w-kok/redstone-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "魔法塔閣樓",
-    "w-kok/magic-tower"
-  ],
-  [
-    "魔法塔",
-    "w-kok/magic-tower",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "史坎布雷下水道",
-    "w-kok/sewer"
-  ],
-  [
-    "下水道",
-    "w-kok/sewer",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "坦格拉美亞大道",
-    "w-kok/north-gate"
-  ],
-  [
-    "坦格拉美亞",
-    "w-kok/north-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "北門大道",
-    "w-kok/north-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "摩亞達廢墟",
-    "w-kok/moata-ruins"
-  ],
-  [
-    "摩亞達之塔",
-    "w-kok/moata-ruins",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "摩亞達",
-    "w-kok/moata-ruins",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "浮冰港寒冰島",
-    "w-kok/ice-port"
-  ],
-  [
-    "浮冰港",
-    "w-kok/ice-port",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "寒冰島",
-    "w-kok/ice-port",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "米羅西亞火焰泉",
-    "w-kok/fire-spring"
-  ],
-  [
-    "火焰泉",
-    "w-kok/fire-spring",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "米羅西亞",
-    "w-kok/fire-spring",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "無門塔瘋神神殿",
-    "w-kok/gateless-tower"
-  ],
-  [
-    "無門塔",
-    "w-kok/gateless-tower",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "瘋神神殿",
-    "w-kok/gateless-tower",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "生命之谷新手學堂",
-    "w-xiuzhen/entry"
-  ],
-  [
-    "生命之谷",
-    "w-xiuzhen/entry",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "新手學堂",
-    "w-xiuzhen/entry",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "揚州武廟",
-    "w-xiuzhen/wumiao"
-  ],
-  [
-    "南賢閣",
-    "w-xiuzhen/wumiao",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "揚州武廟南賢閣",
-    "w-xiuzhen/wumiao",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "蘇州劍池",
-    "w-xiuzhen/sword-pool"
-  ],
-  [
-    "干將爐",
-    "w-xiuzhen/sword-pool",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "干將莫邪",
-    "w-xiuzhen/sword-pool",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "武當山凌霄宮",
-    "w-xiuzhen/wudang"
-  ],
-  [
-    "武當山",
-    "w-xiuzhen/wudang",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "凌霄宮",
-    "w-xiuzhen/wudang",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "終南山重陽宮",
-    "w-xiuzhen/zhongnan"
-  ],
-  [
-    "終南山",
-    "w-xiuzhen/zhongnan",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "重陽宮",
-    "w-xiuzhen/zhongnan",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "獨孤劍塚",
-    "w-xiuzhen/sword-tomb"
-  ],
-  [
-    "劍塚",
-    "w-xiuzhen/sword-tomb",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "深谷獨孤劍塚",
-    "w-xiuzhen/sword-tomb",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "嵩山少林藏經閣",
-    "w-xiuzhen/shaolin"
-  ],
-  [
-    "少林寺",
-    "w-xiuzhen/shaolin",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "藏經閣",
-    "w-xiuzhen/shaolin",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "蓬萊仙島",
-    "w-xiuzhen/penglai"
-  ],
-  [
-    "醉仙亭",
-    "w-xiuzhen/penglai",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "蓬萊仙島醉仙亭",
-    "w-xiuzhen/penglai",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "西方極樂大雷音寺",
-    "w-xiuzhen/western-heaven"
-  ],
-  [
-    "西方極樂",
-    "w-xiuzhen/western-heaven",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "大雷音寺",
-    "w-xiuzhen/western-heaven",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "崑崙之巔崑崙鏡",
-    "w-xiuzhen/kunlun-mirror"
-  ],
-  [
-    "崑崙鏡",
-    "w-xiuzhen/kunlun-mirror",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "崑崙之巔",
-    "w-xiuzhen/kunlun-mirror",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "白駝山莊",
-    "w-xiake/villa-gate"
-  ],
-  [
-    "白駝山",
-    "w-xiake/villa-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "桃花島",
-    "w-xiake/peach-pavilion"
-  ],
-  [
-    "積翠亭",
-    "w-xiake/peach-pavilion",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "俠客島",
-    "w-xiake/xiake-isle"
-  ],
-  [
-    "俠客島碼頭",
-    "w-xiake/xiake-isle",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "北京正陽門",
-    "w-xiake/beijing-gate"
-  ],
-  [
-    "北京",
-    "w-xiake/beijing-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "正陽門",
-    "w-xiake/beijing-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "靈鷲宮",
-    "w-xiake/lingjiu-hall"
-  ],
-  [
-    "靈鷲宮大殿",
-    "w-xiake/lingjiu-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "古墓",
-    "w-xiake/tomb-hall"
-  ],
-  [
-    "活死人墓",
-    "w-xiake/tomb-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "寒玉床",
-    "w-xiake/tomb-hall",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "天龍寺",
-    "w-xiake/tianlong-temple"
-  ],
-  [
-    "牟尼堂",
-    "w-xiake/tianlong-temple",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "五毒教祭壇",
-    "w-xiake/wudu-altar"
-  ],
-  [
-    "五毒教",
-    "w-xiake/wudu-altar",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "公開亭",
-    "w-pili/entry"
-  ],
-  [
-    "時間城",
-    "w-pili/time-city"
-  ],
-  [
-    "時間樹",
-    "w-pili/time-city",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "涼心居",
-    "w-pili/liangxin-house"
-  ],
-  [
-    "封劍塔",
-    "w-pili/fengjian-tower"
-  ],
-  [
-    "騰龍殿",
-    "w-pili/tenglong-hall"
-  ],
-  [
-    "磐隱神宮",
-    "w-pili/heaven-altar"
-  ],
-  [
-    "第四神柱",
-    "w-pili/heaven-altar",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "火焰魔城",
-    "w-pili/ash-pass"
-  ],
-  [
-    "魔界玄都",
-    "w-pili/xuandu-gate"
-  ],
-  [
-    "玄都",
-    "w-pili/xuandu-gate",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "風雲城南城門",
-    "w-fengyun/entry"
-  ],
-  [
-    "南城門",
-    "w-fengyun/entry",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "紫禁皇城",
-    "w-fengyun/wind-eye"
-  ],
-  [
-    "太和殿階",
-    "w-fengyun/wind-eye",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "興雲莊",
-    "w-fengyun/sutra-pavilion"
-  ],
-  [
-    "梅園書閣",
-    "w-fengyun/sutra-pavilion",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "黃金塔",
-    "w-fengyun/ring-heaven"
-  ],
-  [
-    "五嶽祭壇",
-    "w-xiuzhen/taishan-altar"
-  ],
-  [
-    "泰山幻境",
-    "w-xiuzhen/taishan-altar",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "秦皇陵紫禁地宮",
-    "w-xiuzhen/qin-tomb"
-  ],
-  [
-    "秦皇陵",
-    "w-xiuzhen/qin-tomb",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "同福客棧",
-    "w-xiuzhen/inn"
-  ],
-  [
-    "同福棧",
-    "w-xiuzhen/inn",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "金庸修真錄客棧",
-    "w-xiuzhen/inn",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "松風客棧",
-    "mountains/cloud-inn"
-  ],
-  [
-    "星隱山客棧",
-    "mountains/cloud-inn",
-    {
-      "alias": true
-    }
-  ],
-  [
-    "松風棧",
-    "mountains/cloud-inn",
-    {
-      "alias": true
-    }
-  ]
-];
-LANDMARKS.push(...WORLD_LANDMARKS);
-// 第二行星費摩爾帝國（fillmore）的地標。
-LANDMARKS.push(
-  ['費摩爾皇都星港', 'fillmore/port'],
-  ['皇都廣場', 'fillmore/plaza'],
-  ['諾耶・希爾提斯騎士館', 'fillmore/knight-hall'],
-  ['帝國競技場', 'fillmore/arena'],
-  ['王宮白銀門', 'fillmore/palace-gate'],
-  ['費摩爾觀星台', 'fillmore/observatory'],
-  ['紅岩高地', 'fillmore/red-rock'],
-  ['紅岩旅店', 'fillmore/inn'],
-  ['斷劍酒館', 'fillmore/tavern'],
-);
-// 藍圖中已規劃但尚未獨立成房的高階地點：先以別名指向現有對應場景，讓 travel／path 可直達。
-LANDMARKS.push(
-  ['萬壽道藏', 'w-xiake/wanshou-cave', { alias: true }],
-  ['百花谷', 'w-xiake/baihua-valley', { alias: true }],
-  ['絕情谷底', 'w-xiake/jueqing-bottom', { alias: true }],
-  ['皇城密庫', 'w-jianghu/royal-vault-entry', { alias: true }],
-  ['梅莊', 'w-jianghu/meizhuang-gate', { alias: true }],
-  ['福威鏢局', 'w-xiake/escort', { alias: true }],
-  ['鎖妖塔', 'w-xiuzhen/lock-tower-1', { alias: true }],
-  ['天界・南天門', 'w-xiuzhen/south-heaven-gate', { alias: true }],
-  ['凌霄寶殿', 'w-xiuzhen/lingxiao-hall', { alias: true }],
-  ['六天之界', 'w-pili/six-heavens-rift', { alias: true }],
-  ['凌雲窟', 'w-fengyun/lingyun-cave', { alias: true }],
-  ['拜劍山莊', 'w-fengyun/baijian-courtyard', { alias: true }],
-  ['金錢幫', 'w-fengyun/tea-pavilion', { alias: true }],
-  ['精靈月光城', 'w-kok/moonlit-gate', { alias: true }],
-  ['死靈塔', 'w-kok/necro-tower', { alias: true }],
-  ['月光村', 'w-lost/moon-village', { alias: true }],
-  ['沉沒王宮', 'w-lost/sunken-palace-throne', { alias: true }],
-  ['平安京', 'w-dream/suzaku-gate', { alias: true }],
-  ['天朝京城', 'w-eastern/imperial-gate', { alias: true }],
-  ['諾頓王國', 'w-eastern/norton-bastion', { alias: true }],
-  ['AP 騎士團駐地', 'hasuha/ap-barracks', { alias: true }],
-  ['費摩爾皇都', 'fillmore/port', { alias: true }],
-);
-// 藍圖後續階段新地圖的地標。
-LANDMARKS.push(
-  ['蜀山鎖妖塔・鎮門', 'w-xiuzhen/lock-tower-1'],
-  ['鎖妖塔第七層・鎮獄殿', 'w-xiuzhen/lock-tower-7'],
-  ['蓬萊仙市', 'w-xiuzhen/penglai-market'],
-  ['靈泉客棧', 'w-xiuzhen/lingquan-inn'],
-  ['東海龍宮', 'w-xiuzhen/east-sea-gate'],
-  ['水晶龍王殿', 'w-xiuzhen/dragon-king-hall'],
-  ['月華宮', 'w-kok/moonlit-palace'],
-  ['銀葉庭', 'w-kok/silverleaf-garden'],
-  ['矮人鐵爐堡', 'w-kok/dwarf-gate'],
-  ['鍛造王座', 'w-kok/dwarf-king-hall'],
-  ['地心熔爐', 'w-kok/dwarf-forge'],
-  ['聖光騎士堡', 'w-kok/holy-gate'],
-  ['大聖堂', 'w-kok/holy-cathedral'],
-  ['龍骨關', 'w-kok/dragon-gate'],
-  ['龍焰谷地', 'w-kok/dragon-valley'],
-  ['公會試煉場', 'w-kok/trial-ground'],
-  ['月光酒館', 'w-lost/moon-tavern'],
-  ['重整公會營地', 'w-lost/moon-camp'],
-  ['遺詔密室', 'w-lost/sunken-palace-vault'],
-  ['古神封印祭壇', 'w-lost/ancient-altar'],
-  ['封印核心', 'w-lost/ancient-altar-heart'],
-  ['百花谷茅屋', 'w-xiake/baihua-hut'],
-  ['蝶泉', 'w-xiake/baihua-spring'],
-  ['絕情谷底寒潭', 'w-xiake/jueqing-coldpool'],
-  ['萬壽道藏藏經廊', 'w-xiake/wanshou-library'],
-  ['萬壽道藏悟道石室', 'w-xiake/wanshou-altar'],
-  ['血刀門總壇', 'w-xiake/xuedao-mainhall'],
-  ['血刀門地牢', 'w-xiake/xuedao-cell'],
-  ['梅莊琴室', 'w-jianghu/meizhuang-qin'],
-  ['梅莊棋軒', 'w-jianghu/meizhuang-qi'],
-  ['梅莊書齋', 'w-jianghu/meizhuang-shu'],
-  ['梅莊畫閣', 'w-jianghu/meizhuang-hua'],
-  ['梅莊湖底地牢', 'w-jianghu/meizhuang-dungeon'],
-  ['向陽巷', 'w-jianghu/xiangyang-alley'],
-  ['福威鏢局老宅', 'w-jianghu/fuwei-old-house'],
-  ['五霸岡', 'w-jianghu/wubagang-top'],
-  ['皇城密庫大殿', 'w-jianghu/royal-vault-hall'],
-  ['血菩提岩洞', 'w-fengyun/blood-bodhi'],
-  ['十強武道石壁', 'w-fengyun/ten-walls'],
-  ['火麒麟巢穴', 'w-fengyun/qilin-nest'],
-  ['拜劍山莊問劍正廳', 'w-fengyun/baijian-hall'],
-  ['三分校場', 'w-fengyun/sanfen-ground'],
-  ['議事三堂', 'w-fengyun/three-halls'],
-  ['冰封神殿', 'w-fengyun/ice-palace'],
-  ['龍元密壇', 'w-fengyun/dragon-altar'],
-  ['六天古殿', 'w-pili/six-heavens-temple'],
-  ['棄天帝降臨之巔', 'w-pili/six-heavens-altar'],
-  ['死國魖族深淵', 'w-pili/youdu-abyss'],
-  ['死國王座', 'w-pili/youdu-throne'],
-  ['萬堺朝城外環', 'w-pili/wanjie-outer'],
-  ['皇城南門', 'w-eastern/imperial-gate'],
-  ['六扇門衙門', 'w-eastern/six-doors'],
-  ['太學書院', 'w-eastern/academy'],
-  ['御花園', 'w-eastern/garden'],
-  ['天朝鑄造坊', 'w-eastern/tianchao-forge'],
-  ['聖殿騎士堡', 'w-eastern/norton-bastion'],
-  ['龍骨荒原', 'w-eastern/dragonbone-waste'],
-  ['精靈泉', 'w-eastern/spirit-spring'],
-  ['幽冥鬼市', 'w-eastern/ghost-market'],
-  ['幽冥鬼市深層', 'w-eastern/ghost-market-deep'],
-  ['朱雀門', 'w-dream/suzaku-gate'],
-  ['御靈大道', 'w-dream/onmyo-avenue'],
-  ['百鬼夜行街', 'w-dream/hyakki-street'],
-  ['羅生門', 'w-dream/rashomon'],
-  ['大江山妖巢', 'w-dream/oeyama-nest'],
-  ['皇極禁宮內殿', 'w-dream/huangji-inner'],
-  ['皇極禁宮寶庫', 'w-dream/huangji-vault'],
-  ['王都魔導前線', 'capital/magi-trench'],
-  ['王都地下避難所', 'capital/bunker'],
-  ['AP 騎士團駐地營房', 'hasuha/ap-barracks'],
-  ['魔導大戰前線壕溝', 'hasuha/arcane-trench'],
-  ['拉特蘭地下掩體', 'hasuha/lateran-bunker'],
-  ['費摩爾貴族區', 'fillmore/noble-quarter'],
-  ['帝國競技場地下', 'fillmore/arena-undercroft'],
-);
-// v81 古龍線新場景地標。
-LANDMARKS.push(
-  ['興雲莊內堂', 'w-fengyun/xingyun-hall'],
-  ['東海畫舫', 'w-fengyun/hua-fang'],
-  ['移花宮', 'w-fengyun/yihua-palace'],
-  ['蝙蝠島內殿', 'w-fengyun/bat-island-hall'],
-  ['神水宮', 'w-fengyun/shenshui-palace'],
-  ['大漠魔宮', 'w-fengyun/damo-palace'],
-  ['太平王府', 'w-fengyun/taiping-mansion'],
-  ['金鵬王朝別院', 'w-fengyun/jinpeng-hall'],
-);
-// v84–v87 金庸補遺新場景地標。
-LANDMARKS.push(
-  ['遼東雪原', 'w-xiake/liaodong-snowfield'],
-  ['商家堡', 'w-xiake/shangjia-fort'],
-  ['藥王谷', 'w-xiake/yao-valley'],
-  ['苗人鳳居所・雪谷', 'w-xiake/miao-snow-valley'],
-  ['胡家舊居・刀廬', 'w-xiake/hujia-cottage'],
-  ['杭州西湖・紅花會分舵', 'w-xiake/hangzhou-westlake'],
-  ['六和塔', 'w-xiake/liuhe-pagoda'],
-  ['回疆沙漠', 'w-xiake/huijiang-desert'],
-  ['天山雙鷹居', 'w-xiake/tianshan-shuangying'],
-  ['高昌迷宮・入口', 'w-xiake/gaochang-maze-gate'],
-  ['高昌迷宮・深處', 'w-xiake/gaochang-maze-deep'],
-  ['高昌迷宮・寶庫', 'w-xiake/gaochang-treasure'],
-  ['鴛鴦客棧', 'w-xiake/yuanyang-inn'],
-  ['鴛鴦橋', 'w-xiake/yuanyang-bridge'],
-  ['仁者無敵堂', 'w-xiake/renzhe-hall'],
-  ['光明頂・明教總壇', 'w-xiake/guangming-altar'],
-  ['武當山・紫霄宮', 'w-xiake/wudang-zixiao'],
-  ['峨嵋金頂・清修台', 'w-xiake/emei-summit'],
-  ['曼陀山莊', 'w-xiake/mantuo-villa'],
-  ['燕子塢', 'w-xiake/yanziwu'],
-  ['聚賢莊', 'w-xiake/juxian-zhuang'],
-  ['臨安・牛家村', 'w-xiake/niujiacun'],
-  ['嘉興・醉仙樓', 'w-xiake/jiaxing-tavern'],
-  ['峨嵋金頂', 'w-xiake/emei-jinding'],
-  ['絕情谷・斷腸崖', 'w-xiake/duanchang-cliff'],
-  ['華山・劍廬', 'w-xiake/huashan-jianlu'],
-  ['華山・思過崖', 'w-xiake/huashan-siguo'],
-  ['金蛇洞', 'w-xiake/jinshe-cave'],
-  ['溫家堡', 'w-xiake/wenjia-bao'],
-  ['雪山派・凌霄城', 'w-xiake/snow-mountain'],
-  ['摩天崖', 'w-xiake/moti-ya'],
-  ['荊州大牢', 'w-xiake/jingzhou-prison'],
-  ['天寧寺', 'w-xiake/tianning-temple'],
-);
-// v89–v91 鹿鼎記新場景地標。
-LANDMARKS.push(
-  ['揚州・麗春院外安全前哨', 'w-xiake/lichun-court'],
-  ['廈門・東海渡口', 'w-xiake/xiamen-ferry'],
-  ['台灣・延平郡王府府門', 'w-xiake/yanping-gate'],
-  ['台灣・延平郡王府偏廳', 'w-xiake/yanping-side-hall'],
-  ['莫斯科・克里姆林宮', 'w-xiake/moscow-palace'],
-  ['莫斯科・沙皇殿', 'w-xiake/moscow-throne'],
-  ['三聖庵', 'w-xiake/sansheng-an'],
-  ['延平郡王府', 'w-xiake/yanping-palace'],
-  ['麗春院', 'w-xiake/lichun'],
-);
-// v92–v93 風雲補遺新場景地標。
-LANDMARKS.push(
-  ['天池殺手營', 'w-fengyun/tianchi-camp'],
-  ['生死門', 'w-fengyun/shengsi-gate'],
-  ['無雙城・如來塔', 'w-fengyun/wushuang-tower'],
-  ['天門外關', 'w-fengyun/tianmen-outer'],
-  ['驚寂崖', 'w-fengyun/jingji-cliff'],
-  ['北飲刀廬', 'w-fengyun/nie-house'],
-);
-// v94 凡人修仙傳・人界篇新場景地標與區域。
-LANDMARKS.push(
-  ['七玄門後山', 'w-fanren-human/qixuan-back'],
-  ['神手谷', 'w-fanren-human/shenshou-valley'],
-  ['太南小會坊市', 'w-fanren-human/tainan-market'],
-  ['黃楓谷執事堂', 'w-fanren-human/huangfeng-hall'],
-  ['百藥園', 'w-fanren-human/baicao-garden'],
-  ['岳麓殿', 'w-fanren-human/yuelu-hall'],
-  ['掩月宗山門', 'w-fanren-human/yanyue-gate'],
-  ['血色禁地外圍林地', 'w-fanren-human/blood-woods'],
-  ['血色禁地中心石殿', 'w-fanren-human/blood-palace'],
-  ['落雲宗山門', 'w-fanren-human/luoyun-gate'],
-  ['魁星島坊市', 'w-fanren-human/kuixing-isle'],
-  ['妙音門駐地', 'w-fanren-human/miaoyin-post'],
-  ['天星城', 'w-fanren-human/tianxing-city'],
-  ['天星城・外星海傳送廳', 'w-fanren-human/tianxing-teleport'],
-  ['聖山腳', 'w-fanren-human/shengshan-foot'],
-  ['元磁山秘殿', 'w-fanren-human/yuancishan-hall'],
-  ['逆星盟暗樁', 'w-fanren-human/nixing-camp'],
-  ['外星海深淵', 'w-fanren-human/outer-sea'],
-  ['風希洞府', 'w-fanren-human/fengxi-cave'],
-  ['虛天殿鬼霧通道', 'w-fanren-human/xutian-mist'],
-  ['虛天殿內殿・寶光閣', 'w-fanren-human/xutian-treasure'],
-  ['天南正魔盟議事廳', 'w-fanren-human/zhenmo-hall'],
-  ['墜魔谷靈燭果林', 'w-fanren-human/zhuimo-woods'],
-  ['墜魔谷上古傳送陣', 'w-fanren-human/zhuimo-array'],
-  ['大晉皇城坊市', 'w-fanren-human/dajin-market'],
-  ['陰羅宗分壇', 'w-fanren-human/yinluo-altar'],
-  ['崑吾山鑄靈堂', 'w-fanren-human/kunwu-forge'],
-  ['崑吾山封魔塔頂', 'w-fanren-human/kunwu-tower'],
-  ['小極宮寒驪大殿', 'w-fanren-human/hanli-hall'],
-  ['小極宮空間裂隙飛昇通道', 'w-fanren-human/feisheng-rift'],
-);
-AREAS.push({ zone: 'w-fanren-human', levels: '180–1110', how: '萬界星門 portal fanren' });
-
-Object.defineProperty(__exports, "LANDMARKS", { enumerable: true, get: () => LANDMARKS });
-Object.defineProperty(__exports, "AREAS", { enumerable: true, get: () => AREAS });
-Object.defineProperty(__exports, "ROUTES", { enumerable: true, get: () => ROUTES });
-Object.defineProperty(__exports, "PLANET_OF_ZONE", { enumerable: true, get: () => PLANET_OF_ZONE });
-Object.defineProperty(__exports, "PLANET_NAMES", { enumerable: true, get: () => PLANET_NAMES });
-Object.defineProperty(__exports, "PORT_OF_PLANET", { enumerable: true, get: () => PORT_OF_PLANET });
-Object.defineProperty(__exports, "WORLD_LANDMARKS", { enumerable: true, get: () => WORLD_LANDMARKS });
-};
 __defs["core/daemons/team.js"] = function (__exports, __require) {
 // TEAM_D：隊伍。隊長邀請、成員加入後自動跟隨隊長；同房間的隊友分享擊殺經驗（各得七成）。
 
@@ -92958,357 +93411,6 @@ __exports.default = {
 
 Object.defineProperty(__exports, "QUALITY", { enumerable: true, get: () => QUALITY });
 Object.defineProperty(__exports, "AFFIXES", { enumerable: true, get: () => AFFIXES });
-};
-__defs["core/daemons/guide.js"] = function (__exports, __require) {
-// GUIDE_D：新手引導。重要時機第一次發生時跳出一句提示（每種只出現一次，set hints off 可關），
-// 以及 next 指令的「下一步做什麼」建議。
-
-const { REALMS } = __require("core/realms.js");
-const { MAIN } = __require("core/content/quests.js");
-const { AREAS } = __require("core/content/atlas.js");
-
-const HINTS = {
-  firstFight: '戰鬥開始了。打不過就 flee 逃跑，對方蓄力時用 defend 防禦；學了門派武功後可以用 perform 放絕招。網頁版下方會換成戰鬥按鈕。',
-  lowHp: '你的氣血不多了！可以 flee 逃跑、exert recover 用內力療傷、或 eat salve 吃金創藥。到旅店、神殿或異界入口 rest 可以一次補滿（travel 旅店）。設定 set wimpy 30，血量低於三成時會自動逃跑。',
-  firstKill: '打倒怪物了！用 loot 拿走屍體上的東西（set autoloot on 會自動拿）。名字有顏色的裝備帶有特殊屬性：綠色精良、藍色稀有、金色傳說。',
-  hungry: '肚子餓或口渴時會一直掉血。用 eat 吃東西、drink 喝水；溪邊、湖邊、渡口可以 fill 把水袋裝滿。不知道去哪補給就輸入 supply，或 travel 旅店（休息一次會吃飽喝足）。',
-  pot: '你累積了一些潛能，可以拿來學武功了：到星墜村的練武場 learn trainer sword 10（基本劍法學 10 次）。武功越高，打怪越輕鬆。',
-  breakthrough: '你的經驗已經夠突破到「練氣」境界了！先 dazuo 打坐把內力上限練到 100，再輸入 breakthrough。境界越高，氣血越多，也能穿更好的裝備。',
-  family: '拜師之後，用 skills 〈師父〉 看他能教什麼，learn 學門派武功，再用 enable 激發（例如 enable sword starlight-sword）才會生效。',
-  capital: '這裡是格利斯王都。不知道路的話，輸入 travel 看地標清單，travel 〈地標〉 會自動帶你過去。',
-  gear: '你拿到了一件帶特殊屬性的裝備！look 它可以看詳細數值。到兵器鋪或防具鋪可以用 enhance 強化。',
-  heavy: '你的背包快裝不下了。賣掉用不到的東西（當鋪 sell），或到錢莊用 store 寄存。',
-  gate: '萬界星門通往九個異界，每個都有自己的劇情線。輸入 portal 看清單（含建議等級），stories 看劇情進度。大廳的帳房艾洛是錢莊分號，也收懸賞委託。',
-  features: '【系統總覽】原版復刻系統已陸續開放：押鏢、式神、六扇門緝捕、開鎖、兵器譜、MH 改裝、Fatima 共鳴、KOK 二轉／附魔／陣法、左右互搏／經脈等。輸入 features（或 功能／系統總覽）看依你實力已解鎖／未解鎖的入口與 travel 地點；help guide 看攻略總覽。',
-  duel: '檢定戰／公證決鬥：對有 spar 的人物可用 duel（或 fight）切磋；劇情 duel 採壓制功力，打掉對方半數氣血即過關，不必擊殺真身；survive 則撐過指定回合。',
-  sectContrib: '師門貢獻可用於兌換：本派秘笈 12、信物 8、彗星碎晶 6、專屬稱號 30；二階掌門需師門貢獻 20、經驗 5000。輸入 contribute 看用途與兌換，ask 師父 about 任務 接師門任務。',
-  forge: '裝備強化：到王都鐵匠鋪、防具鋪或各異界鑄兵師，輸入 enhance 〈裝備〉，最多 +10；+4 以上需彗星碎晶。',
-  escort: '押鏢：到福威鏢局（travel 福威鏢局）輸入 escort 接鏢，三條路線各有劫鏢波次；完成可領賞，冷卻 1200 pulses。',
-  hubo: '左右互搏：到百花谷（travel 百花谷）找周伯通 ask 周伯通 about 左右互搏，再用 hubo 學習；學會後有 18% 追擊。',
-  meridian: '奇經八脈：輸入 meridian 看八脈進度，chongxue 用潛能與星團幣打通，增加五維／內力上限。',
-  shikigami: '式神：到平安京（travel 平安京）用 seal／收服 收服式神（最多 3 隻），shikigami 查看與召喚；參戰式神有強攻／護盾／治療／咒縛。',
-  track: '六扇門緝捕：到天朝京城六扇門衙門（travel 六扇門衙門）輸入 track 接海捕文書，依 3 條線索追查江洋大盜，回報領賞。',
-  treasure: '開鎖：到遺跡、沉沒王宮、鎖妖塔等地的寶箱，用 search 搜尋、disarm 拆陷阱、picklock 開鎖；盜賊與工具可加成。',
-  jobtree: 'KOK 二轉職業樹：Lv120+ 到坦格拉美亞紅石城（travel 紅石城）輸入 jobtree 選二轉職業（4 基礎→12 進階）並取得被動。',
-  enchant: '武器附魔：KOK 紅石城輸入 enchant，可附火／冰／雷／聖光（1200 星團幣＋碎晶）。',
-  refit: 'MH 改裝：在機庫搭乘 MH 後輸入 refit／tuneup，引擎、裝甲、光劍各 3 階，永久保留。',
-  formation: '陣法合招：組隊後輸入 formation，可佈天罡伏神陣（2–3 人）或三先天合招，對 Boss 有加成。',
-  resonance: 'Fatima 同步共鳴：搭 MH、法提瑪在身邊、同步率 ≥90%、能量 ≥30 時輸入 resonance（或 resonance guard 代償防禦）。',
-  ranking: '百曉生兵器譜：輸入 ranking（兵器譜／實力榜）看線上玩家＋168 模擬玩家的實力排名；前十有稱號。',
-  gulong: '古龍線：到風雲城（travel 風雲閣／天機閣）找天機老人、李尋歡、陸小鳳、西門吹雪、葉孤城、上官金虹、荊無命、花滿樓、阿飛、孫小紅；主線「王圖一夢」可從天機老人開始。',
-  poem: '詩號：look 或 look 〈人物〉 會顯示人物的詩號（天機老人、李尋歡、陸小鳳、西門吹雪、葉孤城等）；poems 系統已實作，人物介紹與詩號一併收錄。',
-  mine: '開採／採集 mine／gather：規劃中／尚未開放；目前鍛造強化可用 enhance（王都鐵匠鋪、防具鋪或各異界鑄兵師）。',
-  planned: '以下系統規劃中／尚未開放：科舉 exam、煉丹 alchemy、入魔／開光、祈禱 pray、建城 build、晉升 promote、化身 avatar、雅藝 play、正邪值等；features 會標示「規劃中」，目前請先體驗已解鎖系統。',
-  exam: '科舉 exam：規劃中／尚未開放。目前可先看 features 的已解鎖系統。',
-  alchemy: '煉丹 alchemy：規劃中／尚未開放。目前可先看 features 的已解鎖系統。',
-  kaiguang: '開光 kaiguang：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
-  demonize: '入魔 demonize：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
-  pray: '祈禱 pray：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
-  build: '建城 build：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
-  promote: '晉升 promote：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
-  avatar: '化身 avatar：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
-  play: '雅藝 play：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
-  arts: '雅藝／琴棋書畫：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
-  alignment: '正邪值：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
-};
-
-// v83：原版復刻系統總覽（依玩家 power 解鎖；planned 者誠實標示未開放）
-const FEATURES = [
-  { id: 'poem', name: '詩號 poem', min: 1, travel: '風雲閣', where: '各地人物（look 人物）', command: 'look 〈人物〉', desc: '人物詩號收錄於 poems.js；look 或 look 人物可看到角色詩號與介紹。' },
-  { id: 'duel', name: '檢定戰與公證決鬥', min: 10, travel: '探花詩台', where: '各地 spar 人物（探花詩台、萬梅山莊等）', command: 'duel 〈對手〉（或 fight）', desc: '和 spar 人物切磋檢定；劇情 duel 壓制功力後打掉半數氣血即可過關，非擊殺真身。' },
-  { id: 'sect', name: '師門與師門貢獻', min: 20, travel: '王都', where: '王都練武場／各異界師門', command: 'bai 〈師父〉；contribute；ask 師父 about 任務', desc: '拜師學藝、師門任務、師門貢獻兌換秘笈／信物／碎晶／稱號，二階掌門需貢獻 20＋經驗 5000。' },
-  { id: 'forge', name: '裝備強化 enhance', min: 20, travel: '王都', where: '王都鐵匠鋪／防具鋪、各異界鑄兵師', command: 'enhance 〈裝備〉', desc: '最多 +10；武器每級傷害 +6%，防具每級護甲 +1；+4 以上需彗星碎晶。' },
-  { id: 'meridian', name: '奇經八脈 meridian', min: 30, travel: '王都', where: '隨處可輸入（建議先有內力基礎）', command: 'meridian；chongxue 〈脈〉', desc: '八脈逐步打通，增加五維與內力上限，永久保留。' },
-  { id: 'escort', name: '押鏢 escort', min: 40, travel: '福威鏢局', where: '福威鏢局・揚州分號', command: 'escort（接鏢／查看／回報）', desc: '襄陽／蘇州／京師三路線，劫鏢波次；完成有賞，冷卻 1200 pulses。' },
-  { id: 'hubo', name: '左右互搏 hubo', min: 45, travel: '百花谷', where: '俠客古道・百花谷', command: 'hubo；ask 周伯通 about 左右互搏', desc: '向周伯通學習；學成後 18% 機率追擊，每次攻擊多補一刀。' },
-  { id: 'shikigami', name: '式神 shikigami', min: 60, travel: '平安京', where: '異想世界・平安京一帶', command: 'seal／收服；shikigami', desc: '收服最多 3 隻式神、召喚 1 隻參戰（強攻／護盾／治療／咒縛）。' },
-  { id: 'track', name: '六扇門緝捕 track', min: 90, travel: '六扇門衙門', where: '東方故事・六扇門衙門', command: 'track；track status／track go／track report', desc: '接海捕文書→3 條線索→江洋大盜→回報領賞；完成冷卻 1200 pulses。' },
-  { id: 'treasure', name: '開鎖 search／picklock', min: 100, travel: '星核之間', where: '遺跡、沉沒王宮、鎖妖塔等寶箱', command: 'search；disarm；picklock', desc: '六個一次性寶箱，普通鎖／機關鎖／陷阱箱；盜賊與工具加成，失敗會受傷。' },
-  { id: 'jobtree', name: 'KOK 二轉職業樹', min: 120, travel: '紅石城', where: '坦格拉美亞・紅石城', command: 'jobtree', desc: '4 基礎→12 進階職業，選職後取得二轉被動；限 w-kok 進行。' },
-  { id: 'enchant', name: '武器附魔 enchant', min: 120, travel: '紅石城', where: '坦格拉美亞・紅石城', command: 'enchant 〈屬性〉', desc: '火／冰／雷／聖光四種元素附魔，1200 星團幣＋碎晶。' },
-  { id: 'refit', name: 'MH 改裝 refit', min: 150, travel: '機庫', where: '王都騎士團機庫／各機庫', command: 'refit（engine／armor／sword）', desc: '引擎／裝甲／光劍各 3 階，花費星團幣與彗星碎晶／核晶，永久保留。' },
-  { id: 'formation', name: '陣法合招 formation', min: 170, travel: '王都', where: '組隊後隨處可用', command: 'formation', desc: '天罡伏神陣／三先天合招（2–3 人），減傷、定時合招、對 Boss 加成。' },
-  { id: 'resonance', name: 'Fatima 同步共鳴 resonance', min: 180, travel: '機庫', where: '機庫（搭 MH、法提瑪在身邊）', command: 'resonance；resonance guard', desc: '同步率 ≥90%、能量 ≥30：攻擊共鳴必中增傷，或代償防禦擋致命傷。' },
-  { id: 'gulong', name: '古龍線人物與紫禁之巔', min: 250, travel: '天機閣', where: '風雲城・天機閣／風雲閣／萬梅山莊', command: 'ask 天機老人 about 紫禁之巔；stories', desc: '天機老人、李尋歡、陸小鳳、西門吹雪、葉孤城、上官金虹、荊無命、花滿樓、阿飛、孫小紅。' },
-  { id: 'ranking', name: '百曉生兵器譜 ranking', min: 250, travel: '風雲閣', where: '風雲城・風雲閣（隨處可查）', command: 'ranking（兵器譜／實力榜）', desc: '線上玩家＋168 模擬玩家實力排行；前十名取得兵器譜稱號。' },
-];
-const PLANNED_FEATURES = [
-  { id: 'exam', name: '科舉 exam' }, { id: 'alchemy', name: '煉丹 alchemy' },
-  { id: 'kaiguang', name: '開光 kaiguang' }, { id: 'demonize', name: '入魔 demonize' },
-  { id: 'pray', name: '祈禱 pray' }, { id: 'build', name: '建城 build' },
-  { id: 'promote', name: '晉升 promote' }, { id: 'avatar', name: '化身 avatar' },
-  { id: 'play', name: '雅藝 play' }, { id: 'alignment', name: '正邪值 alignment' },
-  { id: 'arts', name: '雅藝／琴棋書畫 arts' }, { id: 'mine', name: '開採／採集 mine／gather' },
-];
-
-const FEATURE_RULES = [
-  ['features', () => true],
-  ['duel', ({ power, hasSpar, hasDuelGoal }) => power >= 10 || hasSpar || hasDuelGoal],
-  ['forge', ({ power }) => power >= 20],
-  ['sectContrib', ({ power, contrib, hasSect }) => contrib >= 12 || (power >= 20 && hasSect)],
-  ['meridian', ({ power }) => power >= 30],
-  ['escort', ({ power }) => power >= 40],
-  ['hubo', ({ power, room }) => power >= 45 || room?.id === 'w-xiake/peach-cave'],
-  ['shikigami', ({ power }) => power >= 60],
-  ['track', ({ power }) => power >= 90],
-  ['treasure', ({ power }) => power >= 100],
-  ['jobtree', ({ power }) => power >= 120],
-  ['enchant', ({ power }) => power >= 120],
-  ['refit', ({ power, hasMech }) => power >= 150 || hasMech],
-  ['formation', ({ power }) => power >= 170],
-  ['resonance', ({ power, hasFatima }) => power >= 180 || (hasFatima && power >= 60)],
-  ['ranking', ({ power }) => power >= 250],
-  ['gulong', ({ power }) => power >= 250],
-  ['poem', ({ hasPoem }) => hasPoem],
-];
-
-__exports.default = {
-  init(world) {
-    this.world = world;
-  },
-  hints: HINTS,
-  HINTS,
-  featureData: FEATURES,
-  plannedFeatures: PLANNED_FEATURES,
-
-  hint(p, key) {
-    if (!p?.isPlayer || p.settings?.hints === false) return;
-    p.hintsSeen ||= [];
-    if (p.hintsSeen.includes(key) || !HINTS[key]) return;
-    p.hintsSeen.push(key);
-    p.tell(`{HIG}【提示】${HINTS[key]}{NOR}\n`);
-  },
-
-  // next 指令（v83）：固定三項——① 主線下一步 ② 最適合等級的未解支線 ③ 下一個可解鎖／未體驗的原版復刻系統
-  next(p) {
-    const w = this.world;
-    const power = w.d.skills.power(p);
-    if (p.ghost) return ['沿著虛數迴廊往北走，到「復生之門」輸入 out 就能復活。'];
-    const tips = [];
-    const q = MAIN[p.quests.main.step];
-    if (q) tips.push(`① 主線下一步「${q.title}」：${q.desc}（travel quest 自動前往）`);
-    else {
-      const story = w.d.story?.active(p)[0];
-      if (story) {
-        const [line, st] = story;
-        tips.push(`① 主線／劇情下一步「${line.title}」：${line.steps[st.step]?.desc || ''}`);
-      } else tips.push('① 主線下一步：主線已走完，可挑戰星辰試煉塔或完成各地劇情（stories）。');
-    }
-    const line = this.bestSideStory(p, power);
-    if (line) {
-      const key = w.d.nav?.worlds?.().find((x) => x.zone === line.zone)?.key;
-      const here = p.room()?.zone;
-      const roomId = line.giver ? w.d.nav?.spawnRoomOf?.(line.giver) : null;
-      const room = roomId ? w.room(roomId) : null;
-      const portal = key && here !== line.zone ? `先 portal ${key}，再` : '';
-      tips.push(`② 推薦支線《${line.title}》（${w.d.story?.levelsOf?.(line) || line.levels || '?'}）：${w.d.story?.startHint?.(line) || ''}${portal ? `；${portal}` : ''}${room ? ` travel ${room.name}` : ''}`);
-    } else {
-      const spot = this.trainingSpot(p, power);
-      tips.push(`② ${spot || '目前沒有符合等級的未接支線，先練功或輸入 stories 查看劇情。'}`);
-    }
-    const feat = this.nextFeature(p, power);
-    if (feat) tips.push(`③ 原版復刻系統：${feat.name}（${feat.unlocked ? '已解鎖' : `Lv${feat.min}+ 解鎖`}）— ${feat.command}${feat.travel ? `；travel ${feat.travel}` : ''}。輸入 features 看全部。`);
-    else tips.push('③ 原版復刻系統：全部已看過，輸入 features 複習。');
-    return tips.slice(0, 3);
-  },
-
-  // 依等級／進度挑最適合的未解支線：min 門檻先過濾，再取等級區間最接近者。
-  bestSideStory(p, power) {
-    const w = this.world;
-    const list = w.d.story?.available?.(p, true) || [];
-    const done = new Set(p.quests.linesDone || []);
-    const active = new Set(Object.keys(p.quests.lines || {}));
-    const cand = list.filter(({ line, locked }) => !locked && line && !done.has(line.id) && !active.has(line.id)
-      && power >= (Number(line.min) || 0) - 5);
-    if (!cand.length) return null;
-    const score = ({ line }) => {
-      const nums = (String(line.levels || '').match(/\d+/g) || []).map(Number);
-      const lo = Number(line.min) || nums[0] || 0;
-      const hi = nums.length ? nums[nums.length - 1] : lo + 20;
-      const target = power < lo ? lo : power > hi ? hi : power;
-      return Math.abs(target - power) + (power < lo ? 30 : 0) + Math.abs(lo - power) * 0.15;
-    };
-    return cand.sort((a, b) => score(a) - score(b) || (Number(a.line.min) || 0) - (Number(b.line.min) || 0))[0].line;
-  },
-
-  // 下一個可解鎖／尚未體驗的原版復刻系統
-  nextFeature(p, power = null) {
-    const pw = power == null ? this.world.d.skills.power(p) : power;
-    const list = this.featureList(p).filter((f) => f.implemented);
-    // 優先推薦「剛解鎖、最接近目前實力」的系統（Lv60→式神、Lv100→開鎖、Lv150→改裝、Lv250→古龍）
-    const unlocked = list.filter((f) => f.unlocked).sort((a, b) => b.min - a.min);
-    if (unlocked.length) return unlocked.find((f) => !f.seen) || unlocked[0];
-    const locked = list.filter((f) => !f.unlocked).sort((a, b) => a.min - b.min);
-    if (locked.length) return locked[0];
-    return list.sort((a, b) => a.min - b.min)[0] || null;
-  },
-
-  featureEvidence(p, id) {
-    switch (id) {
-      case 'sect': return !!(p.sectList?.().length || p.family);
-      case 'meridian': return !!(p.meridians && Object.keys(p.meridians).length);
-      case 'escort': return !!(p.escortDone || p.escort?.done);
-      case 'hubo': return !!(p.huboLearned || p.hubo?.learned);
-      case 'shikigami': return !!(p.shikigami?.length || p.shikigamiOwned?.length);
-      case 'track': return !!(p.trackDone || p.track?.done);
-      case 'jobtree': return !!p.advClass;
-      case 'refit': return !!(p.mhTune && Object.keys(p.mhTune).length);
-      case 'resonance': return !!p.fatima;
-      case 'ranking': return !!p.rankingTitle;
-      default: return false;
-    }
-  },
-
-  featureList(p) {
-    const power = this.world.d.skills.power(p);
-    const seen = p.featuresSeen || [];
-    const out = FEATURES.map((f) => ({
-      ...f, implemented: true, unlocked: power >= f.min,
-      seen: seen.includes(f.id) || this.featureEvidence(p, f.id),
-      status: power >= f.min ? '已解鎖' : '未解鎖',
-    }));
-    for (const f of PLANNED_FEATURES) {
-      out.push({ ...f, min: null, travel: null, where: null, command: '（尚未開放）', desc: '規劃中／尚未開放', implemented: false, unlocked: false, seen: false, status: '規劃中／尚未開放' });
-    }
-    return out;
-  },
-
-  // features 指令（v83）：回傳文字；features 〈代號〉 看詳情。
-  features(p, arg = '') {
-    const w = this.world;
-    const power = w.d.skills.power(p);
-    const list = this.featureList(p);
-    const q = String(arg || '').trim();
-    if (q) {
-      const low = q.toLowerCase();
-      const f = list.find((x) => x.id === low || x.name.toLowerCase().includes(low) || x.name.includes(q));
-      if (!f) return `沒有這個系統代號「${q}」。輸入 features 看系統總覽。\n`;
-      if (f.implemented) {
-        p.featuresSeen ||= [];
-        if (!p.featuresSeen.includes(f.id)) p.featuresSeen.push(f.id);
-      }
-      let o = `{HIC}◆ ${f.name} ◆{NOR}\n狀態：${f.implemented ? (f.unlocked ? '已解鎖' : `未解鎖（需要 Lv${f.min}，目前 Lv${power}，還差 ${Math.max(0, f.min - power)} 級）`) : '規劃中／尚未開放'}\n`;
-      if (f.implemented) {
-        o += `入口：${f.command}\n地點：${f.where}\n前往：travel ${f.travel}\n說明：${f.desc}\n`;
-        if (f.seen) o += '（已看過此系統）\n';
-      } else o += '此系統尚未實作，features 不會假裝已開放；目前請先體驗已解鎖系統。\n';
-      return o;
-    }
-    const un = list.filter((f) => f.implemented && f.unlocked);
-    const locked = list.filter((f) => f.implemented && !f.unlocked);
-    const planned = list.filter((f) => !f.implemented);
-    let o = `{HIC}◎ 原版復刻系統總覽（目前 Lv${power}）◎{NOR}\n`;
-    o += `{HIG}已解鎖（${un.length}）{NOR}\n`;
-    for (const f of un) {
-      o += `  ${f.seen ? '✔' : '○'} {HIY}${f.name}{NOR}（Lv${f.min}+）${f.seen ? ' 已看過' : ''}\n`;
-      o += `      入口：${f.command}｜travel ${f.travel}（${f.where}）\n      ${f.desc}\n`;
-    }
-    o += `{YEL}未解鎖（${locked.length}）{NOR}\n`;
-    for (const f of locked) {
-      o += `  ○ ${f.name}（需 Lv${f.min}，目前 Lv${power}，還差 ${Math.max(0, f.min - power)} 級）｜入口：${f.command}｜travel ${f.travel}\n`;
-    }
-    o += `{CYN}規劃中／尚未開放（${planned.length}）：${planned.map((f) => f.name).join('、')}{NOR}\n`;
-    o += `輸入 features 〈代號〉 看詳情；help guide 看攻略總覽；next 給三個下一步。\n`;
-    return o;
-  },
-
-  hasDuelGoal(p) {
-    const w = this.world;
-    const main = MAIN[p.quests.main.step];
-    if (main?.goal?.type === 'duel' || main?.goal?.type === 'survive') return true;
-    for (const [line, st] of w.d.story?.active?.(p) || []) {
-      const step = w.d.story.current(line, st);
-      if (step?.goal?.type === 'duel' || step?.goal?.type === 'survive') return true;
-    }
-    return false;
-  },
-
-  // v83：依等級／地點／狀態觸發第一次提示（每種一次；set hints off 可關）。
-  tick(p) {
-    if (!p?.isPlayer || p.settings?.hints === false) return [];
-    const w = this.world;
-    const room = p.room?.();
-    const power = w.d.skills.power(p);
-    const sects = p.sectList?.() || [];
-    const contrib = Math.max(Number(p.contrib) || 0, ...sects.map((s) => Number(s.contrib) || 0));
-    const ctx = {
-      power, room, contrib,
-      hasSect: !!(sects.length || p.family),
-      hasMech: !!p.mech,
-      hasFatima: !!p.fatima,
-      hasSpar: !!(room?.livings?.().some((l) => l !== p && l.has?.('spar') && !l.isFatima)),
-      hasDuelGoal: this.hasDuelGoal(p),
-      hasPoem: !!(room?.livings?.().some((l) => l !== p && (l.proto?.poem?.length || l.poem?.length))),
-    };
-    const fired = [];
-    for (const [key, when] of FEATURE_RULES) {
-      if (p.hintsSeen?.includes(key)) continue;
-      if (!when(ctx)) continue;
-      const before = p.hintsSeen?.length || 0;
-      this.hint(p, key);
-      if ((p.hintsSeen?.length || 0) > before) {
-        fired.push(key);
-        const fid = key === 'sectContrib' ? 'sect' : key;
-        if (FEATURES.some((f) => f.id === fid)) {
-          p.featuresSeen ||= [];
-          if (!p.featuresSeen.includes(fid)) p.featuresSeen.push(fid);
-        }
-      }
-    }
-    return fired;
-  },
-
-  enter(p, room) {
-    return this.tick(p);
-  },
-
-  onCommand(p, cmd) {
-    return this.tick(p);
-  },
-
-  // 依實力推薦練功地點：主線走到異界篇之後（或實力 25 以上），優先推薦劇情還沒完成的異界
-  trainingSpot(p, power) {
-    const w = this.world;
-    const range = (txt) => (String(txt).match(/\d+/g) || []).map(Number);
-    const fits = (txt, slack = 0) => {
-      const [lo, hi] = range(txt);
-      return lo !== undefined && power >= lo - slack && power <= (hi ?? lo) + slack;
-    };
-    const gap = (t) => {
-      const [lo, hi] = range(t);
-      return Math.abs((lo + (hi ?? lo)) / 2 - power);
-    };
-    const done = new Set(p.quests.linesDone || []);
-    const active = new Set(Object.keys(p.quests.lines || {}));
-    const worlds = w.d.nav?.worlds() || [];
-    const allLines = [...(w.d.story?.lines.values() || [])];
-    const wantWorld = power >= 25 || p.quests.main.step >= MAIN.findIndex((q) => q.id === 'portal');
-    if (wantWorld) {
-      const pickWorld = worlds
-        .filter((x) => fits(x.levels))
-        .map((x) => ({
-          x,
-          // 同一個異界可能有好幾條劇情：挑第一條還沒走過、實力也夠的
-          line: allLines.find((l) => l.zone === x.zone && !done.has(l.id) && !active.has(l.id) && power >= (l.min ?? 0) && (!l.levels || fits(l.levels, 10))),
-        }))
-        .filter(({ line }) => line)
-        // 等級區間的中點最接近目前實力的優先
-        .sort((a, b) => gap(a.x.levels) - gap(b.x.levels))[0];
-      if (pickWorld) {
-        const { x, line } = pickWorld;
-        return `以你目前的實力（約 ${power}），可以去異界「${x.name.replace(/^異界・/, '')}」：到萬界星門輸入 portal ${x.key}，那裡的劇情線「${line.title}」你還沒走過。`;
-      }
-    }
-    const home = AREAS.filter((a) => (a.zone !== 'village' || power < 10) && fits(a.levels)).sort((a, b) => gap(a.levels) - gap(b.levels))[0];
-    const z = home && w.zones.get(home.zone);
-    if (z) return z.id === 'village' ? `以你目前的實力（約 ${power}），先在星墜村附近練練：村東的野豬、墜落地點的晶化野獸，再到練武場 learn trainer 學基本功。` : `以你目前的實力（約 ${power}），適合去「${z.name}」練功：${home.how}。`;
-    const any = wantWorld && worlds.find((x) => fits(x.levels, 10));
-    if (any) return `以你目前的實力（約 ${power}），可以去異界「${any.name.replace(/^異界・/, '')}」練功（萬界星門 portal ${any.key}）。`;
-    return null;
-  },
-};
-
-Object.defineProperty(__exports, "HINTS", { enumerable: true, get: () => HINTS });
 };
 __defs["core/daemons/ui.js"] = function (__exports, __require) {
 // UI_D：網頁客戶端面板的結構化資料（背包、武功、任務、商店、區域地圖）。
@@ -100375,9 +100477,17 @@ __exports.default = [
     },
   },
   {
-    name: 'guide', aliases: ['攻略', 'walkthrough'], free: true, help: '攻略：依你目前的實力說明現在這個階段該做什麼、去哪裡練功、哪裡補給，以及下一個階段。',
+    name: 'guide', aliases: ['攻略', 'walkthrough'], free: true, usage: 'guide [xiuxian|linggen|bottle|fabao|deploy|pet|aura|realm|ascend]',
+    help: '攻略：依你目前的實力說明現在這個階段該做什麼、去哪裡練功、哪裡補給，以及下一個階段。guide <主題> 可看修仙新功能完整玩法（guide xiuxian 看總覽；guide aura 看各界權限）。',
     fn(me, arg, w) {
       w.d.guide?.tick(me);
+      w.d.guide?.checkHints?.(me);
+      const raw = String(arg || '').trim();
+      if (raw) {
+        const out = w.d.guide?.topic?.(me, raw);
+        if (out) return me.tell(String(out).endsWith('\n') ? out : `${out}\n`);
+        return;
+      }
       w.d.service.guide(me);
     },
   },
@@ -101605,6 +101715,7 @@ const fanrenDaemon = {
       const hp = Math.max(0, Math.min(maxHp, Math.floor(asNumber(s.hp, maxHp))));
       return { unit: u.id, id: u.id, name: u.name, hp, maxHp };
     });
+    f.avatarMode = f.avatarMode === '替劫' ? '替劫' : '攻伐';
     if (!f.pets || typeof f.pets !== 'object') f.pets = { active: null, sea: [] };
     const active = resolveActivePet(f.pets.active);
     f.pets.active = active ? active.name : null;
@@ -101624,6 +101735,10 @@ const fanrenDaemon = {
     if (!Array.isArray(fab.owned)) fab.owned = [];
     fab.owned = [...new Set(fab.owned.map((x) => resolveWheelEntry(x)?.id).filter(Boolean))];
     fab.auto = !!fab.auto;
+    if (!Array.isArray(fab.autoOrder)) fab.autoOrder = [];
+    fab.autoOrder = fab.autoOrder
+      .map((x) => (typeof x === 'number' || /^\d+$/.test(String(x)) ? Number(x) : String(x)))
+      .filter((x) => (typeof x === 'number' ? Number.isInteger(x) && x >= 0 && x < 6 : !!x));
     return f;
   },
 
@@ -101657,7 +101772,10 @@ const fanrenDaemon = {
 
   systemGuard(p) {
     if (this.canUseSystems(p)) return null;
-    return '此界靈氣稀薄／純武俠諸界關閉修仙系統，請往 w-xiuzhen、w-pili 或 w-fanren-human。\n';
+    const room = p?.room?.();
+    const zone = room?.zone || '';
+    const zoneName = this.world?.zones?.get?.(zone)?.name || zone || '純武俠諸界';
+    return `此界（${zoneName}）天地元氣稀薄，無法驅動法寶輪盤與高階傀儡；請前往「金庸修真錄」「苦境武林」或「凡人人界」施展（輸入 guide aura 查看各界權限）。（此界靈氣稀薄；純武俠諸界關閉修仙系統。）\n`;
   },
 
   // 武道真元抗性：玩家既有內功總修為 × 15%（取整）；w-xiuzhen/w-pili 的丹武中轉、
@@ -101996,9 +102114,12 @@ const fanrenDaemon = {
     { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     const f = this.ensure(p);
     this.syncBottle(p);
-    let y = Number(years);
+    const yraw = String(years ?? '').trim();
+    let y = Number(yraw);
     if (!Number.isFinite(y) || (y !== 100 && y !== 1000)) {
-      return '只能催熟 100 年或 1000 年：bottle drip 100／bottle drip 1000。\n';
+      if (/千|1000/.test(yraw)) y = 1000;
+      else if (/百|100|靈草|灵草|lingcao/i.test(yraw) || !yraw) y = 100;
+      else return '只能催熟 100 年或 1000 年：bottle drip 100／bottle drip 1000（或 bottle drip 靈草／bottle drip 千年）。\n';
     }
     if (f.bottle.liquid < 1) return `掌天瓶綠液不足（目前 ${f.bottle.liquid} 滴）；請等待掌天瓶凝液（每 240 pulse 約 1 滴）後再試。\n`;
     const herb = this.findItemInInv(p, 'lingcao');
@@ -102020,9 +102141,9 @@ const fanrenDaemon = {
       const n = this.syncBottle(p);
       return n > 0 ? `掌天瓶凝聚了 ${n} 滴新綠液。\n${this.bottleText(p)}` : this.bottleText(p);
     }
-    const m = raw.match(/^(?:drip|催熟|滴)(?:\s+|$)(\d+)?$/i) || raw.match(/^(\d+)$/);
-    if (m) return this.bottleDrip(p, m[1] || 100);
-    return '用法：bottle（查看）｜bottle drip 100（百年靈草）｜bottle drip 1000（千年靈草）。\n';
+    const m = raw.match(/^(?:drip|催熟|滴)(?:\s+(.*))?$/i) || raw.match(/^(\d+)$/);
+    if (m) return this.bottleDrip(p, (m[1] || '').trim() || 100);
+    return '用法：bottle（查看）｜bottle drip 100（百年靈草）｜bottle drip 1000（千年靈草）｜bottle drip 靈草（自動催熟百年）｜bottle drip 千年。\n';
   },
 
   // ---------- 煉丹／服丹 ----------
@@ -102092,6 +102213,7 @@ const fanrenDaemon = {
     const f = this.ensure(p);
     const lines = [
       '【化身／傀儡部署】deploy <1|2|3> <傀儡>（或 deploy <傀儡> <1|2|3>）；recall <1|2|3|all> 收回。',
+      '  模式：avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>，預設攻伐）；avatar 查看 3 槽與模式。',
       '  可部署傀儡：' + UNITS.map((u) => `${u.name}（${u.id}，HP ${u.maxHp}）`).join('、'),
       '  同一傀儡嚴格唯一：同一 unit 不可同時佔兩槽；五子同心魔為單一獨立實體，只佔一槽。',
     ];
@@ -102135,21 +102257,49 @@ const fanrenDaemon = {
     if (/^(slots|槽位|狀態|status)$/i.test(raw)) return this.slotsText(p);
     const parts = raw.split(/\s+/);
     if (/^(recall|召回|收回|卸下)$/i.test(parts[0])) return this.recall(p, parts.slice(1).join(' '));
+    if (/^(mode|模式|avatar|化身模式)$/i.test(parts[0])) return this.avatar(p, parts.slice(1).join(' '));
     let slot = null;
     let unitStr = '';
     if (/^[1-3]$/.test(parts[0])) { slot = Number(parts[0]); unitStr = parts.slice(1).join(' '); }
     else if (parts.length >= 2 && /^[1-3]$/.test(parts[parts.length - 1])) { slot = Number(parts[parts.length - 1]); unitStr = parts.slice(0, -1).join(' '); }
     if (!slot) return `用法：deploy <1|2|3> <傀儡名>（如 deploy 1 天煞魔屍；deploy 2 五子同心魔）。\n${this.deployText(p)}`;
-    if (!unitStr) return `請指定要放入第 ${slot} 槽的傀儡；可選：${UNITS.map((u) => u.name).join('、')}。\n`;
+    if (!unitStr) return `請指定要放入第 ${slot} 槽的傀儡；可選：${UNITS.map((u) => u.name).join('、')}。\n${this.deployText(p)}`;
     const u = resolveUnitEntry(unitStr);
     if (!u) return `沒有「${unitStr}」這種傀儡；可部署：${UNITS.map((x) => `${x.name}（${x.id}）`).join('、')}。\n`;
     const idx = slot - 1;
     const existing = f.slots[idx];
     const other = f.slots.findIndex((s, i) => i !== idx && s && (s.unit === u.id || s.name === u.name));
-    if (other >= 0) return `嚴格唯一：${u.name} 已在第 ${other + 1} 槽，不能同時佔兩槽（同名／同 unit 均不可）。\n`;
-    if (existing && existing.unit === u.id) return `${u.name} 已部署於第 ${slot} 槽（HP ${existing.hp}/${existing.maxHp}），無須重複部署。\n`;
+    if (other >= 0) return `【槽位衝突】槽位 ${other + 1} 已部署「${u.name}」。化身與傀儡 3 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
+    if (existing && existing.unit === u.id) return `【槽位衝突】槽位 ${slot} 已部署「${u.name}」。化身與傀儡 3 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
     f.slots[idx] = { unit: u.id, id: u.id, name: u.name, hp: u.maxHp, maxHp: u.maxHp };
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_deploy'); } catch { /* 提示為選配 */ }
     return `第 ${slot} 槽部署【${u.name}】：獨立 HP ${u.maxHp}/${u.maxHp}${existing ? `（替換下原先的${existing.name}）` : ''}。${u.name === '五子同心魔' ? '五子同心魔為單一獨立實體，只佔一槽。' : ''}\n`;
+  },
+
+  avatarText(p) {
+    const f = this.ensure(p);
+    const mode = f.avatarMode || '攻伐';
+    const lines = [
+      '【化身模式】',
+      `  目前模式：${mode}（avatar mode 攻伐|替劫；預設攻伐；不影響既有 deploy 行為）。`,
+      '  3 槽獨立實體（每槽獨立 HP；不可重複同一單位；五子同心魔為單一實體只佔 1 槽）：',
+    ];
+    f.slots.forEach((s, i) => lines.push(`    第 ${i + 1} 槽：${s ? `${s.name} HP ${s.hp}/${s.maxHp}` : '（空）'}`));
+    lines.push('  用法：avatar｜avatar mode <攻伐|替劫>｜deploy mode <攻伐|替劫>｜deploy <1-3> <單位>｜deploy recall <1-3|all>。');
+    return lines.join('\n') + '\n';
+  },
+
+  avatar(p, arg) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
+    const f = this.ensure(p);
+    const raw = String(arg || '').trim();
+    if (!raw || /^(status|狀態|状态|show|查看)$/i.test(raw)) return this.avatarText(p);
+    const val = raw.replace(/^(mode|模式|avatar|化身模式)\s*/i, '').trim();
+    if (/^(攻伐|替劫)$/.test(val)) {
+      f.avatarMode = val;
+      return `已將化身模式設為【${val}】（avatarMode=${val}）；3 槽與 deploy 行為不變。輸入 avatar 查看三槽與模式。\n`;
+    }
+    return `用法：avatar（查看三槽與模式）｜avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）。\n`;
   },
 
   recall(p, arg) {
@@ -102217,6 +102367,7 @@ const fanrenDaemon = {
     }
     const old = f.pets.active;
     f.pets.active = u.name;
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 提示為選配 */ }
     return `出戰靈獸已設為【${u.name}】${old && old !== u.name ? `（替換下${old}）` : ''}；同時只限 1 位。\n`;
   },
 
@@ -102237,7 +102388,57 @@ const fanrenDaemon = {
     }
     if (f.pets.sea.length >= 2) return `神識海已滿（${f.pets.sea.length}/2）；請先用 pet sea clear 或卸下其中一位，再寄宿${u.name}。\n`;
     f.pets.sea.push(u.name);
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 提示為選配 */ }
     return `已將【${u.name}】寄宿神識海（${f.pets.sea.length}/2）；被動加成生效。\n`;
+  },
+
+  // v100：神識海寄宿（spirit bind <1|2> <殘靈>／spirit unbind <1|2|all>），與 pet sea 共用 f.pets.sea。
+  spirit(p, arg) {
+    { const __guard = this.systemGuard(p); if (__guard) return __guard; }
+    const f = this.ensure(p);
+    const raw = String(arg || '').trim();
+    if (!raw || /^(status|狀態|状态|list|列表|show|查看)$/i.test(raw)) return this.petsText(p);
+    const parts = raw.split(/\s+/);
+    const head = parts[0];
+    const rest = parts.slice(1).join(' ').trim();
+    if (/^(bind|寄宿|绑定|綁定|set)$/i.test(head)) {
+      const m = rest.match(/^(\d+)\s+(.+)$/);
+      if (!m) return `用法：spirit bind <1|2> <殘靈>（例：spirit bind 1 養魂木殘靈）；可選：${SEA_PETS.map((x) => x.name).join('、')}。\n`;
+      const slot = Number(m[1]);
+      if (![1, 2].includes(slot)) return `神識海最多寄宿 2 位（第 ${slot} 位會被拒）；請先用 spirit unbind <1|2> 卸下其中一位，再以 spirit bind 1／2 寄宿。\n`;
+      const u = resolveSeaPet(m[2].trim());
+      if (!u) {
+        const act = resolveActivePet(m[2].trim());
+        if (act) return `「${act.name}」是出戰靈獸，不能放入神識海（active/sea 不可混用）；請用 pet ${act.name} 出戰。\n`;
+        return `沒有「${m[2].trim()}」這種神識海殘靈。可選：${SEA_PETS.map((x) => x.name).join('、')}。\n`;
+      }
+      const sea = f.pets.sea;
+      const existingIdx = sea.indexOf(u.name);
+      if (existingIdx === slot - 1) return `神識海第 ${slot} 位已是【${u.name}】（${sea.length}/2），無須重複寄宿。\n`;
+      if (existingIdx < 0 && sea.length >= 2) return `神識海已滿（2/2）；第 3 位寄宿會被拒。請先用 spirit unbind <1|2> 卸下其中一位，再寄宿${u.name}。\n`;
+      if (existingIdx >= 0) sea.splice(existingIdx, 1);
+      if (slot === 1) sea.unshift(u.name);
+      else if (sea.length === 0) sea.push(u.name);
+      else sea.push(u.name);
+      f.pets.sea = [...new Set(sea.map((x) => resolveSeaPet(x)?.name).filter(Boolean))].slice(0, 2);
+      try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 選配 */ }
+      return `已將【${u.name}】寄宿神識海第 ${slot} 位（${f.pets.sea.length}/2）：${f.pets.sea.join('、')}；純被動加成生效。\n`;
+    }
+    if (/^(unbind|卸下|解除|移除|clear|清空)$/i.test(head)) {
+      if (!rest || /^(all|全部|所有|\*)$/i.test(rest)) {
+        const had = f.pets.sea;
+        f.pets.sea = [];
+        return had.length ? `已卸下神識海全部寄宿：${had.join('、')}（0/2）。\n` : '神識海已是空的（0/2）。\n';
+      }
+      const slot = Number(rest);
+      if (![1, 2].includes(slot)) return '用法：spirit unbind <1|2|all>。\n';
+      if (slot > f.pets.sea.length) return `神識海第 ${slot} 位目前是空的（${f.pets.sea.length}/2）。\n`;
+      const [name] = f.pets.sea.splice(slot - 1, 1);
+      return `已卸下神識海第 ${slot} 位【${name}】（目前 ${f.pets.sea.length}/2）。\n`;
+    }
+    // spirit <殘靈> 也接受直接寄宿（等同 pet sea）。
+    if (resolveSeaPet(raw) || resolveActivePet(raw)) return this.setSeaPet(p, raw);
+    return `用法：spirit（查看神識海）｜spirit bind <1|2> <殘靈>｜spirit unbind <1|2|all>。可選：${SEA_PETS.map((x) => x.name).join('、')}。\n`;
   },
 
   pet(p, arg, extra) {
@@ -102249,6 +102450,10 @@ const fanrenDaemon = {
     const parts = raw.split(/\s+/);
     const head = parts[0];
     const rest = parts.slice(1).join(' ').trim();
+    if (/^(summon|召喚|召唤|喚出|唤出)$/i.test(head)) {
+      if (!rest) return this.petsText(p);
+      return this.setActivePet(p, rest);
+    }
     if (/^(active|出戰|出战|出阵|出陣)$/i.test(head)) {
       if (!rest) return this.petsText(p);
       return this.setActivePet(p, rest);
@@ -102275,6 +102480,7 @@ const fanrenDaemon = {
     const entry = resolveWheelEntry(id);
     if (!entry) return null;
     if (!f.fabao.owned.includes(entry.id)) f.fabao.owned.push(entry.id);
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 提示為選配 */ }
     return entry;
   },
 
@@ -102322,9 +102528,9 @@ const fanrenDaemon = {
       '【法寶輪盤（6 格）】',
       ...Array.from({ length: 6 }, (_, i) => `  第 ${i + 1} 格：${f.fabao.wheel[i] || '（空）'}`),
       `  目前已祭出 ${f.fabao.wheel.length}/6 件；依境界可同時御使 ${st.activeLimit} 件（結丹 1／元嬰 2／化神 3；目前 ${st.realm}）。`,
-      `  自動輪轉（auto）：${f.fabao.auto ? '開啟' : '關閉'}；每回合免費副動作／連攜只以狀態與說明呈現，不改戰鬥。`,
+      `  自動輪轉（auto）：${f.fabao.auto ? '開啟' : '關閉'}；autoOrder：${(f.fabao.autoOrder || []).length ? f.fabao.autoOrder.join(' → ') : '（未設定）'}；每回合免費副動作／連攜只以狀態與說明呈現，不改戰鬥。`,
       '  可祭出：' + WHEEL.map((w) => w.name).join('、') + '（需持有對應靈寶或已解鎖 progress）。',
-      '  用法：fabao equip <法寶>｜fabao unequip <法寶>｜fabao temper｜fabao auto on|off｜fabao list。',
+      '  用法：fabao equip [1-6] <法寶>｜fabao unequip <法寶>｜fabao temper｜fabao auto on|off 或 fabao auto 虛天鼎,風雷翅｜fabao list｜guide fabao。',
     ];
     return lines.join('\n') + '\n';
   },
@@ -102351,17 +102557,31 @@ const fanrenDaemon = {
       let extra = '';
       if (n.temper === 3) extra = ' 大庚劍陣已解鎖！';
       if (n.temper === 5) extra = ' 辟邪神雷已解鎖！';
+      try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 提示為選配 */ }
       return `青竹蜂雲劍溫養提升至 ${n.temper}/5（不掉落）。${extra}\n`;
     }
     if (/^(auto|自動|自动|輪轉|轮转)$/i.test(head)) {
       const v = rest.toLowerCase();
-      if (!v) return `法寶自動輪轉目前為 ${f.fabao.auto ? '開啟' : '關閉'}；用法 fabao auto on|off。\n`;
+      if (!v) return `法寶自動輪轉目前為 ${f.fabao.auto ? '開啟' : '關閉'}；autoOrder：${(f.fabao.autoOrder || []).join(' → ') || '（未設定）'}；用法 fabao auto on|off 或 fabao auto 虛天鼎,風雷翅／fabao auto 1,2,3。\n`;
       if (/^(on|開|开|true|1|啟用|启用)$/i.test(v)) { f.fabao.auto = true; return '法寶輪盤自動輪轉已開啟（只影響狀態與說明，不改戰鬥）。\n'; }
       if (/^(off|關|关|false|0|停用|關閉|关闭)$/i.test(v)) { f.fabao.auto = false; return '法寶輪盤自動輪轉已關閉。\n'; }
-      return '用法：fabao auto on|off。\n';
+      const resolved = [];
+      for (const tok of rest.split(/[,，、\s]+/).map((x) => x.trim()).filter(Boolean)) {
+        let e = resolveWheelEntry(tok);
+        if (!e && /^[1-6]$/.test(tok)) {
+          const nm = f.fabao.wheel[Number(tok) - 1];
+          if (nm) e = resolveWheelEntry(nm);
+        }
+        if (e && !resolved.includes(e.name)) resolved.push(e.name);
+      }
+      if (!resolved.length) return '用法：fabao auto on|off；或 fabao auto 虛天鼎,風雷翅／fabao auto 1,2,3（以輪盤槽位或法寶名設定順序，不存在者略過）。\n';
+      f.fabao.autoOrder = resolved;
+      return `法寶輪盤自動輪轉順序已設為：${resolved.join(' → ')}（auto ${f.fabao.auto ? '開啟' : '關閉'}；不存在的法寶已略過）。\n`;
     }
     if (/^(equip|裝備|装备|祭出|裝配|装配|裝備法寶)$/i.test(head)) {
-      if (!rest) return '用法：fabao equip <法寶名>（虛天鼎／風雷翅／元磁神山／乾藍冰焰／山河珠／平天尺）。\n';
+      if (!rest) return '用法：fabao equip [1-6] <法寶名>（虛天鼎／風雷翅／元磁神山／乾藍冰焰／山河珠／平天尺）；未指定槽位會自動找空槽。\n';
+      const m = rest.match(/^([1-6])\s+(.+)$/);
+      if (m) return this.equipTreasure(p, m[2].trim(), Number(m[1]));
       return this.equipTreasure(p, rest);
     }
     if (/^(unequip|卸下|收起|卸除)$/i.test(head)) {
@@ -102372,20 +102592,36 @@ const fanrenDaemon = {
     return `不認識的法寶指令：${raw}。用法：fabao｜fabao temper｜fabao equip <法寶>｜fabao auto on|off｜fabao list。\n`;
   },
 
-  equipTreasure(p, name) {
+  equipTreasure(p, name, slot = null) {
     const f = this.ensure(p);
     const entry = resolveWheelEntry(name);
     if (!entry) return `沒有「${name}」這件法寶。可選：${WHEEL.map((w) => w.name).join('、')}。\n`;
     if (f.fabao.wheel.includes(entry.name)) return `${entry.name} 已在法寶輪盤中（${f.fabao.wheel.length}/6）。\n`;
-    if (f.fabao.wheel.length >= 6) return `法寶輪盤已滿（6/6）；請先 fabao unequip <法寶> 再祭出新法寶。\n`;
     const owned = f.fabao.owned.includes(entry.id);
     const hasItem = this.hasTreasureItem(p, entry);
     if (!owned && !hasItem) {
       const need = entry.item ? `${this.itemName(entry.item)}（${entry.item}）` : '對應靈寶';
-      return `你尚未持有或解鎖${entry.name}（需 ${need}，或先透過劇情解鎖 progress）；無法祭入輪盤。\n`;
+      return `你尚未持有或解鎖${entry.name}（需 ${need}，或先透過劇情解鎖 progress）；無法祭入輪盤。\n  可取得地點：虛天殿寶光閣（虛天鼎）、外星海風希洞府（風雷翅）、元磁山秘殿（元磁神山）、小極宮寒驪大殿／虛天殿（乾藍冰焰）、大晉／墜魔谷（山河珠、平天尺）。\n  輸入 guide fabao 查看法寶玩法與取得方式。\n`;
+    }
+    const hasSlot = Number.isInteger(slot);
+    let placed = f.fabao.wheel.length + 1;
+    if (hasSlot) {
+      if (slot < 1 || slot > 6) return '槽位必須是 1–6：fabao equip 1 虛天鼎。\n';
+      placed = slot;
+      const i = slot - 1;
+      if (i < f.fabao.wheel.length) {
+        const old = f.fabao.wheel[i];
+        f.fabao.wheel[i] = entry.name;
+        try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 選配 */ }
+        return `已將【${entry.name}】祭入法寶輪盤第 ${slot} 格${old ? `（替換下${old}）` : ''}（${f.fabao.wheel.length}/6）；依境界可同時御使 ${this.treasureStats(p).activeLimit} 件。\n`;
+      }
+    } else {
+      if (f.fabao.wheel.length >= 6) return `法寶輪盤已滿（6/6）；請先 fabao unequip <法寶> 或 fabao equip <1-6> <法寶> 替換。\n`;
+      placed = f.fabao.wheel.length + 1;
     }
     f.fabao.wheel.push(entry.name);
-    return `已將【${entry.name}】祭入法寶輪盤（${f.fabao.wheel.length}/6）；依境界可同時御使 ${this.treasureStats(p).activeLimit} 件。\n`;
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 選配 */ }
+    return `已將【${entry.name}】祭入法寶輪盤${f.fabao.wheel.length === 6 ? '第 6 格' : ''}（${f.fabao.wheel.length}/6；本次第 ${placed} 格）；依境界可同時御使 ${this.treasureStats(p).activeLimit} 件。\n`;
   },
 
   unequipTreasure(p, name) {
@@ -102566,11 +102802,11 @@ const fanrenDaemon = {
     const parts = raw ? raw.split(/\s+/) : [];
     const sub = parts[0] || 'status';
     const rest = raw.slice(sub.length).trim();
-    if (/^(status|資格|资格|state|$)/i.test(sub)) return this.ascendStatus(p);
+    if (/^(status|check|資格|资格|state|$)/i.test(sub)) return this.ascendStatus(p);
     if (/^(export|匯出|导出|產生|生成)$/i.test(sub)) {
-      if (!this.hasAscendQualification(p)) return `尚未具備飛昇資格，不能匯出玉簡：${this.ascendRequirementsText(p)}\n`;
+      if (!this.hasAscendQualification(p)) return `【飛昇資格未滿】空間風暴極為狂暴，須達化神初期（L987+）並完成《小極宮空間裂隙》方能偷渡靈界。輸入 ascend check 查看目前缺漏條件。（尚未具備飛昇資格，不能匯出玉簡。）\n`;
       const jade = this.exportJade(p);
-      if (!jade) return `尚未具備飛昇資格，不能匯出玉簡：${this.ascendRequirementsText(p)}\n`;
+      if (!jade) return `【飛昇資格未滿】空間風暴極為狂暴，須達化神初期（L987+）並完成《小極宮空間裂隙》方能偷渡靈界。輸入 ascend check 查看目前缺漏條件。（尚未具備飛昇資格，不能匯出玉簡。）\n`;
       return jade;
     }
     if (/^(verify|驗證|验证|核驗|核验)$/i.test(sub)) {
@@ -102593,7 +102829,17 @@ const fanrenDaemon = {
       const res = this.verifyJade(f.lastJade);
       return res.ok ? this.inspectText(res.payload) : `FAIL：${res.error}\n`;
     }
-    return `不認識的飛昇指令：${sub}。用法：ascend [status|export|verify <json>|inspect <json>]。\n`;
+    return `不認識的飛昇指令：${sub}。用法：ascend [check|status|export|verify <json>|inspect <json>]。\n`;
+  },
+
+  // v100：驚蟄十二變——完整真靈法相僅 spirit_rich（獨立靈界）可啟動。
+  tryJingzhe(p) {
+    if (this.canJingzheTransform(p)) {
+      return `【驚蟄十二變】靈界淨土靈氣充盈，真靈法相已可展開；真靈古羽／精血與十二神獸變身全面解鎖（spirit_rich）。\n`;
+    }
+    const room = p?.room?.();
+    const zoneName = this.world?.zones?.get?.(room?.zone || '')?.name || room?.zone || '此界';
+    return `【靈氣不足】人界元氣稀薄，無法支撐完整《驚蟄十二變》真靈法相；你目前收集的真靈古羽／精血已安全保存，待飛昇獨立靈界續作後將自動解鎖變身。\n`;
   },
 };
 
@@ -102666,6 +102912,7 @@ __exports.default = [
         return me.tell(`已將凡人修仙等級設為 ${F.levelOf(me)}（${F.stageOf(me)}）。\n`);
       }
       if (/^(roots|靈根|灵根)$/i.test(raw)) return me.tell(F.rootText(me));
+      if (/^(jingzhe|驚蟄|惊蛰|十二變|十二变)$/i.test(raw)) return me.tell(F.tryJingzhe(me));
       return me.tell('用法：fanren [status|realm|level N]；也可用 linggen、bottle、alchemy、deploy、slots、pet、fabao、ascend。\n');
     },
   },
@@ -102689,8 +102936,8 @@ __exports.default = [
   },
   {
     name: 'bottle', aliases: ['掌天瓶', '催熟'], free: true,
-    usage: 'bottle [status|drip [100|1000]]',
-    help: '查看掌天瓶狀態：每 240 pulse（約 1 分鐘）凝聚 1 滴綠液，上限 120 滴。bottle drip 100 消耗 1 滴綠液＋1 株未催熟靈草，催熟成百年靈草；bottle drip 1000 催熟成千年靈草。',
+    usage: 'bottle [status|drip [100|1000|靈草|千年]]',
+    help: '查看掌天瓶狀態：每 240 pulse（約 1 分鐘）凝聚 1 滴綠液，上限 120 滴。bottle drip 100 消耗 1 滴綠液＋1 株未催熟靈草，催熟成百年靈草；bottle drip 1000 催熟成千年靈草；bottle drip 靈草（或 千年）會自動選背包未催熟靈草。',
     fn(me, arg, w) {
       { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
@@ -102701,9 +102948,9 @@ __exports.default = [
         const n = F.syncBottle(me);
         return me.tell(n > 0 ? `掌天瓶凝聚了 ${n} 滴新綠液。\n${F.bottleText(me)}` : F.bottleText(me));
       }
-      const m = raw.match(/^(?:drip|催熟|滴)(?:\s+|$)(\d+)?$/i) || raw.match(/^(\d+)$/);
-      if (m) return me.tell(F.bottleDrip(me, m[1] || 100));
-      return me.tell('用法：bottle（查看）｜bottle drip 100（百年靈草）｜bottle drip 1000（千年靈草）。\n');
+      const m = raw.match(/^(?:drip|催熟|滴)(?:\s+(.*))?$/i) || raw.match(/^(\d+)$/);
+      if (m) return me.tell(F.bottleDrip(me, (m[1] || '').trim() || 100));
+      return me.tell('用法：bottle（查看）｜bottle drip 100（百年靈草）｜bottle drip 1000（千年靈草）｜bottle drip 靈草（自動催熟百年）｜bottle drip 千年。\n');
     },
   },
   {
@@ -102719,8 +102966,8 @@ __exports.default = [
   },
   {
     name: 'deploy', aliases: ['化身', '傀儡'], free: true,
-    usage: 'deploy [<1|2|3> <單位>|recall <1|2|3|all>|list]',
-    help: '部署化身／傀儡到三槽之一（slot 1–3）：deploy 1 天煞魔屍、deploy 2 五子同心魔、deploy 3 大衍古傀、deploy 1 銀罡傀儡。同一 unit 不可佔兩槽；五子同心魔為單一獨立實體只佔一槽。recall <1|2|3|all> 收回；deploy 不帶參數看可部署清單。',
+    usage: 'deploy [<1|2|3> <單位>|recall <1|2|3|all>|mode <攻伐|替劫>|list]',
+    help: '部署化身／傀儡到三槽之一（slot 1–3）：deploy 1 天煞魔屍、deploy 2 五子同心魔、deploy 3 大衍古傀、deploy 1 銀罡傀儡。各槽獨立 HP、同一 unit 不可佔兩槽；五子同心魔為單一獨立實體只佔一槽。deploy recall <1|2|3|all> 收回；deploy 不帶參數看可部署清單；deploy mode <攻伐|替劫> 或 avatar mode <攻伐|替劫>。完整玩法：guide deploy。',
     fn(me, arg, w) {
       { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
@@ -102741,7 +102988,7 @@ __exports.default = [
   },
   {
     name: 'pet', aliases: ['pets', '靈獸', '跟班'], free: true,
-    usage: 'pet [active <靈獸>|sea <靈獸>|sea clear|none]',
+    usage: 'pet [summon <靈獸>|active <靈獸>|sea <靈獸>|sea clear|none]',
     help: '靈獸／跟班：出戰位限 1 位（噬金蟲群／啼魂獸／豹麟獸；pet <名> 或 pet active <名>）；神識海最多 2 位（養魂木殘靈、青竹劍靈雛形、辛如音陣道靈印、曲魂神識印記、大衍神君神念碎片、玄骨殘魂、銀月（玲瓏妖妃分魂）；pet sea <名>；再輸入同一位可卸下，pet sea clear 清空）。出戰與神識海不可混放。',
     fn(me, arg, w) {
       { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
@@ -102752,8 +102999,8 @@ __exports.default = [
   },
   {
     name: 'fabao', aliases: ['法寶', '法宝', '本命法寶', '本命法宝'], free: true,
-    usage: 'fabao [status|temper|equip <法寶>|unequip <法寶>|auto on|off|list]',
-    help: '本命法寶青竹蜂雲劍（72 口，溫養 0–5；3 解鎖大庚劍陣、5 解鎖辟邪神雷）與六格法寶輪盤（虛天鼎、風雷翅、元磁神山、乾藍冰焰、山河珠、平天尺）。fabao temper 溫養一級；fabao equip <名> 祭入輪盤（需持有對應靈寶或已解鎖）；fabao auto on|off；依境界可同時御使：結丹1／元嬰2／化神3。',
+    usage: 'fabao [status|temper|equip [1-6] <法寶>|unequip <法寶>|auto on|off|順序|list]',
+    help: '本命法寶青竹蜂雲劍（72 口，溫養 0–5；3 解鎖大庚劍陣、5 解鎖辟邪神雷、對魔修／五子 +40%）與六格法寶輪盤（虛天鼎、風雷翅、元磁神山、乾藍冰焰、山河珠、平天尺）。fabao temper 溫養一級；fabao equip [1-6] <法寶> 指定槽位放入／替換（或 fabao equip <法寶> 自動找空槽；不重複同一法寶）；fabao auto on|off 或 fabao auto 虛天鼎,風雷翅／1,2,3；依境界可同時御使：結丹1／元嬰2／化神3。完整玩法：guide fabao。',
     fn(me, arg, w) {
       { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
@@ -102763,13 +103010,45 @@ __exports.default = [
   },
   {
     name: 'ascend', aliases: ['飛昇', '飞升', '玉簡', '玉简'], free: true,
-    usage: 'ascend [status|export|verify <json>|inspect <json>]',
-    help: '飛昇玉簡：ascend status 看資格與缺項；ascend export 在等級 ≥987 且完成《小極宮空間裂隙》後匯出 HMAC-SHA256 玉簡（純 JSON，不含武俠招式／裝備／銀兩）；ascend verify <json>（或 ascend verify last）回 OK／FAIL；ascend inspect <json> 查看內容。',
+    usage: 'ascend [check|status|export|verify <json>|inspect <json>]',
+    help: '飛昇玉簡：ascend check／status 看資格與缺項；ascend export 在等級 ≥987 且完成《小極宮空間裂隙》後匯出 HMAC-SHA256 玉簡（純 JSON，不含武俠招式／裝備／銀兩）；ascend verify <json>（或 ascend verify last）回 OK／FAIL；ascend inspect <json> 查看內容。完整玩法：guide ascend。',
     fn(me, arg, w) {
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       const out = F.ascend(me, arg);
       me.tell(String(out).endsWith('\n') ? out : `${out}\n`);
+    },
+  },
+  {
+    name: 'spirit', aliases: ['神識海', '神识海', '殘靈', '残灵'], free: true,
+    usage: 'spirit | spirit bind <1|2> <殘靈> | spirit unbind <1|2|all>',
+    help: '神識海：最多常駐寄宿 2 位輔助殘靈／器靈（純被動、不受傷害，不佔場上實體）；spirit 查看；spirit bind <1|2> <殘靈> 設定第 1／2 位；spirit unbind <1|2|all> 卸下。與 pet sea <名> 共用同一份神識海；出戰靈獸不可放入、第 3 位會被拒。可選：養魂木殘靈、青竹劍靈雛形、辛如音陣道靈印、曲魂神識印記、大衍神君神念碎片、玄骨殘魂、銀月（玲瓏妖妃分魂）。完整玩法：guide pet。',
+    fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
+      const F = w.d.fanren;
+      if (!F) return me.tell('修仙系統尚未開啟。\n');
+      return me.tell(F.spirit(me, arg));
+    },
+  },
+  {
+    name: 'avatar', aliases: ['化身模式'], free: true,
+    usage: 'avatar | avatar mode <攻伐|替劫>',
+    help: '查看化身模式與 3 槽狀態；avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）切換模式，預設攻伐。3 槽各自獨立 HP、不可重複相同單位；五子同心魔為單一實體佔 1 槽。完整玩法：guide deploy。',
+    fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
+      const F = w.d.fanren;
+      if (!F) return me.tell('修仙系統尚未開啟。\n');
+      return me.tell(F.avatar(me, arg));
+    },
+  },
+  {
+    name: 'jingzhe', aliases: ['驚蟄十二變', '惊蛰十二变'], free: true,
+    usage: 'jingzhe',
+    help: '嘗試啟動《驚蟄十二變》真靈法相：完整變身僅獨立靈界（spirit_rich）可用；人界等非 spirit_rich 會提示【靈氣不足】，真靈古羽／精血安全保存，飛昇後自動解鎖。',
+    fn(me, arg, w) {
+      const F = w.d.fanren;
+      if (!F) return me.tell('修仙系統尚未開啟。\n');
+      return me.tell(F.tryJingzhe(me));
     },
   },
 ];
@@ -102933,6 +103212,7 @@ __exports.default = {
       damageShare = opts.share ?? 1;
     }
     this.ensure(p);
+    try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
     const playerLevel = this.levelOf(p);
     const enemyLevel = Math.max(0, Math.round(Number(enemy?.level ?? enemy?.proto?.level ?? opts.enemyLevel ?? 0)));
     const diff = enemyLevel - playerLevel;
@@ -102961,6 +103241,14 @@ __exports.default = {
       realmKey, regularExp, multiplier, share, diff, playerLevel, enemyLevel, enemyId,
     };
 
+    // v100 防呆：越級但傷害占比不足 30% → 明確告知原因（僅結算常規經驗）。
+    if (diff >= MIN_LEAPFROG_DIFF && share < MIN_DAMAGE_SHARE) {
+      const pct = Math.round(share * 100);
+      this._tell(p, `【未觸發越級頓悟】你對 ${enemy?.name || '強敵'} 的傷害佔比為 ${pct}%（須達 30% 以上方可觸發等級差距平均數跳級），本次僅結算常規戰鬥經驗。`);
+      try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+      return { ...resultBase, reason: 'low_share', pct };
+    }
+
     // Step 2：未達越級門檻／傷害占比不足／同境界已認領 → 不跳級。
     if (diff < MIN_LEAPFROG_DIFF || share < MIN_DAMAGE_SHARE || claimed.includes(enemyId)) return resultBase;
     const rawJump = Math.min(Math.floor((diff / 2) * share), MAX_LEAPFROG);
@@ -102973,11 +103261,13 @@ __exports.default = {
       const overflow = targetRaw - cap;
       p.level = cap;
       this._addBreakthroughBonus(p, overflow);
-      this._tell(p, `你越級斬敵大有所悟，修為直抵當前境界大圓滿（L${cap}），溢出底蘊轉為破境契機！`);
+      this._tell(p, `【大境界瓶頸鎖頂】你已達當前境界大圓滿（L${cap}），溢出的越級頓悟已轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`);
+      try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
       return { ...resultBase, leaped: true, rawJump, target: cap, capped: true, overflow };
     }
     p.level = targetRaw;
     this._tell(p, `你越級斬殺 ${enemy?.name || '強敵'}，臨陣頓悟連升 ${rawJump} 級！`);
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_realm'); } catch { /* 提示為選配 */ }
     return { ...resultBase, leaped: true, rawJump, target: targetRaw, capped: false, overflow: 0 };
   },
 
@@ -102986,6 +103276,7 @@ __exports.default = {
     const p = player;
     if (!p) return { from: 0, to: 0, gain: 0, capped: false, overflow: 0 };
     this.ensure(p);
+    try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
     const from = this.levelOf(p);
     const info = getRealmInfo(from);
     const span = info.cap - info.min;
@@ -102996,7 +103287,7 @@ __exports.default = {
       const overflow = raw - info.cap;
       p.level = info.cap;
       this._addBreakthroughBonus(p, overflow);
-      this._tell(p, `你於「${info.name}」更進一步，修為直抵當前境界大圓滿（L${info.cap}），溢出底蘊轉為破境契機！`);
+      this._tell(p, `【大境界瓶頸鎖頂】你已達「${info.name}」大圓滿（L${info.cap}），溢出的越級頓悟已轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`);
       return { from, to: info.cap, gain, capped: true, overflow, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
     }
     p.level = raw;
@@ -103107,6 +103398,67 @@ Object.defineProperty(__exports, "smallGapMultiplier", { enumerable: true, get: 
 __defs["core/commands/leveling.js"] = function (__exports, __require) {
 // 境界進度指令（v99）：查看越級跳級／破境契機／大境界上限；leveling set N 供測試與除錯設定 p.level。
 __exports.default = [
+  {
+    name: 'realm', aliases: ['境界'], free: true,
+    usage: 'realm | realm aura',
+    help: '查看目前等級、凡人修仙境界、大境界 cap／next、breakthroughBonus、越級跳級認領摘要與破境提示。realm aura 顯示目前靈氣界（aura）、修仙系統權限與驚蟄十二變權限。完整玩法：guide realm／guide aura。',
+    fn(me, arg, w) {
+      const L = w.d.leveling;
+      const F = w.d.fanren;
+      const raw = String(arg || '').trim();
+      if (/^(aura|靈氣|灵气|權限|权限)$/i.test(raw)) {
+        if (!F?.auraOf) return me.tell('靈氣界資訊尚未開啟。\n');
+        const aura = F.auraOf(me);
+        const rules = F.auraRules?.(me) || {};
+        const room = me.room?.();
+        const zone = room?.zone || '';
+        const zname = w.zones?.get?.(zone)?.name || zone || '未知';
+        const can = typeof F.canUseSystems === 'function' ? F.canUseSystems(me) : rules.systems !== false;
+        const jz = typeof F.canJingzheTransform === 'function' ? F.canJingzheTransform(me) : rules.jingzhe === true;
+        const lines = [
+          '【目前靈氣界・aura】',
+          `  所在地：${zname}（${zone}）｜aura：${aura}（${rules.name || aura}）`,
+          `  修仙系統（靈根／掌天瓶／法寶／3 槽化身／靈獸神識海）：${can ? '可用' : '封印'}｜完整《驚蟄十二變》：${jz ? '可用' : '不可用（須 spirit_rich 靈界）'}`,
+          `  權限說明：${rules.desc || (can ? '可施展修仙系統' : '純武俠界只留武學招式、內功與兵器')}`,
+          '  三級 aura：mortal_wuxia（純武俠，關閉修仙）／xiuzhen_hybrid（丹武中轉；w-xiuzhen 等）／pili_high_martial（苦境高武先天；w-pili）／mortal_thin（凡人人界，完整修仙）／spirit_rich（靈界淨土，全開）。',
+          '  跨界時會顯示【靈氣界】橫幅；純武俠被阻時會提示前往金庸修真錄、苦境武林或凡人人界。',
+          '  完整跨界規則：guide aura（或 help aura）；查看境界：realm；查看修仙狀態：fanren。',
+        ];
+        return me.tell(lines.join('\n') + '\n');
+      }
+      if (raw && !/^(status|狀態|状态|show|查看|進度|进度)$/i.test(raw)) {
+        return me.tell('用法：realm（查看境界／瓶頸／跳級）｜realm aura（查看目前靈氣界與權限）。完整說明：guide realm／guide aura。\n');
+      }
+      if (!L) return me.tell('境界進度系統尚未開啟。\n');
+      L.ensure?.(me);
+      const level = L.levelOf(me);
+      const info = L.getRealmInfo(level);
+      const fr = F?.realmOfLevel?.(level) || null;
+      const stage = F?.stageOf?.(me) || '';
+      const bonus = Number.isFinite(Number(me.breakthroughBonus)) ? Number(me.breakthroughBonus) : 0;
+      const claimed = me.leapfrogClaimed && typeof me.leapfrogClaimed === 'object' ? me.leapfrogClaimed : {};
+      const parts = [];
+      for (const [k, arr] of Object.entries(claimed)) {
+        if (Array.isArray(arr) && arr.length) parts.push(`${k}：${arr.join('、')}`);
+      }
+      let cond = '';
+      if (info.cap === 458) cond = '服用結金丹／完成武道破虛、蓬萊啟靈或門派結丹試煉';
+      else if (info.cap === 665) cond = '服用降塵丹／完成凝結元嬰心魔試煉';
+      else if (info.cap === 986) cond = '完成元磁神光或化神破境任務（並於小極宮開啟飛昇資格）';
+      else if (info.cap === 1110) cond = '匯出「飛昇玉簡」進入獨立靈界續作後突破煉虛';
+      else cond = '完成靈界渡劫與真靈洗鍊試煉';
+      const lines = [
+        '【境界・進度】',
+        `  等級：L${level}｜凡人修仙境界：${stage || (fr ? `${fr.name}（${fr.id}）` : info.name)}｜大境界：${info.name}（L${info.min}–L${info.cap}）`,
+        `  當前 cap：L${info.cap}｜next：L${info.next}（${info.nextRealm || info.nextName || '下一大境界'}）`,
+        `  breakthroughBonus：+${bonus}%（上限 35%）｜越級跳級已認領：${parts.length ? parts.join('；') : '（尚無）'}`,
+        `  破境提示：達 L${info.cap} 後輸入 breakthrough；${cond}。`,
+        '  越級：單挑高出 ≥10 級且傷害占比 ≥30% 可跳級（ΔL=min(floor((Lm-Lp)/2×k),60)）；觸及 cap 鎖頂，溢出轉 breakthroughBonus。',
+        '  查看靈氣界：realm aura｜完整玩法：guide realm／guide aura｜進度指令：leveling。',
+      ];
+      return me.tell(lines.join('\n') + '\n');
+    },
+  },
   {
     name: 'leveling', aliases: ['境界進度', '跳級'], free: true,
     usage: 'leveling [status|set N]',

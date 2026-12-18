@@ -100,6 +100,28 @@ const FEATURE_RULES = [
   ['poem', ({ hasPoem }) => hasPoem],
 ];
 
+export const XIUXIAN_TOPICS = {
+  xiuxian: "【凡人修仙・人界篇 新功能總覽】\n本總覽：guide xiuxian（help xiuxian 同文）｜各主題：guide linggen、guide bottle、guide fabao、guide deploy、guide pet／spirit、guide aura、guide realm、guide ascend。\n本傳修仙分三級靈氣：純武俠（mortal_wuxia）、丹武中轉／高武先天（xiuzhen_hybrid／pili_high_martial）、凡人人界（mortal_thin）。純武俠諸界關閉修仙系統；想修仙請往 w-xiuzhen（金庸修真錄）、w-pili（苦境武林）或 portal fanren 的凡人人界。\n入門六步：1) 測靈根：linggen（凡人人界太南小會測靈根壇）或 ask 書中仙 about 靈根（w-xiuzhen 蓬萊醉仙亭，詩詞全對 +10% 純度）／ask 書中仙 about 洗脈（+5%～8%）。2) 掌天瓶：bottle、bottle drip <靈草>、alchemy、alchemy use <丹>。3) 法寶：fabao、fabao temper、fabao equip [1-6] <法寶>、fabao auto <on|off|順序>。4) 化身：deploy、deploy <1-3> <單位>、deploy recall、avatar mode <攻伐|替劫>。5) 靈獸：pet summon <靈獸>、spirit bind <1|2> <殘靈>、spirit unbind <1|2|all>。6) 境界與飛昇：realm、realm aura、breakthrough、ascend check／export／verify。\n首次提示：踏入凡人人界或醉仙亭會提示測靈根與掌天瓶；成功 deploy／fabao equip／spirit bind 會有一次提示；輸入 guide <主題> 或 help <主題> 可隨時重看（xiuxian、linggen、bottle、fabao、deploy、pet、aura、realm、ascend）。\n數值核心：L459 結丹、L666 元嬰、L987 化神；越級單挑高出 10 級以上可跳級（傷害占比須 ≥30%，單次最多 60 級；同具名每境界只 1 次）；大境界瓶頸鎖頂（458／665／986／1110），溢出轉破境底蘊。",
+  linggen: "【靈根玩法】\n取得：凡人太南小會坊市（tainan-market）輸入 linggen test [root]；或至 w-xiuzhen/penglai 醉仙亭 ask 書中仙 about 靈根（詩詞全對，免跑太南小會，純度 110%、附 1 次免費重選）；已有靈根者可 ask 書中仙 about 洗脈（純度 +5%～8%，得雷鳴大陸・洗靈池線索）。\n查詢：linggen／linggen list；重選：再向書中仙 ask 靈根（免費 reroll）。\n靈根：偽靈根 0.65x（五行零排斥）、真靈根 1.1x、天靈根 2.0x、風靈根 1.6x、雷靈根 1.7x、冰靈根 1.6x、暗靈根 1.6x。純度影響成長；純武俠諸界不可測靈根（請往 w-xiuzhen、w-pili、w-fanren-human）。",
+  bottle: "【掌天瓶與煉丹】\nbottle 看綠液（每 240 pulses 約 1 分鐘凝聚 1 滴，上限 120）；bottle collect 立即結算。\nbottle drip 100／bottle drip 1000：消耗 1 滴綠液＋1 株未催熟靈草，催熟為百年／千年靈草；bottle drip 靈草（或 bottle drip 千年）會自動選背包未催熟靈草，默認百年。\nalchemy 列丹方與材料；alchemy <丹名> 煉製：zhuji-dan 築基丹（百年靈草1＋綠液1）、jiangchen-dan 降塵丹（千年靈草1＋綠液1）、butian-dan 補天丹（千年靈草2＋綠液2）。alchemy use <丹名> 或 eat <丹名> 服用；結金丹／降塵丹／化神丹另推進當前境界 15%–25%（受瓶頸鎖頂）。\n材料：tainan-market／baicao-garden／w-xiuzhen 百藥園；靈草可於凡人人界與金庸修真錄採集或商店購買；掌天瓶在凡人人界與 w-xiuzhen／w-pili 可用。",
+  fabao: "【法寶輪盤與本命青竹蜂雲劍】\nfabao 看本命、溫養、6 格輪盤與 autoOrder；本命青竹蜂雲劍 72 口（溫養 0–5，不掉落；溫養 3 解鎖大庚劍陣、5 解鎖辟邪神雷；對魔修與五子同心魔 +40%）。\nfabao temper 溫養一級。fabao equip [1-6] <法寶>：指定槽位放入／替換（不重複同一法寶）；fabao equip <法寶> 自動找空槽；fabao unequip <法寶> 卸下。可祭法寶：虛天鼎、風雷翅、元磁神山、乾藍冰焰、山河珠、平天尺。取得地點：虛天殿寶光閣（虛天鼎）、外星海風希洞府（風雷翅）、元磁山秘殿（元磁神山）、小極宮寒驪大殿／虛天殿（乾藍冰焰）、大晉／墜魔谷（山河珠、平天尺）；未持有時 fabao equip 會提示可取得地點與 guide fabao。\nfabao auto on|off；fabao auto 虛天鼎,風雷翅 或 fabao auto 1,2,3 設定順序（不存在者略過）。\n依境界同時御使：結丹 1／元嬰 2／化神 3 件；每回合享 1 次「神識御寶」免費副動作。法寶不佔手腳兵器槽。辟邪神雷對苦境棄天帝本體（L900）與異度魔界 +40% 破魔。純武俠諸界（w-xiake 等）輪盤封印；請往 w-xiuzhen、w-pili 或凡人人界。",
+  deploy: "【化身與傀儡 3 槽】\ndeploy 看可部署清單；deploy <1|2|3> <單位>（或 deploy <單位> <槽位>）部署；deploy recall <1|2|3|all>（或 slots recall）收回；slots 看三槽獨立 HP。\n可部署：天煞魔屍（HP 6000）、五子同心魔（HP 5200，單一獨立實體只佔 1 槽）、大衍古傀（HP 4200）、銀罡傀儡（HP 7000）。\n嚴格唯一槽位：同一單位不可佔兩槽；重複時回【槽位衝突】。avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）切換模式，預設攻伐；avatar 無參顯示 3 槽與模式。純武俠界不可部署；請往 w-xiuzhen、w-pili、w-fanren-human。神識海寄宿「大衍神君神念碎片」可使三槽傀儡攻防 +15%。",
+  pet: "【靈獸與神識海】\n出戰（限 1）：pet summon <靈獸> 或 pet <靈獸>／pet active <靈獸>；可選 噬金蟲群、啼魂獸、豹麟獸；pet none 卸下。\n神識海（最多 2，純被動、不受傷害，不佔場上實體）：spirit bind <1|2> <殘靈> 設定第 1／2 位；spirit unbind <1|2|all>；spirit 查看。可選 養魂木殘靈、青竹劍靈雛形、辛如音陣道靈印、曲魂神識印記、大衍神君神念碎片、玄骨殘魂、銀月（玲瓏妖妃分魂）；各有被動加成。pet sea <名> 與 spirit bind 共用同一份神識海；出戰寵不可放入神識海，第 3 位會被拒。純武俠諸界封印。",
+  aura: "【三級靈氣與跨界權限】\nmortal_wuxia 純武俠（w-xiake、w-jianghu、w-fengyun、w-eastern、w-dream、w-kok、w-lost）：關閉修仙系統，只留武學招式／內功／兵器；法寶輪盤、3 槽化身、靈根、掌天瓶暫封印。\nxiuzhen_hybrid 丹武中轉（w-xiuzhen 金庸修真錄；星團等）：武學與修仙全面互通；w-xiuzhen 內既有內功總修為 ×15% 折算「武道真元抗性」，受擊減傷最多 35%；可 ask 書中仙 about 靈根／洗脈（醉仙亭）。\npili_high_martial 苦境高武先天（w-pili）：武學、三教先天神通與修仙法寶、3 槽化身全面互通；不強塞凡人 19 派；辟邪神雷對棄天帝本體（L900）／異度魔界 +40%。\nmortal_thin 凡人人界（w-fanren-human）：完整修仙（19 派、掌天瓶、三大主線、化神飛昇）；完整《驚蟄十二變》須飛昇靈界（spirit_rich）方能啟用；真靈古羽／精血殘片留背包。\nspirit_rich 靈界淨土（獨立續作）：全開，含完整驚蟄十二變。\n指令：realm aura 顯示目前 aura 與權限；跨界時會出現【靈氣界】橫幅；純武俠被阻時會提示前往「金庸修真錄」「苦境武林」或「凡人人界」。w-xiuzhen=xiuzhen_hybrid、w-pili=pili_high_martial、w-fanren-human=mortal_thin。",
+  realm: "【境界、越級跳級與瓶頸鎖頂】\nrealm（或 境界）顯示目前等級、境界（結丹 L459／元嬰 L666／化神 L987）、當前 cap、next、breakthroughBonus、leapfrogClaimed 摘要與破境提示；realm aura 顯示目前靈氣界與權限。\n大境界 cap：煉氣～築基 458→459；結丹 665→666；元嬰 986→987；化神 1110→1111（靈界煉虛）；煉虛 1368→1369；合體 1687→1688；大乘 4599→4600。\n越級跳級：擊殺高出自身 ≥10 級之敵人，傷害占比 k≥30%，ΔL=min(floor((Lm-Lp)/2×k),60)；單挑 k=1；組隊／NPC 助戰 k=自身傷害占比；<30% 不跳。同一具名對手在每個大境界只觸發 1 次（leapfrogClaimed[境界]）。\n瓶頸鎖頂：目標等級不得跨大境界；觸及 cap 強制鎖在該境界大圓滿，overflow 轉 breakthroughBonus=min(35, +overflow×2)；達 cap 後請輸入 breakthrough，備齊丹藥（結金丹／降塵丹／化神丹）或完成試煉。\n破境：breakthrough 成功率受根骨、福緣、breakthroughBonus（≤+35%）影響；成功破入新大境界贈 +5 級靈氣灌體緩衝（例 666→671，受 cap 保護）。\n百分比推進：主線 w-fanren-xutian +20%、w-fanren-yuanci +25%、w-fanren-hulaoguai +30%；丹藥 結金丹 15%／降塵丹 20%／化神丹、補天丹 25%（受 cap 鎖頂）。\n小幅越級：擊殺高 3–9 級敵人經驗 ×1.5（3 級）～×2.5（9 級）；高出 10 級以上改觸發跳級（經驗倍率回 1，由頓悟跳級取代）。首次達 L450 或首次跳級會提示 realm；輸入 guide realm 可重看。",
+  ascend: "【飛昇玉簡】\n資格：等級 ≥ L987（化神初期）且完成《小極宮空間裂隙》（w-fanren-jixiao）；ascend check（或 ascend status）列出等級、主線、靈根、資格與缺項；未達時 ascend export 會顯示【飛昇資格未滿】。\nascend export：成功只輸出純 JSON 玉簡（format fss-fanren-ascend-jade）；payload 白名單：level、realm、linggen、bottle、natalSword、treasures、puppets、pets、spiritItems、keptTitle（一等鹿鼎公／星宮客卿優先）、legacyPassive 下界武道真意、legacyMarks（武道金丹→抗魔 +3%、佛道舍利→抗心魔 +3%）；武俠招式／裝備／銀兩僅以 filtered 計數、不進 payload。\nascend verify <json>（或 ascend verify last）驗 HMAC-SHA256，回 OK／FAIL；ascend inspect <json> 查看內容；竄改即 FAIL。\n取得條件：完成 w-fanren-hulaoguai→w-fanren-jixiao，於小極宮空間裂隙（feisheng-rift）取得飛昇玉簡；飛昇後獨立靈界保留化神等級 L987–L1110，武俠資產轉永久被動「下界武道真意（初入靈界神識／體魄 +5%）」並保留 1 個代表稱號。\n驚蟄十二變：人界無法啟動完整變身；輸入 jingzhe（或 驚蟄十二變）會提示【靈氣不足】，真靈古羽／精血殘片安全保存，飛昇靈界（spirit_rich）後解鎖。",
+};
+
+Object.assign(HINTS, {
+  xiuxian_linggen: "你感應到天地靈氣！可於太南小會測靈壇，或赴東海蓬萊仙島向書中仙應詩啟靈，覺醒五行或異靈根。",
+  xiuxian_bottle: "掌天瓶每逢子時凝聚綠液，輸入 bottle drip <靈草> 可將靈草催熟至百年／千年，再輸入 alchemy 開爐煉丹。",
+  xiuxian_fabao: "修仙法寶不佔手腳兵器槽！請輸入 fabao equip 放入 6 格輪盤，戰鬥中每回合享有免費神識御寶副動作；達結丹／元嬰／化神可同時御使 1／2／3 件法寶。",
+  xiuxian_deploy: "身外化身與傀儡共用 3 個獨立實體槽（嚴禁重複部署相同單位，五子同心魔為單一實體佔 1 槽）；輸入 deploy 1 天煞魔屍 即可於戰鬥中自動協戰。",
+  xiuxian_pet: "神識海可常駐寄宿 2 位輔助殘靈／器靈（純被動、不受傷害），輸入 spirit bind 1 養魂木殘靈 立即生效。",
+  xiuxian_realm: "越級單挑擊殺高出 10 級以上強敵，將依等級差距平均數直接跳級！觸及境界鎖頂（458／665／986）時，輸入 realm 查看破境任務與丹藥需求。",
+  xiuxian_ascend: "你已具備偷渡靈界資格！輸入 ascend check 確認所有可攜帶的修真資產，並輸入 ascend export 產出飛昇玉簡供獨立靈界續作匯入。",
+});
+
 export default {
   init(world) {
     this.world = world;
@@ -343,5 +365,72 @@ export default {
     const any = wantWorld && worlds.find((x) => fits(x.levels, 10));
     if (any) return `以你目前的實力（約 ${power}），可以去異界「${any.name.replace(/^異界・/, '')}」練功（萬界星門 portal ${any.key}）。`;
     return null;
+  },
+  // ---------- v100：修仙主題導引、首次情境提示、aura 橫幅 ----------
+  topic(p, arg) {
+    const raw = String(arg || '').trim();
+    if (!raw) return null;
+    const low = raw.toLowerCase();
+    const alias = { spirit: 'pet', '靈獸': 'pet', '神識海': 'spirit', '修仙': 'xiuxian', '靈根': 'linggen', '掌天瓶': 'bottle', '法寶': 'fabao', '化身': 'deploy', '境界': 'realm', '飛昇': 'ascend' };
+    const key = XIUXIAN_TOPICS[low] ? low : (alias[raw] || alias[low] || low);
+    if (XIUXIAN_TOPICS[key]) {
+      this.checkHints(p);
+      return XIUXIAN_TOPICS[key] + '\n';
+    }
+    this.world?.d?.service?.guide?.(p);
+    p.tell?.('{CYN}（未知主題；修仙新功能可輸入 guide xiuxian，或 guide linggen／bottle／fabao／deploy／pet／aura／realm／ascend。）{NOR}\n');
+    return null;
+  },
+
+  auraBanner(aura) {
+    switch (aura) {
+      case 'mortal_wuxia': return '【此界靈氣微弱】修仙法寶輪盤與化身傀儡暫時封印，回歸純武俠招式對決。';
+      case 'xiuzhen_hybrid': return '【丹武／高武靈氣界】武學、先天神通與修仙法寶、3 槽化身傀儡全面互通！';
+      case 'pili_high_martial': return '【丹武／高武靈氣界】苦境高武先天：武學、先天神通與修仙法寶、3 槽化身傀儡全面互通！';
+      case 'mortal_thin': return '【凡人修仙人界】開放靈根、掌天瓶、法寶輪盤與化神飛昇；完整《驚蟄十二變》須飛昇靈界方能啟用。';
+      case 'spirit_rich': return '【靈界淨土】靈氣充盈，修仙法寶、化身傀儡與完整《驚蟄十二變》全面解鎖！';
+      default: return '【靈氣界】' + (aura || '未知') + '：請輸入 realm aura 查看權限。';
+    }
+  },
+
+  // 進入房間：跨 aura 顯示非一次性橫幅；並檢查首次情境提示。
+  onEnterRoom(l, target) {
+    if (!l?.isPlayer || !target) return [];
+    const w = this.world;
+    const aura = w.zones.get(target.zone)?.aura || 'mortal_wuxia';
+    if (l.lastAura !== aura) {
+      l.lastAura = aura;
+      l.tell?.('{HIC}' + this.auraBanner(aura) + '{NOR}\n');
+    }
+    return this.checkHints(l);
+  },
+
+  // 依目前等級／房間／背包／狀態補發一次性新功能提示；guide/help 可重看。
+  checkHints(p) {
+    if (!p?.isPlayer || p.settings?.hints === false) return [];
+    const w = this.world;
+    const fired = [];
+    const fire = (key, ok) => {
+      if (!ok) return;
+      const before = p.hintsSeen?.length || 0;
+      this.hint(p, key);
+      if ((p.hintsSeen?.length || 0) > before) fired.push(key);
+    };
+    const room = p.room?.();
+    const f = p.fanren || {};
+    let level = Number.isFinite(Number(p.level)) ? Number(p.level) : null;
+    if (level == null) {
+      try { level = w.d.leveling?.levelOf?.(p) ?? w.d.fanren?.levelOf?.(p) ?? w.d.skills.power(p); } catch { level = w.d.skills.power(p); }
+    }
+    const done = new Set(p.quests?.linesDone || p.quests?.done || []);
+    fire('xiuxian_linggen', ['w-fanren-human/tainan-market', 'w-xiuzhen/penglai'].includes(room?.id));
+    fire('xiuxian_bottle', room?.zone === 'w-fanren-human');
+    fire('xiuxian_fabao', !!(f.fabao && ((f.fabao.wheel?.length || 0) > 0 || (f.fabao.owned?.length || 0) > 0 || (f.fabao.natal?.temper || 0) > 0)));
+    fire('xiuxian_deploy', !!(Array.isArray(f.slots) && f.slots.some(Boolean)));
+    fire('xiuxian_pet', !!(f.pets && (f.pets.active || (f.pets.sea?.length || 0) > 0)));
+    const claimed = Object.values(p.leapfrogClaimed || {}).some((a) => Array.isArray(a) && a.length > 0);
+    fire('xiuxian_realm', (Number.isFinite(level) && level >= 450) || claimed);
+    fire('xiuxian_ascend', (Number.isFinite(level) && level >= 987) || done.has('w-fanren-jixiao'));
+    return fired;
   },
 };

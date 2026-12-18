@@ -43,6 +43,7 @@ export default {
       this.poems(l, target);
       w.d.login.sendRoom(l);
       w.d.quest?.onEnter(l, target);
+      w.d.guide?.onEnterRoom?.(l, target);
       if (from?.zone !== target.zone) w.d.sim?.onEnter(l, target);
       if (target.zone === 'capital') w.d.guide?.hint(l, 'capital');
       if (target.id === 'gate/hall') w.d.guide?.hint(l, 'gate');
@@ -69,6 +70,7 @@ export default {
       this.poems(l, target);
       this.world.d.login.sendRoom(l);
       this.world.d.quest?.onEnter(l, target);
+      this.world.d.guide?.onEnterRoom?.(l, target);
       if (from?.zone !== target.zone) this.world.d.sim?.onEnter(l, target);
     }
     if (l.isPlayer) this.world.d.fatima?.follow(l);

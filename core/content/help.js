@@ -1,6 +1,7 @@
 // 說明文件。help 〈主題〉。
+import { XIUXIAN_TOPICS } from '../daemons/guide.js';
 
-export default {
+const _help = {
   index: `{HIC}◎ 星團群俠錄・說明目錄 ◎{NOR}
   help newbie    新手導覽（先看這個）
   help world     世界觀：究加太陽星團
@@ -418,3 +419,12 @@ features（功能／系統總覽）列出依你實力已解鎖／未解鎖的系
 想看下一步：next；想看完整攻略：help guide；首次提示會以【提示】出現，每種一次。
 `,
 };
+
+const HELP = {
+  ..._help,
+  ...XIUXIAN_TOPICS,
+  spirit: XIUXIAN_TOPICS.pet,
+  realm: _help.realm + '\n\n' + XIUXIAN_TOPICS.realm,
+  index: _help.index + '  help xiuxian   修仙新功能總覽：靈根／掌天瓶／法寶／3 槽化身／靈獸神識海／aura／realm／ascend（guide xiuxian 亦可）\n',
+};
+export default HELP;

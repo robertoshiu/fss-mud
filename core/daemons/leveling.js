@@ -154,6 +154,7 @@ export default {
       damageShare = opts.share ?? 1;
     }
     this.ensure(p);
+    try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
     const playerLevel = this.levelOf(p);
     const enemyLevel = Math.max(0, Math.round(Number(enemy?.level ?? enemy?.proto?.level ?? opts.enemyLevel ?? 0)));
     const diff = enemyLevel - playerLevel;
@@ -182,6 +183,14 @@ export default {
       realmKey, regularExp, multiplier, share, diff, playerLevel, enemyLevel, enemyId,
     };
 
+    // v100 防呆：越級但傷害占比不足 30% → 明確告知原因（僅結算常規經驗）。
+    if (diff >= MIN_LEAPFROG_DIFF && share < MIN_DAMAGE_SHARE) {
+      const pct = Math.round(share * 100);
+      this._tell(p, `【未觸發越級頓悟】你對 ${enemy?.name || '強敵'} 的傷害佔比為 ${pct}%（須達 30% 以上方可觸發等級差距平均數跳級），本次僅結算常規戰鬥經驗。`);
+      try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+      return { ...resultBase, reason: 'low_share', pct };
+    }
+
     // Step 2：未達越級門檻／傷害占比不足／同境界已認領 → 不跳級。
     if (diff < MIN_LEAPFROG_DIFF || share < MIN_DAMAGE_SHARE || claimed.includes(enemyId)) return resultBase;
     const rawJump = Math.min(Math.floor((diff / 2) * share), MAX_LEAPFROG);
@@ -194,11 +203,13 @@ export default {
       const overflow = targetRaw - cap;
       p.level = cap;
       this._addBreakthroughBonus(p, overflow);
-      this._tell(p, `你越級斬敵大有所悟，修為直抵當前境界大圓滿（L${cap}），溢出底蘊轉為破境契機！`);
+      this._tell(p, `【大境界瓶頸鎖頂】你已達當前境界大圓滿（L${cap}），溢出的越級頓悟已轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`);
+      try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
       return { ...resultBase, leaped: true, rawJump, target: cap, capped: true, overflow };
     }
     p.level = targetRaw;
     this._tell(p, `你越級斬殺 ${enemy?.name || '強敵'}，臨陣頓悟連升 ${rawJump} 級！`);
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_realm'); } catch { /* 提示為選配 */ }
     return { ...resultBase, leaped: true, rawJump, target: targetRaw, capped: false, overflow: 0 };
   },
 
@@ -207,6 +218,7 @@ export default {
     const p = player;
     if (!p) return { from: 0, to: 0, gain: 0, capped: false, overflow: 0 };
     this.ensure(p);
+    try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
     const from = this.levelOf(p);
     const info = getRealmInfo(from);
     const span = info.cap - info.min;
@@ -217,7 +229,7 @@ export default {
       const overflow = raw - info.cap;
       p.level = info.cap;
       this._addBreakthroughBonus(p, overflow);
-      this._tell(p, `你於「${info.name}」更進一步，修為直抵當前境界大圓滿（L${info.cap}），溢出底蘊轉為破境契機！`);
+      this._tell(p, `【大境界瓶頸鎖頂】你已達「${info.name}」大圓滿（L${info.cap}），溢出的越級頓悟已轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`);
       return { from, to: info.cap, gain, capped: true, overflow, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
     }
     p.level = raw;

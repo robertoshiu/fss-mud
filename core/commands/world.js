@@ -239,9 +239,17 @@ export default [
     },
   },
   {
-    name: 'guide', aliases: ['攻略', 'walkthrough'], free: true, help: '攻略：依你目前的實力說明現在這個階段該做什麼、去哪裡練功、哪裡補給，以及下一個階段。',
+    name: 'guide', aliases: ['攻略', 'walkthrough'], free: true, usage: 'guide [xiuxian|linggen|bottle|fabao|deploy|pet|aura|realm|ascend]',
+    help: '攻略：依你目前的實力說明現在這個階段該做什麼、去哪裡練功、哪裡補給，以及下一個階段。guide <主題> 可看修仙新功能完整玩法（guide xiuxian 看總覽；guide aura 看各界權限）。',
     fn(me, arg, w) {
       w.d.guide?.tick(me);
+      w.d.guide?.checkHints?.(me);
+      const raw = String(arg || '').trim();
+      if (raw) {
+        const out = w.d.guide?.topic?.(me, raw);
+        if (out) return me.tell(String(out).endsWith('\n') ? out : `${out}\n`);
+        return;
+      }
       w.d.service.guide(me);
     },
   },
