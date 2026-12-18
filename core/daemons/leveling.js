@@ -156,7 +156,7 @@ export default {
     return 0;
   },
 
-  // 跳級／推進後同步拉升核心武功，讓 skills.power(p) 真正追上 targetLevel（不超過 skills.cap）。
+  // 跳級／推進後同步拉升核心武功：先從等級最低的基本功開始加，基本功全滿才補等級最低的已激發特殊功。
   syncSkillsToPower(p, targetLevel) {
     const S = this.world?.d?.skills;
     if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
@@ -167,33 +167,46 @@ export default {
     p.skills = p.skills || {};
     p.enabled = p.enabled || {};
     const cats = [...new Set(['force', 'dodge', 'parry', S.attackCat(p)])];
-    const raised = new Set();
-    let guard = 0;
-    while (S.power(p) < goal && guard++ < 600) {
-      let progressed = false;
-      for (const cat of cats) {
-        if (S.power(p) >= goal) break;
-        const specials = S.list(p, cat);
-        const primary = p.enabled[cat];
-        const targetSkill = specials.length
-          ? (primary && specials.includes(primary)
-              ? primary
-              : specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a)))
-          : cat;
-        const cur = p.skills[targetSkill] || 0;
-        if (cur < cap) {
-          p.skills[targetSkill] = cur + 1;
-          raised.add(targetSkill);
-          progressed = true;
-          if (targetSkill !== cat) S.syncPrimary?.(p, cat);
-        }
-        if (targetSkill !== cat && (p.skills[cat] || 0) < Math.min(cap, p.skills[targetSkill] || 0)) {
-          p.skills[cat] = (p.skills[cat] || 0) + 1;
-          raised.add(cat);
-          progressed = true;
+
+    // 第一優先：四類核心基本功
+    const basicPool = cats.map((cat) => ({ skill: cat, cat, isSpecial: false }));
+
+    // 第二優先（備援）：各類目前生效的最高特殊功
+    const specialPool = [];
+    const seen = new Set(cats);
+    for (const cat of cats) {
+      const specials = S.list(p, cat);
+      if (!specials.length) continue;
+      const activeSp = specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a));
+      if (!seen.has(activeSp)) {
+        seen.add(activeSp);
+        specialPool.push({ skill: activeSp, cat, isSpecial: true });
+      }
+    }
+
+    const pickLowest = (list) => {
+      let pick = null;
+      let minLv = Infinity;
+      for (const entry of list) {
+        const cur = p.skills[entry.skill] || 0;
+        if (cur >= cap) continue;
+        if (cur < minLv) {
+          minLv = cur;
+          pick = entry;
         }
       }
-      if (!progressed) break;
+      return pick;
+    };
+
+    const raised = new Set();
+    let guard = 0;
+    while (S.power(p) < goal && guard++ < 4000) {
+      const pick = pickLowest(basicPool) || pickLowest(specialPool);
+      if (!pick) break;
+
+      p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
+      raised.add(pick.skill);
+      if (pick.isSpecial) S.syncPrimary?.(p, pick.cat);
     }
     return [...raised];
   },
