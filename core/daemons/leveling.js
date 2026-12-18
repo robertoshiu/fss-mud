@@ -156,46 +156,21 @@ export default {
     return 0;
   },
 
-  // 跳級／推進後同步拉升武功：先將所有已學基本功補到 goal，再將所有已學特殊功補到 goal；
-  // 兩者皆達 goal 仍不足時，才放開至 cap，依序補基本功、生效特殊功。
-  syncSkillsToPower(p, targetLevel) {
+  // 跳級／推進後同步拉升武功：
+  // 1) 清單內「所有已學基本功」先從最低等開始分攤 jump 點配額（上限 goal），不無限白嫖；
+  // 2) 核心四類（內功／輕功／招架／主攻）依「最低基本功(<goal) → 最低已激發主力特殊功(<goal) → 放開至 cap」補到 S.power(p) >= goal。
+  syncSkillsToPower(p, targetLevel, jumpHint = null) {
     const S = this.world?.d?.skills;
     if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
     const cap = Number(S.cap(p)) || 1;
+    const beforePower = S.power(p);
     const goal = Math.min(Math.round(Number(targetLevel) || 1), cap);
-    if (S.power(p) >= goal) return [];
+    if (beforePower >= goal) return [];
 
     p.skills = p.skills || {};
     p.enabled = p.enabled || {};
     const cats = [...new Set(['force', 'dodge', 'parry', S.attackCat(p)])];
-
-    // 1. 玩家清單中所有已學基本功（type === 'basic'）＋四類核心基本功
-    const basicSet = new Set();
-    for (const sk of Object.keys(p.skills)) {
-      if ((p.skills[sk] || 0) > 0 && S.def?.(sk)?.type === 'basic') basicSet.add(sk);
-    }
-    for (const cat of cats) basicSet.add(cat);
-    const basicPool = [...basicSet].map((sk) => ({ skill: sk, isSpecial: false }));
-
-    // 2. 玩家清單中所有已學特殊功（type === 'special'）
-    const specialSet = new Set();
-    for (const sk of Object.keys(p.skills)) {
-      if ((p.skills[sk] || 0) > 0 && S.def?.(sk)?.type === 'special') specialSet.add(sk);
-    }
-    const specialPool = [...specialSet].map((sk) => ({ skill: sk, isSpecial: true }));
-
-    // 3. 備援：核心生效特殊功（第三階段確保 power 必能推進）
-    const activeSpecials = [];
-    const seenActive = new Set();
-    for (const cat of cats) {
-      const specials = S.list(p, cat);
-      if (!specials.length) continue;
-      const top = specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a));
-      if (!seenActive.has(top)) {
-        seenActive.add(top);
-        activeSpecials.push({ skill: top, isSpecial: true });
-      }
-    }
+    const raised = new Set();
 
     const pickLowest = (list, limit) => {
       let pick = null;
@@ -211,15 +186,42 @@ export default {
       return pick;
     };
 
-    const raised = new Set();
-    const maxSteps = Math.max(4000, (basicPool.length + specialPool.length + activeSpecials.length) * (cap + 1));
+    // 階段 0：清單內所有已學基本功（含拳腳／刀法／讀書識字／機甲駕駛等），先從最低等分攤有限配額
+    const allBasicSet = new Set(cats);
+    for (const sk of Object.keys(p.skills)) {
+      if ((p.skills[sk] || 0) > 0 && S.def?.(sk)?.type === 'basic') allBasicSet.add(sk);
+    }
+    const allBasicPool = [...allBasicSet].map((sk) => ({ skill: sk, isSpecial: false }));
+    const basicQuota = Math.max(1, Math.round(Number(jumpHint) || (goal - beforePower)));
+    for (let i = 0; i < basicQuota && S.power(p) < goal; i++) {
+      const pick = pickLowest(allBasicPool, goal);
+      if (!pick) break;
+      p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
+      raised.add(pick.skill);
+    }
+
+    // 核心四類：只包含真正決定 skills.power 的基本功＋每類已激發的主力特殊功（最多 4 門）
+    const coreBasicPool = cats.map((cat) => ({ skill: cat, isSpecial: false }));
+    const coreSpecialPool = [];
+    const seenSpecial = new Set();
+    for (const cat of cats) {
+      const specials = S.list(p, cat);
+      if (!specials.length) continue;
+      const top = specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a));
+      if (!seenSpecial.has(top)) {
+        seenSpecial.add(top);
+        coreSpecialPool.push({ skill: top, isSpecial: true });
+      }
+    }
+
+    // 階段 1–3：基本功(<goal) → 已激發主力特殊功(<goal) → 放開至 cap
     let guard = 0;
+    const maxSteps = Math.max(2000, (coreBasicPool.length + coreSpecialPool.length) * (cap + 1));
     while (S.power(p) < goal && guard++ < maxSteps) {
-      // 階段一：基本功 < goal → 階段二：特殊功 < goal → 階段三：放開至 cap（基本功優先，其次生效特殊功）
-      const pick = pickLowest(basicPool, goal)
-        || pickLowest(specialPool, goal)
-        || pickLowest(basicPool, cap)
-        || pickLowest(activeSpecials, cap);
+      const pick = pickLowest(coreBasicPool, goal)
+        || pickLowest(coreSpecialPool, goal)
+        || pickLowest(coreBasicPool, cap)
+        || pickLowest(coreSpecialPool, cap);
       if (!pick) break;
 
       p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
