@@ -262,20 +262,48 @@ test('新物品：修煉資源、虛天鼎、妖丹、真靈材料、秘笈齊�
   }
 });
 
-test('世界練功帶：180–1110 每 5 級都有不主動攻擊的普通練功靈獸（187 隻）；入口 safe 房不擋路', () => {
+test('世界練功帶：180–1110 每 5 級都有不主動攻擊的普通練功妖獸（187 隻），按板塊分散在非安全區', () => {
   const w = makeWorld();
-  const room = w.room('w-fanren-human/qixuan-back');
+  const rooms = [...w.rooms.values()].filter((r) => r.zone === 'w-fanren-human');
+  const wildRooms = new Map();
+  for (const r of rooms) {
+    for (const s of r.spawns) {
+      const p = w.protos.get(s.id);
+      if (p?.name?.startsWith('靈獸·')) wildRooms.set(p.id, r);
+    }
+  }
+  assert.equal(wildRooms.size, 187, '187 隻練功妖獸');
+  const entry = w.room('w-fanren-human/qixuan-back');
+  assert.equal(entry.spawns.length, 3, '入口 spawn = 2 NPC＋1 item，不再塞入 187 隻靈獸');
   const bands = new Set();
-  const wilds = room.spawns.map((s) => w.protos.get(s.npc ? full(s.npc) : s.id)).filter((p) => p?.name?.startsWith('靈獸·'));
-  assert.equal(wilds.length, 187, '187 隻練功靈獸');
-  for (const p of wilds) {
+  for (const [id, r] of wildRooms) {
+    const p = w.protos.get(id);
+    assert.equal(r.has('safe'), false, `${p.name} 棲息在非安全區（${r.id}）`);
     assert.equal(p.kind, 'npc');
     assert.ok(!(p.flags || []).includes('aggressive') && !(p.flags || []).includes('elite'), `${p.name} 不主動、不精英`);
     assert.ok(w.d.service.trainable(p), `${p.name} trainable`);
+    assert.ok((p.drops || []).length >= 2, `${p.name} 有對應掉落`);
+    for (const d of p.drops) {
+      assert.ok(w.protos.get(w.resolveId('w-fanren-human', d.item)), `${p.name} 掉落 ${d.item} 存在`);
+    }
     bands.add(Math.floor((p.level - 1) / 5));
   }
   for (let b = 35; b <= 221; b++) assert.ok(bands.has(b), `缺 ${b * 5 + 1}–${b * 5 + 5} 練功帶`);
-  assert.equal(room.spawns.length, 190, '入口 spawn = 2 NPC＋187 靈獸＋1 item');
+  // 板塊分布：天南 L180–350、亂星海 L355–700、大晉 L705–1110
+  const regionOf = (level) => (level <= 350 ? '天南' : level <= 700 ? '亂星海' : '大晉');
+  const roomRegion = {
+    'shenshou-valley': '天南', 'huangfeng-hall': '天南', 'baicao-garden': '天南', 'yuelu-hall': '天南', 'blood-woods': '天南', 'blood-palace': '天南',
+    'tianxing-teleport': '亂星海', 'shengshan-foot': '亂星海', 'yuancishan-hall': '亂星海', 'nixing-camp': '亂星海',
+    'outer-sea': '亂星海', 'fengxi-cave': '亂星海', 'xutian-mist': '亂星海', 'xutian-treasure': '亂星海',
+    'zhuimo-woods': '大晉', 'zhuimo-array': '大晉', 'yinluo-altar': '大晉', 'kunwu-forge': '大晉', 'kunwu-tower': '大晉',
+  };
+  for (const [id, r] of wildRooms) {
+    const p = w.protos.get(id);
+    const key = r.id.slice('w-fanren-human/'.length);
+    assert.equal(roomRegion[key], regionOf(p.level), `${p.name} 應在對應板塊房間（實際 ${key}）`);
+  }
+  assert.ok(w.room('w-fanren-human/shenshou-valley').spawns.some((s) => s.id === 'w-fanren-human/wild-180'), '天南起點棲息 L180 妖獸');
+  assert.ok(w.room('w-fanren-human/kunwu-tower').spawns.some((s) => s.id === 'w-fanren-human/wild-1110'), '大晉深處棲息 L1110 妖獸');
 });
 
 test('凡人主線 4 條（虛天鼎／元磁神光／天南三大修士／飛昇）存在、giver 可接、目標唯一、validate 乾淨', () => {

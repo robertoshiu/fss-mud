@@ -148,6 +148,8 @@ export default [
       const it = findIn(me.inv, m[1], (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
+      // 任務道具只能交給任務指定的 NPC（由 quest.onGive 判定）；不可轉交其他玩家或當成禮物送掉。
+      if (it.has('quest') && t instanceof Player) return me.tell(`${it.name}是任務物品，不能交給別人。\n`);
       if (!(t instanceof Player)) {
         if (t.sim && w.d.sim.giveGear(me, t, it)) return;
         if (w.d.quest?.onGive(me, t, it)) return;
@@ -272,8 +274,15 @@ export default [
     },
   },
   {
-    name: 'eat', aliases: ['吃'], usage: 'eat 〈食物〉', help: '吃東西。丹藥也用 eat 服下。',
+    name: 'eat', aliases: ['吃'], usage: 'eat 〈食物〉｜eat best', help: '吃東西。丹藥也用 eat 服下；eat best 自動服下背包中療傷（回復氣血）效果最好的丹藥。',
     fn(me, arg, w) {
+      if (['best', 'heal', '療傷', '療傷藥'].includes(String(arg || '').trim().toLowerCase())) {
+        const pills = me.inv.filter((o) => o instanceof Item && o.pill?.effect === 'hp' && o.pill.amount > 0);
+        if (!pills.length) return me.tell('你身上沒有療傷丹藥（可到藥鋪買金創藥）。\n');
+        if (me.hp >= me.maxHp) return me.tell('你的氣血已經滿了，不必服藥。\n');
+        const best = pills.reduce((a, b) => (b.pill.amount > a.pill.amount ? b : a));
+        return w.d.cultivate.usePill(me, best);
+      }
       const it = findIn(me.inv, arg, (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       if (it.pill) return w.d.cultivate.usePill(me, it);

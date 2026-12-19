@@ -833,6 +833,21 @@ const DATA = {
         type: 'misc', value: 6800, weight: 1,
         desc: '費摩爾王室親授的銀質勳章，正面是十二騎士舉劍立誓的浮雕，背面刻著受勳者的名字與一行古費摩爾文：「守護即榮耀」。',
       },
+      'red-rock-ale': {
+        name: '紅岩麥酒', ids: ['red rock ale', 'red-rock-ale', '紅岩麥酒', '麥酒'], unit: '壺',
+        type: 'drink', drink: 35, uses: 3, value: 30, weight: 1,
+        desc: '紅岩高地的大麥釀成的烈性麥酒，酒液呈琥珀色，入口帶著高原礦物的微鹹；旅店老闆說喝完就不怕高地的風了。',
+      },
+      'red-rock-jerky': {
+        name: '紅岩肉乾', ids: ['red rock jerky', 'red-rock-jerky', '紅岩肉乾', '肉乾'], unit: '包',
+        type: 'food', food: 90, value: 18, weight: 1,
+        desc: '高地猛禽與高原羊的肉風乾後用紅岩鹽醃過，嚼勁十足、久放不壞，是皇都旅人與哨兵隨身必備的乾糧。',
+      },
+      'star-port-chip': {
+        name: '星港晶片', ids: ['star port chip', 'star-port-chip', '星港晶片', '晶片'], unit: '枚',
+        type: 'misc', value: 2200, weight: 1,
+        desc: '費摩爾星港流通的記憶晶片，裡面存著航班時刻、泊位編號與商會合約；技師與商販都收，也是一些人拿來炫耀的稀罕玩意。',
+      },
     },
     rooms: {
       'noble-quarter': {

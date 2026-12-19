@@ -121,8 +121,8 @@ test('金庸補遺 12 條新劇情：四空白作品＋倚天／天龍／射鵰�
   const dups = [...m.entries()].filter(([, ls]) => ls.length > 1);
   assert.deepEqual(dups, [], '全故事擊殺／檢定目標零重複');
   assert.equal(w.rooms.size, 823);
-  assert.equal(w.d.story.lines.size, 118);
-  assert.equal([...w.d.story.lines.values()].flatMap((l) => l.steps).filter((s) => s.goal?.type === 'duel').length, 91);
+  assert.equal(w.d.story.lines.size, 124);
+  assert.equal([...w.d.story.lines.values()].flatMap((l) => l.steps).filter((s) => s.goal?.type === 'duel').length, 93);
   assert.deepEqual(w.validate(), []);
 });
 

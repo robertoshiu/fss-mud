@@ -19,6 +19,15 @@ const zones = [...content.zones, ...extra];
 const w = createWorld({ storage: new MemoryStorage(), content: { ...content, zones }, logger: (...a) => console.log('[載入]', ...a) });
 const problems = w.validate();
 
+// 劇情目標（NPC 對話／交付／擊殺／切磋／制服）必須真的生成在至少一個房間，
+// 否則玩家永遠無法完成該步。
+const spawnedNpcs = new Set();
+for (const room of w.rooms.values()) {
+  for (const s of room.spawns || []) if ((s.kind || 'npc') === 'npc') spawnedNpcs.add(s.id);
+}
+const GOAL_TYPES = ['ask', 'kill', 'give', 'enter', 'collect', 'duel', 'subdue', 'survive'];
+const NPC_GOAL_TYPES = ['ask', 'give', 'kill', 'duel', 'subdue', 'survive'];
+
 for (const z of zones) {
   for (const [lid, r] of Object.entries(z.rooms || {})) {
     const id = `${z.id}/${lid}`;
@@ -47,8 +56,12 @@ for (const line of w.d.story.lines.values()) {
   if (!line.steps.length) problems.push(`劇情 ${line.id} 沒有任何步驟`);
   line.steps.forEach((s, i) => {
     const g = s.goal || {};
-    if (!['ask', 'kill', 'give', 'enter', 'collect'].includes(g.type)) problems.push(`劇情 ${line.id} 第 ${i + 1} 步的 goal.type「${g.type}」不支援`);
+    if (!GOAL_TYPES.includes(g.type)) problems.push(`劇情 ${line.id} 第 ${i + 1} 步的 goal.type「${g.type}」不支援`);
     for (const k of ['npc', 'target', 'item']) if (g[k] && !w.protos.has(g[k])) problems.push(`劇情 ${line.id} 第 ${i + 1} 步的 ${k} ${g[k]} 不存在`);
+    if (NPC_GOAL_TYPES.includes(g.type)) {
+      const who = g.npc || g.target;
+      if (who && w.protos.has(who) && !spawnedNpcs.has(who)) problems.push(`劇情 ${line.id} 第 ${i + 1} 步的目標 ${who} 沒有生成在任何房間`);
+    }
     if (g.room && !w.room(g.room)) problems.push(`劇情 ${line.id} 第 ${i + 1} 步的房間 ${g.room} 不存在`);
     if (g.type === 'ask' && !g.topic) problems.push(`劇情 ${line.id} 第 ${i + 1} 步缺少 topic`);
     for (const it of s.reward?.items || []) if (!w.protos.has(it)) problems.push(`劇情 ${line.id} 第 ${i + 1} 步的獎勵物品 ${it} 不存在`);

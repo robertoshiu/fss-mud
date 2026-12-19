@@ -278,6 +278,7 @@ export default {
     const w = this.world;
     const I = w.d.items;
     if (!I?.isGear(it)) return false;
+    if (it.has?.('quest')) return false; // 任務道具不接受，交由 quest.onGive 判定
     if (npc.isFighting()) {
       player.tell(`${npc.name}正忙著交手，沒空理你。\n`);
       return true;

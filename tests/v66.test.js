@@ -74,7 +74,7 @@ test('關鍵主線 Boss 步驟已改為 duel：25 步、真身等級不變、Bos
     assert.ok(hint.includes(name), `${name} 提示含名字`);
   }
   const duelGoals = [...S.lines.values()].flatMap((l) => l.steps).filter((s) => s.goal?.type === 'duel');
-  assert.equal(duelGoals.length, 91, '全劇情共 91 個 duel 步驟（含藍圖新劇情、古龍線、金庸補遺、鹿鼎記、風雲補遺與凡人修仙人界篇）');
+  assert.equal(duelGoals.length, 93, '全劇情共 93 個 duel 步驟（含藍圖新劇情、古龍線、金庸補遺、鹿鼎記、風雲補遺、凡人修仙人界篇與六區支線）');
   for (const st of duelGoals) {
     const p = w.protos.get(st.goal.target);
     assert.ok(p && (p.flags || []).includes('spar'), `${st.goal.target} 有 spar`);

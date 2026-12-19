@@ -281,23 +281,42 @@
     });
   };
   let lastPerforms = '';
+  let lastTabsKey = '';
   let lastPerformData = [];
   let performCat = '';
   let skillPerfCat = '';
 
+  // 每秒冷卻倒數只更新既有按鈕的樣式與文字，不重建 #perform-chips 的 DOM，
+  // 才不會把橫向快捷列的捲動位置歸零。
   function renderCombatPerforms() {
     const performs = lastPerformData;
     const cats = perfCategories(performs);
     if (!cats.includes(performCat)) performCat = cats[0] || '';
-    const key = `${performCat}|${JSON.stringify(performs)}`;
-    if (key === lastPerforms) return;
-    lastPerforms = key;
-    $('#perform-tabs').innerHTML = cats.map((c) => {
-      const n = performs.filter((p) => perfCatOf(p) === c).length;
-      return `<button type="button" role="tab" aria-selected="${c === performCat}" data-pcat="${esc(c)}" class="${c === performCat ? 'on' : ''}">${esc(perfCatLabel(c))} <span class="cnt">${n}</span></button>`;
-    }).join('');
-    $('#perform-chips').innerHTML = performs.filter((p) => perfCatOf(p) === performCat).map((p) =>
-      `<button type="button" data-pf="${esc(p.key)}" class="${p.wait || !p.ok ? 'cd' : ''}">${esc(p.name)}${p.wait ? ` ${p.wait}s` : ''}</button>`).join('');
+    const shown = performs.filter((p) => perfCatOf(p) === performCat);
+    const tabsKey = `${performCat}|${cats.map((c) => `${c}:${performs.filter((p) => perfCatOf(p) === c).length}`).join(',')}`;
+    if (tabsKey !== lastTabsKey) {
+      lastTabsKey = tabsKey;
+      $('#perform-tabs').innerHTML = cats.map((c) => {
+        const n = performs.filter((p) => perfCatOf(p) === c).length;
+        return `<button type="button" role="tab" aria-selected="${c === performCat}" data-pcat="${esc(c)}" class="${c === performCat ? 'on' : ''}">${esc(perfCatLabel(c))} <span class="cnt">${n}</span></button>`;
+      }).join('');
+    }
+    const box = $('#perform-chips');
+    const key = `${performCat}|${shown.map((p) => p.key).join('|')}`;
+    if (key !== lastPerforms) {
+      lastPerforms = key;
+      box.innerHTML = shown.map((p) =>
+        `<button type="button" data-pf="${esc(p.key)}" class="${p.wait || !p.ok ? 'cd' : ''}">${esc(p.name)}</button>`).join('');
+    }
+    const btns = box.children;
+    for (let i = 0; i < shown.length && i < btns.length; i++) {
+      const p = shown[i];
+      const b = btns[i];
+      const cls = p.wait || !p.ok ? 'cd' : '';
+      if (b.className !== cls) b.className = cls;
+      const text = `${p.name}${p.wait ? ` ${p.wait}s` : ''}`;
+      if (b.textContent !== text) b.textContent = text;
+    }
   }
 
   function onFoe(d) {
@@ -318,8 +337,11 @@
     const fighting = !!d.fighting;
     $('#combat-chips').hidden = !fighting;
     $('#chips').hidden = fighting;
+    updateChipsFade($('#chips'));
+    updateChipsFade($('#combat-chips'));
     if (!fighting) {
       lastPerforms = '';
+      lastTabsKey = '';
       lastPerformData = [];
       return;
     }
@@ -337,6 +359,21 @@
     const b = e.target.closest('button[data-pf]');
     if (b) send(`perform ${b.dataset.pf}`);
   });
+
+  // 橫向快捷列隱藏了原生捲軸：用左右漸層遮罩提示還能往兩側滑動（fade-l／fade-r）。
+  function updateChipsFade(el) {
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    el.classList.toggle('fade-l', max > 2 && el.scrollLeft > 2);
+    el.classList.toggle('fade-r', max > 2 && el.scrollLeft < max - 2);
+  }
+  for (const el of [$('#chips'), $('#combat-chips')]) {
+    if (!el) continue;
+    el.addEventListener('scroll', () => updateChipsFade(el), { passive: true });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => updateChipsFade(el)).observe(el);
+    else window.addEventListener('resize', () => updateChipsFade(el));
+    updateChipsFade(el);
+  }
 
   function onRoom(d) {
     $('#room-name').textContent = d.name || '—';

@@ -159,7 +159,7 @@ master: {
 | 合體 | +130% | +65% | 1.65 |
 | 大乘 | +160% | +80% | 1.80 |
 
-只套玩家（NPC 維持以等級為準的平衡）；`attrs` 仍存基礎值，`Living.attr(k)`／`effAttrs()` 即時換算有效屬性，`score` 會顯示加成。**所有屬性**包含五維以及氣血、精神、內力、食物、飲水：`Living.realmFactor` = 1 + `attrBonus`，`maxHp`／`maxJing`／`maxFood`／`maxWater` 以凡人基準（基礎五維、基礎內功有效等級、`bonusHp`／`bonusJing`、裝備氣血詞綴；不再加上 `REALMS[realm].hp/jing`）乘 `realmFactor`；`maxNeili` 以基礎丹田上限 `maxNeiliBase` 乘 `realmFactor`（`maxNeili` 是有效上限，`maxNeiliBase` 是打坐與存檔用的基礎值；存檔的 `maxNeili` 存基礎值，避免讀檔重複加成）。突破成功會補滿氣血、精神、內力、食物、飲水。基本功夫加成作用在 `skills.basicEff`（有效等級的基本功部分），特殊功夫不乘；`cap()` 用有效悟性與 `mult`。`tests/v42.test.js` 與 `tests/v47.test.js` 會檢查。
+只套玩家（NPC 維持以等級為準的平衡）；`attrs` 仍存基礎值，`Living.attr(k)`／`effAttrs()` 即時換算有效屬性，`score` 會顯示加成。**所有屬性**包含五維以及氣血、精神、內力、食物、飲水：`Living.realmFactor` = 1 + `attrBonus`，`maxHp`／`maxJing`／`maxFood`／`maxWater` 以凡人基準（基礎五維、基礎內功有效等級、`bonusHp`／`bonusJing`、裝備氣血詞綴；不再加上 `REALMS[realm].hp/jing`）乘 `realmFactor`；`maxNeili` 以基礎丹田上限 `maxNeiliBase` 乘 `realmFactor`（`maxNeili` 是有效上限，`maxNeiliBase` 是打坐與存檔用的基礎值；存檔的 `maxNeili` 存基礎值，避免讀檔重複加成）。**主等級成長（v104）**：`p.level` 為有限數字時（`null` 完全沿用舊公式），`attr(k)` 另加等級成長——膂力／悟性／根骨／身法每 25 級 +1、福緣每 50 級 +1（`floor((L-1)/step)`，不寫回 `attrs`）；`maxHp` 凡人基準再加 `(L-1)*8`、`maxJing` 再加 `(L-1)*3`（同乘 `realmFactor`）；`leveling.syncVitalsToLevel(p, level, prevMax)` 於 `setLevel`、`onEnemyDefeated` 跳級、`advanceRealmPercent`、`onRealmBreakthrough`／`onBreakthrough` 與登入（`login.enter`，僅 `isActive` 玩家）呼叫，把 `maxNeiliBase` 保底到 `level*10` 並把上限差額補進 `hp`／`jing`／`neili`；`score` 五維列表已含福緣。突破成功會補滿氣血、精神、內力、食物、飲水。基本功夫加成作用在 `skills.basicEff`（有效等級的基本功部分），特殊功夫不乘；`cap()` 用有效悟性與 `mult`。`tests/v42.test.js` 與 `tests/v47.test.js` 會檢查。
 
 **459 級重構（九階）**：`REALMS` 由 6 階擴為 9 階；煉虛（exp 2,500,000、mult 1.55）、合體（5,000,000、1.65）、大乘（9,000,000、1.80）的 `basicBonus` 仍為 `mult - 1`，`attrBonus` 依既有「兩倍 basicBonus」趨勢為 1.10／1.30／1.60。`cap()` 與 `power()` 公式不變；`cbrt(exp*10+1000)` 的 raw 459 級參考 exp 約 9,670,257（大乘門檻 9,000,000 的 raw 約 448）。新三階沿用 `huashen`（彗星核晶）與 `common/star-tribulation`（星劫），因此突破流程不需新增物品或天劫；NPC 的境界換算在 `core/entity.js` 依等級 292／368／448 對應煉虛／合體／大乘。師門稱號在六個原有 ranks 之上由 `core/daemons/rank.js` 的 `HIGH_REALM_RANKS` 補煉虛宗師／合體至尊／大乘仙人；無門無派 `NO_FAMILY_RANKS` 直接列九階。
 
@@ -179,7 +179,7 @@ master: {
   desc: '一把普通的鐵劍。',
   type: 'weapon',            // weapon | armor | food | drink | book | pill | misc
   weapon: { skill: 'sword', damage: 8 },          // skill: sword | unarmed | spells
-  armor: { slot: 'body', ac: 3 },                 // slot: head | body | hands | feet | accessory（飾品欄有兩格：裝備後的 equipped 會是 accessory 或 accessory2）
+  armor: { slot: 'body', ac: 3 },                 // slot: head | body | hands | feet | accessory（飾品欄有兩格：裝備後的 equipped 會是 accessory 或 accessory2）；ac 須為有限數字、slot 為非空字串，禁止使用廢棄欄位 armor.defense（world.validate() 會報錯）
   food: 40,                  // type=food：吃下去補多少
   drink: 40, uses: 5,        // type=drink：每口補多少，能喝幾口
   book: { skill: 'literate', max: 30 },           // type=book：study 最多讀到幾級
@@ -777,5 +777,5 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 
 ### 五、驗證
 - 新增 `tests/v100.test.js`（17）；`node --test tests/*.test.js` → **642 tests / 642 pass / 0 fail**；`world.validate() == []`。
-- 全圖 **823 房／24 有房區、118 條 story、91 個 duel 步驟、BOUNTIES 84 筆**；`sim.all()==222`；最高 L1110。
+- 全圖 **823 房／24 有房區、124 條 story、93 個 duel 步驟、BOUNTIES 84 筆**；`sim.all()==222`；最高 L1110。
 - `node tools/bundle.mjs` → `dist/fss-mud.html`（約 3737 KB）；bundle 2/2 pass；README／`docs/content-schema.md` 已補本章節。

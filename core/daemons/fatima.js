@@ -171,6 +171,7 @@ export default {
 
   gift(p, it) {
     if (!this.present(p)) return p.tell('她不在你身邊。\n');
+    if (it.has?.('quest')) return p.tell(`${it.name}是重要的任務物品，不能當成禮物送人。\n`);
     const f = p.fatima;
     const gain = it.armor?.slot === 'accessory' ? 8 : it.type === 'food' ? 2 : it.pill ? 3 : 1;
     f.affinity = Math.min(100, f.affinity + gain);

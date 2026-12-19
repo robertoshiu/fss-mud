@@ -1,48 +1,11 @@
 // 《凡人修仙傳・人界篇》三大主線＋《小極宮空間裂隙》終章（v97）。由 fanren-world.js 末尾套用。
 // 只補缺失物品與故事；不覆蓋 A 已建 NPC／房間／物品定義。
 
-const FALLBACK_ITEMS = {
-  'xu-tian-ding': {
-    name: '虛天鼎', ids: ['xu tian ding', 'xutian ding', '虛天鼎'], unit: '尊', type: 'misc', value: 260000, weight: 30,
-    desc: '昔年虛天真人遺留的通天靈寶，鼎身古樸、內蘊虛天火；能煉丹、能困敵，亦能鎮壓空間裂隙。爭奪虛天鼎，是外星海與天南修士翻臉的開端。',
-  },
-  'ganlan-bingyan': {
-    name: '乾藍冰焰', ids: ['ganlan bingyan', 'dry blue ice flame', '乾藍冰焰', '乾藍冰燄'], unit: '縷', type: 'misc', value: 200000, weight: 1,
-    desc: '虛天鼎中孕育的極寒靈焰，色作深藍，觸物成冰；對陰寒功法與煉器皆有莫大助益。',
-  },
-  'fenglei-chi': {
-    name: '風雷翅', ids: ['fenglei chi', 'wind thunder wings', '風雷翅'], unit: '對', type: 'misc', value: 220000, weight: 2,
-    desc: '風希妖王以本命翎羽煉成的飛行法寶，展翅時風雷齊鳴，瞬息千里；雖被奪來，翎羽上仍殘留妖王的桀驁氣息。',
-  },
-  'yuanci-shenguang-jade': {
-    name: '元磁神光玉簡', ids: ['yuanci jade', 'yuanci shenguang jade', '元磁神光玉簡', '元磁玉簡'], unit: '枚', type: 'misc', value: 240000, weight: 1,
-    desc: '記載元磁神光修練法門的玉簡，玉質沉重、隱泛五色磁光；須以五行靈物輔助，方可化解五行反噬。',
-  },
-  'wuxing-zhibao': {
-    name: '五行至寶', ids: ['wuxing zhibao', 'five element treasures', '五行至寶'], unit: '份', type: 'misc', value: 210000, weight: 3,
-    desc: '金、木、水、火、土五行靈物匯聚而成的至寶，靈氣彼此牽引；是修成元磁神光、穩住星宮空間的關鍵。',
-  },
-  'wuse-kongque-xue': {
-    name: '五色孔雀真血殘片', ids: ['wuse kongque xue', 'five color peacock blood', '五色孔雀真血殘片', '孔雀真血'], unit: '片', type: 'misc', value: 190000, weight: 1,
-    desc: '五色孔雀隕落後留下的真血殘片，五色靈光流轉不息；傳聞能洗鍊五行靈根、壓制元磁反噬。',
-  },
-  'feisheng-jade': {
-    name: '飛昇玉簡', ids: ['feisheng jade', 'ascension jade', '飛昇玉簡', '飛升玉簡'], unit: '枚', type: 'misc', value: 300000, weight: 1,
-    desc: '小極宮空間裂隙中流出的飛昇玉簡，內含通往靈界的空間座標與破界之法；持此玉簡者，方有資格踏入化神之後的飛昇之路。',
-  },
-  'zhenling-gu-yu': {
-    name: '真靈古羽', ids: ['zhenling feather', 'true spirit feather', '真靈古羽'], unit: '根', type: 'misc', value: 180000, weight: 1,
-    desc: '真靈級妖獸遺落的古羽，羽色黯淡卻蘊著一絲真靈血脈；可用於煉器、煉丹，亦是天南三大修士爭相收藏的奇物。',
-  },
-  'jingxue-canpian': {
-    name: '精血殘片', ids: ['jingxue canpian', 'blood essence fragment', '精血殘片'], unit: '片', type: 'misc', value: 170000, weight: 1,
-    desc: '古修士精血凝成的殘片，其中殘存著些許化神層次的威壓；煉化得當，可助突破瓶頸。',
-  },
-  'tiansha-moshi-core': {
-    name: '天煞魔屍核心', ids: ['tiansha moshi core', 'tiansha core', '天煞魔屍核心', '天煞核心'], unit: '枚', type: 'misc', value: 250000, weight: 2,
-    desc: '天煞魔屍體內凝成的核心，煞氣與電光交織；乾老魔曾想藉此煉成第二元嬰，如今反成眾修士爭奪的凶物。',
-  },
-};
+import { FANREN_CORE_ITEMS } from './fanren-items.js';
+
+// 核心物品（虛天鼎、風雷翅、飛昇玉簡、真靈古羽等）單一定義在 fanren-items.js；
+// 這裡只在世界正式資料缺漏時備援補上，不再另寫一份數值與描述。
+const FALLBACK_ITEMS = FANREN_CORE_ITEMS;
 
 export function applyFanrenStories(zone) {
   if (!zone || typeof zone !== 'object') return zone;

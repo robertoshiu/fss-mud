@@ -3,6 +3,7 @@
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
 import { fanrenRealmOf, fanrenStageOf } from '../fanren-realms.js';
 import { AURAS, AURA_RULES, auraForZone } from '../content/aura.js';
+import { FANREN_CORE_ITEMS } from '../content/fanren-items.js';
 
 export const FANREN_ZONE = 'w-fanren-human';
 export const TAINAN_ROOM = `${FANREN_ZONE}/tainan-market`;
@@ -161,29 +162,9 @@ export const SPIRIT_ITEM_KEYS = Object.freeze(['zhenling-gu-yu', 'jingxue-canpia
 export const LEGACY_PASSIVE = Object.freeze({ id: 'xiajie-wudao-zhenyi', name: '下界武道真意', effect: '初入靈界神識／體魄 +5%' });
 const KEPT_TITLE_PRIORITY = ['一等鹿鼎公', '星宮客卿'];
 
-// 若世界 agent 的物品尚未建立，僅在真的缺失時補上最小可用原型；
-// 一旦 w-fanren-human 的正常資料存在，絕不覆蓋。
-const FALLBACK_ITEMS = {
-  lingcao: { name: '未催熟靈草', ids: ['lingcao', '靈草', '未催熟靈草'], unit: '株', type: 'misc', value: 60, weight: 1, desc: '一株尚未催熟的靈草，可用掌天瓶綠液催熟成百年或千年靈草。' },
-  'lingcao-100': { name: '百年靈草', ids: ['lingcao-100', '百年靈草'], unit: '株', type: 'misc', value: 400, weight: 1, desc: '經掌天瓶綠液催熟百年的靈草，可煉築基丹。' },
-  'lingcao-1000': { name: '千年靈草', ids: ['lingcao-1000', '千年靈草'], unit: '株', type: 'misc', value: 1800, weight: 1, desc: '經掌天瓶綠液催熟千年的靈草，可煉降塵丹、補天丹。' },
-  'bottle-liquid': { name: '掌天瓶綠液', ids: ['bottle-liquid', '掌天瓶綠液', '綠液', '绿液'], unit: '滴', type: 'misc', value: 800, weight: 0, desc: '掌天瓶凝聚的綠色靈液，能催熟靈草，也是煉丹的靈引。' },
-  'zhuji-dan': { name: '築基丹', ids: ['zhuji-dan', 'zhuji dan', '築基丹', '筑基丹'], unit: '顆', type: 'misc', value: 3200, weight: 1, pill: { effect: 'neili', amount: 400 }, desc: '修仙界常用的築基丹，可作築基突破材料，也可直接服用增進修為。' },
-  'jiangchen-dan': { name: '降塵丹', ids: ['jiangchen-dan', 'jiangchen dan', '降塵丹', '降尘丹'], unit: '顆', type: 'misc', value: 9000, weight: 1, pill: { effect: 'neili', amount: 900 }, desc: '降塵丹清心降塵、穩固心神，服用可增修為。' },
-  'butian-dan': { name: '補天丹', ids: ['butian-dan', 'butian dan', '補天丹', '补天丹'], unit: '顆', type: 'misc', value: 26000, weight: 1, pill: { effect: 'neili', amount: 1800 }, desc: '補天丹補益先天、修補道基，服用可大增修為。' },
-  'xu-tian-ding': { name: '虛天鼎', ids: ['xu-tian-ding', '虛天鼎', '虚天鼎'], unit: '尊', type: 'misc', value: 260000, weight: 30, desc: '虛天真人遺留的通天靈寶，可煉丹、困敵、鎮壓氣運；亦是法寶輪盤的一員。' },
-  'ganlan-bingyan': { name: '乾藍冰焰', ids: ['ganlan-bingyan', '乾藍冰焰', '干蓝冰焰', '乾藍冰焰'], unit: '簇', type: 'misc', value: 200000, weight: 1, desc: '虛天鼎中孕育的至寒冰焰，可作為法寶輪盤的控場靈焰。' },
-  'fenglei-chi': { name: '風雷翅', ids: ['fenglei-chi', '風雷翅', '风雷翅'], unit: '對', type: 'misc', value: 220000, weight: 2, desc: '風雷翅展翅時風雷齊鳴，遁速奇快。' },
-  'yuanci-shenguang-jade': { name: '元磁神光玉簡', ids: ['yuanci-shenguang-jade', '元磁神光玉簡', '元磁玉簡'], unit: '枚', type: 'misc', value: 240000, weight: 1, desc: '記載元磁神光修煉法門的玉簡，可溫養元磁神山。' },
-  'wuxing-zhibao': { name: '五行至寶', ids: ['wuxing-zhibao', '五行至寶', '五行至宝'], unit: '份', type: 'misc', value: 210000, weight: 3, desc: '金木水火土五行靈物匯聚而成的至寶，是修成元磁神光、凝住星宮空間的關鍵。' },
-  'zhenling-gu-yu': { name: '真靈古羽', ids: ['zhenling-gu-yu', '真靈古羽', '真灵古羽'], unit: '根', type: 'misc', value: 180000, weight: 1, desc: '真靈真羽；人界無法啟動完整《驚蟄十二變》，可待飛昇後解鎖。' },
-  'jingxue-canpian': { name: '精血殘片', ids: ['jingxue-canpian', '精血殘片'], unit: '片', type: 'misc', value: 170000, weight: 1, desc: '古修士精血凝成的殘片；飛昇後可助《驚蟄十二變》。' },
-  'wuse-kongque-xue': { name: '五色孔雀真血殘片', ids: ['wuse-kongque-xue', '五色孔雀真血殘片', '孔雀真血'], unit: '片', type: 'misc', value: 190000, weight: 1, desc: '五色孔雀真血殘片，五色靈光流轉；飛昇後可助《驚蟄十二變》。' },
-  'feisheng-jade': { name: '飛昇玉簡', ids: ['feisheng-jade', '飛昇玉簡', '飛升玉簡'], unit: '枚', type: 'misc', value: 300000, weight: 1, desc: '小極宮空間裂隙中流出的無字玉簡，內含通往靈界的空間座標。' },
-  'tiansha-moshi-core': { name: '天煞魔屍核心', ids: ['tiansha-moshi-core', '天煞魔屍核心'], unit: '枚', type: 'misc', value: 250000, weight: 2, desc: '天煞魔屍精氣凝聚的核心，可用來煉製第二元嬰化身。' },
-  'bixie-shenlei-manual': { name: '辟邪神雷秘笈', ids: ['bixie-shenlei-manual', '辟邪神雷秘笈', '辟邪神雷'], unit: '冊', type: 'book', value: 120000, weight: 1, book: { skill: 'bixie-shenlei', max: 140 }, desc: '記載辟邪神雷的秘笈。' },
-  'wuzi-tongxinmo-manual': { name: '五子同心魔秘笈', ids: ['wuzi-tongxinmo-manual', '五子同心魔秘笈'], unit: '冊', type: 'book', value: 140000, weight: 1, book: { skill: 'wuzi-tongxinmo', max: 140 }, desc: '記載五子同心魔煉製法的秘笈。' },
-};
+// 若世界端的物品尚未建立，僅在真的缺失時補上最小可用原型；核心物品定義與世界／劇情共用
+// fanren-items.js（不再另寫一份同名道具，數值與描述才不會互相覆蓋）。
+const FALLBACK_ITEMS = FANREN_CORE_ITEMS;
 
 // ---------- 純 JS SHA-256／HMAC（不 import node:crypto，打包後可在瀏覽器執行） ----------
 const SHA256_K = new Uint32Array([

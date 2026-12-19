@@ -111,6 +111,10 @@ button:disabled { opacity: 0.28; cursor: default; }
 .chips::-webkit-scrollbar { display: none; }
 .chips button { flex: none; white-space: nowrap; border-radius: 999px; padding: 7px 14px; }
 .chips .panel-btn { display: none; color: var(--gold); border-color: var(--gold2); }
+/* 原生捲軸被隱藏：還有內容可滑的那一側用漸層遮罩提示（class 由 client.js 依 scrollLeft 切換） */
+.chips.fade-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 26px); mask-image: linear-gradient(to right, transparent, #000 26px); }
+.chips.fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
+.chips.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 26px, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, transparent, #000 26px, #000 calc(100% - 26px), transparent); }
 
 /* 手機頂部的迷你狀態條 */
 .mini { display: none; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--bg2); }
@@ -371,9 +375,12 @@ button.wide { width: 100%; padding: 9px 10px; }
 /* 手機：單欄，側欄改成從下方拉起的面板 */
 @media (max-width: 639px) {
   :root { --fs: 14px; }
-  .bar { padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); }
-  .brand { gap: 8px; }
-  .brand h1 { font-size: 17px; letter-spacing: 0.15em; }
+  .bar { padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); flex-wrap: wrap; gap: 6px; }
+  .brand { gap: 6px; }
+  .brand h1 { font-size: 16px; letter-spacing: 0.06em; }
+  /* 單機版的「匯出」「匯入」與字級鈕在 360px 寬的手機也要排得下，不擠壓右側狀態 */
+  .tools { gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .tools button { padding: 4px 6px; font-size: 12px; }
   .status #conn-text { display: none; }
   .layout { grid-template-columns: minmax(0, 1fr); }
   .console { border-right: 0; }
@@ -423,8 +430,8 @@ body.sr .map-hint { display: none; }
   <div class="tools">
     <button type="button" id="font-down" aria-label="縮小字體">A−</button>
     <button type="button" id="font-up" aria-label="放大字體">A＋</button>
-    <button type="button" id="save-export" hidden title="下載單機存檔 JSON（含全部角色與世界狀態）">匯出存檔</button>
-    <button type="button" id="save-import" hidden title="從 JSON 檔還原單機存檔（會先驗證，再覆蓋目前存檔）">匯入存檔</button>
+    <button type="button" id="save-export" aria-label="匯出存檔" hidden title="下載單機存檔 JSON（含全部角色與世界狀態）">匯出</button>
+    <button type="button" id="save-import" aria-label="匯入存檔" hidden title="從 JSON 檔還原單機存檔（會先驗證，再覆蓋目前存檔）">匯入</button>
     <input type="file" id="save-file" accept=".json,application/json" hidden aria-hidden="true" tabindex="-1">
     <div class="status"><span id="conn" class="dot"></span><span id="conn-text">連線中…</span></div>
   </div>
@@ -449,7 +456,7 @@ body.sr .map-hint { display: none; }
         <button type="button" data-cmd="flee" class="warn">逃跑</button>
         <button type="button" data-cmd="defend">防禦</button>
         <button type="button" data-cmd="exert recover">運功療傷</button>
-        <button type="button" data-cmd="eat salve">金創藥</button>
+        <button type="button" data-cmd="eat best">療傷藥</button>
         <button type="button" data-cmd="hp">氣血</button>
         <span id="perform-tabs" class="perform-tabs" role="tablist" aria-label="招式類別"></span>
       </div>
@@ -583,6 +590,13 @@ function hasLocalStorage() {
   }
 }
 
+function storageQuotaError(e) {
+  const quota = e?.name === 'QuotaExceededError' || e?.code === 22 || e?.code === 1014;
+  return new Error(quota
+    ? '瀏覽器儲存空間不足（localStorage 已滿），這次進度沒有寫入；請先按「匯出」備份，並刪除不需要的舊存檔。'
+    : `無法寫入 localStorage：${e?.message || e}`);
+}
+
 class BrowserStorage extends MemoryStorage {
   constructor() {
     super({ passwordless: true });
@@ -597,8 +611,12 @@ class BrowserStorage extends MemoryStorage {
 
   async savePlayer(id, data) {
     if (!this.persistent) return super.savePlayer(id, data);
-    localStorage.setItem(`${PREFIX}p:${id}`, JSON.stringify(data));
-    localStorage.setItem(`${PREFIX}last`, id);
+    try {
+      localStorage.setItem(`${PREFIX}p:${id}`, JSON.stringify(data));
+      localStorage.setItem(`${PREFIX}last`, id);
+    } catch (e) {
+      throw storageQuotaError(e);
+    }
   }
 
   async loadState() {
@@ -609,7 +627,11 @@ class BrowserStorage extends MemoryStorage {
 
   async saveState(obj) {
     if (!this.persistent) return super.saveState(obj);
-    localStorage.setItem(`${PREFIX}state`, JSON.stringify(obj));
+    try {
+      localStorage.setItem(`${PREFIX}state`, JSON.stringify(obj));
+    } catch (e) {
+      throw storageQuotaError(e);
+    }
   }
 
   lastId() {
@@ -679,7 +701,18 @@ function importSave(json, { reload = true } = {}) {
     const first = Object.keys(next).filter(isPlayerSaveKey).sort()[0];
     if (first) next[`${PREFIX}last`] = first.slice(`${PREFIX}p:`.length);
   }
-  writeManagedEntries(next);
+  // 記憶體中的世界仍是匯入前的舊進度：先停掉自動存檔與世界迴圈，避免重新載入瞬間
+  // beforeunload／visibilitychange 又把舊存檔寫回，反而蓋掉剛匯入的存檔。
+  const wasRunning = !!world;
+  suppressAutoSave = true;
+  world?.stop?.();
+  try {
+    writeManagedEntries(next);
+  } catch (e) {
+    suppressAutoSave = false;
+    if (wasRunning) world?.start?.();
+    throw e;
+  }
   const result = {
     ok: true,
     exportedAt: pkg.exportedAt,
@@ -718,6 +751,8 @@ async function downloadSaveFile() {
 
 let world = null;
 let ready = null;
+// 匯入存檔後、重新載入前為 true：阻止 beforeunload／visibilitychange 把舊世界寫回 localStorage。
+let suppressAutoSave = false;
 
 function boot() {
   if (world) return ready;
@@ -725,7 +760,10 @@ function boot() {
   world = createWorld({ storage, config: { cometEveryMin: 60, cometLastMin: 10 }, logger: (...a) => console.warn('[world]', ...a) });
   ready = restoreState(world).then(() => {
     world.start();
-    const save = () => world.saveAll().catch(() => {});
+    const save = () => {
+      if (suppressAutoSave) return;
+      return world.saveAll().catch(() => {});
+    };
     window.addEventListener('beforeunload', save);
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && save());
   });
@@ -1006,6 +1044,12 @@ class World {
         for (const ref of p.shop?.sells || []) if (!this.protos.has(this.resolveId(p.zone, ref))) problems.push(`${p.id} 販售 ${ref} 不存在`);
       }
       if (p.kind === 'item' && p.weapon && !skills[p.weapon.skill]) problems.push(`${p.id} 武器技能 ${p.weapon.skill} 不存在`);
+      // 防具統一用 armor.ac（護甲值）與 armor.slot；不允許只寫 armor.defense 之類的別名，避免讀到 undefined 得到 0。
+      if (p.armor) {
+        if (!Number.isFinite(p.armor.ac)) problems.push(`${p.id} 的 armor.ac 不是有限數字（防具護甲統一用 armor.ac）`);
+        if (typeof p.armor.slot !== 'string' || !p.armor.slot) problems.push(`${p.id} 的 armor.slot 缺少或不是字串`);
+        if (p.armor.defense !== undefined) problems.push(`${p.id} 使用廢棄欄位 armor.defense，請改用 armor.ac`);
+      }
     }
     // v94：所有具等級的 proto（NPC／模擬玩家）必須是有限數字且不得超過凡修上限 1110。
     for (const p of this.protos.values()) {
@@ -1431,12 +1475,16 @@ class Living extends Obj {
     return 1 + (REALMS[this.realm || 0]?.attrBonus || 0);
   }
 
-  // 有效屬性：玩家依境界加成（四捨五入），NPC 維持基礎值；attrs 本身永遠是基礎值（存檔相容）
+  // 有效屬性：玩家依主等級酌量成長（膂力／悟性／根骨／身法每 25 級 +1、福緣每 50 級 +1）再乘境界加成（四捨五入）；
+  // NPC 維持基礎值；attrs 本身永遠是基礎值（存檔相容，不重複加點）。
   attr(k) {
     const base = this.attrs?.[k] ?? 20;
     if (!this.isPlayer) return base;
+    const L = Number.isFinite(this.level) && this.level > 1 ? Math.round(this.level) : 1;
+    const step = k === 'luck' ? 50 : 25;
+    const levelBonus = L > 1 ? Math.floor((L - 1) / step) : 0;
     const bonus = REALMS[this.realm || 0]?.attrBonus || 0;
-    return Math.round(base * (1 + bonus));
+    return Math.round((base + levelBonus) * (1 + bonus));
   }
 
   // 全部有效屬性（顯示、法提瑪評分共用）
@@ -1477,21 +1525,26 @@ class Living extends Obj {
   get maxHp() {
     let v;
     if (this.isPlayer) {
-      // 玩家的氣血：以基礎根骨＋基礎內功（不含境界加成）算出凡人基準，再乘境界倍率；
+      // 玩家的氣血：以基礎根骨＋基礎內功（不含境界加成）＋主等級底數（每級 +8）算出凡人基準，再乘境界倍率；
       // 這樣練氣／築基／金丹／元嬰／化神剛好是 +20%／+30%／+50%／+70%／+90%。
       const S = this.world.d.skills;
       const baseForce = S?.baseEff ? S.baseEff(this, 'force') : Math.floor((this.skills.force || 0) / 2);
-      v = (60 + (this.attrs.con ?? 20) * 5 + baseForce * 3 + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0)) * this.realmFactor;
+      const levelHp = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 8 : 0;
+      v = (60 + (this.attrs.con ?? 20) * 5 + baseForce * 3 + levelHp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0)) * this.realmFactor;
     } else {
       v = 60 + this.attr('con') * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
     }
     if (this.isPlayer) v *= this.world.d?.jobtree?.maxHpMult?.(this) || 1;
+    if (this.isPlayer) v *= this.world.d?.body?.maxHpMult?.(this) || 1;
     if (this.deviation > 0) v = Math.floor(v * 0.8);
     return Math.max(1, Math.round(v));
   }
 
   get maxJing() {
-    if (this.isPlayer) return Math.round((50 + (this.attrs.int ?? 20) * 3 + this.bonusJing) * this.realmFactor);
+    if (this.isPlayer) {
+      const levelJing = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 3 : 0;
+      return Math.round((50 + (this.attrs.int ?? 20) * 3 + levelJing + this.bonusJing) * this.realmFactor);
+    }
     return 50 + this.attr('int') * 3 + REALMS[this.realm].jing + this.bonusJing;
   }
 
@@ -22231,6 +22284,8 @@ const { installFanrenArts } = __require("core/content/fanren-arts.js");
 const { installAuras } = __require("core/content/aura.js");
 const { installXiuzhenBridge } = __require("core/content/xiuzhen-bridge.js");
 const { applyAllPerformRenames } = __require("core/content/perform-renames.js");
+const { applyOuterStories } = __require("core/content/outer-stories.js");
+const { installWeaponSchools } = __require("core/content/weapon-schools.js");
 
 // 《凡人修仙傳・人界篇》19 派內功／21 門鎮派武學（v94）：在 SECT_ZONES 與 installSects 之前注入 skills。
 installFanrenArts(skills);
@@ -22290,6 +22345,11 @@ installLevelLoot({
   'w-xiuzhen': wXiuzhen, 'w-pili': wPili, sim: sims,
   'w-fanren-human': fanrenWorld,
 });
+// 星團本土六個外圍區域（mountains／wilds／ruins／eastwood／abyss／peak）支線、獎勵物品與遺跡友善 NPC：
+// 在所有 install 流程之後套用，避免新 NPC／物品被戰力重構或掉落分級改寫。
+applyOuterStories({ mountains, wilds, ruins, eastwood, abyss, peak });
+// 弱勢武器流派擴充（鞭／杖槍／法寶／光劍）：新武功與各坊市商店的學習秘笈。
+installWeaponSchools(skills, { 'w-fanren-human': fanrenWorld, fillmore });
 // 門派簡介（help family 會顯示）；舊 13 派與新 40 派都補。
 for (const [id, desc] of Object.entries(FAMILY_DESC)) if (FAMILIES[id] && desc) FAMILIES[id].desc = desc;
 
@@ -24870,6 +24930,21 @@ const DATA = {
         name: '帝國騎士勳章', ids: ['imperial accolade', 'knight medal', '帝國騎士勳章', '騎士勳章'], unit: '枚',
         type: 'misc', value: 6800, weight: 1,
         desc: '費摩爾王室親授的銀質勳章，正面是十二騎士舉劍立誓的浮雕，背面刻著受勳者的名字與一行古費摩爾文：「守護即榮耀」。',
+      },
+      'red-rock-ale': {
+        name: '紅岩麥酒', ids: ['red rock ale', 'red-rock-ale', '紅岩麥酒', '麥酒'], unit: '壺',
+        type: 'drink', drink: 35, uses: 3, value: 30, weight: 1,
+        desc: '紅岩高地的大麥釀成的烈性麥酒，酒液呈琥珀色，入口帶著高原礦物的微鹹；旅店老闆說喝完就不怕高地的風了。',
+      },
+      'red-rock-jerky': {
+        name: '紅岩肉乾', ids: ['red rock jerky', 'red-rock-jerky', '紅岩肉乾', '肉乾'], unit: '包',
+        type: 'food', food: 90, value: 18, weight: 1,
+        desc: '高地猛禽與高原羊的肉風乾後用紅岩鹽醃過，嚼勁十足、久放不壞，是皇都旅人與哨兵隨身必備的乾糧。',
+      },
+      'star-port-chip': {
+        name: '星港晶片', ids: ['star port chip', 'star-port-chip', '星港晶片', '晶片'], unit: '枚',
+        type: 'misc', value: 2200, weight: 1,
+        desc: '費摩爾星港流通的記憶晶片，裡面存著航班時刻、泊位編號與商會合約；技師與商販都收，也是一些人拿來炫耀的稀罕玩意。',
       },
     },
     rooms: {
@@ -29151,26 +29226,56 @@ const zoneData = {
     'engineer': {
       name: '技師 莫里', ids: ['mori', 'engineer', '莫里', '技師'], gender: 'male', level: 120,
       desc: '莫里整天埋在零件與油污裡，左手小指少了半截，據說是年輕時測試引擎留下的紀念。他對 MH 的熟悉程度遠超過對人的耐心。',
-      flags: ['nokill'], skills: { unarmed: 120, force: 120, dodge: 90, parry: 100 }, enable: { unarmed: 'unarmed' },
+      flags: ['shopkeeper', 'nokill'], skills: { unarmed: 120, force: 120, dodge: 90, parry: 100 }, enable: { unarmed: 'unarmed' },
+      shop: {
+        sells: ['common/spad', 'common/knight-armor', 'common/steel-spear', 'common/steel-saber', 'common/helmet', 'common/boots', 'common/gloves', 'star-port-chip'],
+      },
       chat: { chance: 0.04, lines: ['別碰那張圖紙！那是原型！', '引擎不是越吵越好，聽聲音就知道它舒不舒服。'] },
+      ask: {
+        '光劍|spad|兵器': '騎士光劍、騎士鎧、鋼槍鋼刀這裡都有現貨；星港晶片我也收，一枚兩千二。',
+        '星港晶片|晶片': '星港的晶片裡存著航班與合約，商販莉娜也賣，不過我這兒的貨都是從技師工坊流出來的。',
+        'MH|機甲|引擎': 'MH 的骨架與引擎我閉著眼都能拆；想改裝機體，去王都機庫找對的人。',
+      },
     },
     'merchant': {
       name: '商販 莉娜', ids: ['lina', 'merchant', '莉娜', '商販'], gender: 'female', level: 100,
       desc: '莉娜的攤位是紅岩市集最熱鬧的一個，她總能從不知哪條航線弄來稀奇的貨物，也能把一塊普通礦石說成稀世珍寶。',
-      flags: ['nokill'], skills: { unarmed: 100, force: 100, dodge: 90, parry: 80 }, enable: { unarmed: 'unarmed' },
+      flags: ['shopkeeper', 'nokill'], skills: { unarmed: 100, force: 100, dodge: 90, parry: 80 }, enable: { unarmed: 'unarmed' },
+      shop: {
+        sells: ['red-rock-jerky', 'star-port-chip', 'common/salve', 'common/jing-pill', 'common/neili-pill', 'common/zhuji-pill', 'common/jindan-pill', 'common/dry-ration', 'common/waterskin'],
+      },
       chat: { chance: 0.05, lines: ['紅岩礦石、高原藥草、星港晶片，要什麼有什麼！', '這位客官眼光真好，這塊礦石可是從高地最深處挖出來的。'] },
+      ask: {
+        '丹藥|補給|買賣': '金創藥、養精丹、回氣丹、築基丹、凝金丹都有；紅岩肉乾與水袋也備著，出城前記得帶足。',
+        '星港晶片|晶片|貨物': '星港晶片一枚兩千二，存著航班和商會合約；技師莫里也賣，但我的貨比他的新。',
+        '紅岩高地|市集': '紅岩市集就在廣場南邊，往西是技師工坊，往東是斷劍酒館；高地深處的礦坑早就封了，別亂鑽。',
+      },
     },
     'tavern-keeper': {
       name: '酒館老闆 老約', ids: ['old joe', 'tavern keeper', '老約', '酒館老闆'], gender: 'male', level: 90,
       desc: '老約的祖父曾是一名騎士，留下那柄掛在門口的斷劍。他繼承了酒館，也繼承了那柄劍的故事，只是他更擅長倒酒而不是揮劍。',
-      flags: ['nokill'], skills: { unarmed: 90, force: 90, dodge: 80, parry: 80 }, enable: { unarmed: 'unarmed' },
+      flags: ['shopkeeper', 'nokill'], skills: { unarmed: 90, force: 90, dodge: 80, parry: 80 }, enable: { unarmed: 'unarmed' },
+      shop: {
+        sells: ['red-rock-ale', 'red-rock-jerky', 'common/bread', 'common/dumpling', 'common/dry-ration', 'common/waterskin'],
+      },
       chat: { chance: 0.05, lines: ['來一杯紅岩麥酒？喝完就不怕高地的風了。', '那柄斷劍啊，劍可斷，誓不可折。'] },
+      ask: {
+        '酒|吃的|補給': '紅岩麥酒一壺三十，紅岩肉乾一包十八；麵包、包子、乾糧和水袋也都有。',
+        '斷劍|騎士|老約': '那柄斷劍是我祖父留下的。他老人家說，劍可斷，誓不可折。',
+        '皇都|競技場|旅店': '往北是騎士館，往東是紅岩旅店；競技場在騎士館東邊，貴族區從觀星台往北。',
+      },
     },
     'innkeeper': {
       name: '旅店掌櫃 瑪莎', ids: ['martha', 'innkeeper', '瑪莎', '旅店掌櫃'], gender: 'female', level: 80,
       desc: '瑪莎把旅店打理得井井有條，房價公道，熱茶永遠是滾的。她常說旅人最需要的不是什麼山珍海味，而是一張能安心睡到天亮的床。',
-      flags: ['nokill'], skills: { unarmed: 80, force: 80, dodge: 70, parry: 70 }, enable: { unarmed: 'unarmed' },
+      flags: ['shopkeeper', 'nokill'], skills: { unarmed: 80, force: 80, dodge: 70, parry: 70 }, enable: { unarmed: 'unarmed' },
+      shop: { sells: ['red-rock-ale', 'red-rock-jerky', 'common/bread', 'common/waterskin'] },
       chat: { chance: 0.05, lines: ['樓上房間都收拾好了，熱茶在床頭。', '競技場往北走，紅岩高地從東邊的門出去。'] },
+      ask: {
+        '住店|休息|房錢': '樓上房間都收拾好了，輸入 rest 就能歇一晚；熱茶在床頭，紅岩麥酒和肉乾也備著。',
+        '競技場|紅岩高地': '競技場往北走，紅岩高地從東邊的門出去；高地風大，記得多帶壺酒。',
+        '費摩爾|皇都': '費摩爾皇都以皇都廣場為樞紐，星港在西邊，王宮在北邊，市集在南邊。',
+      },
     },
     'red-rock-sentinel': {
       name: '紅岩哨兵 卡爾', ids: ['karl', 'sentinel', '卡爾', '紅岩哨兵'], gender: 'male', level: 160,
@@ -48280,7 +48385,7 @@ const STORIES = [
         desc: '在六和塔頂與「張召重」對決。他武功高強、掌力如火——用 duel／fight 擊敗他（打掉半數氣血即可）。',
         goal: { type: 'duel', target: W('zhang-zhaozhong'), count: 1 },
         done: '張召重的凝碧劍哐啷落地，他捂著手腕後退兩步，滿臉不可置信：「怎麼可能……你們紅花會……」塔頂的鐵鎖應聲而開，文泰來走了出來。',
-        reward: { exp: 150000, pot: 34000, gold: 26000, items: [W('common/neili-pill')] },
+        reward: { exp: 150000, pot: 34000, gold: 26000, items: ['common/neili-pill'] },
       },
       {
         title: '紅花覆命',
@@ -48390,7 +48495,7 @@ const STORIES = [
         desc: '在鴛鴦橋與「卓天雄」對決——用 duel／fight 擊敗他（打掉半數氣血即可）。',
         goal: { type: 'duel', target: W('zhuo-tianxiong'), count: 1 },
         done: '卓天雄的大刀劈入橋欄，拔不出來；他咬牙道：「朝廷……不會放過你們……」帶著殘兵退走。橋那頭，林玉龍與任飛燕相視一笑。',
-        reward: { exp: 62000, pot: 15000, gold: 12000, items: [W('common/neili-pill')] },
+        reward: { exp: 62000, pot: 15000, gold: 12000, items: ['common/neili-pill'] },
       },
       {
         title: '仁者無敵',
@@ -48997,12 +49102,13 @@ const NPCS = {
 const ROOMS = {
   'guangming-altar': {
     name: '光明頂・明教總壇',
-    desc: '穿過聖火廳南面的石階，眼前豁然開朗：一座依山而建的議事總壇立在雲海之上，正中火壇燃著不滅聖火，兩側石壁刻滿歷代明教教主與法王的名諱。壇前群雄肅立，白眉鷹王殷天正、紫衫龍王黛綺絲、郡主趙敏、小昭、殷離與丐幫陳友諒各據一方，空氣中既有聖火的暖意，也有一股山雨欲來的緊張。北面回聖火廳，西面山道通往武當山紫霄宮。',
+    desc: '穿過聖火廳南面的石階，眼前豁然開朗：一座依山而建的議事總壇立在雲海之上，正中火壇燃著不滅聖火，兩側石壁刻滿歷代明教教主與法王的名諱。壇前群雄肅立，白眉鷹王殷天正、紫衫龍王黛綺絲、郡主趙敏、小昭、殷離與丐幫陳友諒各據一方；汝陽王府的玄冥二老鹿杖客、鶴筆翁奉郡主之命抱臂立於壇側，空氣中既有聖火的暖意，也有一股山雨欲來的緊張。北面回聖火廳，西面山道通往武當山紫霄宮。',
     exits: { north: 'guangming-top', west: 'wudang-zixiao' },
     flags: ['safe', 'outdoor'],
     spawns: [
       { npc: 'yin-tianzheng', max: 1 }, { npc: 'zhao-min', max: 1 }, { npc: 'xiao-zhao', max: 1 },
       { npc: 'yin-li', max: 1 }, { npc: 'dai-qisi', max: 1 }, { npc: 'chen-youliang', max: 1 },
+      { npc: 'xuanming-erlao', max: 1 },
     ],
     details: {
       '聖火|火壇|不滅聖火': '火壇中的火焰不知燒了多少年，風吹不熄、雨澆不滅；壇邊石壁上刻著「生亦何歡，死亦何苦」八個古篆。',
@@ -71565,6 +71671,7 @@ __defs["core/content/fanren-world.js"] = function (__exports, __require) {
 // 全部互逆、可達、無單向卡路；entry = qixuan-back（portal/safe，aura mortal_thin）。
 const { installFanrenArts, FANREN_ARTS, FANREN_BOOKS } = __require("core/content/fanren-arts.js");
 const { applyFanrenStories } = __require("core/content/fanren-stories.js");
+const { FANREN_CORE_ITEMS } = __require("core/content/fanren-items.js");
 const { MASTER_GEAR } = __require("core/content/sect-items.js");
 const { FANREN_MASTER_GEAR, FANREN_SECT_FAMILIES, FANREN_SECT_MASTERS } = __require("core/content/fanren-sects.js");
 const { FAMILY_DESC, SECT_LORE } = __require("core/content/sect-lore.js");
@@ -71830,6 +71937,28 @@ const NPC_SPECS = [
   // 場景執事（讓每間房都有生人氣息）
   ['baicao-tongzi', '百藥園藥童', 220, '黃楓谷藥童', 'unarmed', 'fr-huangfeng', 'baimai-lianbao', 'male', ['spar'], '百藥園裡打雜的藥童，圓臉、手上沾著泥，說起靈草種類卻如數家珍；平日最怕藥圃裡的靈蟲偷吃靈草。', ['靈草|藥圃|靈田', '百藥園|黃楓谷|藥童', '催熟|聚靈陣|玉瓶']],
   ['tianxing-zhishi', '天星城傳送執事', 400, '天星城傳送廳執事', 'spells', 'fr-tianxing', 'yuanci-shenguang', 'male', ['spar'], '天星城傳送廳的執事，青衣小帽、手持玉牌，終日守在傳送陣旁核對過往修士；看似不起眼，修為卻有築基後期。', ['傳送陣|外星海|傳送廳', '天星城|聖山|天星宮', '靈石|玉牌|通關']],
+
+  // ---- L500–699 過渡帶（元嬰前後）：天南、亂星海到虛天殿一帶的長老、散修與妖獸，補足跨入元嬰期前後的可打目標 ----
+  ['chimei-sanren', '赤眉散人', 502, '太南小會散修', 'spells', 'fr-moyan', 'moyan-zhenhuo', 'male', ['spar'], '太南小會坊市裡有名的散修，一雙赤眉下眼神銳利；一手魔焰真火已修出幾分火候，最愛在坊市攤位間與人論道比試。', ['魔焰真火|魔焰|真火', '散修|太南小會|坊市', '元嬰|結丹|瓶頸']],
+  ['bai-zhi', '白芷', 514, '百藥園藥修', 'sword', 'fr-huangfeng', 'qingyuan-jianjue', 'female', ['spar'], '百藥園裡專司靈草培育的女修，衣袖上總沾著藥露；青元劍訣雖非主修，護園驅獸卻足夠凌厲。', ['靈草|靈田|藥圃', '百藥園|黃楓谷|藥修', '青元劍訣|青元|劍訣']],
+  ['qin-song', '秦松', 526, '黃楓谷傳功長老', 'sword', 'fr-huangfeng', 'qingyuan-jianjue', 'male', ['spar'], '黃楓谷傳功長老，面容清瘦、背脊挺直，教導後輩時極有耐心；青元劍訣在他手中已臻純熟。', ['青元劍訣|傳功|劍道', '黃楓谷|後輩|門規', '結丹|元嬰|突破']],
+  ['liu-mei', '柳眉', 538, '掩月宗元嬰長老', 'sword', 'fr-yanyue', 'sunv-lunhui', 'female', ['spar'], '掩月宗的元嬰長老，一身素白衣裙在月光下泛著清輝；素女輪迴功已至大成，性情清冷，最重宗門規矩。', ['素女輪迴功|輪迴|素女', '掩月宗|月華|南宮婉', '元嬰|心境|修行']],
+  ['gusong-daoren', '古松道人', 548, '岳麓殿客卿', 'unarmed', 'fr-taiyi', 'taiyi-chunyang', 'male', ['spar'], '在岳麓殿作客的老道人，須髮皆白、面色卻紅潤如嬰；太一純陽訣至陽至剛，最佩服太一門的行事光明。', ['太一純陽訣|純陽|太一', '岳麓殿|客卿|黃楓谷', '正魔盟|天南|盟約']],
+  ['shi-jian', '石堅', 552, '落雲宗煉器長老', 'sword', 'fr-luoyun', 'baimai-lianbao', 'male', ['spar'], '落雲宗專司煉器的長老，雙手粗糙、指節有力；百脈煉寶訣溫養本命法寶數十年，對各種靈礦如數家珍。', ['百脈煉寶訣|煉器|本命法寶', '落雲宗|靈礦|法器', '結丹|元嬰|修為']],
+  ['bingjing-yaomang', '冰晶妖蟒', 566, '血色禁地妖蟒', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal'], '血色禁地深處盤踞的冰晶妖蟒，通體半透明、鱗甲泛著寒光；吐息成霜，最喜蟄伏在血池旁的陰冷石縫中。', ['冰晶妖蟒|妖蟒|妖獸', '血色禁地|血池|禁地', '妖丹|寒毒|材料']],
+  ['tieyu-yaoying', '鐵羽妖鷹', 576, '血色禁地妖禽', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal'], '血色禁地中心石殿頂盤旋的鐵羽妖鷹，雙翼展開如兩柄鋼刀，羽片鏗鏘有聲；俯衝時快得只留下一道黑影。', ['鐵羽妖鷹|妖禽|妖獸', '血色禁地|石殿|盤旋', '妖丹|妖羽|材料']],
+  ['heishui-yaoshe', '黑水妖蛇', 586, '墜魔谷妖蛇', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal'], '墜魔谷靈燭果林深處的黑水妖蛇，身軀烏黑發亮、游走無聲；常藏在泥濘腐葉下，一有動靜便暴起噬咬。', ['黑水妖蛇|妖蛇|妖獸', '墜魔谷|靈燭果|果林', '妖丹|毒液|材料']],
+  ['chiyan-yaoshi', '赤焰妖獅', 596, '墜魔谷妖獸', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal'], '墜魔谷上古傳送陣旁徘徊的赤焰妖獅，鬃毛如燃燒的火焰，腳下石台被灼得發燙；吼聲震得陣紋微微顫動。', ['赤焰妖獅|妖獅|妖獸', '墜魔谷|傳送陣|上古', '妖丹|火焰|材料']],
+  ['hai-dongqing', '海東青', 604, '魁星島散修', 'spells', 'fr-tianxing', 'yuanci-shenguang', 'male', ['spar'], '常年在魁星島一帶漂泊的散修，皮膚黝黑、嗓門洪亮；元磁神光雖只練成三分，卻足以在亂星海自保。', ['元磁神光|元磁|神光', '魁星島|亂星海|散修', '拍賣台|妖丹|海市']],
+  ['liu-ruyan', '柳如煙', 624, '妙音門執事', 'spells', 'fr-miaoyin', 'yinlv-shenshi', 'female', ['spar'], '妙音門執事，懷抱一具焦尾古琴，指下弦音可亂人心神；她待人和氣，撫琴時卻有種不容打擾的沉靜。', ['音律神識|音律|神識', '妙音門|古琴|弦音', '亂星海|天星城|妙音']],
+  ['yun-he', '雲鶴', 634, '聖山執事', 'spells', 'fr-tianxing', 'yuanci-shenguang', 'male', ['spar'], '聖山腳下執事的道人，肩頭停著一隻通靈白鶴；元磁神光已修至能夠凝氣成形，負責篩查求見天星宮的修士。', ['元磁神光|神光|凝氣', '聖山|天星宮|執事', '求見|雙聖|規矩']],
+  ['shi-gandang', '石敢當', 644, '元磁山衛士', 'unarmed', 'fr-tianxing', 'yuanci-shenguang', 'male', ['spar'], '元磁山秘殿的守衛，身材魁梧、沉默寡言；在元磁巨石旁修行多年，拳掌間也帶著一股沉重磁力。', ['元磁山|秘殿|衛士', '元磁神光|磁力|拳掌', '逆星盟|外星海|天星宮']],
+  ['xue-sha', '血煞', 654, '逆星盟執事', 'spells', 'fr-nixing', 'liuji-zhenmo', 'male', ['boss', 'spar'], '逆星盟安插在亂星海的執事，面色蒼白、眼帶血絲；六極真魔功陰狠詭譎，談笑間便能取人性命。', ['六極真魔功|六極|真魔', '逆星盟|暗樁|亂星海', '六道極聖|魔道|盟主']],
+  ['leilin-haishou', '雷鱗妖獸', 664, '外星海妖獸', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal'], '外星海深淵中游弋的雷鱗妖獸，鱗片間躍動著細碎電弧；牠一出水，海面便泛起一片紫藍雷光。', ['雷鱗妖獸|海獸|妖獸', '外星海|深淵|海域', '妖丹|雷電|材料']],
+  ['fengyi-yaopeng', '風翼妖鵬', 674, '風希洞府妖禽', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal'], '風希洞府外盤旋的風翼妖鵬，雙翼張開幾乎遮住洞口；翎羽天生御風，速度奇快，是煉製風雷翅的好材料。', ['風翼妖鵬|妖鵬|妖禽', '風希洞府|風障|洞府', '妖丹|翎羽|風雷翅']],
+  ['guiwu-yaozhu', '鬼霧妖蛛', 686, '虛天殿妖蛛', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal'], '虛天殿鬼霧通道中的鬼霧妖蛛，通體灰白、八足細長，蛛絲在霧中幾乎看不見；獵物一旦沾上便再難脫身。', ['鬼霧妖蛛|妖蛛|妖獸', '虛天迷霧|鬼霧|通道', '妖丹|蛛絲|材料']],
+  ['mo-yang', '墨陽', 694, '虛天殿散修', 'sword', 'fr-guiling', 'xueling-dafa', 'male', ['spar'], '在虛天殿外圍遊走的散修，一襲黑袍、腰懸短劍；血靈大法雖屬魔道，他卻只取其中養氣之法，行事亦正亦邪。', ['血靈大法|血靈|魔道', '虛天殿|散修|鬼霧', '虛天鼎|寶光閣|爭奪']],
+  ['xutian-shoudian', '虛天守殿妖獸', 696, '虛天殿妖獸', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal', 'boss'], '虛天殿寶光閣外守護的妖獸，皮毛如鐵、雙目泛著幽藍靈光；牠似乎認得殿中寶物的氣息，對靠近石架的修士格外戒備。', ['虛天守殿妖獸|守殿|妖獸', '虛天殿|寶光閣|石架', '虛天鼎|妖丹|材料']],
 ];
 
 const EXTRA_SPAWNS = {
@@ -71846,6 +71975,27 @@ const EXTRA_SPAWNS = {
   'wan-tianming': ['xutian-mist', 'xutian-treasure'],
   'man-huzi': ['xutian-mist', 'xutian-treasure'],
   'xuan-gu': ['xutian-mist', 'xutian-treasure'],
+  // L500–699 過渡帶新 NPC 的棲息房
+  'chimei-sanren': ['tainan-market'],
+  'bai-zhi': ['baicao-garden'],
+  'qin-song': ['huangfeng-hall'],
+  'liu-mei': ['yanyue-gate'],
+  'gusong-daoren': ['yuelu-hall'],
+  'shi-jian': ['luoyun-gate'],
+  'bingjing-yaomang': ['blood-woods'],
+  'tieyu-yaoying': ['blood-palace'],
+  'heishui-yaoshe': ['zhuimo-woods'],
+  'chiyan-yaoshi': ['zhuimo-array'],
+  'hai-dongqing': ['kuixing-isle'],
+  'liu-ruyan': ['miaoyin-post'],
+  'yun-he': ['shengshan-foot'],
+  'shi-gandang': ['yuancishan-hall'],
+  'xue-sha': ['nixing-camp'],
+  'leilin-haishou': ['outer-sea'],
+  'fengyi-yaopeng': ['fengxi-cave'],
+  'guiwu-yaozhu': ['xutian-mist'],
+  'mo-yang': ['xutian-treasure'],
+  'xutian-shoudian': ['xutian-treasure'],
 };
 
 const ITEM_SPECS = {
@@ -71898,6 +72048,11 @@ function buildItems() {
       value: 200 + (id.includes('1000') ? 120000 : id.includes('100') ? 18000 : 3000), weight: 1, desc,
       ...(pill ? { pill } : {}),
     };
+  }
+  // 跨模組共用的核心物品（法寶、真靈材料、基礎資源、丹藥、鎮派秘笈）以 fanren-items.js 為單一定義。
+  for (const [id, def] of Object.entries(FANREN_CORE_ITEMS)) {
+    const prev = items[id];
+    items[id] = { ...(prev || {}), ...def, ids: [...new Set([...(def.ids || []), id, ...(prev?.ids || [])])] };
   }
   // 19 派模擬玩家的 bonusDrops 信物（fr-<family>-token）。
   for (const [fid, f] of Object.entries(FANREN_SECT_FAMILIES)) {
@@ -72043,25 +72198,149 @@ for (const [id, name, x, y, baseDesc] of ROOM_SPECS) {
 
 zoneData.npcs = buildNpcs(zoneData.items);
 
-// 每個 5 級區間都有一隻不主動攻擊、可練功的普通靈獸（v21 世界練功帶檢查）。
-// 全部棲息在入口 safe 房（七玄門後山）＝歷練靈獸園，不擋路、不干擾模擬玩家路線。
-function addTrainingMonsters(zone) {
-  const room = zone.rooms['qixuan-back'];
-  for (let level = 180; level <= 1110; level += 5) {
-    const key = `wild-${level}`;
-    zone.npcs[key] = {
-      name: `靈獸·${level}`, gender: 'none', level, kind: 'npc', flags: ['animal'],
-      desc: `七玄門後山靈獸園中圈養的歷練靈獸，修為約 ${level} 級；性情溫馴、不主動傷人，適合練功。`,
-      skills: { force: level, unarmed: level, dodge: level, parry: level },
-      abilities: [
-        { name: `靈獸撲擊·${level}`, kind: 'damage', mult: 2.1, chance: 0.15, msg: `$N低吼一聲，一記「靈獸撲擊」直取$n的$l！` },
-        { name: `靈獸威壓·${level}`, kind: 'busy', rounds: 2, chance: 0.1, msg: `$N周身妖氣一放，「靈獸威壓」逼得$n一時難以動彈！` },
+// 坊市商販：讓太南小會、魁星島、天星城、大晉皇城的攤位真的能買補給（原本整個凡人世界 0 商店）。
+// 掌櫃等級 ≤ 50 並帶 nokill，世界載入後仍受清靜保護；模擬玩家與 hunt 也不會把他們當練功目標。
+const SHOP_NPCS = {
+  'tainan-shopkeeper': {
+    name: '坊市攤主 柳三娘', title: '太南小會靈草攤', ids: ['liu-sanniang', 'tainan-shopkeeper', '柳三娘', '坊市攤主'],
+    desc: '太南小會坊市裡賣了三十年靈草的婦人，頭上包著藍布巾，指縫裡總沾著洗不掉的藥草汁；待人熱絡，價錢卻半點不讓。',
+    gender: 'female', level: 40, flags: ['shopkeeper', 'nokill'],
+    skills: { unarmed: 40, force: 40, dodge: 30, parry: 30 },
+    shop: { sells: ['lingcao', 'common/salve', 'common/jing-pill', 'common/neili-pill', 'common/bread', 'common/waterskin'] },
+    chat: { chance: 0.03, lines: ['靈草一棵三塊靈石，童叟無欺！', '測完靈根記得帶包金創藥走。'] },
+    ask: {
+      '靈草|攤位|買賣': '未催熟靈草、金創藥、養精丹、回氣丹我這裡都有；往亂星海去之前多備些，海上可沒處買。',
+      '測靈根|靈根壇': '坊市中央那座青玉靈根壇，手掌按上去便知五行靈根；測完再來我這兒配點丹藥。',
+      '太南小會|坊市': '太南小會是越國散修最熱鬧的交易坊市，靈草靈礦、丹藥法器應有盡有，就是別在坊市裡動手。',
+    },
+  },
+  'tainan-smith': {
+    name: '法器鋪掌櫃 石老六', title: '太南小會法器鋪', ids: ['shi-laoliu', 'tainan-smith', '石老六', '法器鋪掌櫃'],
+    desc: '石老六的鋪子擺滿了尋常法器：鐵劍、鋼刀、牛皮鞭、齊眉棍一應俱全，牆上還掛著一柄從拍賣會上流出來的騎士光劍。',
+    gender: 'male', level: 45, flags: ['shopkeeper', 'nokill'],
+    skills: { unarmed: 45, force: 45, dodge: 35, parry: 35 },
+    shop: {
+      sells: [
+        'common/iron-sword', 'common/iron-blade', 'common/leather-whip', 'common/quarterstaff', 'common/steel-spear',
+        'common/knuckles', 'common/wand', 'common/spad', 'common/leather-armor', 'common/robe',
+        'common/boots', 'common/helmet', 'common/gloves',
       ],
-      attackMsgs: [`$N猛撲而上，利爪抓向$n的$l！`, `$N張口噴出一道妖光，直取$n的$l！`, `$N甩尾橫掃，擊向$n的$l！`],
-      drops: [{ item: 'common/salve', chance: 0.25 }, { item: 'common/bread', chance: 0.2 }],
-      chat: { chance: 0.01, lines: ['*靈獸低鳴一聲，似乎在打量來人。'] },
-    };
-    room.spawns.push({ npc: key, max: 1 });
+    },
+    chat: { chance: 0.03, lines: ['法器這東西，順手比貴重要緊。', '光劍貴是貴，可砍起來真利索。'] },
+    ask: {
+      '法器|兵器|裝備': '鐵劍、鋼刀、牛皮鞭、齊眉棍、鋼槍、指虎、魔導杖都有；皮甲、道袍、靴子、鐵盔、手套也齊。',
+      '光劍|spad': '那柄騎士光劍是從星港流過來的稀罕貨，價錢不便宜，可威力實打實。',
+      '拍賣|靈石': '太南小會拍賣台上常有好東西，不過散修們口袋深淺不一，量力而為。',
+    },
+  },
+  'kuixing-shopkeeper': {
+    name: '魁星島掌櫃 余四海', title: '魁星島坊市藥鋪', ids: ['yu-sihai', 'kuixing-shopkeeper', '余四海', '魁星島掌櫃'],
+    desc: '余四海在魁星島港口邊開了間藥鋪，鬍子被海風吹得花白，說起亂星海的妖獸與丹藥卻頭頭是道。',
+    gender: 'male', level: 48, flags: ['shopkeeper', 'nokill'],
+    skills: { unarmed: 48, force: 48, dodge: 36, parry: 36 },
+    shop: { sells: ['lingcao', 'lingcao-100', 'common/zhuji-pill', 'common/salve', 'common/jing-pill', 'common/neili-pill', 'common/dry-ration', 'common/waterskin'] },
+    chat: { chance: 0.03, lines: ['海口風大，靈草要趁新鮮用。', '百年靈草配築基丹，亂星海散修的老規矩了。'] },
+    ask: {
+      '丹藥|藥鋪|買賣': '築基丹、百年靈草、金創藥、養精丹、回氣丹、乾糧與水袋都有；出海前記得備齊。',
+      '亂星海|外星海': '魁星島是亂星海西邊最大的坊市島；往東可去妙音門與天星城，往北經神手谷回太南小會。',
+      '妖丹|妖獸': '外星海妖獸的妖丹品質極高，可也最要命；沒點修為就別往深處去。',
+    },
+  },
+  'tianxing-shopkeeper': {
+    name: '天星城掌櫃 沈萬通', title: '天星城星輝閣', ids: ['shen-wantong', 'tianxing-shopkeeper', '沈萬通', '天星城掌櫃'],
+    desc: '沈萬通在天星城開了間星輝閣，賣的是百年千年靈草與各階突破丹藥；櫃檯後擺著一面星盤，據說他背後有星宮的門路。',
+    gender: 'male', level: 49, flags: ['shopkeeper', 'nokill'],
+    skills: { unarmed: 49, force: 49, dodge: 38, parry: 38 },
+    shop: { sells: ['lingcao-100', 'lingcao-1000', 'common/zhuji-pill', 'common/jindan-pill', 'common/salve', 'common/neili-pill', 'common/jing-pill'] },
+    chat: { chance: 0.03, lines: ['星輝閣的靈草，都是掌天瓶綠液催熟的上品。', '突破之前備好丹藥，別在關口上冒險。'] },
+    ask: {
+      '靈草|丹藥|買賣': '百年、千年靈草，築基丹、凝金丹與療傷丹藥都有；價錢不便宜，可貨真價實。',
+      '天星宮|聖山': '天星宮就在聖山之上，天星雙聖難得一見；你若想求見，先問問凌玉靈道友。',
+      '虛天殿|外星海': '虛天殿在外星海深處，鬼霧重重；沒有結丹以上的修為，最好別去湊熱鬧。',
+    },
+  },
+  'dajin-shopkeeper': {
+    name: '大晉坊市掌櫃 晉三爺', title: '大晉皇城丹藥街', ids: ['jin-sanye', 'dajin-shopkeeper', '晉三爺', '大晉坊市掌櫃'],
+    desc: '晉三爺站在大晉皇城丹藥街最大的鋪面裡，一身華服、指上戴著三枚儲物戒；據說他連陰羅宗的生意都敢做。',
+    gender: 'male', level: 49, flags: ['shopkeeper', 'nokill'],
+    skills: { unarmed: 49, force: 49, dodge: 40, parry: 40 },
+    shop: { sells: ['lingcao-100', 'lingcao-1000', 'common/zhuji-pill', 'common/jindan-pill', 'common/yuanying-fruit', 'common/salve', 'common/neili-pill'] },
+    chat: { chance: 0.03, lines: ['大晉皇城坊市，只有你想不到的，沒有買不到的。', '元嬰果？有眼光，一顆可不便宜。'] },
+    ask: {
+      '丹藥|丹藥街|買賣': '靈草、築基丹、凝金丹、元嬰果、療傷丹藥應有盡有，只要有靈石，什麼都好說。',
+      '大晉|皇城': '大晉皇城比天南繁華百倍，可暗地裡陰羅宗與天魔宗的眼線也不少，錢財別露白。',
+      '墜魔谷|崑吾山': '墜魔谷靈燭果林往西可去，崑吾山鑄靈堂在陰羅宗分壇東邊；那裡的妖獸可不是練氣修士能碰的。',
+    },
+  },
+};
+Object.assign(zoneData.npcs, SHOP_NPCS);
+for (const [roomId, npcIds] of Object.entries({
+  'tainan-market': ['tainan-shopkeeper', 'tainan-smith'],
+  'kuixing-isle': ['kuixing-shopkeeper'],
+  'tianxing-city': ['tianxing-shopkeeper'],
+  'dajin-market': ['dajin-shopkeeper'],
+})) {
+  for (const npc of npcIds) zoneData.rooms[roomId].spawns.push({ npc, max: 1 });
+}
+
+// 每個 5 級區間都有一隻不主動攻擊、可練功的普通妖獸（v21 世界練功帶檢查）。
+// 依原著板塊分區棲息在非安全區房間（天南 L180–350、亂星海 L355–700、大晉 L705–1110），
+// 不再全塞進入口 safe 房；各板塊有對應的妖獸名稱與材料掉落。
+const TRAIN_REGIONS = [
+  {
+    from: 180, to: 350,
+    rooms: ['shenshou-valley', 'huangfeng-hall', 'baicao-garden', 'yuelu-hall', 'blood-woods', 'blood-palace'],
+    beasts: ['灰毛妖兔', '赤睛妖狼', '血玉蜘蛛', '鐵背妖豬', '青鱗毒蟒', '金背妖螂'],
+    drops: [
+      { item: 'lingcao', chance: 0.35 }, { item: 'matured-herb', chance: 0.1 },
+      { item: 'common/salve', chance: 0.15 }, { item: 'common/neili-pill', chance: 0.08 },
+    ],
+  },
+  {
+    from: 355, to: 700,
+    rooms: ['tianxing-teleport', 'shengshan-foot', 'yuancishan-hall', 'nixing-camp', 'outer-sea', 'fengxi-cave', 'xutian-mist', 'xutian-treasure'],
+    beasts: ['黑鱗海獸', '雷紋電鰻', '玄甲海龜', '寒潭冰蟾', '妖丹海蛇', '魔音水母', '碧眼海猴', '鐵甲蟹將'],
+    drops: [
+      { item: 'lingcao', chance: 0.25 }, { item: 'matured-herb', chance: 0.25 }, { item: 'lingcao-100', chance: 0.05 },
+      { item: 'common/salve', chance: 0.1 }, { item: 'common/neili-pill', chance: 0.15 },
+    ],
+  },
+  {
+    from: 705, to: 1110,
+    rooms: ['zhuimo-woods', 'zhuimo-array', 'yinluo-altar', 'kunwu-forge', 'kunwu-tower'],
+    beasts: ['陰風魔狼', '金背妖螂', '紫紋毒蠍', '鐵甲魔猿', '妖蛟', '上古妖獸'],
+    drops: [
+      { item: 'matured-herb', chance: 0.3 }, { item: 'lingcao-100', chance: 0.15 }, { item: 'lingcao-1000', chance: 0.02 },
+      { item: 'common/salve', chance: 0.1 }, { item: 'common/neili-pill', chance: 0.2 },
+    ],
+  },
+];
+
+function addTrainingMonsters(zone) {
+  for (const region of TRAIN_REGIONS) {
+    const levels = [];
+    for (let level = region.from; level <= region.to; level += 5) levels.push(level);
+    // 連續 5 級帶平均分給板塊內的房間：每間房棲息一段連續等級，玩家隨等級往板塊深處走。
+    const perRoom = Math.ceil(levels.length / region.rooms.length);
+    levels.forEach((level, i) => {
+      const room = zone.rooms[region.rooms[Math.min(region.rooms.length - 1, Math.floor(i / perRoom))]];
+      if (!room) return;
+      const beast = region.beasts[i % region.beasts.length];
+      const key = `wild-${level}`;
+      zone.npcs[key] = {
+        name: `靈獸·${beast}·${level}`, gender: 'none', level, kind: 'npc', flags: ['animal'],
+        desc: `棲息於「${room.name}」一帶的${beast}，修為約 ${level} 級；性情溫馴、不主動傷人，適合練功。`,
+        skills: { force: level, unarmed: level, dodge: level, parry: level },
+        abilities: [
+          { name: `靈獸撲擊·${level}`, kind: 'damage', mult: 2.1, chance: 0.15, msg: `$N低吼一聲，一記「靈獸撲擊」直取$n的$l！` },
+          { name: `靈獸威壓·${level}`, kind: 'busy', rounds: 2, chance: 0.1, msg: `$N周身妖氣一放，「靈獸威壓」逼得$n一時難以動彈！` },
+        ],
+        attackMsgs: [`$N猛撲而上，利爪抓向$n的$l！`, `$N張口噴出一道妖光，直取$n的$l！`, `$N甩尾橫掃，擊向$n的$l！`],
+        drops: region.drops.map((d) => ({ ...d })),
+        chat: { chance: 0.004, lines: [`*${beast}低鳴一聲，似乎在打量來人。`] },
+      };
+      (room.spawns ||= []).push({ npc: key, max: 1 });
+    });
   }
 }
 addTrainingMonsters(zoneData);
@@ -72223,48 +72502,11 @@ __defs["core/content/fanren-stories.js"] = function (__exports, __require) {
 // 《凡人修仙傳・人界篇》三大主線＋《小極宮空間裂隙》終章（v97）。由 fanren-world.js 末尾套用。
 // 只補缺失物品與故事；不覆蓋 A 已建 NPC／房間／物品定義。
 
-const FALLBACK_ITEMS = {
-  'xu-tian-ding': {
-    name: '虛天鼎', ids: ['xu tian ding', 'xutian ding', '虛天鼎'], unit: '尊', type: 'misc', value: 260000, weight: 30,
-    desc: '昔年虛天真人遺留的通天靈寶，鼎身古樸、內蘊虛天火；能煉丹、能困敵，亦能鎮壓空間裂隙。爭奪虛天鼎，是外星海與天南修士翻臉的開端。',
-  },
-  'ganlan-bingyan': {
-    name: '乾藍冰焰', ids: ['ganlan bingyan', 'dry blue ice flame', '乾藍冰焰', '乾藍冰燄'], unit: '縷', type: 'misc', value: 200000, weight: 1,
-    desc: '虛天鼎中孕育的極寒靈焰，色作深藍，觸物成冰；對陰寒功法與煉器皆有莫大助益。',
-  },
-  'fenglei-chi': {
-    name: '風雷翅', ids: ['fenglei chi', 'wind thunder wings', '風雷翅'], unit: '對', type: 'misc', value: 220000, weight: 2,
-    desc: '風希妖王以本命翎羽煉成的飛行法寶，展翅時風雷齊鳴，瞬息千里；雖被奪來，翎羽上仍殘留妖王的桀驁氣息。',
-  },
-  'yuanci-shenguang-jade': {
-    name: '元磁神光玉簡', ids: ['yuanci jade', 'yuanci shenguang jade', '元磁神光玉簡', '元磁玉簡'], unit: '枚', type: 'misc', value: 240000, weight: 1,
-    desc: '記載元磁神光修練法門的玉簡，玉質沉重、隱泛五色磁光；須以五行靈物輔助，方可化解五行反噬。',
-  },
-  'wuxing-zhibao': {
-    name: '五行至寶', ids: ['wuxing zhibao', 'five element treasures', '五行至寶'], unit: '份', type: 'misc', value: 210000, weight: 3,
-    desc: '金、木、水、火、土五行靈物匯聚而成的至寶，靈氣彼此牽引；是修成元磁神光、穩住星宮空間的關鍵。',
-  },
-  'wuse-kongque-xue': {
-    name: '五色孔雀真血殘片', ids: ['wuse kongque xue', 'five color peacock blood', '五色孔雀真血殘片', '孔雀真血'], unit: '片', type: 'misc', value: 190000, weight: 1,
-    desc: '五色孔雀隕落後留下的真血殘片，五色靈光流轉不息；傳聞能洗鍊五行靈根、壓制元磁反噬。',
-  },
-  'feisheng-jade': {
-    name: '飛昇玉簡', ids: ['feisheng jade', 'ascension jade', '飛昇玉簡', '飛升玉簡'], unit: '枚', type: 'misc', value: 300000, weight: 1,
-    desc: '小極宮空間裂隙中流出的飛昇玉簡，內含通往靈界的空間座標與破界之法；持此玉簡者，方有資格踏入化神之後的飛昇之路。',
-  },
-  'zhenling-gu-yu': {
-    name: '真靈古羽', ids: ['zhenling feather', 'true spirit feather', '真靈古羽'], unit: '根', type: 'misc', value: 180000, weight: 1,
-    desc: '真靈級妖獸遺落的古羽，羽色黯淡卻蘊著一絲真靈血脈；可用於煉器、煉丹，亦是天南三大修士爭相收藏的奇物。',
-  },
-  'jingxue-canpian': {
-    name: '精血殘片', ids: ['jingxue canpian', 'blood essence fragment', '精血殘片'], unit: '片', type: 'misc', value: 170000, weight: 1,
-    desc: '古修士精血凝成的殘片，其中殘存著些許化神層次的威壓；煉化得當，可助突破瓶頸。',
-  },
-  'tiansha-moshi-core': {
-    name: '天煞魔屍核心', ids: ['tiansha moshi core', 'tiansha core', '天煞魔屍核心', '天煞核心'], unit: '枚', type: 'misc', value: 250000, weight: 2,
-    desc: '天煞魔屍體內凝成的核心，煞氣與電光交織；乾老魔曾想藉此煉成第二元嬰，如今反成眾修士爭奪的凶物。',
-  },
-};
+const { FANREN_CORE_ITEMS } = __require("core/content/fanren-items.js");
+
+// 核心物品（虛天鼎、風雷翅、飛昇玉簡、真靈古羽等）單一定義在 fanren-items.js；
+// 這裡只在世界正式資料缺漏時備援補上，不再另寫一份數值與描述。
+const FALLBACK_ITEMS = FANREN_CORE_ITEMS;
 
 function applyFanrenStories(zone) {
   if (!zone || typeof zone !== 'object') return zone;
@@ -72642,6 +72884,116 @@ function applyFanrenStories(zone) {
 }
 
 Object.defineProperty(__exports, "applyFanrenStories", { enumerable: true, get: () => applyFanrenStories });
+};
+__defs["core/content/fanren-items.js"] = function (__exports, __require) {
+// 凡人修仙・人界篇核心物品的單一定義。
+// fanren-world.js（世界正式資料）、fanren-stories.js（劇情備援）、daemons/fanren.js（daemon 備援）
+// 三處原本各寫一份同名道具，數值（例如飛昇玉簡 30 萬 vs 3200）與描述互相矛盾；統一由這裡提供。
+// 只放跨模組共用的核心物品；一般妖丹、妖獸材料等仍由 fanren-world.js 的 ITEM_SPECS 定義。
+const { FANREN_BOOKS } = __require("core/content/fanren-arts.js");
+
+const uniq = (arr) => [...new Set(arr.filter(Boolean))];
+
+// 高價值法寶／真靈材料（原 fanren-stories.js FALLBACK_ITEMS 的完整定義，daemon 的別名一併併入）。
+const TREASURES = {
+  'xu-tian-ding': {
+    name: '虛天鼎', ids: uniq(['xu-tian-ding', '虛天鼎', '虚天鼎', 'xu tian ding']), unit: '尊', type: 'misc', value: 260000, weight: 30,
+    desc: '昔年虛天真人遺留的通天靈寶，鼎身古樸、內蘊虛天火；能煉丹、能困敵，亦能鎮壓空間裂隙。爭奪虛天鼎，是外星海與天南修士翻臉的開端。',
+  },
+  'ganlan-bingyan': {
+    name: '乾藍冰焰', ids: uniq(['ganlan-bingyan', '乾藍冰焰', '乾藍冰燄', '干蓝冰焰', 'ganlan bingyan']), unit: '縷', type: 'misc', value: 200000, weight: 1,
+    desc: '虛天鼎中孕育的極寒靈焰，色作深藍，觸物成冰；對陰寒功法與煉器皆有莫大助益。',
+  },
+  'fenglei-chi': {
+    name: '風雷翅', ids: uniq(['fenglei-chi', '風雷翅', '风雷翅', 'fenglei chi']), unit: '對', type: 'misc', value: 220000, weight: 2,
+    desc: '風希妖王以本命翎羽煉成的飛行法寶，展翅時風雷齊鳴，瞬息千里；雖被奪來，翎羽上仍殘留妖王的桀驁氣息。',
+  },
+  'yuanci-shenguang-jade': {
+    name: '元磁神光玉簡', ids: uniq(['yuanci-shenguang-jade', '元磁神光玉簡', '元磁玉簡', 'yuanci jade']), unit: '枚', type: 'misc', value: 240000, weight: 1,
+    desc: '記載元磁神光修練法門的玉簡，玉質沉重、隱泛五色磁光；須以五行靈物輔助，方可化解五行反噬。',
+  },
+  'wuxing-zhibao': {
+    name: '五行至寶', ids: uniq(['wuxing-zhibao', '五行至寶', '五行至宝', 'wuxing zhibao']), unit: '份', type: 'misc', value: 210000, weight: 3,
+    desc: '金、木、水、火、土五行靈物匯聚而成的至寶，靈氣彼此牽引；是修成元磁神光、穩住星宮空間的關鍵。',
+  },
+  'wuse-kongque-xue': {
+    name: '五色孔雀真血殘片', ids: uniq(['wuse-kongque-xue', '五色孔雀真血殘片', '孔雀真血', 'wuse kongque xue']), unit: '片', type: 'misc', value: 190000, weight: 1,
+    desc: '五色孔雀隕落後留下的真血殘片，五色靈光流轉不息；傳聞能洗鍊五行靈根、壓制元磁反噬。',
+  },
+  'feisheng-jade': {
+    name: '飛昇玉簡', ids: uniq(['feisheng-jade', '飛昇玉簡', '飛升玉简', 'feisheng jade']), unit: '枚', type: 'misc', value: 300000, weight: 1,
+    desc: '小極宮空間裂隙中流出的飛昇玉簡，內含通往靈界的空間座標與破界之法；持此玉簡者，方有資格踏入化神之後的飛昇之路。',
+  },
+  'zhenling-gu-yu': {
+    name: '真靈古羽', ids: uniq(['zhenling-gu-yu', '真靈古羽', '真灵古羽', 'zhenling feather']), unit: '根', type: 'misc', value: 180000, weight: 1,
+    desc: '真靈級妖獸遺落的古羽，羽色黯淡卻蘊著一絲真靈血脈；可用於煉器、煉丹，亦是天南三大修士爭相收藏的奇物。',
+  },
+  'jingxue-canpian': {
+    name: '精血殘片', ids: uniq(['jingxue-canpian', '精血殘片', 'jingxue canpian']), unit: '片', type: 'misc', value: 170000, weight: 1,
+    desc: '古修士精血凝成的殘片，其中殘存著些許化神層次的威壓；煉化得當，可助突破瓶頸，亦是《驚蟄十二變》所需。',
+  },
+  'tiansha-moshi-core': {
+    name: '天煞魔屍核心', ids: uniq(['tiansha-moshi-core', '天煞魔屍核心', '天煞核心', 'tiansha moshi core']), unit: '枚', type: 'misc', value: 250000, weight: 2,
+    desc: '天煞魔屍體內凝成的核心，煞氣與電光交織；乾老魔曾想藉此煉成第二元嬰，如今反成眾修士爭奪的凶物。',
+  },
+};
+
+// 基礎修煉資源與丹藥（沿用世界正式資料的價值與效果，合併 daemon 的別名與單位）。
+const RESOURCES = {
+  lingcao: {
+    name: '未催熟靈草', ids: uniq(['lingcao', '靈草', '未催熟靈草']), unit: '株', type: 'misc', value: 3200, weight: 1,
+    desc: '一株尚未完全成熟的靈草，葉片嫩綠、靈氣微弱；可用掌天瓶綠液催熟成百年或千年靈草。',
+  },
+  'lingcao-100': {
+    name: '百年靈草', ids: uniq(['lingcao-100', '百年靈草']), unit: '株', type: 'misc', value: 18200, weight: 1,
+    desc: '百年藥齡的靈草，藥香濃郁、靈氣充盈，是煉製築基丹與多種丹藥的主材，也可再用綠液催熟。',
+  },
+  'lingcao-1000': {
+    name: '千年靈草', ids: uniq(['lingcao-1000', '千年靈草']), unit: '株', type: 'misc', value: 120200, weight: 1,
+    desc: '千年藥齡的靈草，葉脈間靈光流轉，藥力磅礴，對元嬰修士亦有莫大助益。',
+  },
+  'matured-herb': {
+    name: '成熟靈草', ids: uniq(['matured-herb', '成熟靈草']), unit: '株', type: 'misc', value: 3200, weight: 1,
+    desc: '百藥園中自然成熟的靈草，藥性溫和，最適合入門修士煉製丹藥。',
+  },
+  'bottle-liquid': {
+    name: '掌天瓶綠液', ids: uniq(['bottle-liquid', '掌天瓶綠液', '綠液', '绿液']), unit: '滴', type: 'misc', value: 3200, weight: 0,
+    desc: '從掌天瓶凝聚出的神秘綠液，一滴便可催熟靈草、洗滌靈根，是韓立最大的秘密。',
+  },
+  'zhuji-dan': {
+    name: '築基丹', ids: uniq(['zhuji-dan', 'zhuji dan', '築基丹', '筑基丹']), unit: '顆', type: 'pill', value: 3200, weight: 1,
+    pill: { effect: 'realm', realm: 'zhuji' },
+    desc: '凝聚靈氣、助練氣大圓滿修士突破築基的靈丹，丹香清冽。',
+  },
+  'jiangchen-dan': {
+    name: '降塵丹', ids: uniq(['jiangchen-dan', 'jiangchen dan', '降塵丹', '降尘丹']), unit: '顆', type: 'pill', value: 3200, weight: 1,
+    pill: { effect: 'neili', amount: 8000 },
+    desc: '洗滌雜質、穩固金丹的珍貴丹藥，對金丹修士大有裨益。',
+  },
+  'butian-dan': {
+    name: '補天丹', ids: uniq(['butian-dan', 'butian dan', '補天丹', '补天丹']), unit: '顆', type: 'pill', value: 3200, weight: 1,
+    pill: { effect: 'neili', amount: 12000 },
+    desc: '傳說能補全受損靈根、修復經脈的無上靈丹，價值連城。',
+  },
+};
+
+// 鎮派秘笈的備援定義直接沿用 fanren-arts.js 的 FANREN_BOOKS，不再另寫一份。
+const MANUALS = Object.fromEntries(['bixie-shenlei', 'wuzi-tongxinmo'].map((id) => {
+  const manual = FANREN_BOOKS[`${id}-manual`];
+  return [`${id}-manual`, {
+    ...manual,
+    ids: uniq([...(manual?.ids || []), `${id}-manual`, `${id} manual`]),
+    value: manual?.value ?? 22000,
+  }];
+}));
+
+const FANREN_CORE_ITEMS = Object.freeze({
+  ...RESOURCES,
+  ...TREASURES,
+  ...MANUALS,
+});
+
+Object.defineProperty(__exports, "FANREN_CORE_ITEMS", { enumerable: true, get: () => FANREN_CORE_ITEMS });
 };
 __defs["core/content/sect-items.js"] = function (__exports, __require) {
 // 門派物品與師父裝備：40 個新門派各 4 件（兵器／防具／秘笈／信物）＋舊 13 派補件，
@@ -87186,6 +87538,602 @@ __exports.default = installXiuzhenBridge;
 
 Object.defineProperty(__exports, "installXiuzhenBridge", { enumerable: true, get: () => installXiuzhenBridge });
 };
+__defs["core/content/outer-stories.js"] = function (__exports, __require) {
+// 星團本土六個外圍區域（mountains／wilds／ruins／eastwood／abyss／peak）的支線劇情與獎勵物品。
+// 這六區原本只有練功怪物、0 條劇情；本模組由 content/index.js 在世界內容組裝完成後套用。
+// 劇情動線遵守 quest-route.test.js 的規則：giver／ask 在非主動怪房、擊殺目標在後段、建議等級上限涵蓋必經敵人。
+// ruins 全區房間都有主動守衛，該線標記 behindCombat:true（須先清出空地才能問話）。
+
+const OUTER_ITEMS = {
+  mountains: {
+    'star-chart-fragment': {
+      name: '星圖殘卷', ids: ['star chart fragment', 'star-chart-fragment', '星圖殘卷', '星圖'], unit: '卷',
+      type: 'misc', value: 4800, weight: 1,
+      desc: '守盤道人以星盤重新校定後抄下的星圖殘卷，墨線間隱約可見史坦德彗星回歸的軌跡，對修士推演破境時機頗有助益。',
+    },
+  },
+  wilds: {
+    'bandit-warlord-seal': {
+      name: '赤鬣盜印', ids: ['red mane seal', 'bandit-warlord-seal', '赤鬣盜印', '盜印'], unit: '方',
+      type: 'misc', value: 5200, weight: 1,
+      desc: '北境盜賊頭目「赤鬣」的銅印，印面刻著一頭昂首的赤鬣凶獸；憑此印可號令荒野上殘存的盜賊嘍囉，也是他們覆滅的證明。',
+    },
+  },
+  ruins: {
+    'empire-core-key': {
+      name: '超帝國中樞鑰', ids: ['empire core key', 'empire-core-key', '超帝國中樞鑰', '中樞鑰'], unit: '枚',
+      type: 'misc', value: 6800, weight: 1,
+      desc: '古代超帝國用來啟動星核中樞的幾何金屬鑰，表面流轉著黯淡的星紋；據說只要插入中樞核心，沉睡千年的遺跡系統便會重新回應。',
+    },
+  },
+  eastwood: {
+    'star-heart-amber': {
+      name: '沉星琥珀', ids: ['star heart amber', 'star-heart-amber', '沉星琥珀', '琥珀'], unit: '塊',
+      type: 'misc', value: 4200, weight: 1,
+      desc: '沉星林深處古樹凝成的琥珀，內封著一縷自天外墜落的星輝，夜裡會透出淡淡的銀光；獵人說這是森林之心留下的眼淚。',
+    },
+  },
+  abyss: {
+    'reactor-blueprint': {
+      name: '反應爐藍圖', ids: ['reactor blueprint', 'reactor-blueprint', '反應爐藍圖', '藍圖'], unit: '卷',
+      type: 'misc', value: 12000, weight: 1,
+      desc: '以超帝國符號繪製的重力反應爐設計藍圖，紙質非絲非帛、千年不腐；上面的能量迴路仍值得當代技師與修士細細研究。',
+    },
+  },
+  peak: {
+    'tribulation-ember': {
+      name: '渡劫雷燼', ids: ['tribulation ember', 'tribulation-ember', '渡劫雷燼', '雷燼'], unit: '撮',
+      type: 'misc', value: 16000, weight: 1,
+      desc: '雷劫落盡後在琉璃台上凝下的一撮銀白灰燼，握在手心仍能感到細微電芒；對準備渡劫或修煉雷法的修士而言，是極珍貴的引子。',
+    },
+  },
+};
+
+const OUTER_STORIES = {
+  mountains: [
+    {
+      id: 'mountains-yunlu',
+      title: '星隱山・觀星臺異動',
+      giver: 'star-keeper',
+      topic: '星盤|異動|觀星臺',
+      min: 20,
+      levels: '8–45',
+      intro: '守盤道人撫著星盤，眉頭緊鎖：「近日星盤上的星辰軌跡比往常亂了三分，山門外又有山賊趁亂盤踞鷹嘴崖。你去問問太一宗與流雲門兩位掌門，再替我把鷹嘴崖那夥山賊趕走，星盤才能重新定下來。」',
+      steps: [
+        {
+          title: '請教太一宗', desc: '前往太一宗正殿，向玄微真人詢問星盤異動（ask 玄微真人 about 星盤）。',
+          goal: { type: 'ask', npc: 'taiyi-master', topic: '星盤|觀星台|異動' },
+          done: '玄微真人拂塵一擺：「星盤異動確與山間殺氣有關。鷹嘴崖的山賊近日劫掠樵夫，你去掃了他們的巢穴，星象自會清朗。」',
+          reward: { exp: 900, pot: 220, gold: 140 },
+        },
+        {
+          title: '請教流雲門', desc: '前往流雲門大堂，向凌素秋掌門請教（ask 凌素秋 about 流雲門）。',
+          goal: { type: 'ask', npc: 'liuyun-master', topic: '流雲門|流雲|異動' },
+          done: '凌素秋微微頷首：「流雲門弟子也回報過，山賊近來常趁夜上山。你既要替守盤道人清理門戶，流雲門願助一臂之力。」',
+          reward: { exp: 1000, pot: 240, gold: 160 },
+        },
+        {
+          title: '清剿鷹嘴崖', desc: '到鷹嘴崖擊敗盤踞的山賊（kill 山賊）。',
+          goal: { type: 'kill', target: 'mountain-bandit', count: 1 },
+          done: '山賊丟下兵器跪地求饒：「好漢饒命！我們這就下山，再也不敢在星隱山劫道了！」',
+          reward: { exp: 2600, pot: 650, gold: 480 },
+        },
+        {
+          title: '回報守盤道人', desc: '回觀星台向守盤道人覆命（ask 守盤道人 about 星盤）。',
+          goal: { type: 'ask', npc: 'star-keeper', topic: '星盤|覆命|異動' },
+          done: '守盤道人將星盤重新擺正，長長吐出一口氣：「殺氣散了，星軌也順了。這卷星圖你帶著，往後夜裡觀星，或能看懂三分天機。」',
+          reward: { exp: 3600, pot: 900, gold: 700, title: '守盤客卿', items: ['star-chart-fragment'] },
+        },
+      ],
+      finale: '星隱山夜風拂過觀星台，星盤上的刻紋一點一點亮起，與天上真正的星辰對上了位置。守盤道人負手而立，望著山道上最後一縷炊煙在暮色中散開。',
+      thanks: '守盤道人頭也不回地擺了擺手：「星象這東西，看得懂是緣分，看不懂也是福氣。去吧，山路上小心腳下。」',
+    },
+  ],
+  wilds: [
+    {
+      id: 'wilds-redbeard',
+      title: '北境荒野・赤鬣盜患',
+      giver: 'scavenger',
+      topic: '盜賊|頭目|赤鬣',
+      min: 22,
+      levels: '12–45',
+      intro: '拾荒者柯坦把一枚彈殼在指間轉了半圈：「北境盜賊的老巢就在前方廢棄哨塔一帶，頭目『赤鬣』帶著一台 MH 到處劫掠商隊。你要有本事，就替荒野上的人除掉這條禍根。」',
+      steps: [
+        {
+          title: '問逃兵內情', desc: '到碎石古道向逃兵打聽盜賊前哨的佈防（ask 逃兵 about 盜賊）。',
+          goal: { type: 'ask', npc: 'deserter', topic: '盜賊|前哨|頭目' },
+          done: '逃兵壓低聲音：「我原是王國衛兵，被盜賊俘了才逃出來。他們把補給藏在廢棄晶礦場的地道裡，最近一頭晶礦掘地蟲盤踞礦道，倒替他們把住了入口。先除掉那頭蟲，前哨的盜賊就成了沒糧的老虎。」',
+          reward: { exp: 1300, pot: 300, gold: 220 },
+        },
+        {
+          title: '清出礦道', desc: '到廢棄晶礦場擊敗盤踞礦道的晶礦掘地蟲（kill 晶礦掘地蟲）。',
+          goal: { type: 'kill', target: 'quarry-borer', count: 1 },
+          done: '晶礦掘地蟲翻著甲殼倒在礦道口，尖牙上還掛著半截盜賊的補給繩；通往盜賊前哨的補給線就此斷了。',
+          reward: { exp: 2300, pot: 550, gold: 380 },
+        },
+        {
+          title: '討伐赤鬣', desc: '到盜賊前哨擊敗盜賊頭目 MH「赤鬣」（kill 盜賊頭目 MH）。',
+          goal: { type: 'kill', target: 'bandit-leader-mh', count: 1 },
+          done: '赤鬣的 MH 冒著黑煙跪倒在碎石間，座艙蓋彈開，露出一張滿是風霜的臉：「沒想到……荒野上還有你這樣的人。」',
+          reward: { exp: 5200, pot: 1200, gold: 900 },
+        },
+        {
+          title: '回報拾荒者', desc: '回殘骸溝向柯坦覆命（ask 柯坦 about 荒野）。',
+          goal: { type: 'ask', npc: 'scavenger', topic: '荒野|覆命|北境' },
+          done: '柯坦掂了掂你遞來的赤鬣盜印，咧嘴一笑：「好傢伙，這下商隊能安穩過荒野了。這印你收著，往後在這片荒原上，有人認得它。」',
+          reward: { exp: 4800, pot: 1100, gold: 820, title: '荒野清道夫', items: ['bandit-warlord-seal'] },
+        },
+      ],
+      finale: '風從北境荒野盡頭吹來，捲起舊戰場上的細沙。盜賊的旗號被扯下扔進火堆，遠處商隊的車燈在暮色中一盞盞亮起，沿著碎石古道緩緩駛過。',
+      thanks: '柯坦把撿來的金屬零件扔進背簍：「往後要是在荒野上撿到好東西，記得先拿來給我看看價錢。滾吧，我還要清點今天的收穫。」',
+    },
+  ],
+  ruins: [
+    {
+      id: 'ruins-reliquary',
+      title: '古代超帝國遺跡・中樞重啟',
+      giver: 'ruins-seeker',
+      topic: '遺跡|探索|中樞',
+      min: 25,
+      levels: '28–45',
+      behindCombat: true,
+      intro: '老秦蹲在遺跡入口的碎石旁，手中終端螢幕一閃一閃：「小兄弟，這座超帝國遺跡深處有一座星核中樞，我研究了半輩子就等這一刻。機庫裡失控的維修機、星紋長廊上的晶化傀儡、還有星核之間的守衛機兵……你若能清出一條路，中樞鑰就歸你。」',
+      steps: [
+        {
+          title: '清理失控維修機', desc: '深入機庫，擊敗在維修軌道間滑行的失控維修機（kill 失控維修機）。',
+          goal: { type: 'kill', target: 'repair-unit', count: 1 },
+          done: '失控維修機噴出一串電火花停了下來，機庫裡總算安靜了。老秦在終端那頭的聲音有些發抖：「好身手！往星紋長廊去，那裡還有傀儡擋路。」',
+          reward: { exp: 2200, pot: 520, gold: 420 },
+        },
+        {
+          title: '清除晶化傀儡', desc: '穿過能源井，在星紋長廊一帶擊敗晶化傀儡（kill 晶化傀儡）。',
+          goal: { type: 'kill', target: 'crystal-golem', count: 1 },
+          done: '晶化傀儡嘩啦一聲碎成一地晶片，長廊盡頭的圓門隨著震動緩緩鬆開一道縫。',
+          reward: { exp: 3400, pot: 800, gold: 620 },
+        },
+        {
+          title: '擊敗守衛機兵', desc: '前往星核之間，擊敗守護核心的遺跡守衛機兵（kill 遺跡守衛機兵）。',
+          goal: { type: 'kill', target: 'guardian-boss', count: 1 },
+          done: '守衛機兵單膝跪倒，胸口的核心光芒由紅轉藍；星核之間響起低沉而平穩的運行聲，千年的沉睡終於結束。',
+          reward: { exp: 6200, pot: 1500, gold: 1100 },
+        },
+        {
+          title: '回報老秦', desc: '回到遺跡入口向老秦覆命（ask 老秦 about 遺跡）。',
+          goal: { type: 'ask', npc: 'ruins-seeker', topic: '覆命|中樞|遺跡' },
+          done: '老秦接過終端上彈出的座標，眼眶有些發紅：「成了……真的成了。這枚中樞鑰是我半生心血換來的，如今該交給能守住它的人。」',
+          reward: { exp: 5200, pot: 1300, gold: 980, title: '遺跡探勘者', items: ['empire-core-key'] },
+        },
+      ],
+      finale: '星核之間重新亮起柔和的藍光，古老的全像投影在迴廊間一一浮現，映出超帝國昔日的街市與星圖。老秦站在投影下久久不語，最後只是把終端收進懷裡，輕輕說了一句：「原來它們真的存在過。」',
+      thanks: '老秦擺了擺手，眼睛還盯著終端：「去吧去吧，我還得把今天的發現整理成報告。往後再來遺跡，記得先跟我打聲招呼，別把我要研究的東西拆了。」',
+    },
+  ],
+  eastwood: [
+    {
+      id: 'eastwood-starheart',
+      title: '沉星林・狼王與隕鐵樹精',
+      giver: 'hunter',
+      topic: '沉星林|異動|隕鐵樹精',
+      min: 15,
+      levels: '15–34',
+      intro: '獵人榛叔把煙斗在鞋底敲了敲：「林子近來不太平。隕鐵狼王帶著狼群在狼王岩一帶遊蕩，藤隱小徑那頭隕鐵樹精也躁動得厲害。你要真想去深處見識，先替我壓下這兩頭禍害。」',
+      steps: [
+        {
+          title: '請教榛叔', desc: '向獵人小屋的榛叔詢問狼王的習性（ask 榛叔 about 狼王）。',
+          goal: { type: 'ask', npc: 'hunter', topic: '狼王|狼|習性' },
+          done: '榛叔吐出一口煙：「狼王那畜生左前腿受過傷，撲人的時候會先偏半分。牠一偏，你就往牠傷腿那側搶攻。」',
+          reward: { exp: 900, pot: 220, gold: 160 },
+        },
+        {
+          title: '獵狼王', desc: '前往狼王岩擊敗隕鐵狼王（kill 隕鐵狼王）。',
+          goal: { type: 'kill', target: 'alpha-wolf', count: 1 },
+          done: '隕鐵狼王低吼一聲倒在岩石間，狼群嗚咽著退入密林。岩石上留下幾枚暗沉的隕鐵齒。',
+          reward: { exp: 2200, pot: 520, gold: 380 },
+        },
+        {
+          title: '斬除隕鐵樹精', desc: '深入沉星林，在藤隱小徑擊敗隕鐵樹精（kill 隕鐵樹精）。',
+          goal: { type: 'kill', target: 'iron-sapling', count: 1 },
+          done: '隕鐵樹精的枝幹發出枯木斷裂的脆響，纏繞古木的暗影散開，一縷柔和的星輝從樹心透出，落在你腳邊。',
+          reward: { exp: 4600, pot: 1100, gold: 820 },
+        },
+        {
+          title: '回報榛叔', desc: '回獵人小屋向榛叔覆命（ask 榛叔 about 隕鐵樹精）。',
+          goal: { type: 'ask', npc: 'hunter', topic: '隕鐵樹精|覆命|深處' },
+          done: '榛叔接過你帶回的星輝琥珀，對著光看了半晌：「沉星林安靜下來了。這塊琥珀是森林留給你的謝禮，收好。」',
+          reward: { exp: 4200, pot: 1000, gold: 760, title: '沉星守林人', items: ['star-heart-amber'] },
+        },
+      ],
+      finale: '沉星林的螢蕈在夜色中一盞盞亮起，影狐從樹影間探出頭來，好奇地看著狼王岩上安靜下來的巨石。獵人小屋的燈還亮著，煙囪裡飄出一縷帶著松脂香的白煙。',
+      thanks: '榛叔重新點上煙斗，咧嘴笑道：「往後在林子裡迷路，就喊我一聲。不過先說好，帶路的價錢可不便宜。」',
+    },
+  ],
+  abyss: [
+    {
+      id: 'abyss-reactor',
+      title: '超帝國遺跡・深層・反應爐之影',
+      giver: 'fatima-record',
+      topic: '反應爐|重力|路|前廳',
+      min: 60,
+      levels: '52–150',
+      intro: '原型記錄體「緹芙」的螢光在記憶聖所裡靜靜流轉：「重力反應爐仍然在運轉。那些失控的兵器會一直湧出來，直到有人抵達反應爐心。你若願意，我可以為你指路——但請記得，王座上的阿爾卡不會輕易放行。」',
+      steps: [
+        {
+          title: '前往反應爐心', desc: '穿過深層迴廊，進入重力反應爐心（enter 重力反應爐心）。',
+          goal: { type: 'enter', room: 'reactor-core' },
+          done: '反應爐心的熱浪撲面而來，巨大的爐心裡幽藍光芒一明一滅，像一顆沉睡的心臟。',
+          reward: { exp: 5200, pot: 1300, gold: 1100 },
+        },
+        {
+          title: '斬除殘響騎士', desc: '清除盤踞騎士墓廊的殘響騎士（kill 殘響騎士）。',
+          goal: { type: 'kill', target: 'echo-knight', count: 1 },
+          done: '殘響騎士的甲冑嘩然散落，手中的劍卻仍直直插在原地；深層的警報聲開始一聲聲轉弱。',
+          reward: { exp: 9200, pot: 2300, gold: 1700 },
+        },
+        {
+          title: '王座前的試煉', desc: '前往超帝國王座，與守護神「阿爾卡」切磋（duel 阿爾卡）。',
+          goal: { type: 'duel', target: 'arc-guardian', count: 1 },
+          done: '阿爾卡收起武器，銀色面甲上映出你的身影：「你有資格站在這裡。帶著這份記錄離開吧，讓外面的人知道，超帝國曾經存在過。」',
+          reward: { exp: 13000, pot: 3200, gold: 2400 },
+        },
+        {
+          title: '回報緹芙', desc: '回記憶聖所向緹芙覆命（ask 緹芙 about 阿爾卡）。',
+          goal: { type: 'ask', npc: 'fatima-record', topic: '阿爾卡|覆命|王座' },
+          done: '緹芙的螢光輕輕亮了一下：「謝謝你。反應爐的運轉記錄已經穩定了，這份藍圖……或許有一天，能讓深層重新亮起燈火。」',
+          reward: { exp: 12000, pot: 3000, gold: 2200, title: '深層潛行者', items: ['reactor-blueprint'] },
+        },
+      ],
+      finale: '深層的警報燈一盞盞轉為平穩的藍色，重力升降井的轟鳴也變得規律。緹芙在記憶聖所裡輕輕哼起一段沒有歌詞的旋律，那是超帝國孩子們曾經唱過的搖籃曲。',
+      thanks: '緹芙的投影微微躬身：「往後若還想往下走，記得先來記憶聖所。我會把記得的東西，都告訴你。」',
+    },
+  ],
+  peak: [
+    {
+      id: 'peak-tribulation',
+      title: '雷劫峰・渡劫坪之約',
+      giver: 'hermit',
+      topic: '渡劫|天劫|劫',
+      min: 70,
+      levels: '70–175',
+      intro: '半山閉關的葛無涯推開石門，白眉上還沾著雷雨後的濕氣：「渡劫坪上的雷劫越來越古怪，守峰的古老殘魂也躁動起來。你若真想見識天劫的模樣，先去渡劫坪走一遭；能活著回來，我們再談。」',
+      steps: [
+        {
+          title: '踏足渡劫坪', desc: '登上雷劫峰的渡劫坪（enter 渡劫坪）。',
+          goal: { type: 'enter', room: 'tribulation-field' },
+          done: '渡劫坪的地面焦黑龜裂，殘存的雷電在石縫間跳躍，空氣裡滿是焦味與臭氧氣息。',
+          reward: { exp: 8200, pot: 2000, gold: 1800 },
+        },
+        {
+          title: '驅逐雷紋巨猿', desc: '擊敗盤踞山道的雷紋巨猿（kill 雷紋巨猿）。',
+          goal: { type: 'kill', target: 'thunder-ape', count: 1 },
+          done: '雷紋巨猿拍著胸口倒下，身上躍動的電弧一點點散去，露出了山道原本的石階。',
+          reward: { exp: 16000, pot: 4000, gold: 3200 },
+        },
+        {
+          title: '守峰古修殘魂', desc: '登上琉璃台，與守峰古修殘魂切磋（duel 守峰古修殘魂）。',
+          goal: { type: 'duel', target: 'peak-elder', count: 1 },
+          done: '守峰古修殘魂的身影在雷光中漸漸淡去，臨散前只留下一聲長長的嘆息：「後生可畏……這一關，你過了。」',
+          reward: { exp: 24000, pot: 6000, gold: 4800 },
+        },
+        {
+          title: '回報葛無涯', desc: '回古修洞府向葛無涯覆命（ask 葛無涯 about 峰頂）。',
+          goal: { type: 'ask', npc: 'hermit', topic: '峰頂|覆命|守峰' },
+          done: '葛無涯接過那一撮渡劫雷燼，仔細端詳許久：「果然是天劫留下的東西。你已見過雷劫的脾氣，往後真要渡劫，記得先問問自己的心。」',
+          reward: { exp: 22000, pot: 5500, gold: 4200, title: '渡劫見證者', items: ['tribulation-ember'] },
+        },
+      ],
+      finale: '雷雲在雷劫峰頂緩緩散去，一縷天光穿過雲隙落在琉璃台上。葛無涯站在古修洞府門口，望著那道光，像是看見了許多年前獨自閉關的自己。',
+      thanks: '葛無涯把石門推開一條縫：「洞府裡的丹藥與茶水自取。往後渡劫前若心慌，就上來坐坐，這裡的雷聲聽久了，心也就定了。」',
+    },
+  ],
+};
+
+// 遺跡入口的友善 NPC：ruins 全區房間都有主動守衛，玩家需先清出空地才能問話（behindCombat）。
+const RUINS_SEEKER = {
+  name: '遺跡尋寶人 老秦', title: '超帝國遺跡探勘者', ids: ['lao-qin', 'ruins-seeker', '老秦', '遺跡尋寶人'],
+  gender: 'male', level: 40,
+  desc: '老秦半輩子都在研究古代超帝國的遺跡，背著一只改裝過的終端機與一袋拆解工具，說起星核中樞時眼睛會發亮；他不懂武藝，卻對遺跡的每一道機關門兒清。',
+  flags: ['nokill'],
+  skills: { unarmed: 40, force: 40, dodge: 30, parry: 30 },
+  enable: { unarmed: 'unarmed' },
+  chat: { chance: 0.03, lines: ['別踩那道發光的地磚！那底下是舊時代的壓力陷阱。', '超帝國的星紋和現在的文字不一樣，要對照著看才明白。'] },
+  ask: {
+    '遺跡|探索|中樞': '這座超帝國遺跡深處有一座星核中樞，星核之間由守衛機兵把守。你若肯清理機庫的失控維修機與星紋長廊的晶化傀儡，再擊敗守衛機兵，中樞鑰就交給你。',
+    '無人機|幽影|傀儡|維修機|巡邏機': '遺跡裡的鏽蝕巡邏機、晶化傀儡與失控維修機都還在執行千年前的命令，看到活人就會攻擊，千萬別大意。',
+    '覆命|中樞|遺跡': '你真的做到了？這枚超帝國中樞鑰是我半生心血換來的，如今交給能守住它的人，我也算對得起這趟探勘。',
+  },
+};
+
+/** 把六區支線、獎勵物品與遺跡友善 NPC 套用到世界內容的 zone 物件上。 */
+function applyOuterStories(zones) {
+  for (const [zid, zone] of Object.entries(zones || {})) {
+    if (!zone) continue;
+    if (OUTER_ITEMS[zid]) {
+      zone.items ||= {};
+      for (const [key, item] of Object.entries(OUTER_ITEMS[zid])) if (!zone.items[key]) zone.items[key] = item;
+    }
+    if (OUTER_STORIES[zid]) {
+      zone.stories ||= [];
+      for (const st of OUTER_STORIES[zid]) {
+        if (!zone.stories.some((s) => s && s.id === st.id)) zone.stories.push(st);
+      }
+    }
+  }
+  const ruins = zones?.ruins;
+  if (ruins) {
+    ruins.npcs ||= {};
+    if (!ruins.npcs['ruins-seeker']) ruins.npcs['ruins-seeker'] = { ...RUINS_SEEKER, ids: [...RUINS_SEEKER.ids] };
+    const entrance = ruins.rooms?.entrance;
+    if (entrance) {
+      entrance.spawns ||= [];
+      if (!entrance.spawns.some((s) => s.npc === 'ruins-seeker')) entrance.spawns.push({ npc: 'ruins-seeker', max: 1 });
+    }
+  }
+  return zones;
+}
+
+Object.defineProperty(__exports, "applyOuterStories", { enumerable: true, get: () => applyOuterStories });
+};
+__defs["core/content/weapon-schools.js"] = function (__exports, __require) {
+// 弱勢武器流派擴充：鞭法（原本僅 2 門／4 招）、杖槍法、修真法寶（魔導）、騎士光劍。
+// 14 門新特殊武功、33 個新絕招；全部透過各坊市商店販售的秘笈（study）學習，不綁門派。
+// 由 content/index.js 最後呼叫 installWeaponSchools(skills, zonesById) 注入 skills 與商店。
+
+const WEAPON_SCHOOL_SKILLS = {
+  // ---------- 鞭法（4 門 / 10 招） ----------
+  'tiancan-bianfa': {
+    name: '天蠶鞭法', type: 'special', cats: ['whip', 'parry'], breakthrough: 15, dazuo: 1.3,
+    desc: '天南散修自天蠶吐絲化出的鞭法，鞭勢柔韌如蠶絲、收放無聲；纏上敵刃便能卸力反捲，最善以柔克剛。',
+    actions: [
+      '$N手腕一抖，$w如天蠶吐絲般輕柔滑出，無聲無息地纏向$n的$l！',
+      '$N身形微側，$w在空中劃出一道細密弧線，鞭梢點向$n的$l！',
+      '$N五指一扣，$w忽地繃直如弦，凌厲抽向$n的$l！',
+    ],
+    parryMsgs: ['$n$w一捲，如蠶絲繞枝，將這一招的力道層層卸去。'],
+    performs: {
+      p1: { name: '天蠶纏繞', kind: 'damage', mult: 2.55, cost: 62, minLevel: 45, msg: '{HIG}$N$w一圈圈繞出，如天蠶吐絲般纏向$n，一式「天蠶纏繞」越收越緊！{NOR}' },
+      p2: { name: '蠶絲殺陣', kind: 'aoe', mult: 1.9, cost: 92, minLevel: 70, msg: '{HIG}$N手腕連抖，$w在空中織出一張細密鞭網，「蠶絲殺陣」當頭罩向四周！{NOR}' },
+      p3: { name: '天蠶縛神', kind: 'busy', rounds: 2, cost: 85, minLevel: 60, msg: '{HIY}$N$w無聲無息地繞上$n周身，一式「天蠶縛神」將$n手腳縛得動彈不得！{NOR}' },
+    },
+  },
+  'chiyan-ruanbian': {
+    name: '赤焰軟鞭', type: 'special', cats: ['whip', 'dodge'], breakthrough: 15, dazuo: 1.3,
+    desc: '以赤焰蛇蛻煉製軟鞭所創的鞭法，鞭身輕靈如火舌，走位飄忽；揮舞時鞭影如焰，令人難以捉摸。',
+    actions: [
+      '$N足尖一點，$w如赤焰火舌般舔向$n的$l！',
+      '$N身形一矮，$w自下而上斜抽，帶起一串赤紅鞭影掃向$n的$l！',
+      '$N旋身避開來勢，順手一甩$w，鞭梢如蛇信般彈向$n的$l！',
+    ],
+    dodgeMsgs: ['$n身形如火苗般一晃，赤焰軟鞭的鞭勢貼著衣角落了空。'],
+    performs: {
+      p1: { name: '赤焰纏絲', kind: 'damage', mult: 2.6, cost: 65, minLevel: 50, msg: '{HIR}$N$w抖出一圈赤紅鞭花，一式「赤焰纏絲」層層捲向$n！{NOR}' },
+      p2: { name: '火蛇噬影', kind: 'multi', hits: 3, cost: 95, minLevel: 75, msg: '{HIR}$N身形連閃，$w化作三道火蛇鞭影，「火蛇噬影」自三個方向同時咬向$n！{NOR}' },
+    },
+  },
+  'xuantie-bianfa': {
+    name: '玄鐵鞭法', type: 'special', cats: ['whip', 'parry'], breakthrough: 17, dazuo: 1.4,
+    desc: '以玄鐵軟鞭使出的剛猛鞭法，鞭身沉重卻能彎折；一鞭落下如山岳傾壓，硬碰硬時最佔上風。',
+    actions: [
+      '$N沉腰坐馬，$w帶著沉沉風聲砸向$n的$l！',
+      '$N手腕一翻，$w如玄鐵蟒蛇般橫掃$n的$l！',
+      '$N高舉$w當頭劈落，鞭風壓得$n腳下塵土四散！',
+    ],
+    parryMsgs: ['$n$w一橫，玄鐵鞭身硬生生架住這一擊，震得對手虎口發麻。'],
+    performs: {
+      p1: { name: '玄鐵斷岳', kind: 'damage', mult: 2.95, cost: 72, minLevel: 55, msg: '{HIW}$N雙手掄起$w，一式「玄鐵斷岳」帶著千鈞之勢砸向$n！{NOR}' },
+      p2: { name: '鞭震山河', kind: 'aoe', mult: 1.95, cost: 100, minLevel: 80, msg: '{HIW}$N$w猛力一振，「鞭震山河」的氣浪以$N為中心向四周擴散，逼得$n連退數步！{NOR}' },
+    },
+  },
+  'bihai-chaosheng-bian': {
+    name: '碧海潮生鞭', type: 'special', cats: ['whip', 'parry'], breakthrough: 16, dazuo: 1.35,
+    desc: '亂星海修士觀潮悟出的鞭法，鞭勢起伏如浪，時而綿柔時而洶湧；連綿不絕的攻勢令對手無從喘息。',
+    actions: [
+      '$N$w輕甩，鞭身如潮水般柔柔捲向$n的$l！',
+      '$N順勢一帶，$w翻起一道碧色鞭浪拍向$n的$l！',
+      '$N回身一抽，$w如退潮般倏然收回，又猛然彈向$n的$l！',
+    ],
+    parryMsgs: ['$n$w輕揚，如潮水托舟般將這一招引向一旁。'],
+    performs: {
+      p1: { name: '碧海潮湧', kind: 'aoe', mult: 1.88, cost: 90, minLevel: 70, msg: '{HIB}$N$w揮灑如潮，「碧海潮湧」的層層鞭浪自四面湧向$n！{NOR}' },
+      p2: { name: '浪捲千層', kind: 'damage', mult: 2.8, cost: 70, minLevel: 60, msg: '{HIB}$N手腕連抖，$w捲起千層浪影，一式「浪捲千層」重重拍向$n！{NOR}' },
+    },
+  },
+
+  // ---------- 杖法／槍法（4 門 / 10 招） ----------
+  'xuanshui-zhangfa': {
+    name: '玄水杖法', type: 'special', cats: ['staff', 'parry'], breakthrough: 15, dazuo: 1.3,
+    desc: '玄水門流傳的杖法，杖勢綿密如水流；以圓轉卸力、以沉勁破敵，守中帶攻。',
+    actions: [
+      '$N$w一轉，杖尾如水波般掃向$n的$l！',
+      '$N雙手持杖平推，$w帶著潺潺水勢壓向$n的$l！',
+      '$N足下換步，$w自側面劃出一圈水紋，敲向$n的$l！',
+    ],
+    parryMsgs: ['$n$w畫圓一引，玄水杖法如水引流，將這一招卸往空處。'],
+    performs: {
+      p1: { name: '玄水覆舟', kind: 'damage', mult: 2.55, cost: 62, minLevel: 45, msg: '{HIC}$N$w高舉過頂，一式「玄水覆舟」帶著傾覆之勢砸向$n！{NOR}' },
+      p2: { name: '潮湧杖影', kind: 'aoe', mult: 1.85, cost: 88, minLevel: 65, msg: '{HIC}$N$w連點，杖影如潮水般一波波湧向四周，一式「潮湧杖影」罩住$n！{NOR}' },
+    },
+  },
+  'longwen-qiangfa': {
+    name: '龍紋槍法', type: 'special', cats: ['staff', 'parry'], breakthrough: 16, dazuo: 1.35,
+    desc: '刻有龍紋的古槍法，槍出如龍、勢大力沉；一槍既出，往往連環不絕，最適合陣前對敵。',
+    actions: [
+      '$N槍身一抖，$w如怒龍出淵直刺$n的$l！',
+      '$N跨步擰腰，$w帶著龍吟般的破空聲橫掃$n的$l！',
+      '$N槍尾一沉，$w自下而上挑向$n的$l！',
+    ],
+    parryMsgs: ['$n$w斜挑，槍桿如龍身擺動，將這一擊格向一旁。'],
+    performs: {
+      p1: { name: '龍紋破甲', kind: 'damage', mult: 2.8, cost: 68, minLevel: 55, msg: '{HIY}$N雙手握槍，槍尖泛起一層龍紋靈光，一式「龍紋破甲」貫向$n！{NOR}' },
+      p2: { name: '游龍穿雲', kind: 'multi', hits: 3, cost: 96, minLevel: 80, msg: '{HIY}$N身形如龍游走，$w連刺三槍，「游龍穿雲」自三個角度刺向$n！{NOR}' },
+      p3: { name: '龍戰於野', kind: 'aoe', mult: 1.9, cost: 98, minLevel: 85, msg: '{HIY}$N掄槍橫掃，一式「龍戰於野」的槍風如狂龍般捲向四周！{NOR}' },
+    },
+  },
+  'puti-zhangfa': {
+    name: '菩提杖法', type: 'special', cats: ['staff', 'force'], breakthrough: 15, dazuo: 1.35,
+    desc: '佛門護法杖法，招式樸實無華卻沉穩厚重；以慈悲心御剛猛杖勢，守己而退敵。',
+    actions: [
+      '$N$w斜舉，杖端帶著柔和佛光點向$n的$l！',
+      '$N步履沉穩，$w直直劈落，帶起一陣勁風掃向$n的$l！',
+      '$N手腕輕轉，$w橫向一攔，再順勢敲向$n的$l！',
+    ],
+    performs: {
+      p1: { name: '菩提杖影', kind: 'damage', mult: 2.4, cost: 60, minLevel: 45, msg: '{HIG}$N$w連揮，杖影層層如菩提樹影，「菩提杖影」罩向$n！{NOR}' },
+      p2: { name: '萬法歸杖', kind: 'aoe', mult: 1.82, cost: 90, minLevel: 70, msg: '{HIG}$N口誦佛號，$w往地上一頓，「萬法歸杖」的勁氣向四周擴散開來！{NOR}' },
+    },
+  },
+  'tieji-qiangfa': {
+    name: '鐵騎槍法', type: 'special', cats: ['staff', 'parry'], breakthrough: 16, dazuo: 1.35,
+    desc: '沙場騎戰所創的槍法，大開大合、氣勢如虹；一招一式皆為衝陣破敵而生。',
+    actions: [
+      '$N挺槍前刺，$w帶著鐵騎衝鋒之勢直取$n的$l！',
+      '$N借勢迴槍，$w自腋下反挑，直刺$n的$l！',
+      '$N沉肩壓槍，$w如鐵騎踏陣般撞向$n的$l！',
+    ],
+    parryMsgs: ['$n槍桿一橫，鐵騎槍勢如城牆般擋下這一擊。'],
+    performs: {
+      p1: { name: '鐵騎衝陣', kind: 'damage', mult: 2.85, cost: 70, minLevel: 60, msg: '{HIY}$N雙腿一夾，整個人如鐵騎般衝出，$w一式「鐵騎衝陣」破空直刺$n！{NOR}' },
+      p2: { name: '回馬槍', kind: 'damage', mult: 3.05, cost: 82, minLevel: 70, msg: '{HIY}$N佯退半步，忽然旋身一槍回刺，正是「回馬槍」！$w直取$n的$l！{NOR}' },
+    },
+  },
+
+  // ---------- 修真法寶／魔導（4 門 / 8 招） ----------
+  'yubao-jue': {
+    name: '御寶訣', type: 'special', cats: ['spells'], breakthrough: 16, dazuo: 1.35,
+    desc: '修真界御使法寶的基礎法訣，以神識驅動本命法寶；修至高深處，多件法寶可同時環身飛旋、攻守兼備。',
+    actions: [
+      '$N抬手一指，一道靈光如法寶般呼嘯射向$n的$l！',
+      '$N神識一凝，半空中靈光流轉，化作數道光刃斬向$n的$l！',
+      '$N袖袍一拂，靈力凝成的寶光在身前盤旋一圈，猛地砸向$n的$l！',
+    ],
+    performs: {
+      p1: { name: '法寶輪轉', kind: 'aoe', mult: 1.9, cost: 95, minLevel: 60, msg: '{HIC}$N神識一動，靈光化作數件虛影法寶環身輪轉，「法寶輪轉」帶起層層靈光罩向四周！{NOR}' },
+      p2: { name: '萬寶齊鳴', kind: 'damage', mult: 2.8, cost: 78, minLevel: 55, msg: '{HIY}$N指訣一掐，耳畔彷彿響起萬寶齊鳴，一道凝聚的寶光「萬寶齊鳴」貫向$n！{NOR}' },
+    },
+  },
+  'qingzhu-fengyun-jian': {
+    name: '青竹蜂雲劍陣', type: 'special', cats: ['spells'], breakthrough: 17, dazuo: 1.4,
+    desc: '以神識馭使七十二口青竹蜂雲劍組成的劍陣，劍光如竹葉紛飛、如蜂群攢刺；修至高深處可化劍幕千重。',
+    actions: [
+      '$N神識一催，一道青色劍光如竹葉般掠向$n的$l！',
+      '$N指訣連彈，劍光嗡嗡作響，化作細密劍影攢向$n的$l！',
+      '$N袖中青光一閃，劍陣盤旋著削向$n的$l！',
+    ],
+    performs: {
+      p1: { name: '青竹蜂雲', kind: 'multi', hits: 3, cost: 92, minLevel: 60, msg: '{HIG}$N神識鋪開，青竹蜂雲劍陣嗡嗡作響，三道青色劍光「青竹蜂雲」同時攢向$n！{NOR}' },
+      p2: { name: '劍幕千重', kind: 'aoe', mult: 1.95, cost: 98, minLevel: 80, msg: '{HIG}$N指訣急轉，七十二道劍光在身前編成一幅青色劍幕，「劍幕千重」向四周傾壓而下！{NOR}' },
+    },
+  },
+  'fenglei-dunjia': {
+    name: '風雷遁甲', type: 'special', cats: ['spells', 'dodge'], breakthrough: 17, dazuo: 1.35,
+    desc: '結合風雷之力的遁法與術法，身形隨風隱現、借雷疾走；既能避敵鋒芒，也能引雷反擊。',
+    actions: [
+      '$N足下風聲一響，身影倏地貼近，一道雷光直劈$n的$l！',
+      '$N借風勢一閃，避開來招的同時回手甩出一道細小電弧，擊向$n的$l！',
+      '$N衣袂被風雷之氣鼓盪，掌心雷光一閃，拍向$n的$l！',
+    ],
+    dodgeMsgs: ['$n身影被風聲一帶，借雷光倏地閃到一旁，這一招只劈中了殘影。'],
+    performs: {
+      p1: { name: '風雷遁影', kind: 'damage', mult: 2.85, cost: 74, minLevel: 60, msg: '{HIC}$N身形化作一道風雷殘影，瞬息間已欺近$n身前，一式「風雷遁影」直擊$n！{NOR}' },
+      p2: { name: '雷翼千里', kind: 'aoe', mult: 1.86, cost: 92, minLevel: 75, msg: '{HIY}$N背後雷光凝成一對虛影雙翼，振翅間雷電四散，「雷翼千里」逼得$n連退數步！{NOR}' },
+    },
+  },
+  'wuse-shenguang': {
+    name: '五色神光', type: 'special', cats: ['spells'], breakthrough: 18, dazuo: 1.45,
+    desc: '傳說中的真靈神通，五色神光流轉可刷落萬物、鎮壓法寶；凡人修士雖只得皮毛，亦足以威懾一方。',
+    actions: [
+      '$N掌心浮現五色華光，輕輕一刷，神光掃向$n的$l！',
+      '$N五指一張，青黃赤白黑五色靈光輪轉，照向$n的$l！',
+      '$N周身神光流轉，抬手一揮，五色光華如潮水般湧向$n的$l！',
+    ],
+    performs: {
+      p1: { name: '五色刷落', kind: 'damage', mult: 3.1, cost: 90, minLevel: 80, msg: '{HIY}$N掌心五色神光一閃，一式「五色刷落」當頭刷向$n，靈光到處萬法皆滯！{NOR}' },
+      p2: { name: '神光鎮世', kind: 'aoe', mult: 2.0, cost: 110, minLevel: 95, msg: '{HIY}$N五色神光大盛，化作一圈圈光輪「神光鎮世」向四周鎮壓而下，$n只覺週身靈力一滯！{NOR}' },
+    },
+  },
+
+  // ---------- 騎士光劍（2 門 / 5 招） ----------
+  'guangjian-jiujue': {
+    name: '光劍九訣', type: 'special', cats: ['sword', 'parry'], breakthrough: 16, dazuo: 1.35,
+    desc: '費摩爾騎士團流傳的光劍九訣，以靈力貫注劍身、劍刃化光；招式簡潔凌厲，最重一瞬決斷。',
+    actions: [
+      '$N手腕一震，$w劍刃亮起一道灼白劍光，直刺$n的$l！',
+      '$N踏前半步，$w斜斬而下，拖出一道明亮的光弧切向$n的$l！',
+      '$N反手撩劍，$w的光刃在空氣中留下一道殘光，削向$n的$l！',
+    ],
+    parryMsgs: ['$n$w一橫，光刃交擊處迸出一串細碎星火，將這一擊卸開。'],
+    performs: {
+      p1: { name: '光刃裂空', kind: 'damage', mult: 2.7, cost: 62, minLevel: 45, msg: '{HIW}$N高舉$w，劍刃上的光芒暴漲，一式「光刃裂空」當頭斬落！{NOR}' },
+      p2: { name: '九訣連星', kind: 'multi', hits: 4, cost: 100, minLevel: 80, msg: '{HIW}$N劍訣連催，$w化作九道星光般的光刃，「九訣連星」連環攢向$n！{NOR}' },
+    },
+  },
+  'xinghe-zhanguang': {
+    name: '星河戰光', type: 'special', cats: ['sword', 'parry'], breakthrough: 17, dazuo: 1.4,
+    desc: '以星輝之力灌注光劍的實戰劍術，劍勢如星河奔流、生生不息；守時如星幕垂落，攻時如戰光破夜。',
+    actions: [
+      '$N$w一揮，劍光如星河傾瀉般掃向$n的$l！',
+      '$N劍勢一轉，$w劃出一道璀璨星弧，切向$n的$l！',
+      '$N身隨劍走，$w帶著點點星芒直刺$n的$l！',
+    ],
+    parryMsgs: ['$n$w一抖，星輝般的劍幕在身前展開，穩穩接下了這一招。'],
+    performs: {
+      p1: { name: '星河斷流', kind: 'damage', mult: 2.95, cost: 76, minLevel: 60, msg: '{HIC}$N$w一劍斬出，劍光如星河橫空，「星河斷流」硬生生截斷$n的攻勢並反削而去！{NOR}' },
+      p2: { name: '戰光不滅', kind: 'aoe', mult: 1.92, cost: 96, minLevel: 75, msg: '{HIW}$N周身亮起不滅戰光，$w揮灑間光刃四散，「戰光不滅」照亮全場、逼向$n！{NOR}' },
+    },
+  },
+};
+
+// 秘笈：學習途徑（各坊市商店）。預設放在凡人世界 w-fanren-human；光劍放在費摩爾 fillmore。
+const WEAPON_SCHOOL_MANUALS = {
+  'tiancan-bianfa': { max: 150, value: 12000, seller: 'tainan-smith' },
+  'xuanshui-zhangfa': { max: 150, value: 12000, seller: 'tainan-smith' },
+  'chiyan-ruanbian': { max: 165, value: 24000, seller: 'kuixing-shopkeeper' },
+  'xuantie-bianfa': { max: 175, value: 32000, seller: 'kuixing-shopkeeper' },
+  'longwen-qiangfa': { max: 175, value: 34000, seller: 'kuixing-shopkeeper' },
+  'puti-zhangfa': { max: 165, value: 26000, seller: 'kuixing-shopkeeper' },
+  'tieji-qiangfa': { max: 175, value: 36000, seller: 'kuixing-shopkeeper' },
+  'bihai-chaosheng-bian': { max: 190, value: 54000, seller: 'dajin-shopkeeper' },
+  'yubao-jue': { max: 170, value: 42000, seller: 'tianxing-shopkeeper' },
+  'qingzhu-fengyun-jian': { max: 185, value: 64000, seller: 'tianxing-shopkeeper' },
+  'fenglei-dunjia': { max: 185, value: 58000, seller: 'tianxing-shopkeeper' },
+  'wuse-shenguang': { max: 200, value: 98000, seller: 'dajin-shopkeeper' },
+  'guangjian-jiujue': { max: 175, value: 38000, seller: 'engineer', zone: 'fillmore' },
+  'xinghe-zhanguang': { max: 190, value: 58000, seller: 'engineer', zone: 'fillmore' },
+};
+
+function manualItem(skillId, { max, value }) {
+  const skillName = WEAPON_SCHOOL_SKILLS[skillId].name;
+  return {
+    name: `《${skillName}》秘笈`,
+    ids: [`${skillId}-manual`, `${skillId} manual`, `${skillName}秘笈`, `《${skillName}》秘笈`, skillName],
+    unit: '冊', type: 'book', value, weight: 1,
+    book: { skill: skillId, max },
+    desc: `記載「${skillName}」修練法門的秘笈，紙頁泛黃、靈光內蘊；study 可習得此門武功。`,
+  };
+}
+
+/** 把新武器流派武功注入 skills，並在各坊市商店上架對應秘笈。 */
+function installWeaponSchools(skills, zonesById) {
+  for (const [id, def] of Object.entries(WEAPON_SCHOOL_SKILLS)) {
+    if (!skills[id]) skills[id] = def;
+  }
+  for (const [skillId, spec] of Object.entries(WEAPON_SCHOOL_MANUALS)) {
+    const zoneId = spec.zone || 'w-fanren-human';
+    const zone = zonesById?.[zoneId];
+    if (!zone) continue;
+    const key = `${skillId}-manual`;
+    zone.items ||= {};
+    if (!zone.items[key]) zone.items[key] = manualItem(skillId, spec);
+    const seller = zone.npcs?.[spec.seller];
+    const sells = seller?.shop?.sells;
+    if (Array.isArray(sells) && !sells.includes(key)) sells.push(key);
+  }
+  return skills;
+}
+
+Object.defineProperty(__exports, "WEAPON_SCHOOL_SKILLS", { enumerable: true, get: () => WEAPON_SCHOOL_SKILLS });
+Object.defineProperty(__exports, "WEAPON_SCHOOL_MANUALS", { enumerable: true, get: () => WEAPON_SCHOOL_MANUALS });
+Object.defineProperty(__exports, "installWeaponSchools", { enumerable: true, get: () => installWeaponSchools });
+};
 __defs["core/daemons/skills.js"] = function (__exports, __require) {
 // SKILL_D：有效等級、技能上限、升級、攻擊技能選擇、招式敘述。
 
@@ -89530,6 +90478,8 @@ __exports.default = {
     if (w.d.leveling?.isActive?.(p) && p.level > w.d.skills.power(p)) {
       w.d.leveling.syncSkillsToPower(p, p.level);
     }
+    // 登入補齊：主等級已啟用的舊存檔，同步把氣血／精神／內力上限與當前值補到應有水準。
+    if (w.d.leveling?.isActive?.(p)) w.d.leveling.syncVitalsToLevel(p, p.level);
     this.sendVitals(p);
     this.sendRoom(p);
     this.world.d.ui?.push(p, null, true);
@@ -89593,7 +90543,7 @@ __exports.default = {
       };
     } catch (e) {
       w.log('存檔失敗', p.id, e?.stack || e);
-      p.tell('{HIR}存檔失敗，請通知巫師。{NOR}\n');
+      p.tell(`{HIR}存檔失敗，請通知巫師。${e?.message ? `（${e.message}）` : ''}{NOR}\n`);
     }
   },
 
@@ -91313,6 +92263,7 @@ __exports.default = {
 
   gift(p, it) {
     if (!this.present(p)) return p.tell('她不在你身邊。\n');
+    if (it.has?.('quest')) return p.tell(`${it.name}是重要的任務物品，不能當成禮物送人。\n`);
     const f = p.fatima;
     const gain = it.armor?.slot === 'accessory' ? 8 : it.type === 'food' ? 2 : it.pill ? 3 : 1;
     f.affinity = Math.min(100, f.affinity + gain);
@@ -95560,6 +96511,7 @@ __exports.default = {
     const w = this.world;
     const I = w.d.items;
     if (!I?.isGear(it)) return false;
+    if (it.has?.('quest')) return false; // 任務道具不接受，交由 quest.onGive 判定
     if (npc.isFighting()) {
       player.tell(`${npc.name}正忙著交手，沒空理你。\n`);
       return true;
@@ -99420,6 +100372,8 @@ __exports.default = [
       const it = findIn(me.inv, m[1], (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
+      // 任務道具只能交給任務指定的 NPC（由 quest.onGive 判定）；不可轉交其他玩家或當成禮物送掉。
+      if (it.has('quest') && t instanceof Player) return me.tell(`${it.name}是任務物品，不能交給別人。\n`);
       if (!(t instanceof Player)) {
         if (t.sim && w.d.sim.giveGear(me, t, it)) return;
         if (w.d.quest?.onGive(me, t, it)) return;
@@ -99544,8 +100498,15 @@ __exports.default = [
     },
   },
   {
-    name: 'eat', aliases: ['吃'], usage: 'eat 〈食物〉', help: '吃東西。丹藥也用 eat 服下。',
+    name: 'eat', aliases: ['吃'], usage: 'eat 〈食物〉｜eat best', help: '吃東西。丹藥也用 eat 服下；eat best 自動服下背包中療傷（回復氣血）效果最好的丹藥。',
     fn(me, arg, w) {
+      if (['best', 'heal', '療傷', '療傷藥'].includes(String(arg || '').trim().toLowerCase())) {
+        const pills = me.inv.filter((o) => o instanceof Item && o.pill?.effect === 'hp' && o.pill.amount > 0);
+        if (!pills.length) return me.tell('你身上沒有療傷丹藥（可到藥鋪買金創藥）。\n');
+        if (me.hp >= me.maxHp) return me.tell('你的氣血已經滿了，不必服藥。\n');
+        const best = pills.reduce((a, b) => (b.pill.amount > a.pill.amount ? b : a));
+        return w.d.cultivate.usePill(me, best);
+      }
       const it = findIn(me.inv, arg, (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       if (it.pill) return w.d.cultivate.usePill(me, it);
@@ -99639,7 +100600,7 @@ const { bar, pad, fmtNum } = __require("core/text.js");
 const { WIZ_NAMES } = __require("core/daemons/rank.js");
 const { EXTRA_FAMILY_DESC } = __require("core/content/extra-sects.js");
 
-const GIFTS = [['str', '膂力'], ['int', '悟性'], ['con', '根骨'], ['dex', '身法']];
+const GIFTS = [['str', '膂力'], ['int', '悟性'], ['con', '根骨'], ['dex', '身法'], ['luck', '福緣']];
 
 __exports.default = [
   {
@@ -101662,6 +102623,7 @@ __defs["core/daemons/fanren.js"] = function (__exports, __require) {
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
 const { fanrenRealmOf, fanrenStageOf } = __require("core/fanren-realms.js");
 const { AURAS, AURA_RULES, auraForZone } = __require("core/content/aura.js");
+const { FANREN_CORE_ITEMS } = __require("core/content/fanren-items.js");
 
 const FANREN_ZONE = 'w-fanren-human';
 const TAINAN_ROOM = `${FANREN_ZONE}/tainan-market`;
@@ -101820,29 +102782,9 @@ const SPIRIT_ITEM_KEYS = Object.freeze(['zhenling-gu-yu', 'jingxue-canpian', 'wu
 const LEGACY_PASSIVE = Object.freeze({ id: 'xiajie-wudao-zhenyi', name: '下界武道真意', effect: '初入靈界神識／體魄 +5%' });
 const KEPT_TITLE_PRIORITY = ['一等鹿鼎公', '星宮客卿'];
 
-// 若世界 agent 的物品尚未建立，僅在真的缺失時補上最小可用原型；
-// 一旦 w-fanren-human 的正常資料存在，絕不覆蓋。
-const FALLBACK_ITEMS = {
-  lingcao: { name: '未催熟靈草', ids: ['lingcao', '靈草', '未催熟靈草'], unit: '株', type: 'misc', value: 60, weight: 1, desc: '一株尚未催熟的靈草，可用掌天瓶綠液催熟成百年或千年靈草。' },
-  'lingcao-100': { name: '百年靈草', ids: ['lingcao-100', '百年靈草'], unit: '株', type: 'misc', value: 400, weight: 1, desc: '經掌天瓶綠液催熟百年的靈草，可煉築基丹。' },
-  'lingcao-1000': { name: '千年靈草', ids: ['lingcao-1000', '千年靈草'], unit: '株', type: 'misc', value: 1800, weight: 1, desc: '經掌天瓶綠液催熟千年的靈草，可煉降塵丹、補天丹。' },
-  'bottle-liquid': { name: '掌天瓶綠液', ids: ['bottle-liquid', '掌天瓶綠液', '綠液', '绿液'], unit: '滴', type: 'misc', value: 800, weight: 0, desc: '掌天瓶凝聚的綠色靈液，能催熟靈草，也是煉丹的靈引。' },
-  'zhuji-dan': { name: '築基丹', ids: ['zhuji-dan', 'zhuji dan', '築基丹', '筑基丹'], unit: '顆', type: 'misc', value: 3200, weight: 1, pill: { effect: 'neili', amount: 400 }, desc: '修仙界常用的築基丹，可作築基突破材料，也可直接服用增進修為。' },
-  'jiangchen-dan': { name: '降塵丹', ids: ['jiangchen-dan', 'jiangchen dan', '降塵丹', '降尘丹'], unit: '顆', type: 'misc', value: 9000, weight: 1, pill: { effect: 'neili', amount: 900 }, desc: '降塵丹清心降塵、穩固心神，服用可增修為。' },
-  'butian-dan': { name: '補天丹', ids: ['butian-dan', 'butian dan', '補天丹', '补天丹'], unit: '顆', type: 'misc', value: 26000, weight: 1, pill: { effect: 'neili', amount: 1800 }, desc: '補天丹補益先天、修補道基，服用可大增修為。' },
-  'xu-tian-ding': { name: '虛天鼎', ids: ['xu-tian-ding', '虛天鼎', '虚天鼎'], unit: '尊', type: 'misc', value: 260000, weight: 30, desc: '虛天真人遺留的通天靈寶，可煉丹、困敵、鎮壓氣運；亦是法寶輪盤的一員。' },
-  'ganlan-bingyan': { name: '乾藍冰焰', ids: ['ganlan-bingyan', '乾藍冰焰', '干蓝冰焰', '乾藍冰焰'], unit: '簇', type: 'misc', value: 200000, weight: 1, desc: '虛天鼎中孕育的至寒冰焰，可作為法寶輪盤的控場靈焰。' },
-  'fenglei-chi': { name: '風雷翅', ids: ['fenglei-chi', '風雷翅', '风雷翅'], unit: '對', type: 'misc', value: 220000, weight: 2, desc: '風雷翅展翅時風雷齊鳴，遁速奇快。' },
-  'yuanci-shenguang-jade': { name: '元磁神光玉簡', ids: ['yuanci-shenguang-jade', '元磁神光玉簡', '元磁玉簡'], unit: '枚', type: 'misc', value: 240000, weight: 1, desc: '記載元磁神光修煉法門的玉簡，可溫養元磁神山。' },
-  'wuxing-zhibao': { name: '五行至寶', ids: ['wuxing-zhibao', '五行至寶', '五行至宝'], unit: '份', type: 'misc', value: 210000, weight: 3, desc: '金木水火土五行靈物匯聚而成的至寶，是修成元磁神光、凝住星宮空間的關鍵。' },
-  'zhenling-gu-yu': { name: '真靈古羽', ids: ['zhenling-gu-yu', '真靈古羽', '真灵古羽'], unit: '根', type: 'misc', value: 180000, weight: 1, desc: '真靈真羽；人界無法啟動完整《驚蟄十二變》，可待飛昇後解鎖。' },
-  'jingxue-canpian': { name: '精血殘片', ids: ['jingxue-canpian', '精血殘片'], unit: '片', type: 'misc', value: 170000, weight: 1, desc: '古修士精血凝成的殘片；飛昇後可助《驚蟄十二變》。' },
-  'wuse-kongque-xue': { name: '五色孔雀真血殘片', ids: ['wuse-kongque-xue', '五色孔雀真血殘片', '孔雀真血'], unit: '片', type: 'misc', value: 190000, weight: 1, desc: '五色孔雀真血殘片，五色靈光流轉；飛昇後可助《驚蟄十二變》。' },
-  'feisheng-jade': { name: '飛昇玉簡', ids: ['feisheng-jade', '飛昇玉簡', '飛升玉簡'], unit: '枚', type: 'misc', value: 300000, weight: 1, desc: '小極宮空間裂隙中流出的無字玉簡，內含通往靈界的空間座標。' },
-  'tiansha-moshi-core': { name: '天煞魔屍核心', ids: ['tiansha-moshi-core', '天煞魔屍核心'], unit: '枚', type: 'misc', value: 250000, weight: 2, desc: '天煞魔屍精氣凝聚的核心，可用來煉製第二元嬰化身。' },
-  'bixie-shenlei-manual': { name: '辟邪神雷秘笈', ids: ['bixie-shenlei-manual', '辟邪神雷秘笈', '辟邪神雷'], unit: '冊', type: 'book', value: 120000, weight: 1, book: { skill: 'bixie-shenlei', max: 140 }, desc: '記載辟邪神雷的秘笈。' },
-  'wuzi-tongxinmo-manual': { name: '五子同心魔秘笈', ids: ['wuzi-tongxinmo-manual', '五子同心魔秘笈'], unit: '冊', type: 'book', value: 140000, weight: 1, book: { skill: 'wuzi-tongxinmo', max: 140 }, desc: '記載五子同心魔煉製法的秘笈。' },
-};
+// 若世界端的物品尚未建立，僅在真的缺失時補上最小可用原型；核心物品定義與世界／劇情共用
+// fanren-items.js（不再另寫一份同名道具，數值與描述才不會互相覆蓋）。
+const FALLBACK_ITEMS = FANREN_CORE_ITEMS;
 
 // ---------- 純 JS SHA-256／HMAC（不 import node:crypto，打包後可在瀏覽器執行） ----------
 const SHA256_K = new Uint32Array([
@@ -103702,11 +104644,35 @@ __exports.default = {
     return [...raised];
   },
 
+  // 跳級／升主等級後同步氣血、精神、內力：丹田基礎上限保底 level*10（對齊 NPC，仍留空間給打坐衝 forceCap），
+  // 並把等級提升新增的上限差額補進當前值（prevMax 為升級前的上限；省略時直接補到新上限）。
+  syncVitalsToLevel(p, level, prevMax = null) {
+    if (!p?.isPlayer) return;
+    const L = Math.max(1, Math.round(Number(level) || 1));
+    const neiliFloor = L * 10;
+    if ((p.maxNeiliBase || 0) < neiliFloor) p.maxNeiliBase = neiliFloor;
+    const afterHp = Number(p.maxHp);
+    const afterJing = Number(p.maxJing);
+    const afterNeili = Number(p.maxNeili);
+    if (![afterHp, afterJing, afterNeili].every(Number.isFinite)) return;
+    if (prevMax && [prevMax.hp, prevMax.jing, prevMax.neili].every(Number.isFinite)) {
+      if (afterHp > prevMax.hp) p.hp = Math.min(afterHp, (Number(p.hp) || 0) + (afterHp - prevMax.hp));
+      if (afterJing > prevMax.jing) p.jing = Math.min(afterJing, (Number(p.jing) || 0) + (afterJing - prevMax.jing));
+      if (afterNeili > prevMax.neili) p.neili = Math.min(afterNeili, (Number(p.neili) || 0) + (afterNeili - prevMax.neili));
+    } else {
+      p.hp = Math.min(afterHp, Math.max(Number(p.hp) || 0, afterHp));
+      p.jing = Math.min(afterJing, Math.max(Number(p.jing) || 0, afterJing));
+      p.neili = Math.min(afterNeili, Math.max(Number(p.neili) || 0, afterNeili));
+    }
+  },
+
   setLevel(p, n) {
     const v = Number(n);
     if (!p || !Number.isFinite(v)) return null;
     this.ensure(p);
+    const prevMax = { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili };
     p.level = Math.max(1, Math.round(v));
+    this.syncVitalsToLevel(p, p.level, prevMax);
     return p.level;
   },
 
@@ -103805,11 +104771,13 @@ __exports.default = {
     const cap = getCurrentRealmCap(curLevel);
     const targetRaw = playerLevel + rawJump;
     claimed.push(enemyId);
+    const prevMax = { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili };
     if (targetRaw >= cap) {
       const overflow = targetRaw - cap;
       p.level = cap;
       this.syncExpToLevel(p, cap);
       this.syncSkillsToPower(p, cap);
+      this.syncVitalsToLevel(p, p.level, prevMax);
       this._addBreakthroughBonus(p, overflow);
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `{HIY}【越級成功】【大境界瓶頸鎖頂】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），已達當前境界大圓滿（L${cap}），溢出頓悟轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！{NOR}`);
@@ -103819,6 +104787,7 @@ __exports.default = {
     if (targetRaw <= curLevel) {
       this.syncExpToLevel(p, curLevel);
       this.syncSkillsToPower(p, curLevel);
+      this.syncVitalsToLevel(p, p.level, prevMax);
       const capAfter = this.world?.d?.skills?.cap?.(p) ?? curLevel;
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `{HIY}【越級成功】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），目前進度已達 L${curLevel}（高於本次頓悟目標 L${targetRaw}，技能上限 ${capAfter} 級）！{NOR}`);
@@ -103830,6 +104799,7 @@ __exports.default = {
     const actualPower = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
     const finalLevel = Math.min(cap, Math.max(targetRaw, Number.isFinite(actualPower) && actualPower > 0 ? Math.round(actualPower) : targetRaw));
     p.level = finalLevel;
+    this.syncVitalsToLevel(p, p.level, prevMax);
     const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
     this.world?.d?.login?.sendVitals?.(p);
     this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
@@ -103849,11 +104819,13 @@ __exports.default = {
     const pct = Math.max(0, Math.min(0.5, Number(percent) || 0));
     const gain = Math.max(1, Math.round(span * pct));
     const raw = from + gain;
+    const prevMax = { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili };
     if (raw >= info.cap) {
       const overflow = raw - info.cap;
       p.level = info.cap;
       this.syncExpToLevel(p, info.cap);
       this.syncSkillsToPower(p, info.cap);
+      this.syncVitalsToLevel(p, p.level, prevMax);
       this._addBreakthroughBonus(p, overflow);
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `【大境界瓶頸鎖頂】你已達「${info.name}」大圓滿（L${info.cap}），溢出的越級頓悟已轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`);
@@ -103862,6 +104834,7 @@ __exports.default = {
     p.level = raw;
     this.syncExpToLevel(p, raw);
     this.syncSkillsToPower(p, raw);
+    this.syncVitalsToLevel(p, p.level, prevMax);
     this.world?.d?.login?.sendVitals?.(p);
     this._tell(p, `你於「${info.name}」更進一步（L${from} → L${raw}，+${gain} 級）。`);
     return { from, to: raw, gain, capped: false, overflow: 0, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
@@ -103909,11 +104882,13 @@ __exports.default = {
     const newLevel = Number.isFinite(Number(toLevel)) ? Math.round(Number(toLevel)) : before;
     const cap = getCurrentRealmCap(newLevel);
     const target = Math.min(cap, newLevel + BREAKTHROUGH_BUFFER);
+    const prevMax = { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili };
     p.level = target;
     if (target >= 230) {
       this.syncExpToLevel(p, target);
       this.syncSkillsToPower(p, target);
     }
+    this.syncVitalsToLevel(p, p.level, prevMax);
     this.world?.d?.login?.sendVitals?.(p);
     const buffer = target - newLevel;
     if (buffer > 0 || target > from) {
@@ -103929,7 +104904,15 @@ __exports.default = {
     const before = this.levelOf(p);
     const cap = getCurrentRealmCap(before);
     const target = Math.min(cap, before + BREAKTHROUGH_BUFFER);
+    const prevMax = { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili };
     p.level = target;
+    // 與 onRealmBreakthrough 一致：補齊經驗與武功上限，再同步氣血／精神／內力並推送狀態面板。
+    if (target >= 230) {
+      this.syncExpToLevel(p, target);
+      this.syncSkillsToPower(p, target);
+    }
+    this.syncVitalsToLevel(p, p.level, prevMax);
+    this.world?.d?.login?.sendVitals?.(p);
     const buffer = target - before;
     if (buffer > 0) this._tell(p, `破境成功，靈氣灌體！（L${before} → L${target}，+${buffer} 級緩衝）`);
     return { from: before, to: target, buffer, cap };
@@ -105152,23 +106135,42 @@ __require("web/local.js");
     });
   };
   let lastPerforms = '';
+  let lastTabsKey = '';
   let lastPerformData = [];
   let performCat = '';
   let skillPerfCat = '';
 
+  // 每秒冷卻倒數只更新既有按鈕的樣式與文字，不重建 #perform-chips 的 DOM，
+  // 才不會把橫向快捷列的捲動位置歸零。
   function renderCombatPerforms() {
     const performs = lastPerformData;
     const cats = perfCategories(performs);
     if (!cats.includes(performCat)) performCat = cats[0] || '';
-    const key = `${performCat}|${JSON.stringify(performs)}`;
-    if (key === lastPerforms) return;
-    lastPerforms = key;
-    $('#perform-tabs').innerHTML = cats.map((c) => {
-      const n = performs.filter((p) => perfCatOf(p) === c).length;
-      return `<button type="button" role="tab" aria-selected="${c === performCat}" data-pcat="${esc(c)}" class="${c === performCat ? 'on' : ''}">${esc(perfCatLabel(c))} <span class="cnt">${n}</span></button>`;
-    }).join('');
-    $('#perform-chips').innerHTML = performs.filter((p) => perfCatOf(p) === performCat).map((p) =>
-      `<button type="button" data-pf="${esc(p.key)}" class="${p.wait || !p.ok ? 'cd' : ''}">${esc(p.name)}${p.wait ? ` ${p.wait}s` : ''}</button>`).join('');
+    const shown = performs.filter((p) => perfCatOf(p) === performCat);
+    const tabsKey = `${performCat}|${cats.map((c) => `${c}:${performs.filter((p) => perfCatOf(p) === c).length}`).join(',')}`;
+    if (tabsKey !== lastTabsKey) {
+      lastTabsKey = tabsKey;
+      $('#perform-tabs').innerHTML = cats.map((c) => {
+        const n = performs.filter((p) => perfCatOf(p) === c).length;
+        return `<button type="button" role="tab" aria-selected="${c === performCat}" data-pcat="${esc(c)}" class="${c === performCat ? 'on' : ''}">${esc(perfCatLabel(c))} <span class="cnt">${n}</span></button>`;
+      }).join('');
+    }
+    const box = $('#perform-chips');
+    const key = `${performCat}|${shown.map((p) => p.key).join('|')}`;
+    if (key !== lastPerforms) {
+      lastPerforms = key;
+      box.innerHTML = shown.map((p) =>
+        `<button type="button" data-pf="${esc(p.key)}" class="${p.wait || !p.ok ? 'cd' : ''}">${esc(p.name)}</button>`).join('');
+    }
+    const btns = box.children;
+    for (let i = 0; i < shown.length && i < btns.length; i++) {
+      const p = shown[i];
+      const b = btns[i];
+      const cls = p.wait || !p.ok ? 'cd' : '';
+      if (b.className !== cls) b.className = cls;
+      const text = `${p.name}${p.wait ? ` ${p.wait}s` : ''}`;
+      if (b.textContent !== text) b.textContent = text;
+    }
   }
 
   function onFoe(d) {
@@ -105189,8 +106191,11 @@ __require("web/local.js");
     const fighting = !!d.fighting;
     $('#combat-chips').hidden = !fighting;
     $('#chips').hidden = fighting;
+    updateChipsFade($('#chips'));
+    updateChipsFade($('#combat-chips'));
     if (!fighting) {
       lastPerforms = '';
+      lastTabsKey = '';
       lastPerformData = [];
       return;
     }
@@ -105208,6 +106213,21 @@ __require("web/local.js");
     const b = e.target.closest('button[data-pf]');
     if (b) send(`perform ${b.dataset.pf}`);
   });
+
+  // 橫向快捷列隱藏了原生捲軸：用左右漸層遮罩提示還能往兩側滑動（fade-l／fade-r）。
+  function updateChipsFade(el) {
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    el.classList.toggle('fade-l', max > 2 && el.scrollLeft > 2);
+    el.classList.toggle('fade-r', max > 2 && el.scrollLeft < max - 2);
+  }
+  for (const el of [$('#chips'), $('#combat-chips')]) {
+    if (!el) continue;
+    el.addEventListener('scroll', () => updateChipsFade(el), { passive: true });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => updateChipsFade(el)).observe(el);
+    else window.addEventListener('resize', () => updateChipsFade(el));
+    updateChipsFade(el);
+  }
 
   function onRoom(d) {
     $('#room-name').textContent = d.name || '—';

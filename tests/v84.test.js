@@ -377,7 +377,7 @@ test('新人物可用 ask 指令對話（胡一刀／程靈素／陳家洛／李
   const S = w.d.story;
   const wanshou = S.lines.get('w-xiake-wanshou');
   assert.ok(wanshou && wanshou.giver === 'w-xiake/huang-shang', '既有 w-xiake-wanshou giver 保留');
-  assert.ok(!S.lines.values().some((l) => l.giver === wanshou.giver && l.id !== wanshou.id), '黃裳未新增衝突 giver');
+  assert.ok(![...S.lines.values()].some((l) => l.giver === wanshou.giver && l.id !== wanshou.id), '黃裳未新增衝突 giver');
 });
 
 function gotoRoom(w, p, roomId) {

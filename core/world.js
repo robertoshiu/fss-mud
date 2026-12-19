@@ -132,6 +132,12 @@ export class World {
         for (const ref of p.shop?.sells || []) if (!this.protos.has(this.resolveId(p.zone, ref))) problems.push(`${p.id} 販售 ${ref} 不存在`);
       }
       if (p.kind === 'item' && p.weapon && !skills[p.weapon.skill]) problems.push(`${p.id} 武器技能 ${p.weapon.skill} 不存在`);
+      // 防具統一用 armor.ac（護甲值）與 armor.slot；不允許只寫 armor.defense 之類的別名，避免讀到 undefined 得到 0。
+      if (p.armor) {
+        if (!Number.isFinite(p.armor.ac)) problems.push(`${p.id} 的 armor.ac 不是有限數字（防具護甲統一用 armor.ac）`);
+        if (typeof p.armor.slot !== 'string' || !p.armor.slot) problems.push(`${p.id} 的 armor.slot 缺少或不是字串`);
+        if (p.armor.defense !== undefined) problems.push(`${p.id} 使用廢棄欄位 armor.defense，請改用 armor.ac`);
+      }
     }
     // v94：所有具等級的 proto（NPC／模擬玩家）必須是有限數字且不得超過凡修上限 1110。
     for (const p of this.protos.values()) {

@@ -7,7 +7,7 @@ import { bar, pad, fmtNum } from '../text.js';
 import { WIZ_NAMES } from '../daemons/rank.js';
 import { EXTRA_FAMILY_DESC } from '../content/extra-sects.js';
 
-const GIFTS = [['str', '膂力'], ['int', '悟性'], ['con', '根骨'], ['dex', '身法']];
+const GIFTS = [['str', '膂力'], ['int', '悟性'], ['con', '根骨'], ['dex', '身法'], ['luck', '福緣']];
 
 export default [
   {

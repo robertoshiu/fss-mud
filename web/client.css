@@ -95,6 +95,10 @@ button:disabled { opacity: 0.28; cursor: default; }
 .chips::-webkit-scrollbar { display: none; }
 .chips button { flex: none; white-space: nowrap; border-radius: 999px; padding: 7px 14px; }
 .chips .panel-btn { display: none; color: var(--gold); border-color: var(--gold2); }
+/* 原生捲軸被隱藏：還有內容可滑的那一側用漸層遮罩提示（class 由 client.js 依 scrollLeft 切換） */
+.chips.fade-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 26px); mask-image: linear-gradient(to right, transparent, #000 26px); }
+.chips.fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
+.chips.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 26px, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, transparent, #000 26px, #000 calc(100% - 26px), transparent); }
 
 /* 手機頂部的迷你狀態條 */
 .mini { display: none; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--bg2); }
@@ -355,9 +359,12 @@ button.wide { width: 100%; padding: 9px 10px; }
 /* 手機：單欄，側欄改成從下方拉起的面板 */
 @media (max-width: 639px) {
   :root { --fs: 14px; }
-  .bar { padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); }
-  .brand { gap: 8px; }
-  .brand h1 { font-size: 17px; letter-spacing: 0.15em; }
+  .bar { padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); flex-wrap: wrap; gap: 6px; }
+  .brand { gap: 6px; }
+  .brand h1 { font-size: 16px; letter-spacing: 0.06em; }
+  /* 單機版的「匯出」「匯入」與字級鈕在 360px 寬的手機也要排得下，不擠壓右側狀態 */
+  .tools { gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .tools button { padding: 4px 6px; font-size: 12px; }
   .status #conn-text { display: none; }
   .layout { grid-template-columns: minmax(0, 1fr); }
   .console { border-right: 0; }

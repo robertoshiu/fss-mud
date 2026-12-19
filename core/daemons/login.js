@@ -74,6 +74,8 @@ export default {
     if (w.d.leveling?.isActive?.(p) && p.level > w.d.skills.power(p)) {
       w.d.leveling.syncSkillsToPower(p, p.level);
     }
+    // 登入補齊：主等級已啟用的舊存檔，同步把氣血／精神／內力上限與當前值補到應有水準。
+    if (w.d.leveling?.isActive?.(p)) w.d.leveling.syncVitalsToLevel(p, p.level);
     this.sendVitals(p);
     this.sendRoom(p);
     this.world.d.ui?.push(p, null, true);
@@ -137,7 +139,7 @@ export default {
       };
     } catch (e) {
       w.log('存檔失敗', p.id, e?.stack || e);
-      p.tell('{HIR}存檔失敗，請通知巫師。{NOR}\n');
+      p.tell(`{HIR}存檔失敗，請通知巫師。${e?.message ? `（${e.message}）` : ''}{NOR}\n`);
     }
   },
 

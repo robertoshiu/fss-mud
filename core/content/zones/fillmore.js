@@ -191,26 +191,56 @@ const zoneData = {
     'engineer': {
       name: '技師 莫里', ids: ['mori', 'engineer', '莫里', '技師'], gender: 'male', level: 120,
       desc: '莫里整天埋在零件與油污裡，左手小指少了半截，據說是年輕時測試引擎留下的紀念。他對 MH 的熟悉程度遠超過對人的耐心。',
-      flags: ['nokill'], skills: { unarmed: 120, force: 120, dodge: 90, parry: 100 }, enable: { unarmed: 'unarmed' },
+      flags: ['shopkeeper', 'nokill'], skills: { unarmed: 120, force: 120, dodge: 90, parry: 100 }, enable: { unarmed: 'unarmed' },
+      shop: {
+        sells: ['common/spad', 'common/knight-armor', 'common/steel-spear', 'common/steel-saber', 'common/helmet', 'common/boots', 'common/gloves', 'star-port-chip'],
+      },
       chat: { chance: 0.04, lines: ['別碰那張圖紙！那是原型！', '引擎不是越吵越好，聽聲音就知道它舒不舒服。'] },
+      ask: {
+        '光劍|spad|兵器': '騎士光劍、騎士鎧、鋼槍鋼刀這裡都有現貨；星港晶片我也收，一枚兩千二。',
+        '星港晶片|晶片': '星港的晶片裡存著航班與合約，商販莉娜也賣，不過我這兒的貨都是從技師工坊流出來的。',
+        'MH|機甲|引擎': 'MH 的骨架與引擎我閉著眼都能拆；想改裝機體，去王都機庫找對的人。',
+      },
     },
     'merchant': {
       name: '商販 莉娜', ids: ['lina', 'merchant', '莉娜', '商販'], gender: 'female', level: 100,
       desc: '莉娜的攤位是紅岩市集最熱鬧的一個，她總能從不知哪條航線弄來稀奇的貨物，也能把一塊普通礦石說成稀世珍寶。',
-      flags: ['nokill'], skills: { unarmed: 100, force: 100, dodge: 90, parry: 80 }, enable: { unarmed: 'unarmed' },
+      flags: ['shopkeeper', 'nokill'], skills: { unarmed: 100, force: 100, dodge: 90, parry: 80 }, enable: { unarmed: 'unarmed' },
+      shop: {
+        sells: ['red-rock-jerky', 'star-port-chip', 'common/salve', 'common/jing-pill', 'common/neili-pill', 'common/zhuji-pill', 'common/jindan-pill', 'common/dry-ration', 'common/waterskin'],
+      },
       chat: { chance: 0.05, lines: ['紅岩礦石、高原藥草、星港晶片，要什麼有什麼！', '這位客官眼光真好，這塊礦石可是從高地最深處挖出來的。'] },
+      ask: {
+        '丹藥|補給|買賣': '金創藥、養精丹、回氣丹、築基丹、凝金丹都有；紅岩肉乾與水袋也備著，出城前記得帶足。',
+        '星港晶片|晶片|貨物': '星港晶片一枚兩千二，存著航班和商會合約；技師莫里也賣，但我的貨比他的新。',
+        '紅岩高地|市集': '紅岩市集就在廣場南邊，往西是技師工坊，往東是斷劍酒館；高地深處的礦坑早就封了，別亂鑽。',
+      },
     },
     'tavern-keeper': {
       name: '酒館老闆 老約', ids: ['old joe', 'tavern keeper', '老約', '酒館老闆'], gender: 'male', level: 90,
       desc: '老約的祖父曾是一名騎士，留下那柄掛在門口的斷劍。他繼承了酒館，也繼承了那柄劍的故事，只是他更擅長倒酒而不是揮劍。',
-      flags: ['nokill'], skills: { unarmed: 90, force: 90, dodge: 80, parry: 80 }, enable: { unarmed: 'unarmed' },
+      flags: ['shopkeeper', 'nokill'], skills: { unarmed: 90, force: 90, dodge: 80, parry: 80 }, enable: { unarmed: 'unarmed' },
+      shop: {
+        sells: ['red-rock-ale', 'red-rock-jerky', 'common/bread', 'common/dumpling', 'common/dry-ration', 'common/waterskin'],
+      },
       chat: { chance: 0.05, lines: ['來一杯紅岩麥酒？喝完就不怕高地的風了。', '那柄斷劍啊，劍可斷，誓不可折。'] },
+      ask: {
+        '酒|吃的|補給': '紅岩麥酒一壺三十，紅岩肉乾一包十八；麵包、包子、乾糧和水袋也都有。',
+        '斷劍|騎士|老約': '那柄斷劍是我祖父留下的。他老人家說，劍可斷，誓不可折。',
+        '皇都|競技場|旅店': '往北是騎士館，往東是紅岩旅店；競技場在騎士館東邊，貴族區從觀星台往北。',
+      },
     },
     'innkeeper': {
       name: '旅店掌櫃 瑪莎', ids: ['martha', 'innkeeper', '瑪莎', '旅店掌櫃'], gender: 'female', level: 80,
       desc: '瑪莎把旅店打理得井井有條，房價公道，熱茶永遠是滾的。她常說旅人最需要的不是什麼山珍海味，而是一張能安心睡到天亮的床。',
-      flags: ['nokill'], skills: { unarmed: 80, force: 80, dodge: 70, parry: 70 }, enable: { unarmed: 'unarmed' },
+      flags: ['shopkeeper', 'nokill'], skills: { unarmed: 80, force: 80, dodge: 70, parry: 70 }, enable: { unarmed: 'unarmed' },
+      shop: { sells: ['red-rock-ale', 'red-rock-jerky', 'common/bread', 'common/waterskin'] },
       chat: { chance: 0.05, lines: ['樓上房間都收拾好了，熱茶在床頭。', '競技場往北走，紅岩高地從東邊的門出去。'] },
+      ask: {
+        '住店|休息|房錢': '樓上房間都收拾好了，輸入 rest 就能歇一晚；熱茶在床頭，紅岩麥酒和肉乾也備著。',
+        '競技場|紅岩高地': '競技場往北走，紅岩高地從東邊的門出去；高地風大，記得多帶壺酒。',
+        '費摩爾|皇都': '費摩爾皇都以皇都廣場為樞紐，星港在西邊，王宮在北邊，市集在南邊。',
+      },
     },
     'red-rock-sentinel': {
       name: '紅岩哨兵 卡爾', ids: ['karl', 'sentinel', '卡爾', '紅岩哨兵'], gender: 'male', level: 160,

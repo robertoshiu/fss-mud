@@ -25,8 +25,8 @@
   <div class="tools">
     <button type="button" id="font-down" aria-label="縮小字體">A−</button>
     <button type="button" id="font-up" aria-label="放大字體">A＋</button>
-    <button type="button" id="save-export" hidden title="下載單機存檔 JSON（含全部角色與世界狀態）">匯出存檔</button>
-    <button type="button" id="save-import" hidden title="從 JSON 檔還原單機存檔（會先驗證，再覆蓋目前存檔）">匯入存檔</button>
+    <button type="button" id="save-export" aria-label="匯出存檔" hidden title="下載單機存檔 JSON（含全部角色與世界狀態）">匯出</button>
+    <button type="button" id="save-import" aria-label="匯入存檔" hidden title="從 JSON 檔還原單機存檔（會先驗證，再覆蓋目前存檔）">匯入</button>
     <input type="file" id="save-file" accept=".json,application/json" hidden aria-hidden="true" tabindex="-1">
     <div class="status"><span id="conn" class="dot"></span><span id="conn-text">連線中…</span></div>
   </div>
@@ -51,7 +51,7 @@
         <button type="button" data-cmd="flee" class="warn">逃跑</button>
         <button type="button" data-cmd="defend">防禦</button>
         <button type="button" data-cmd="exert recover">運功療傷</button>
-        <button type="button" data-cmd="eat salve">金創藥</button>
+        <button type="button" data-cmd="eat best">療傷藥</button>
         <button type="button" data-cmd="hp">氣血</button>
         <span id="perform-tabs" class="perform-tabs" role="tablist" aria-label="招式類別"></span>
       </div>

@@ -21,6 +21,13 @@ function hasLocalStorage() {
   }
 }
 
+function storageQuotaError(e) {
+  const quota = e?.name === 'QuotaExceededError' || e?.code === 22 || e?.code === 1014;
+  return new Error(quota
+    ? '瀏覽器儲存空間不足（localStorage 已滿），這次進度沒有寫入；請先按「匯出」備份，並刪除不需要的舊存檔。'
+    : `無法寫入 localStorage：${e?.message || e}`);
+}
+
 export class BrowserStorage extends MemoryStorage {
   constructor() {
     super({ passwordless: true });
@@ -35,8 +42,12 @@ export class BrowserStorage extends MemoryStorage {
 
   async savePlayer(id, data) {
     if (!this.persistent) return super.savePlayer(id, data);
-    localStorage.setItem(`${PREFIX}p:${id}`, JSON.stringify(data));
-    localStorage.setItem(`${PREFIX}last`, id);
+    try {
+      localStorage.setItem(`${PREFIX}p:${id}`, JSON.stringify(data));
+      localStorage.setItem(`${PREFIX}last`, id);
+    } catch (e) {
+      throw storageQuotaError(e);
+    }
   }
 
   async loadState() {
@@ -47,7 +58,11 @@ export class BrowserStorage extends MemoryStorage {
 
   async saveState(obj) {
     if (!this.persistent) return super.saveState(obj);
-    localStorage.setItem(`${PREFIX}state`, JSON.stringify(obj));
+    try {
+      localStorage.setItem(`${PREFIX}state`, JSON.stringify(obj));
+    } catch (e) {
+      throw storageQuotaError(e);
+    }
   }
 
   lastId() {
@@ -117,7 +132,18 @@ export function importSave(json, { reload = true } = {}) {
     const first = Object.keys(next).filter(isPlayerSaveKey).sort()[0];
     if (first) next[`${PREFIX}last`] = first.slice(`${PREFIX}p:`.length);
   }
-  writeManagedEntries(next);
+  // 記憶體中的世界仍是匯入前的舊進度：先停掉自動存檔與世界迴圈，避免重新載入瞬間
+  // beforeunload／visibilitychange 又把舊存檔寫回，反而蓋掉剛匯入的存檔。
+  const wasRunning = !!world;
+  suppressAutoSave = true;
+  world?.stop?.();
+  try {
+    writeManagedEntries(next);
+  } catch (e) {
+    suppressAutoSave = false;
+    if (wasRunning) world?.start?.();
+    throw e;
+  }
   const result = {
     ok: true,
     exportedAt: pkg.exportedAt,
@@ -156,6 +182,8 @@ export async function downloadSaveFile() {
 
 let world = null;
 let ready = null;
+// 匯入存檔後、重新載入前為 true：阻止 beforeunload／visibilitychange 把舊世界寫回 localStorage。
+let suppressAutoSave = false;
 
 function boot() {
   if (world) return ready;
@@ -163,7 +191,10 @@ function boot() {
   world = createWorld({ storage, config: { cometEveryMin: 60, cometLastMin: 10 }, logger: (...a) => console.warn('[world]', ...a) });
   ready = restoreState(world).then(() => {
     world.start();
-    const save = () => world.saveAll().catch(() => {});
+    const save = () => {
+      if (suppressAutoSave) return;
+      return world.saveAll().catch(() => {});
+    };
     window.addEventListener('beforeunload', save);
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && save());
   });

@@ -233,11 +233,35 @@ export default {
     return [...raised];
   },
 
+  // 跳級／升主等級後同步氣血、精神、內力：丹田基礎上限保底 level*10（對齊 NPC，仍留空間給打坐衝 forceCap），
+  // 並把等級提升新增的上限差額補進當前值（prevMax 為升級前的上限；省略時直接補到新上限）。
+  syncVitalsToLevel(p, level, prevMax = null) {
+    if (!p?.isPlayer) return;
+    const L = Math.max(1, Math.round(Number(level) || 1));
+    const neiliFloor = L * 10;
+    if ((p.maxNeiliBase || 0) < neiliFloor) p.maxNeiliBase = neiliFloor;
+    const afterHp = Number(p.maxHp);
+    const afterJing = Number(p.maxJing);
+    const afterNeili = Number(p.maxNeili);
+    if (![afterHp, afterJing, afterNeili].every(Number.isFinite)) return;
+    if (prevMax && [prevMax.hp, prevMax.jing, prevMax.neili].every(Number.isFinite)) {
+      if (afterHp > prevMax.hp) p.hp = Math.min(afterHp, (Number(p.hp) || 0) + (afterHp - prevMax.hp));
+      if (afterJing > prevMax.jing) p.jing = Math.min(afterJing, (Number(p.jing) || 0) + (afterJing - prevMax.jing));
+      if (afterNeili > prevMax.neili) p.neili = Math.min(afterNeili, (Number(p.neili) || 0) + (afterNeili - prevMax.neili));
+    } else {
+      p.hp = Math.min(afterHp, Math.max(Number(p.hp) || 0, afterHp));
+      p.jing = Math.min(afterJing, Math.max(Number(p.jing) || 0, afterJing));
+      p.neili = Math.min(afterNeili, Math.max(Number(p.neili) || 0, afterNeili));
+    }
+  },
+
   setLevel(p, n) {
     const v = Number(n);
     if (!p || !Number.isFinite(v)) return null;
     this.ensure(p);
+    const prevMax = { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili };
     p.level = Math.max(1, Math.round(v));
+    this.syncVitalsToLevel(p, p.level, prevMax);
     return p.level;
   },
 
@@ -336,11 +360,13 @@ export default {
     const cap = getCurrentRealmCap(curLevel);
     const targetRaw = playerLevel + rawJump;
     claimed.push(enemyId);
+    const prevMax = { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili };
     if (targetRaw >= cap) {
       const overflow = targetRaw - cap;
       p.level = cap;
       this.syncExpToLevel(p, cap);
       this.syncSkillsToPower(p, cap);
+      this.syncVitalsToLevel(p, p.level, prevMax);
       this._addBreakthroughBonus(p, overflow);
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `{HIY}【越級成功】【大境界瓶頸鎖頂】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），已達當前境界大圓滿（L${cap}），溢出頓悟轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！{NOR}`);
@@ -350,6 +376,7 @@ export default {
     if (targetRaw <= curLevel) {
       this.syncExpToLevel(p, curLevel);
       this.syncSkillsToPower(p, curLevel);
+      this.syncVitalsToLevel(p, p.level, prevMax);
       const capAfter = this.world?.d?.skills?.cap?.(p) ?? curLevel;
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `{HIY}【越級成功】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），目前進度已達 L${curLevel}（高於本次頓悟目標 L${targetRaw}，技能上限 ${capAfter} 級）！{NOR}`);
@@ -361,6 +388,7 @@ export default {
     const actualPower = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
     const finalLevel = Math.min(cap, Math.max(targetRaw, Number.isFinite(actualPower) && actualPower > 0 ? Math.round(actualPower) : targetRaw));
     p.level = finalLevel;
+    this.syncVitalsToLevel(p, p.level, prevMax);
     const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
     this.world?.d?.login?.sendVitals?.(p);
     this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
@@ -380,11 +408,13 @@ export default {
     const pct = Math.max(0, Math.min(0.5, Number(percent) || 0));
     const gain = Math.max(1, Math.round(span * pct));
     const raw = from + gain;
+    const prevMax = { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili };
     if (raw >= info.cap) {
       const overflow = raw - info.cap;
       p.level = info.cap;
       this.syncExpToLevel(p, info.cap);
       this.syncSkillsToPower(p, info.cap);
+      this.syncVitalsToLevel(p, p.level, prevMax);
       this._addBreakthroughBonus(p, overflow);
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `【大境界瓶頸鎖頂】你已達「${info.name}」大圓滿（L${info.cap}），溢出的越級頓悟已轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`);
@@ -393,6 +423,7 @@ export default {
     p.level = raw;
     this.syncExpToLevel(p, raw);
     this.syncSkillsToPower(p, raw);
+    this.syncVitalsToLevel(p, p.level, prevMax);
     this.world?.d?.login?.sendVitals?.(p);
     this._tell(p, `你於「${info.name}」更進一步（L${from} → L${raw}，+${gain} 級）。`);
     return { from, to: raw, gain, capped: false, overflow: 0, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
@@ -440,11 +471,13 @@ export default {
     const newLevel = Number.isFinite(Number(toLevel)) ? Math.round(Number(toLevel)) : before;
     const cap = getCurrentRealmCap(newLevel);
     const target = Math.min(cap, newLevel + BREAKTHROUGH_BUFFER);
+    const prevMax = { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili };
     p.level = target;
     if (target >= 230) {
       this.syncExpToLevel(p, target);
       this.syncSkillsToPower(p, target);
     }
+    this.syncVitalsToLevel(p, p.level, prevMax);
     this.world?.d?.login?.sendVitals?.(p);
     const buffer = target - newLevel;
     if (buffer > 0 || target > from) {
@@ -460,7 +493,15 @@ export default {
     const before = this.levelOf(p);
     const cap = getCurrentRealmCap(before);
     const target = Math.min(cap, before + BREAKTHROUGH_BUFFER);
+    const prevMax = { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili };
     p.level = target;
+    // 與 onRealmBreakthrough 一致：補齊經驗與武功上限，再同步氣血／精神／內力並推送狀態面板。
+    if (target >= 230) {
+      this.syncExpToLevel(p, target);
+      this.syncSkillsToPower(p, target);
+    }
+    this.syncVitalsToLevel(p, p.level, prevMax);
+    this.world?.d?.login?.sendVitals?.(p);
     const buffer = target - before;
     if (buffer > 0) this._tell(p, `破境成功，靈氣灌體！（L${before} → L${target}，+${buffer} 級緩衝）`);
     return { from: before, to: target, buffer, cap };

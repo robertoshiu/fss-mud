@@ -3,6 +3,7 @@
 // 全部互逆、可達、無單向卡路；entry = qixuan-back（portal/safe，aura mortal_thin）。
 import { installFanrenArts, FANREN_ARTS, FANREN_BOOKS } from './fanren-arts.js';
 import { applyFanrenStories } from './fanren-stories.js';
+import { FANREN_CORE_ITEMS } from './fanren-items.js';
 import { MASTER_GEAR } from './sect-items.js';
 import { FANREN_MASTER_GEAR, FANREN_SECT_FAMILIES, FANREN_SECT_MASTERS } from './fanren-sects.js';
 import { FAMILY_DESC, SECT_LORE } from './sect-lore.js';
@@ -268,6 +269,28 @@ const NPC_SPECS = [
   // 場景執事（讓每間房都有生人氣息）
   ['baicao-tongzi', '百藥園藥童', 220, '黃楓谷藥童', 'unarmed', 'fr-huangfeng', 'baimai-lianbao', 'male', ['spar'], '百藥園裡打雜的藥童，圓臉、手上沾著泥，說起靈草種類卻如數家珍；平日最怕藥圃裡的靈蟲偷吃靈草。', ['靈草|藥圃|靈田', '百藥園|黃楓谷|藥童', '催熟|聚靈陣|玉瓶']],
   ['tianxing-zhishi', '天星城傳送執事', 400, '天星城傳送廳執事', 'spells', 'fr-tianxing', 'yuanci-shenguang', 'male', ['spar'], '天星城傳送廳的執事，青衣小帽、手持玉牌，終日守在傳送陣旁核對過往修士；看似不起眼，修為卻有築基後期。', ['傳送陣|外星海|傳送廳', '天星城|聖山|天星宮', '靈石|玉牌|通關']],
+
+  // ---- L500–699 過渡帶（元嬰前後）：天南、亂星海到虛天殿一帶的長老、散修與妖獸，補足跨入元嬰期前後的可打目標 ----
+  ['chimei-sanren', '赤眉散人', 502, '太南小會散修', 'spells', 'fr-moyan', 'moyan-zhenhuo', 'male', ['spar'], '太南小會坊市裡有名的散修，一雙赤眉下眼神銳利；一手魔焰真火已修出幾分火候，最愛在坊市攤位間與人論道比試。', ['魔焰真火|魔焰|真火', '散修|太南小會|坊市', '元嬰|結丹|瓶頸']],
+  ['bai-zhi', '白芷', 514, '百藥園藥修', 'sword', 'fr-huangfeng', 'qingyuan-jianjue', 'female', ['spar'], '百藥園裡專司靈草培育的女修，衣袖上總沾著藥露；青元劍訣雖非主修，護園驅獸卻足夠凌厲。', ['靈草|靈田|藥圃', '百藥園|黃楓谷|藥修', '青元劍訣|青元|劍訣']],
+  ['qin-song', '秦松', 526, '黃楓谷傳功長老', 'sword', 'fr-huangfeng', 'qingyuan-jianjue', 'male', ['spar'], '黃楓谷傳功長老，面容清瘦、背脊挺直，教導後輩時極有耐心；青元劍訣在他手中已臻純熟。', ['青元劍訣|傳功|劍道', '黃楓谷|後輩|門規', '結丹|元嬰|突破']],
+  ['liu-mei', '柳眉', 538, '掩月宗元嬰長老', 'sword', 'fr-yanyue', 'sunv-lunhui', 'female', ['spar'], '掩月宗的元嬰長老，一身素白衣裙在月光下泛著清輝；素女輪迴功已至大成，性情清冷，最重宗門規矩。', ['素女輪迴功|輪迴|素女', '掩月宗|月華|南宮婉', '元嬰|心境|修行']],
+  ['gusong-daoren', '古松道人', 548, '岳麓殿客卿', 'unarmed', 'fr-taiyi', 'taiyi-chunyang', 'male', ['spar'], '在岳麓殿作客的老道人，須髮皆白、面色卻紅潤如嬰；太一純陽訣至陽至剛，最佩服太一門的行事光明。', ['太一純陽訣|純陽|太一', '岳麓殿|客卿|黃楓谷', '正魔盟|天南|盟約']],
+  ['shi-jian', '石堅', 552, '落雲宗煉器長老', 'sword', 'fr-luoyun', 'baimai-lianbao', 'male', ['spar'], '落雲宗專司煉器的長老，雙手粗糙、指節有力；百脈煉寶訣溫養本命法寶數十年，對各種靈礦如數家珍。', ['百脈煉寶訣|煉器|本命法寶', '落雲宗|靈礦|法器', '結丹|元嬰|修為']],
+  ['bingjing-yaomang', '冰晶妖蟒', 566, '血色禁地妖蟒', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal'], '血色禁地深處盤踞的冰晶妖蟒，通體半透明、鱗甲泛著寒光；吐息成霜，最喜蟄伏在血池旁的陰冷石縫中。', ['冰晶妖蟒|妖蟒|妖獸', '血色禁地|血池|禁地', '妖丹|寒毒|材料']],
+  ['tieyu-yaoying', '鐵羽妖鷹', 576, '血色禁地妖禽', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal'], '血色禁地中心石殿頂盤旋的鐵羽妖鷹，雙翼展開如兩柄鋼刀，羽片鏗鏘有聲；俯衝時快得只留下一道黑影。', ['鐵羽妖鷹|妖禽|妖獸', '血色禁地|石殿|盤旋', '妖丹|妖羽|材料']],
+  ['heishui-yaoshe', '黑水妖蛇', 586, '墜魔谷妖蛇', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal'], '墜魔谷靈燭果林深處的黑水妖蛇，身軀烏黑發亮、游走無聲；常藏在泥濘腐葉下，一有動靜便暴起噬咬。', ['黑水妖蛇|妖蛇|妖獸', '墜魔谷|靈燭果|果林', '妖丹|毒液|材料']],
+  ['chiyan-yaoshi', '赤焰妖獅', 596, '墜魔谷妖獸', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal'], '墜魔谷上古傳送陣旁徘徊的赤焰妖獅，鬃毛如燃燒的火焰，腳下石台被灼得發燙；吼聲震得陣紋微微顫動。', ['赤焰妖獅|妖獅|妖獸', '墜魔谷|傳送陣|上古', '妖丹|火焰|材料']],
+  ['hai-dongqing', '海東青', 604, '魁星島散修', 'spells', 'fr-tianxing', 'yuanci-shenguang', 'male', ['spar'], '常年在魁星島一帶漂泊的散修，皮膚黝黑、嗓門洪亮；元磁神光雖只練成三分，卻足以在亂星海自保。', ['元磁神光|元磁|神光', '魁星島|亂星海|散修', '拍賣台|妖丹|海市']],
+  ['liu-ruyan', '柳如煙', 624, '妙音門執事', 'spells', 'fr-miaoyin', 'yinlv-shenshi', 'female', ['spar'], '妙音門執事，懷抱一具焦尾古琴，指下弦音可亂人心神；她待人和氣，撫琴時卻有種不容打擾的沉靜。', ['音律神識|音律|神識', '妙音門|古琴|弦音', '亂星海|天星城|妙音']],
+  ['yun-he', '雲鶴', 634, '聖山執事', 'spells', 'fr-tianxing', 'yuanci-shenguang', 'male', ['spar'], '聖山腳下執事的道人，肩頭停著一隻通靈白鶴；元磁神光已修至能夠凝氣成形，負責篩查求見天星宮的修士。', ['元磁神光|神光|凝氣', '聖山|天星宮|執事', '求見|雙聖|規矩']],
+  ['shi-gandang', '石敢當', 644, '元磁山衛士', 'unarmed', 'fr-tianxing', 'yuanci-shenguang', 'male', ['spar'], '元磁山秘殿的守衛，身材魁梧、沉默寡言；在元磁巨石旁修行多年，拳掌間也帶著一股沉重磁力。', ['元磁山|秘殿|衛士', '元磁神光|磁力|拳掌', '逆星盟|外星海|天星宮']],
+  ['xue-sha', '血煞', 654, '逆星盟執事', 'spells', 'fr-nixing', 'liuji-zhenmo', 'male', ['boss', 'spar'], '逆星盟安插在亂星海的執事，面色蒼白、眼帶血絲；六極真魔功陰狠詭譎，談笑間便能取人性命。', ['六極真魔功|六極|真魔', '逆星盟|暗樁|亂星海', '六道極聖|魔道|盟主']],
+  ['leilin-haishou', '雷鱗妖獸', 664, '外星海妖獸', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal'], '外星海深淵中游弋的雷鱗妖獸，鱗片間躍動著細碎電弧；牠一出水，海面便泛起一片紫藍雷光。', ['雷鱗妖獸|海獸|妖獸', '外星海|深淵|海域', '妖丹|雷電|材料']],
+  ['fengyi-yaopeng', '風翼妖鵬', 674, '風希洞府妖禽', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal'], '風希洞府外盤旋的風翼妖鵬，雙翼張開幾乎遮住洞口；翎羽天生御風，速度奇快，是煉製風雷翅的好材料。', ['風翼妖鵬|妖鵬|妖禽', '風希洞府|風障|洞府', '妖丹|翎羽|風雷翅']],
+  ['guiwu-yaozhu', '鬼霧妖蛛', 686, '虛天殿妖蛛', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal'], '虛天殿鬼霧通道中的鬼霧妖蛛，通體灰白、八足細長，蛛絲在霧中幾乎看不見；獵物一旦沾上便再難脫身。', ['鬼霧妖蛛|妖蛛|妖獸', '虛天迷霧|鬼霧|通道', '妖丹|蛛絲|材料']],
+  ['mo-yang', '墨陽', 694, '虛天殿散修', 'sword', 'fr-guiling', 'xueling-dafa', 'male', ['spar'], '在虛天殿外圍遊走的散修，一襲黑袍、腰懸短劍；血靈大法雖屬魔道，他卻只取其中養氣之法，行事亦正亦邪。', ['血靈大法|血靈|魔道', '虛天殿|散修|鬼霧', '虛天鼎|寶光閣|爭奪']],
+  ['xutian-shoudian', '虛天守殿妖獸', 696, '虛天殿妖獸', 'unarmed', 'fr-yuling', 'yuling-qushou', 'none', ['animal', 'boss'], '虛天殿寶光閣外守護的妖獸，皮毛如鐵、雙目泛著幽藍靈光；牠似乎認得殿中寶物的氣息，對靠近石架的修士格外戒備。', ['虛天守殿妖獸|守殿|妖獸', '虛天殿|寶光閣|石架', '虛天鼎|妖丹|材料']],
 ];
 
 const EXTRA_SPAWNS = {
@@ -284,6 +307,27 @@ const EXTRA_SPAWNS = {
   'wan-tianming': ['xutian-mist', 'xutian-treasure'],
   'man-huzi': ['xutian-mist', 'xutian-treasure'],
   'xuan-gu': ['xutian-mist', 'xutian-treasure'],
+  // L500–699 過渡帶新 NPC 的棲息房
+  'chimei-sanren': ['tainan-market'],
+  'bai-zhi': ['baicao-garden'],
+  'qin-song': ['huangfeng-hall'],
+  'liu-mei': ['yanyue-gate'],
+  'gusong-daoren': ['yuelu-hall'],
+  'shi-jian': ['luoyun-gate'],
+  'bingjing-yaomang': ['blood-woods'],
+  'tieyu-yaoying': ['blood-palace'],
+  'heishui-yaoshe': ['zhuimo-woods'],
+  'chiyan-yaoshi': ['zhuimo-array'],
+  'hai-dongqing': ['kuixing-isle'],
+  'liu-ruyan': ['miaoyin-post'],
+  'yun-he': ['shengshan-foot'],
+  'shi-gandang': ['yuancishan-hall'],
+  'xue-sha': ['nixing-camp'],
+  'leilin-haishou': ['outer-sea'],
+  'fengyi-yaopeng': ['fengxi-cave'],
+  'guiwu-yaozhu': ['xutian-mist'],
+  'mo-yang': ['xutian-treasure'],
+  'xutian-shoudian': ['xutian-treasure'],
 };
 
 const ITEM_SPECS = {
@@ -336,6 +380,11 @@ function buildItems() {
       value: 200 + (id.includes('1000') ? 120000 : id.includes('100') ? 18000 : 3000), weight: 1, desc,
       ...(pill ? { pill } : {}),
     };
+  }
+  // 跨模組共用的核心物品（法寶、真靈材料、基礎資源、丹藥、鎮派秘笈）以 fanren-items.js 為單一定義。
+  for (const [id, def] of Object.entries(FANREN_CORE_ITEMS)) {
+    const prev = items[id];
+    items[id] = { ...(prev || {}), ...def, ids: [...new Set([...(def.ids || []), id, ...(prev?.ids || [])])] };
   }
   // 19 派模擬玩家的 bonusDrops 信物（fr-<family>-token）。
   for (const [fid, f] of Object.entries(FANREN_SECT_FAMILIES)) {
@@ -481,25 +530,149 @@ for (const [id, name, x, y, baseDesc] of ROOM_SPECS) {
 
 zoneData.npcs = buildNpcs(zoneData.items);
 
-// 每個 5 級區間都有一隻不主動攻擊、可練功的普通靈獸（v21 世界練功帶檢查）。
-// 全部棲息在入口 safe 房（七玄門後山）＝歷練靈獸園，不擋路、不干擾模擬玩家路線。
-function addTrainingMonsters(zone) {
-  const room = zone.rooms['qixuan-back'];
-  for (let level = 180; level <= 1110; level += 5) {
-    const key = `wild-${level}`;
-    zone.npcs[key] = {
-      name: `靈獸·${level}`, gender: 'none', level, kind: 'npc', flags: ['animal'],
-      desc: `七玄門後山靈獸園中圈養的歷練靈獸，修為約 ${level} 級；性情溫馴、不主動傷人，適合練功。`,
-      skills: { force: level, unarmed: level, dodge: level, parry: level },
-      abilities: [
-        { name: `靈獸撲擊·${level}`, kind: 'damage', mult: 2.1, chance: 0.15, msg: `$N低吼一聲，一記「靈獸撲擊」直取$n的$l！` },
-        { name: `靈獸威壓·${level}`, kind: 'busy', rounds: 2, chance: 0.1, msg: `$N周身妖氣一放，「靈獸威壓」逼得$n一時難以動彈！` },
+// 坊市商販：讓太南小會、魁星島、天星城、大晉皇城的攤位真的能買補給（原本整個凡人世界 0 商店）。
+// 掌櫃等級 ≤ 50 並帶 nokill，世界載入後仍受清靜保護；模擬玩家與 hunt 也不會把他們當練功目標。
+const SHOP_NPCS = {
+  'tainan-shopkeeper': {
+    name: '坊市攤主 柳三娘', title: '太南小會靈草攤', ids: ['liu-sanniang', 'tainan-shopkeeper', '柳三娘', '坊市攤主'],
+    desc: '太南小會坊市裡賣了三十年靈草的婦人，頭上包著藍布巾，指縫裡總沾著洗不掉的藥草汁；待人熱絡，價錢卻半點不讓。',
+    gender: 'female', level: 40, flags: ['shopkeeper', 'nokill'],
+    skills: { unarmed: 40, force: 40, dodge: 30, parry: 30 },
+    shop: { sells: ['lingcao', 'common/salve', 'common/jing-pill', 'common/neili-pill', 'common/bread', 'common/waterskin'] },
+    chat: { chance: 0.03, lines: ['靈草一棵三塊靈石，童叟無欺！', '測完靈根記得帶包金創藥走。'] },
+    ask: {
+      '靈草|攤位|買賣': '未催熟靈草、金創藥、養精丹、回氣丹我這裡都有；往亂星海去之前多備些，海上可沒處買。',
+      '測靈根|靈根壇': '坊市中央那座青玉靈根壇，手掌按上去便知五行靈根；測完再來我這兒配點丹藥。',
+      '太南小會|坊市': '太南小會是越國散修最熱鬧的交易坊市，靈草靈礦、丹藥法器應有盡有，就是別在坊市裡動手。',
+    },
+  },
+  'tainan-smith': {
+    name: '法器鋪掌櫃 石老六', title: '太南小會法器鋪', ids: ['shi-laoliu', 'tainan-smith', '石老六', '法器鋪掌櫃'],
+    desc: '石老六的鋪子擺滿了尋常法器：鐵劍、鋼刀、牛皮鞭、齊眉棍一應俱全，牆上還掛著一柄從拍賣會上流出來的騎士光劍。',
+    gender: 'male', level: 45, flags: ['shopkeeper', 'nokill'],
+    skills: { unarmed: 45, force: 45, dodge: 35, parry: 35 },
+    shop: {
+      sells: [
+        'common/iron-sword', 'common/iron-blade', 'common/leather-whip', 'common/quarterstaff', 'common/steel-spear',
+        'common/knuckles', 'common/wand', 'common/spad', 'common/leather-armor', 'common/robe',
+        'common/boots', 'common/helmet', 'common/gloves',
       ],
-      attackMsgs: [`$N猛撲而上，利爪抓向$n的$l！`, `$N張口噴出一道妖光，直取$n的$l！`, `$N甩尾橫掃，擊向$n的$l！`],
-      drops: [{ item: 'common/salve', chance: 0.25 }, { item: 'common/bread', chance: 0.2 }],
-      chat: { chance: 0.01, lines: ['*靈獸低鳴一聲，似乎在打量來人。'] },
-    };
-    room.spawns.push({ npc: key, max: 1 });
+    },
+    chat: { chance: 0.03, lines: ['法器這東西，順手比貴重要緊。', '光劍貴是貴，可砍起來真利索。'] },
+    ask: {
+      '法器|兵器|裝備': '鐵劍、鋼刀、牛皮鞭、齊眉棍、鋼槍、指虎、魔導杖都有；皮甲、道袍、靴子、鐵盔、手套也齊。',
+      '光劍|spad': '那柄騎士光劍是從星港流過來的稀罕貨，價錢不便宜，可威力實打實。',
+      '拍賣|靈石': '太南小會拍賣台上常有好東西，不過散修們口袋深淺不一，量力而為。',
+    },
+  },
+  'kuixing-shopkeeper': {
+    name: '魁星島掌櫃 余四海', title: '魁星島坊市藥鋪', ids: ['yu-sihai', 'kuixing-shopkeeper', '余四海', '魁星島掌櫃'],
+    desc: '余四海在魁星島港口邊開了間藥鋪，鬍子被海風吹得花白，說起亂星海的妖獸與丹藥卻頭頭是道。',
+    gender: 'male', level: 48, flags: ['shopkeeper', 'nokill'],
+    skills: { unarmed: 48, force: 48, dodge: 36, parry: 36 },
+    shop: { sells: ['lingcao', 'lingcao-100', 'common/zhuji-pill', 'common/salve', 'common/jing-pill', 'common/neili-pill', 'common/dry-ration', 'common/waterskin'] },
+    chat: { chance: 0.03, lines: ['海口風大，靈草要趁新鮮用。', '百年靈草配築基丹，亂星海散修的老規矩了。'] },
+    ask: {
+      '丹藥|藥鋪|買賣': '築基丹、百年靈草、金創藥、養精丹、回氣丹、乾糧與水袋都有；出海前記得備齊。',
+      '亂星海|外星海': '魁星島是亂星海西邊最大的坊市島；往東可去妙音門與天星城，往北經神手谷回太南小會。',
+      '妖丹|妖獸': '外星海妖獸的妖丹品質極高，可也最要命；沒點修為就別往深處去。',
+    },
+  },
+  'tianxing-shopkeeper': {
+    name: '天星城掌櫃 沈萬通', title: '天星城星輝閣', ids: ['shen-wantong', 'tianxing-shopkeeper', '沈萬通', '天星城掌櫃'],
+    desc: '沈萬通在天星城開了間星輝閣，賣的是百年千年靈草與各階突破丹藥；櫃檯後擺著一面星盤，據說他背後有星宮的門路。',
+    gender: 'male', level: 49, flags: ['shopkeeper', 'nokill'],
+    skills: { unarmed: 49, force: 49, dodge: 38, parry: 38 },
+    shop: { sells: ['lingcao-100', 'lingcao-1000', 'common/zhuji-pill', 'common/jindan-pill', 'common/salve', 'common/neili-pill', 'common/jing-pill'] },
+    chat: { chance: 0.03, lines: ['星輝閣的靈草，都是掌天瓶綠液催熟的上品。', '突破之前備好丹藥，別在關口上冒險。'] },
+    ask: {
+      '靈草|丹藥|買賣': '百年、千年靈草，築基丹、凝金丹與療傷丹藥都有；價錢不便宜，可貨真價實。',
+      '天星宮|聖山': '天星宮就在聖山之上，天星雙聖難得一見；你若想求見，先問問凌玉靈道友。',
+      '虛天殿|外星海': '虛天殿在外星海深處，鬼霧重重；沒有結丹以上的修為，最好別去湊熱鬧。',
+    },
+  },
+  'dajin-shopkeeper': {
+    name: '大晉坊市掌櫃 晉三爺', title: '大晉皇城丹藥街', ids: ['jin-sanye', 'dajin-shopkeeper', '晉三爺', '大晉坊市掌櫃'],
+    desc: '晉三爺站在大晉皇城丹藥街最大的鋪面裡，一身華服、指上戴著三枚儲物戒；據說他連陰羅宗的生意都敢做。',
+    gender: 'male', level: 49, flags: ['shopkeeper', 'nokill'],
+    skills: { unarmed: 49, force: 49, dodge: 40, parry: 40 },
+    shop: { sells: ['lingcao-100', 'lingcao-1000', 'common/zhuji-pill', 'common/jindan-pill', 'common/yuanying-fruit', 'common/salve', 'common/neili-pill'] },
+    chat: { chance: 0.03, lines: ['大晉皇城坊市，只有你想不到的，沒有買不到的。', '元嬰果？有眼光，一顆可不便宜。'] },
+    ask: {
+      '丹藥|丹藥街|買賣': '靈草、築基丹、凝金丹、元嬰果、療傷丹藥應有盡有，只要有靈石，什麼都好說。',
+      '大晉|皇城': '大晉皇城比天南繁華百倍，可暗地裡陰羅宗與天魔宗的眼線也不少，錢財別露白。',
+      '墜魔谷|崑吾山': '墜魔谷靈燭果林往西可去，崑吾山鑄靈堂在陰羅宗分壇東邊；那裡的妖獸可不是練氣修士能碰的。',
+    },
+  },
+};
+Object.assign(zoneData.npcs, SHOP_NPCS);
+for (const [roomId, npcIds] of Object.entries({
+  'tainan-market': ['tainan-shopkeeper', 'tainan-smith'],
+  'kuixing-isle': ['kuixing-shopkeeper'],
+  'tianxing-city': ['tianxing-shopkeeper'],
+  'dajin-market': ['dajin-shopkeeper'],
+})) {
+  for (const npc of npcIds) zoneData.rooms[roomId].spawns.push({ npc, max: 1 });
+}
+
+// 每個 5 級區間都有一隻不主動攻擊、可練功的普通妖獸（v21 世界練功帶檢查）。
+// 依原著板塊分區棲息在非安全區房間（天南 L180–350、亂星海 L355–700、大晉 L705–1110），
+// 不再全塞進入口 safe 房；各板塊有對應的妖獸名稱與材料掉落。
+const TRAIN_REGIONS = [
+  {
+    from: 180, to: 350,
+    rooms: ['shenshou-valley', 'huangfeng-hall', 'baicao-garden', 'yuelu-hall', 'blood-woods', 'blood-palace'],
+    beasts: ['灰毛妖兔', '赤睛妖狼', '血玉蜘蛛', '鐵背妖豬', '青鱗毒蟒', '金背妖螂'],
+    drops: [
+      { item: 'lingcao', chance: 0.35 }, { item: 'matured-herb', chance: 0.1 },
+      { item: 'common/salve', chance: 0.15 }, { item: 'common/neili-pill', chance: 0.08 },
+    ],
+  },
+  {
+    from: 355, to: 700,
+    rooms: ['tianxing-teleport', 'shengshan-foot', 'yuancishan-hall', 'nixing-camp', 'outer-sea', 'fengxi-cave', 'xutian-mist', 'xutian-treasure'],
+    beasts: ['黑鱗海獸', '雷紋電鰻', '玄甲海龜', '寒潭冰蟾', '妖丹海蛇', '魔音水母', '碧眼海猴', '鐵甲蟹將'],
+    drops: [
+      { item: 'lingcao', chance: 0.25 }, { item: 'matured-herb', chance: 0.25 }, { item: 'lingcao-100', chance: 0.05 },
+      { item: 'common/salve', chance: 0.1 }, { item: 'common/neili-pill', chance: 0.15 },
+    ],
+  },
+  {
+    from: 705, to: 1110,
+    rooms: ['zhuimo-woods', 'zhuimo-array', 'yinluo-altar', 'kunwu-forge', 'kunwu-tower'],
+    beasts: ['陰風魔狼', '金背妖螂', '紫紋毒蠍', '鐵甲魔猿', '妖蛟', '上古妖獸'],
+    drops: [
+      { item: 'matured-herb', chance: 0.3 }, { item: 'lingcao-100', chance: 0.15 }, { item: 'lingcao-1000', chance: 0.02 },
+      { item: 'common/salve', chance: 0.1 }, { item: 'common/neili-pill', chance: 0.2 },
+    ],
+  },
+];
+
+function addTrainingMonsters(zone) {
+  for (const region of TRAIN_REGIONS) {
+    const levels = [];
+    for (let level = region.from; level <= region.to; level += 5) levels.push(level);
+    // 連續 5 級帶平均分給板塊內的房間：每間房棲息一段連續等級，玩家隨等級往板塊深處走。
+    const perRoom = Math.ceil(levels.length / region.rooms.length);
+    levels.forEach((level, i) => {
+      const room = zone.rooms[region.rooms[Math.min(region.rooms.length - 1, Math.floor(i / perRoom))]];
+      if (!room) return;
+      const beast = region.beasts[i % region.beasts.length];
+      const key = `wild-${level}`;
+      zone.npcs[key] = {
+        name: `靈獸·${beast}·${level}`, gender: 'none', level, kind: 'npc', flags: ['animal'],
+        desc: `棲息於「${room.name}」一帶的${beast}，修為約 ${level} 級；性情溫馴、不主動傷人，適合練功。`,
+        skills: { force: level, unarmed: level, dodge: level, parry: level },
+        abilities: [
+          { name: `靈獸撲擊·${level}`, kind: 'damage', mult: 2.1, chance: 0.15, msg: `$N低吼一聲，一記「靈獸撲擊」直取$n的$l！` },
+          { name: `靈獸威壓·${level}`, kind: 'busy', rounds: 2, chance: 0.1, msg: `$N周身妖氣一放，「靈獸威壓」逼得$n一時難以動彈！` },
+        ],
+        attackMsgs: [`$N猛撲而上，利爪抓向$n的$l！`, `$N張口噴出一道妖光，直取$n的$l！`, `$N甩尾橫掃，擊向$n的$l！`],
+        drops: region.drops.map((d) => ({ ...d })),
+        chat: { chance: 0.004, lines: [`*${beast}低鳴一聲，似乎在打量來人。`] },
+      };
+      (room.spawns ||= []).push({ npc: key, max: 1 });
+    });
   }
 }
 addTrainingMonsters(zoneData);

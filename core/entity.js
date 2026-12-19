@@ -184,12 +184,16 @@ export class Living extends Obj {
     return 1 + (REALMS[this.realm || 0]?.attrBonus || 0);
   }
 
-  // 有效屬性：玩家依境界加成（四捨五入），NPC 維持基礎值；attrs 本身永遠是基礎值（存檔相容）
+  // 有效屬性：玩家依主等級酌量成長（膂力／悟性／根骨／身法每 25 級 +1、福緣每 50 級 +1）再乘境界加成（四捨五入）；
+  // NPC 維持基礎值；attrs 本身永遠是基礎值（存檔相容，不重複加點）。
   attr(k) {
     const base = this.attrs?.[k] ?? 20;
     if (!this.isPlayer) return base;
+    const L = Number.isFinite(this.level) && this.level > 1 ? Math.round(this.level) : 1;
+    const step = k === 'luck' ? 50 : 25;
+    const levelBonus = L > 1 ? Math.floor((L - 1) / step) : 0;
     const bonus = REALMS[this.realm || 0]?.attrBonus || 0;
-    return Math.round(base * (1 + bonus));
+    return Math.round((base + levelBonus) * (1 + bonus));
   }
 
   // 全部有效屬性（顯示、法提瑪評分共用）
@@ -230,21 +234,26 @@ export class Living extends Obj {
   get maxHp() {
     let v;
     if (this.isPlayer) {
-      // 玩家的氣血：以基礎根骨＋基礎內功（不含境界加成）算出凡人基準，再乘境界倍率；
+      // 玩家的氣血：以基礎根骨＋基礎內功（不含境界加成）＋主等級底數（每級 +8）算出凡人基準，再乘境界倍率；
       // 這樣練氣／築基／金丹／元嬰／化神剛好是 +20%／+30%／+50%／+70%／+90%。
       const S = this.world.d.skills;
       const baseForce = S?.baseEff ? S.baseEff(this, 'force') : Math.floor((this.skills.force || 0) / 2);
-      v = (60 + (this.attrs.con ?? 20) * 5 + baseForce * 3 + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0)) * this.realmFactor;
+      const levelHp = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 8 : 0;
+      v = (60 + (this.attrs.con ?? 20) * 5 + baseForce * 3 + levelHp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0)) * this.realmFactor;
     } else {
       v = 60 + this.attr('con') * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
     }
     if (this.isPlayer) v *= this.world.d?.jobtree?.maxHpMult?.(this) || 1;
+    if (this.isPlayer) v *= this.world.d?.body?.maxHpMult?.(this) || 1;
     if (this.deviation > 0) v = Math.floor(v * 0.8);
     return Math.max(1, Math.round(v));
   }
 
   get maxJing() {
-    if (this.isPlayer) return Math.round((50 + (this.attrs.int ?? 20) * 3 + this.bonusJing) * this.realmFactor);
+    if (this.isPlayer) {
+      const levelJing = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 3 : 0;
+      return Math.round((50 + (this.attrs.int ?? 20) * 3 + levelJing + this.bonusJing) * this.realmFactor);
+    }
     return 50 + this.attr('int') * 3 + REALMS[this.realm].jing + this.bonusJing;
   }
 

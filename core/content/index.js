@@ -42,6 +42,8 @@ import { installFanrenArts } from './fanren-arts.js';
 import { installAuras } from './aura.js';
 import { installXiuzhenBridge } from './xiuzhen-bridge.js';
 import { applyAllPerformRenames } from './perform-renames.js';
+import { applyOuterStories } from './outer-stories.js';
+import { installWeaponSchools } from './weapon-schools.js';
 
 // 《凡人修仙傳・人界篇》19 派內功／21 門鎮派武學（v94）：在 SECT_ZONES 與 installSects 之前注入 skills。
 installFanrenArts(skills);
@@ -101,6 +103,11 @@ installLevelLoot({
   'w-xiuzhen': wXiuzhen, 'w-pili': wPili, sim: sims,
   'w-fanren-human': fanrenWorld,
 });
+// 星團本土六個外圍區域（mountains／wilds／ruins／eastwood／abyss／peak）支線、獎勵物品與遺跡友善 NPC：
+// 在所有 install 流程之後套用，避免新 NPC／物品被戰力重構或掉落分級改寫。
+applyOuterStories({ mountains, wilds, ruins, eastwood, abyss, peak });
+// 弱勢武器流派擴充（鞭／杖槍／法寶／光劍）：新武功與各坊市商店的學習秘笈。
+installWeaponSchools(skills, { 'w-fanren-human': fanrenWorld, fillmore });
 // 門派簡介（help family 會顯示）；舊 13 派與新 40 派都補。
 for (const [id, desc] of Object.entries(FAMILY_DESC)) if (FAMILIES[id] && desc) FAMILIES[id].desc = desc;
 

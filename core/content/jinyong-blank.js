@@ -762,7 +762,7 @@ const STORIES = [
         desc: '在六和塔頂與「張召重」對決。他武功高強、掌力如火——用 duel／fight 擊敗他（打掉半數氣血即可）。',
         goal: { type: 'duel', target: W('zhang-zhaozhong'), count: 1 },
         done: '張召重的凝碧劍哐啷落地，他捂著手腕後退兩步，滿臉不可置信：「怎麼可能……你們紅花會……」塔頂的鐵鎖應聲而開，文泰來走了出來。',
-        reward: { exp: 150000, pot: 34000, gold: 26000, items: [W('common/neili-pill')] },
+        reward: { exp: 150000, pot: 34000, gold: 26000, items: ['common/neili-pill'] },
       },
       {
         title: '紅花覆命',
@@ -872,7 +872,7 @@ const STORIES = [
         desc: '在鴛鴦橋與「卓天雄」對決——用 duel／fight 擊敗他（打掉半數氣血即可）。',
         goal: { type: 'duel', target: W('zhuo-tianxiong'), count: 1 },
         done: '卓天雄的大刀劈入橋欄，拔不出來；他咬牙道：「朝廷……不會放過你們……」帶著殘兵退走。橋那頭，林玉龍與任飛燕相視一笑。',
-        reward: { exp: 62000, pot: 15000, gold: 12000, items: [W('common/neili-pill')] },
+        reward: { exp: 62000, pot: 15000, gold: 12000, items: ['common/neili-pill'] },
       },
       {
         title: '仁者無敵',

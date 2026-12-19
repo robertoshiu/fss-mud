@@ -20,7 +20,13 @@ const FILES = {
 export function startHttp(world, { port, host }, log = console.log) {
   const perIp = new Map();
   const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url, 'http://x');
+    let url;
+    try {
+      url = new URL(req.url, 'http://x');
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('請求位址不正確');
+    }
     const f = FILES[url.pathname];
     if (!f || req.method !== 'GET') {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -37,7 +43,13 @@ export function startHttp(world, { port, host }, log = console.log) {
   });
 
   server.on('upgrade', (req, socket) => {
-    const url = new URL(req.url, 'http://x');
+    let url;
+    try {
+      url = new URL(req.url, 'http://x');
+    } catch {
+      socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+      return;
+    }
     const key = req.headers['sec-websocket-key'];
     if (url.pathname !== '/ws' || !key || String(req.headers.upgrade).toLowerCase() !== 'websocket') {
       socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
@@ -71,7 +83,10 @@ export function startHttp(world, { port, host }, log = console.log) {
         session?.input(line);
       },
       onClose() {
-        perIp.set(ip, Math.max(0, (perIp.get(ip) || 1) - 1));
+        const left = Math.max(0, (perIp.get(ip) || 1) - 1);
+        // 歸零就移除鍵，避免長期開服後 perIp 累積空條目。
+        if (left <= 0) perIp.delete(ip);
+        else perIp.set(ip, left);
         session?.disconnected();
       },
     });
