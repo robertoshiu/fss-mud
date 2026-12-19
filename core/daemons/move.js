@@ -116,6 +116,10 @@ export default {
       if (S.canRestHere(room)) can.push(`${link('rest', 'rest', 'dir')} 休息${S.restCost(me) ? `（${S.restCost(me)} 星團幣）` : '（免費）'}`);
       if (S.jobAt(room)) can.push(`${link('work', 'work', 'dir')} 打工`);
       if (room.has('water')) can.push(`${link('fill', 'fill', 'dir')} 裝水`);
+      if (room.has('portal')) {
+        const isGate = room.id === 'gate/hall';
+        can.push(isGate ? `${link('portal', 'portal', 'dir')} 開啟傳送星門` : `${link('portal home', 'portal home', 'dir')} 經傳送星門返回萬界星門`);
+      }
       if (can.length) out += `    {CYN}這裡可以：${can.join('、')}{NOR}\n`;
       out += S.dangerNote(me, room);
     }

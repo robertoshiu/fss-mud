@@ -1312,7 +1312,7 @@ const zoneData = {
       ids: ['selphysis codex', 'codex', '賽佛西絲法典', '法典'],
       unit: '卷',
       desc: '紅石帝國凱亞神殿秘藏的聖潔典籍，羊皮封面上烙印著大地之神凱亞的黃金紋章，記載著封印魔界黑暗之龍藍達的古老儀軌與萬王預言。',
-      type: 'misc',
+      type: 'book', book: { skill: 'spells', max: 240 },
       value: 0,
       weight: 2,
       flags: ['quest'],

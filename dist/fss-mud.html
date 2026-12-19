@@ -418,6 +418,16 @@ body.sr .map-hint { display: none; }
 [data-dir].deadly { border-color: #e5484d; color: #ff8589; box-shadow: inset 0 0 0 1px rgba(229, 72, 77, 0.45); }
 [data-dir].risky { border-color: #f59e0b; color: #fbbf5a; }
 
+/* 本區傳送星門指示列 */
+.map-portal {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 10px; margin-bottom: 6px; font-size: 12px; color: #f7c6ff;
+  background: rgba(179, 106, 209, 0.14); border: 1px solid rgba(179, 106, 209, 0.45); border-radius: 8px;
+}
+.map-portal span { flex: 1; line-height: 1.4; }
+.map-portal button { flex: none; padding: 3px 8px; font-size: 12px; border-color: rgba(247, 154, 232, 0.55); color: #f7c6ff; }
+.m-room.portal .box { stroke: #f79ae8; stroke-width: 1.8; }
+
 </style>
 </head>
 <body>
@@ -554,11 +564,12 @@ body.sr .map-hint { display: none; }
           <button type="button" id="map-listbtn" aria-pressed="false" aria-controls="map-list">清單</button>
         </div>
       </div>
+      <div class="map-portal" id="map-portal" hidden></div>
       <div class="map-wrap" id="map-wrap">
         <svg id="map-svg" class="map-svg" role="img" aria-label="尚未取得地圖" xmlns="http://www.w3.org/2000/svg"></svg>
         <p class="map-empty" id="map-empty">尚未取得地圖。</p>
       </div>
-      <p class="note map-hint" id="map-hint">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。<br>圖示：師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。</p>
+      <p class="note map-hint" id="map-hint">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。<br>圖示：門 傳送星門／師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。</p>
       <div class="map-list" id="map-list" hidden></div>
     </section>
   </aside>
@@ -35264,7 +35275,7 @@ const zoneData = {
       ids: ["shennong medical book", "book", "神農醫譜", "醫譜"],
       unit: "冊",
       desc: "素還真所著醫道經典，詳載苦境奇毒解法與諸般回生藥理。",
-      type: "misc",
+      type: 'book', book: { skill: 'literate', max: 220 },
       value: 5500,
       weight: 1,
     },
@@ -35307,7 +35318,7 @@ const zoneData = {
       ids: ["mingsheng book", "book", "明聖天書", "天書"],
       unit: "冊",
       desc: "滅境三天合著之佛門無上典籍，字裡行間流轉著浩瀚佛元。",
-      type: "misc",
+      type: 'book', book: { skill: 'fomen-force', max: 240 },
       value: 8000,
       weight: 1,
     },
@@ -35586,7 +35597,7 @@ const zoneData = {
       ids: ["ningan book", "book", "寧闇血辯"],
       unit: "冊",
       desc: "疏樓龍宿於嗜血年歲所著奇書，字字皆見高傲與自省。",
-      type: "misc",
+      type: 'book', book: { skill: 'rujian', max: 240 },
       value: 5200,
       weight: 1,
     },
@@ -35726,7 +35737,7 @@ const zoneData = {
       ids: ["hongchen manual", "book", "紅塵劍譜", "劍譜"],
       unit: "冊",
       desc: "記載紅塵劍派諸式劍訣與傲笑紅塵畢生劍意之秘譜。",
-      type: "misc",
+      type: 'book', book: { skill: 'baihong-jianfa', max: 260 },
       value: 6500,
       weight: 1,
     },
@@ -35779,7 +35790,7 @@ const zoneData = {
       ids: ["kuanglong manual", "book", "狂龍八斬法殘卷"],
       unit: "冊",
       desc: "記載道教傳人亂世狂刀絕學「狂龍八斬法」要旨的刀法殘卷。",
-      type: "misc",
+      type: 'book', book: { skill: 'duanyue-daofa', max: 260 },
       value: 6200,
       weight: 1,
     },
@@ -35888,7 +35899,7 @@ const zoneData = {
       ids: ["wujue manual", "book", "五絕秘笈", "秘笈"],
       unit: "冊",
       desc: "早年江湖傳說的絕世武學典籍，記載諸般奇功心要。",
-      type: "misc",
+      type: 'book', book: { skill: 'xuanzong-force', max: 240 },
       value: 6500,
       weight: 1,
     },
@@ -36007,7 +36018,7 @@ const zoneData = {
       ids: ["fengzhihen manual", "book", "風之痕補遺劍譜", "劍譜"],
       unit: "冊",
       desc: "記載魔流劍與風之痕劍法精髓的珍貴劍譜。",
-      type: "misc",
+      type: 'book', book: { skill: 'longqi-jian', max: 280 },
       value: 7800,
       weight: 1,
     },
@@ -37018,7 +37029,7 @@ const zoneData = {
       ids: ["jiuyang manual", "book", "九陽天訣", "劍譜"],
       unit: "冊",
       desc: "記載道真至陽劍學「九陽天訣」與極九初陽劍意的無上劍譜。",
-      type: "misc",
+      type: 'book', book: { skill: 'xuanzong-force', max: 280 },
       value: 7200,
       weight: 1,
     },
@@ -37222,7 +37233,7 @@ const zoneData = {
       ids: ["mori manual", "book", "末日武典", "武典"],
       unit: "冊",
       desc: "記載地冥陰陽交火、血暗吞天等絕學的詭異武典。",
-      type: "misc",
+      type: 'book', book: { skill: 'yidu-moyan', max: 280 },
       value: 7000,
       weight: 1,
     },
@@ -37276,7 +37287,7 @@ const zoneData = {
       ids: ["minghong scroll", "scroll", "冥鴻殘章"],
       unit: "卷",
       desc: "人覺非常君暗中收藏的古奧秘卷。",
-      type: "misc",
+      type: 'book', book: { skill: 'shenyu-jianfa', max: 260 },
       value: 5200,
       weight: 1,
     },
@@ -37642,7 +37653,7 @@ const zoneData = {
       ids: ["chunqiu scroll", "scroll", "春秋聖卷", "聖卷"],
       unit: "卷",
       desc: "儒門尊貴典籍，玉離經常以此運籌儒門劍訣與治世之道。",
-      type: "misc",
+      type: 'book', book: { skill: 'rujian', max: 260 },
       value: 4800,
       weight: 1,
     },
@@ -37962,7 +37973,7 @@ const zoneData = {
       ids: ["canglong codex", "book", "藏龍寶典"],
       unit: "冊",
       desc: "金陽聖帝關足天秘藏的北域武學寶典。",
-      type: "misc",
+      type: 'book', book: { skill: 'huangji-daofa', max: 260 },
       value: 5000,
       weight: 1,
     },
@@ -38123,7 +38134,7 @@ const zoneData = {
       ids: ["heijuan scroll", "scroll", "第四魔域黑卷", "黑卷"],
       unit: "卷",
       desc: "記載第四魔域秘術與異寶名錄的漆黑古卷。",
-      type: "misc",
+      type: 'book', book: { skill: 'yidu-moyan', max: 260 },
       value: 4800,
       weight: 1,
     },
@@ -38219,7 +38230,7 @@ const zoneData = {
       ids: ["borechan scroll", "scroll", "般若懺法門", "般若懺"],
       unit: "卷",
       desc: "佛教老教主傳予葉小釵的鎮教絕學心法卷軸。",
-      type: "misc",
+      type: 'book', book: { skill: 'banruo-chan', max: 260 },
       value: 6800,
       weight: 1,
     },
@@ -38261,7 +38272,7 @@ const zoneData = {
       ids: ["tiandigen manual", "book", "天地根秘訣", "天地根"],
       unit: "冊",
       desc: "道教鎮教無上絕學「天地根」的心訣秘本。",
-      type: "misc",
+      type: 'book', book: { skill: 'xuanzong-force', max: 260 },
       value: 6800,
       weight: 1,
     },
@@ -38304,7 +38315,7 @@ const zoneData = {
       ids: ["rujiao wudian", "book", "儒教武典", "武典"],
       unit: "冊",
       desc: "聖夫子彙整儒門精義與劍學的鎮教武典。",
-      type: "misc",
+      type: 'book', book: { skill: 'rujian', max: 260 },
       value: 6800,
       weight: 1,
     },
@@ -38314,7 +38325,7 @@ const zoneData = {
       ids: ["xindian book", "book", "心典"],
       unit: "冊",
       desc: "聖夫子親筆論「靜、新、省」三要之儒學經典。",
-      type: "misc",
+      type: 'book', book: { skill: 'literate', max: 220 },
       value: 5200,
       weight: 1,
     },
@@ -38366,7 +38377,7 @@ const zoneData = {
       ids: ["jiulong sutra", "book", "九龍菩提經"],
       unit: "冊",
       desc: "曾輾轉落入鬼王棺與合修會之手的佛門奇經。",
-      type: "misc",
+      type: 'book', book: { skill: 'fomen-force', max: 240 },
       value: 5500,
       weight: 1,
     },
@@ -38590,7 +38601,7 @@ const zoneData = {
       ids: ["guchen manual", "book", "孤臣之心", "劍譜"],
       unit: "冊",
       desc: "武皇半尺劍參悟的集境高深劍法秘譜。",
-      type: "misc",
+      type: 'book', book: { skill: 'tianjian-jianfa', max: 260 },
       value: 6500,
       weight: 1,
     },
@@ -38644,7 +38655,7 @@ const zoneData = {
       ids: ["wusheng manual", "book", "無聲之聲", "秘笈"],
       unit: "冊",
       desc: "天外方界創主無忌天子珍藏的絕世音波氣功秘笈。",
-      type: "misc",
+      type: 'book', book: { skill: 'tianmo-qin', max: 260 },
       value: 6500,
       weight: 1,
     },
@@ -38804,7 +38815,7 @@ const zoneData = {
       ids: ["tianmolu book", "book", "天魔錄"],
       unit: "冊",
       desc: "記載魔界諸多絕頂高手名號與秘術的魔界名典。",
-      type: "misc",
+      type: 'book', book: { skill: 'yidu-moyan', max: 260 },
       value: 6500,
       weight: 1,
     },
@@ -38847,7 +38858,7 @@ const zoneData = {
       ids: ["zhongxing book", "book", "中行錄"],
       unit: "冊",
       desc: "蘅佛子私撰之佛門心法典籍。",
-      type: "misc",
+      type: 'book', book: { skill: 'fomen-force', max: 240 },
       value: 5200,
       weight: 1,
     },
@@ -38966,7 +38977,7 @@ const zoneData = {
       ids: ["canshen manual", "book", "殘神刀譜", "刀譜"],
       unit: "冊",
       desc: "記載魔界第一刀星野殘紅絕技「殘神刀法」的秘譜。",
-      type: "misc",
+      type: 'book', book: { skill: 'zhuhuang-daofa', max: 280 },
       value: 6200,
       weight: 1,
     },
@@ -39009,7 +39020,7 @@ const zoneData = {
       ids: ["wuliang qin score", "book", "無量琴譜"],
       unit: "冊",
       desc: "白無垢為取無量琴而抄錄留存的絕世琴譜。",
-      type: "misc",
+      type: 'book', book: { skill: 'tianmo-qin', max: 260 },
       value: 4500,
       weight: 1,
     },
@@ -39061,7 +39072,7 @@ const zoneData = {
       ids: ["pusayin manual", "book", "菩薩印", "秘笈"],
       unit: "冊",
       desc: "崎路人曾妥善珍藏的佛門剛猛絕學秘笈。",
-      type: "misc",
+      type: 'book', book: { skill: 'fodu-tianzhi', max: 260 },
       value: 6500,
       weight: 1,
     },
@@ -39643,7 +39654,7 @@ const zoneData = {
       ids: ["jiuxiao manual", "book", "九霄霎寒劍訣", "劍訣"],
       unit: "冊",
       desc: "記載隱流右單鋒絕學「九霄霎寒」劍境奧義的秘訣。",
-      type: "misc",
+      type: 'book', book: { skill: 'zihua-jianfa', max: 280 },
       value: 6500,
       weight: 1,
     },
@@ -50052,7 +50063,7 @@ const NEW_ITEMS = {
   'bixue-jinshe-scroll': {
     name: '金蛇遺卷', ids: ['jinshe scroll', 'golden snake scroll', '金蛇遺卷', '金蛇卷'], unit: '卷',
     desc: '藏在金蛇洞石壁暗格中的一卷舊帛，記載著夏雪宜破解溫家五老陣法的要訣與金蛇劍法的總綱；帛角沾著早已乾涸的暗紅血跡。',
-    type: 'misc', value: 6000, weight: 1,
+    type: 'book', book: { skill: 'jinshe-jianfa', max: 220 }, value: 6000, weight: 1,
   },
 };
 
@@ -56088,7 +56099,7 @@ const zoneData = {
       ids: ['jiuyin page', 'jiuyin', '九陰真經殘頁', '九陰殘頁', '九陰真經', '殘頁'],
       unit: '張',
       desc: '一張邊緣發黃捲曲的薄紙，以蠅頭小楷抄著幾段艱澀的內功口訣，有些字句被人用指甲劃得模糊難辨，紙角還印著一枚淡淡的血指印。',
-      type: 'misc',
+      type: 'book', book: { skill: 'jiuyin-zhenjing', max: 180 },
       value: 0,
       weight: 1,
       flags: ['quest'],
@@ -58804,7 +58815,7 @@ const zoneData = {
       ids: ["diamond sutra", "sutra", "金剛經"],
       unit: "卷",
       desc: "清涼寺行癡和尚親筆抄寫的《金剛經》，字跡端莊秀逸，透出帝王筆力。",
-      type: "misc",
+      type: 'book', book: { skill: 'yijin-jing', max: 200 },
       value: 3600,
       weight: 1,
     },
@@ -59268,7 +59279,7 @@ const zoneData = {
       ids: ["zhenlong chess manual", "manual", "珍瓏棋譜"],
       unit: "冊",
       desc: "記載無崖子苦心孤詣布下「珍瓏」死局的珍貴棋譜，須置之死地而後生方能破局。",
-      type: "misc",
+      type: 'book', book: { skill: 'beiming-shengong', max: 200 },
       value: 6500,
       weight: 1,
     },
@@ -68886,7 +68897,7 @@ const zoneData = {
       ids: ['selphysis codex', 'codex', '賽佛西絲法典', '法典'],
       unit: '卷',
       desc: '紅石帝國凱亞神殿秘藏的聖潔典籍，羊皮封面上烙印著大地之神凱亞的黃金紋章，記載著封印魔界黑暗之龍藍達的古老儀軌與萬王預言。',
-      type: 'misc',
+      type: 'book', book: { skill: 'spells', max: 240 },
       value: 0,
       weight: 2,
       flags: ['quest'],
@@ -72014,10 +72025,10 @@ const ITEM_SPECS = {
   'fenglei-chi-zhu-yu': ['風雷翅主羽', 'misc', '風雷翅最核心的主羽，隱隱泛著雷光，是煉製風雷翅的關鍵材料。'],
   'liefeng-shou-yaoyu': ['裂風獸妖羽', 'misc', '裂風獸身上的妖羽，輕若無物卻能破風而行，可用於煉製飛行法器。'],
   'shangguleipeng-jingyu': ['上古雷鵬精羽', 'misc', '上古雷鵬遺留的一根精羽，蘊含浩瀚雷力，是煉製風雷翅的極品材料。'],
-  'yuanci-shenguang-jade': ['元磁神光玉簡', 'misc', '天星宮記載元磁神光修練法門的玉簡，入手微沉，內蘊星辰磁力。'],
+  'yuanci-shenguang-jade': ['元磁神光玉簡', 'book', '天星宮記載元磁神光修練法門的玉簡，入手微沉，內蘊星辰磁力。', { skill: 'yuanci-shenguang', max: 930 }],
   'wuxing-zhibao': ['五行至寶', 'misc', '匯聚五行本源之力的至寶，靈光五色流轉，是天道盟鎮盟之寶。'],
   'wuse-kongque-xue': ['五色孔雀真血殘片', 'misc', '五色孔雀真靈血脈凝成的血晶殘片，五色神光隱隱流轉，價值不可估量。'],
-  'feisheng-jade': ['飛昇玉簡', 'misc', '小極宮飛昇台上遺留的玉簡，記載著穿越空間裂隙的要訣與上古秘聞。'],
+  'feisheng-jade': ['飛昇玉簡', 'book', '小極宮飛昇台上遺留的玉簡，記載著穿越空間裂隙的要訣與上古秘聞。', { skill: 'dayan-jue', max: 950 }],
   'zhenling-gu-yu': ['真靈古羽', 'misc', '傳說中真靈遺留的古羽，靈光內斂，似乎蘊藏著一絲真靈血脈的奧秘。'],
   'jingxue-canpian': ['精血殘片', 'misc', '高階妖獸精血凝成的暗紅殘片，藥力狂暴，可煉丹亦可煉器。'],
   'tiansha-moshi-core': ['天煞魔屍核心', 'misc', '天煞魔屍體內的陰煞核心，烏黑冰冷，蘊含精純的屍道陰氣。'],
@@ -72042,11 +72053,11 @@ function applyFanrenStoriesBridge(zone) {
 
 function buildItems() {
   const items = {};
-  for (const [id, [name, type, desc, pill]] of Object.entries(ITEM_SPECS)) {
+  for (const [id, [name, type, desc, extra]] of Object.entries(ITEM_SPECS)) {
     items[id] = {
-      name, ids: [id, name], unit: type === 'pill' ? '顆' : '件', type,
+      name, ids: [id, name], unit: type === 'pill' ? '顆' : (type === 'book' ? '枚' : '件'), type,
       value: 200 + (id.includes('1000') ? 120000 : id.includes('100') ? 18000 : 3000), weight: 1, desc,
-      ...(pill ? { pill } : {}),
+      ...(extra ? (type === 'book' ? { book: extra } : { pill: extra }) : {}),
     };
   }
   // 跨模組共用的核心物品（法寶、真靈材料、基礎資源、丹藥、鎮派秘笈）以 fanren-items.js 為單一定義。
@@ -72909,7 +72920,7 @@ const TREASURES = {
     desc: '風希妖王以本命翎羽煉成的飛行法寶，展翅時風雷齊鳴，瞬息千里；雖被奪來，翎羽上仍殘留妖王的桀驁氣息。',
   },
   'yuanci-shenguang-jade': {
-    name: '元磁神光玉簡', ids: uniq(['yuanci-shenguang-jade', '元磁神光玉簡', '元磁玉簡', 'yuanci jade']), unit: '枚', type: 'misc', value: 240000, weight: 1,
+    name: '元磁神光玉簡', ids: uniq(['yuanci-shenguang-jade', '元磁神光玉簡', '元磁玉簡', 'yuanci jade']), unit: '枚', type: 'book', book: { skill: 'yuanci-shenguang', max: 930 }, value: 240000, weight: 1,
     desc: '記載元磁神光修練法門的玉簡，玉質沉重、隱泛五色磁光；須以五行靈物輔助，方可化解五行反噬。',
   },
   'wuxing-zhibao': {
@@ -72921,7 +72932,7 @@ const TREASURES = {
     desc: '五色孔雀隕落後留下的真血殘片，五色靈光流轉不息；傳聞能洗鍊五行靈根、壓制元磁反噬。',
   },
   'feisheng-jade': {
-    name: '飛昇玉簡', ids: uniq(['feisheng-jade', '飛昇玉簡', '飛升玉简', 'feisheng jade']), unit: '枚', type: 'misc', value: 300000, weight: 1,
+    name: '飛昇玉簡', ids: uniq(['feisheng-jade', '飛昇玉簡', '飛升玉简', 'feisheng jade']), unit: '枚', type: 'book', book: { skill: 'dayan-jue', max: 950 }, value: 300000, weight: 1,
     desc: '小極宮空間裂隙中流出的飛昇玉簡，內含通往靈界的空間座標與破界之法；持此玉簡者，方有資格踏入化神之後的飛昇之路。',
   },
   'zhenling-gu-yu': {
@@ -90180,6 +90191,10 @@ __exports.default = {
       if (S.canRestHere(room)) can.push(`${link('rest', 'rest', 'dir')} 休息${S.restCost(me) ? `（${S.restCost(me)} 星團幣）` : '（免費）'}`);
       if (S.jobAt(room)) can.push(`${link('work', 'work', 'dir')} 打工`);
       if (room.has('water')) can.push(`${link('fill', 'fill', 'dir')} 裝水`);
+      if (room.has('portal')) {
+        const isGate = room.id === 'gate/hall';
+        can.push(isGate ? `${link('portal', 'portal', 'dir')} 開啟傳送星門` : `${link('portal home', 'portal home', 'dir')} 經傳送星門返回萬界星門`);
+      }
       if (can.length) out += `    {CYN}這裡可以：${can.join('、')}{NOR}\n`;
       out += S.dangerNote(me, room);
     }
@@ -93266,6 +93281,10 @@ __exports.default = {
     if (/^(練功|打怪|練級|hunt|train)$/i.test(word) && S) return S.nearestHunt(me);
     if (/^(機庫|hangar|MH)$/i.test(word) && S) return S.nearest(me, 'hangar')?.room.id || null;
     if (/^(錢莊|銀行|bank)$/i.test(word) && S) return S.nearest(me, 'bank')?.room.id || null;
+    if (/^(星門|傳送星門|傳送門|萬界星門|portal|stargate)$/i.test(word)) {
+      const info = this.portalInfo(me.room()?.zone);
+      return info?.roomId || 'gate/hall';
+    }
     // 網頁地圖點房間時送房間 id（例如 village/store）
     if (/^[a-z0-9-]+\/[a-z0-9-]+$/.test(word)) {
       const r = w.room(word);
@@ -93436,6 +93455,8 @@ __exports.default = {
       o += '{HIM}◎ 異界（王都中央廣場往下的萬界星門，portal 〈代號〉）◎{NOR}\n';
       for (const x of worlds) o += `  ${pad(x.name, 18)}${pad(x.levels || '?', 10)}${pad(`portal ${x.key}`, 18)}${x.homage ? `致敬《${x.homage}》` : ''}\n`;
     }
+    const pi = this.portalInfo(me.room()?.zone);
+    if (pi) o += `{HIC}★ ${pi.hint}{NOR}\n`;
     me.tell(o + `目前你的實力約 ${w.d.skills.power(me)}。\n`);
   },
 
@@ -93454,6 +93475,53 @@ __exports.default = {
     w.d.move.teleport(me, room, `${me.name}捏碎一枚星符，化作一道流光消失了。\n`, `一道流光落下，${me.name}出現在這裡。\n`);
   },
 
+  // ---------- 各區傳送星門位置 ----------
+  portalInfo(zoneOrRoomId) {
+    const w = this.world;
+    const raw = String(zoneOrRoomId || '');
+    const zoneId = raw.includes('/') ? raw.split('/')[0] : raw;
+    const z = w.zones.get(zoneId);
+    if (!z) return null;
+    if (zoneId === 'gate') {
+      const r = w.room('gate/hall');
+      return {
+        zone: zoneId, roomId: 'gate/hall', roomName: r?.name || '萬界星門', inZone: true, cmd: 'portal',
+        hint: `本區即為傳送星門「${r?.name || '萬界星門'}」（輸入 portal 〈異界代號〉 前往各異界）`,
+      };
+    }
+    if (z.world) {
+      const entryId = z.world.entry || `${zoneId}/entry`;
+      const r = w.room(entryId);
+      const name = r?.name || entryId;
+      return {
+        zone: zoneId, roomId: entryId, roomName: name, inZone: true, cmd: 'travel 星門',
+        hint: `本區傳送星門：${name}（輸入 travel 星門前往，到門前輸入 portal home 返回萬界星門）`,
+      };
+    }
+    if (zoneId === 'ghost') {
+      return {
+        zone: zoneId, roomId: 'ghost/gate', roomName: '復活之門', inZone: true, cmd: null,
+        hint: '請先沿虛數迴廊復活，再到格利斯王都中央廣場往下的「萬界星門」',
+      };
+    }
+    const sampleRoomId = z.rooms?.[0]?.id || `${zoneId}/entry`;
+    const planet = this.planet(sampleRoomId);
+    if (planet !== 'delta') {
+      const portId = this.portOf(planet);
+      const portRoom = portId ? w.room(portId) : null;
+      const portName = portRoom?.name || '當地星港';
+      return {
+        zone: zoneId, roomId: portId || 'gate/hall', roomName: portName, inZone: !!portRoom && portRoom.zone === zoneId, cmd: 'travel 星門',
+        hint: `本星無直接星門：請先往「${portName}」搭航線（fly）回格利斯王都，再由中央廣場往下即達萬界星門`,
+      };
+    }
+    const gate = w.room('gate/hall');
+    return {
+      zone: zoneId, roomId: 'gate/hall', roomName: gate?.name || '萬界星門', inZone: false, cmd: 'travel 星門',
+      hint: `傳送星門：${gate?.name || '萬界星門'}（格利斯王都・中央廣場往下，輸入 travel 星門可自動帶路）`,
+    };
+  },
+
   // ---------- 萬界星門 ----------
   portal(me, arg) {
     const w = this.world;
@@ -93463,12 +93531,12 @@ __exports.default = {
     if (me.isFighting()) return me.tell('戰鬥中無法穩住心神穿越星門！\n');
     if (me.mech) return me.tell('MH 太巨大了，穿不過星門。先下機吧。\n');
     if (inWorld) {
-      if (!room.has('portal')) return me.tell('這裡感覺不到星門的波動，得回到你來時的入口。\n');
+      if (!room.has('portal')) { const info = this.portalInfo(room.zone); return me.tell(`這裡感覺不到星門的波動。${info ? info.hint : '得回到你來時的入口。'}\n`); }
       if (arg && arg !== 'home' && arg !== '回去') return me.tell('在異界只能 portal home 回到萬界星門。\n');
       me.travelling = null;
       return w.d.move.teleport(me, w.room('gate/hall'), `${me.name}踏入光門，身影漸漸淡去。\n`, `星門泛起漣漪，${me.name}從光中走了出來。\n`);
     }
-    if (room.id !== 'gate/hall') return me.tell('只有在萬界星門（王都中央廣場往下）才能開啟通往異界的門。\n');
+    if (room.id !== 'gate/hall') { const info = this.portalInfo(room.zone); return me.tell(`只有在萬界星門才能開啟通往異界的門。${info ? info.hint : '（王都中央廣場往下）'}\n`); }
     if (!arg) {
       const lines = worlds.map((x) => `  ${pad(x.key, 10)}${pad(x.name, 22)}建議 ${pad(x.levels || '?', 9)}${x.homage ? `（向${x.homage}致敬）` : ''}`);
       return me.tell(`{HIM}萬界星門映出 ${worlds.length} 個異界的光影{NOR}（portal 〈代號〉 前往，在異界入口 portal home 回來）：\n${lines.join('\n')}\n輸入 stories 看各異界的劇情線。\n`);
@@ -94748,7 +94816,7 @@ __exports.default = {
         key: `@${it.uid}`,
         name: it.name,
         quality: it.quality || 'common',
-        type: it.type || 'misc',
+        type: it.book ? 'book' : (it.type || 'misc'),
         slot: it.equipped || (it.weapon ? 'weapon' : it.armor?.slot || null),
         equipped: !!it.equipped,
         count,
@@ -95096,7 +95164,7 @@ __exports.default = {
       }
     }
     const data = {
-      zone: zoneId, name: z?.name || zoneId,
+      zone: zoneId, name: z?.name || zoneId, portalInfo: w.d.nav?.portalInfo?.(zoneId) || null,
       rooms: ids.map((id) => {
         const r = w.room(id);
         const q = pos.get(id);
@@ -95116,7 +95184,7 @@ __exports.default = {
         return {
           id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits },
           danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r),
-          safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, hasMaster, masterNames, hasShop, hasQuest, quest: hasQuest, questTarget: false,
+          safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, portal: r.has?.('portal') ?? r.flags?.has?.('portal') ?? false, hasMaster, masterNames, hasShop, hasQuest, quest: hasQuest, questTarget: false,
         };
       }),
     };
@@ -100352,38 +100420,69 @@ __exports.default = [
     },
   },
   {
-    name: 'give', aliases: ['給'], usage: 'give 〈物品〉 to 〈對象〉  或  give 〈數目〉 gold to 〈對象〉',
-    help: '把東西或星團幣交給別人。交任務物品給 NPC 也用這個指令；把兵器或防具給模擬玩家，他們會換上更好的裝備。',
+    name: 'give', aliases: ['給', '轉帳'], usage: 'give 〈物品〉 to 〈對象〉  或  give 〈數目〉 星團幣 to 〈玩家〉  或  give 〈玩家〉 〈數目〉 [星團幣]',
+    help: '把東西或星團幣交給別人（星團幣支援同房間或線上跨房轉給其他玩家）。交任務物品給 NPC 也用這個指令；把兵器或防具給模擬玩家，他們會換上更好的裝備。',
     fn(me, arg, w) {
-      const m = arg.match(/^(.+?)\s+to\s+(.+)$/i);
-      if (!m) return me.tell('用法：give 〈物品〉 to 〈對象〉\n');
-      const t = findLiving(me, m[2]);
-      if (!t || t === me) return me.tell('這裡沒有這個人。\n');
-      const gm = m[1].match(/^(\d+)\s*(gold|星團幣|錢)$/i);
-      if (gm) {
-        const n = Number(gm[1]);
-        if (n <= 0 || n > me.gold) return me.tell('你沒有那麼多錢。\n');
+      const trimmed = String(arg || '').trim();
+      const findOnlinePlayer = (key) => {
+        const q = String(key || '').trim().toLowerCase();
+        if (!q) return null;
+        for (const pl of w.players?.values?.() || []) {
+          if (pl === me) continue;
+          if (pl.id?.toLowerCase() === q || pl.name?.toLowerCase() === q) return pl;
+        }
+        return null;
+      };
+      const transferGold = (targetKey, amountStr) => {
+        const n = Math.floor(Number(amountStr));
+        if (!Number.isFinite(n) || n <= 0) return me.tell('請輸入大於 0 的星團幣數額。\n');
+        if (n > me.gold) return me.tell(`你身上只有 ${me.gold} 枚星團幣，不夠給出 ${n} 枚。\n`);
+        const local = findLiving(me, targetKey);
+        const t = (local && local !== me) ? local : findOnlinePlayer(targetKey);
+        if (!t || t === me) return me.tell('找不到這位玩家（對方需在同房間或在線上）。\n');
+        if (!(t instanceof Player)) return me.tell(`${t.name}不是玩家，星團幣只能交給其他玩家。\n`);
         me.gold -= n;
-        t.gold += n;
-        me.tell(`你給了${t.name} ${n} 枚星團幣。\n`);
-        t.tell(`${me.name}給了你 ${n} 枚星團幣。\n`);
+        t.gold = (t.gold || 0) + n;
+        const sameRoom = me.room() && t.room() === me.room();
+        me.tell(`{HIY}你給了${t.name} ${n} 枚星團幣（餘額 ${me.gold} 枚）。{NOR}\n`);
+        t.tell(`{HIY}${me.name}給了你 ${n} 枚星團幣（目前持有 ${t.gold} 枚）。{NOR}\n`);
+        if (sameRoom) me.room().broadcast(`${me.name}拿出一袋星團幣交給了${t.name}。\n`, me, t);
+        w.d.login?.sendVitals?.(me);
+        w.d.login?.sendVitals?.(t);
+        w.d.ui?.push?.(me, 'inv');
+        w.d.ui?.push?.(t, 'inv');
+      };
+
+      const m = trimmed.match(/^(.+?)\s+to\s+(.+)$/i);
+      if (m) {
+        const gm = m[1].match(/^(\d+)(?:\s*(?:gold|coins?|g|星團幣|幣|錢))?$/i);
+        if (gm) return transferGold(m[2], gm[1]);
+        const t = findLiving(me, m[2]);
+        if (!t || t === me) return me.tell('這裡沒有這個人。\n');
+        const it = findIn(me.inv, m[1], (o) => o instanceof Item);
+        if (!it) return me.tell('你身上沒有這樣東西。\n');
+        if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
+        // 任務物品只能交給任務指定的 NPC（由 quest.onGive 判定）；不可轉交其他玩家或當成禮物送掉。
+        if (it.has('quest') && t instanceof Player) return me.tell(`${it.name}是任務物品，不能交給別人。\n`);
+        if (!(t instanceof Player)) {
+          if (t.sim && w.d.sim.giveGear(me, t, it)) return;
+          if (w.d.quest?.onGive(me, t, it)) return;
+          if (t.isFatima && t.owner === me) return w.d.fatima.gift(me, it);
+          return me.tell(`${t.name}對你搖了搖頭，看來不想要這個東西。\n`);
+        }
+        it.moveTo(t);
+        me.tell(`你把${it.short()}交給${t.name}。\n`);
+        t.tell(`${me.name}給了你${it.short()}。\n`);
+        me.room().broadcast(`${me.name}把${it.short()}交給${t.name}。\n`, me, t);
+        w.d.ui?.push?.(me, 'inv');
+        w.d.ui?.push?.(t, 'inv');
         return;
       }
-      const it = findIn(me.inv, m[1], (o) => o instanceof Item);
-      if (!it) return me.tell('你身上沒有這樣東西。\n');
-      if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
-      // 任務道具只能交給任務指定的 NPC（由 quest.onGive 判定）；不可轉交其他玩家或當成禮物送掉。
-      if (it.has('quest') && t instanceof Player) return me.tell(`${it.name}是任務物品，不能交給別人。\n`);
-      if (!(t instanceof Player)) {
-        if (t.sim && w.d.sim.giveGear(me, t, it)) return;
-        if (w.d.quest?.onGive(me, t, it)) return;
-        if (t.isFatima && t.owner === me) return w.d.fatima.gift(me, it);
-        return me.tell(`${t.name}對你搖了搖頭，看來不想要這個東西。\n`);
-      }
-      it.moveTo(t);
-      me.tell(`你把${it.short()}交給${t.name}。\n`);
-      t.tell(`${me.name}給了你${it.short()}。\n`);
-      me.room().broadcast(`${me.name}把${it.short()}交給${t.name}。\n`, me, t);
+
+      // 直覺語序：give 〈玩家〉 〈數目〉 [星團幣|gold|幣|錢]
+      const directGold = trimmed.match(/^(\S+)\s+(\d+)(?:\s*(?:gold|coins?|g|星團幣|幣|錢))?$/i);
+      if (directGold) return transferGold(directGold[1], directGold[2]);
+      return me.tell('用法：give 〈物品〉 to 〈對象〉  或  give 〈玩家〉 〈數目〉 星團幣\n');
     },
   },
   {
@@ -106558,7 +106657,7 @@ __require("web/local.js");
   const ACTIONS = {
     npc: (k) => [['看', `look ${k}`], ['打聽…', `ask ${k} about `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`], ['拜師', `bai ${k}`], ['學…', `learn ${k} `, true], ['武功', `skills ${k}`]],
     sim: (k) => [['看', `look ${k}`], ['完整狀態', `inspect ${k}`], ['結盟討伐…', `ally ${k} `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`]],
-    player: (k) => [['看', `look ${k}`], ['私聊…', `tell ${k} `, true], ['切磋', `fight ${k}`], ['結拜', `swear ${k}`]],
+    player: (k) => [['看', `look ${k}`], ['私聊…', `tell ${k} `, true], ['給星團幣…', `give ${k} 100 星團幣`, true], ['切磋', `fight ${k}`], ['結拜', `swear ${k}`]],
     item: (k) => [['看', `look ${k}`], ['撿起', `get ${k}`]],
     corpse: (k) => [['看', `look ${k}`], ['拿全部', `get all from ${k}`]],
   };
@@ -106647,7 +106746,7 @@ __require("web/local.js");
     if (it.type === 'weapon' || it.slot === 'weapon' || it.slot === 'offhand') return 'weapon';
     if (it.type === 'armor') return 'armor';
     if (it.type === 'food' || it.type === 'drink' || it.type === 'pill') return 'consume';
-    if (it.type === 'book') return 'book';
+    if (it.type === 'book' || arr(it.actions).includes('study')) return 'book';
     return 'misc';
   }
   // action → [按鈕文字, 指令, 填進輸入框]
@@ -107230,6 +107329,7 @@ __require("web/local.js");
     const hit = n > 1 ? RS + 4 : CELL - 6;
     const dc = dangerClass(r);
     const flags = [];
+    if (r.portal) flags.push(['門', '傳送星門']);
     if (r.hasMaster) {
       const mList = arr(r.masterNames);
       flags.push(['師', mList.length ? `師父：${mList.join('、')}` : '有師父可拜師／學藝']);
@@ -107242,7 +107342,7 @@ __require("web/local.js");
     const badges = faint ? null : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
       sv('text', { x: x - RS / 2 + 3 + (i % 2) * 7, y: y - RS / 2 + 6 + Math.floor(i / 2) * 6 }, ch)));
     const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${flags.length ? `　${flags.map(([, t]) => t).join('、')}` : ''}`;
-    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.questTarget ? ' quest-target' : ''}`, 'data-id': id },
+    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.portal ? ' portal' : ''}${r.questTarget ? ' quest-target' : ''}`, 'data-id': id },
       sv('title', null, tip),
       sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
       cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
@@ -107292,6 +107392,20 @@ __require("web/local.js");
     $('#map-empty').hidden = !!d;
     $('#map-name').textContent = d ? d.name || d.zone || '地圖' : '地圖';
     $('#map-floor').textContent = d && multi ? `・${floorName(M.viewZ)}` : '';
+    const mp = $('#map-portal');
+    if (mp) {
+      const pi = d?.portalInfo;
+      mp.hidden = !pi;
+      if (pi) {
+        const atPortal = S.roomId && pi.roomId && String(pi.roomId) === S.roomId;
+        const btn = atPortal
+          ? (pi.roomId === 'gate/hall'
+            ? h('button', { type: 'button', onclick: () => act('portal', true) }, '開星門')
+            : h('button', { type: 'button', onclick: () => act('portal home', true) }, '回萬界星門'))
+          : (pi.cmd ? h('button', { type: 'button', onclick: () => act(pi.cmd, true) }, '前往星門') : null);
+        mp.replaceChildren(h('span', null, `✦ ${pi.hint}`), ...(btn ? [btn] : []));
+      }
+    }
     $('#map-zup').hidden = !multi;
     $('#map-zdown').hidden = !multi;
     $('#map-zup').disabled = zi < 0 || zi >= M.floors.length - 1;
@@ -107380,6 +107494,7 @@ __require("web/local.js");
             ? h('span', { class: 'map-here' }, `${r.name}（你在這裡）`)
             : h('button', { type: 'button', 'data-fk': `map:${id}`, 'aria-label': `走到${r.name}`, onclick: () => act(`travel ${id}`, true) }, r.name),
           multi ? h('span', { class: 'tag' }, floorName(zOf(r))) : null,
+          r.portal ? h('span', { class: 'tag on' }, '傳送星門') : null,
           r.questTarget ? h('span', { class: 'tag on' }, '目前任務目標') : null,
           h('span', { class: 'exits' }, ex ? `出口：${ex}` : '沒有出口'));
       })),

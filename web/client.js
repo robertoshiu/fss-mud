@@ -691,7 +691,7 @@
   const ACTIONS = {
     npc: (k) => [['看', `look ${k}`], ['打聽…', `ask ${k} about `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`], ['拜師', `bai ${k}`], ['學…', `learn ${k} `, true], ['武功', `skills ${k}`]],
     sim: (k) => [['看', `look ${k}`], ['完整狀態', `inspect ${k}`], ['結盟討伐…', `ally ${k} `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`]],
-    player: (k) => [['看', `look ${k}`], ['私聊…', `tell ${k} `, true], ['切磋', `fight ${k}`], ['結拜', `swear ${k}`]],
+    player: (k) => [['看', `look ${k}`], ['私聊…', `tell ${k} `, true], ['給星團幣…', `give ${k} 100 星團幣`, true], ['切磋', `fight ${k}`], ['結拜', `swear ${k}`]],
     item: (k) => [['看', `look ${k}`], ['撿起', `get ${k}`]],
     corpse: (k) => [['看', `look ${k}`], ['拿全部', `get all from ${k}`]],
   };
@@ -780,7 +780,7 @@
     if (it.type === 'weapon' || it.slot === 'weapon' || it.slot === 'offhand') return 'weapon';
     if (it.type === 'armor') return 'armor';
     if (it.type === 'food' || it.type === 'drink' || it.type === 'pill') return 'consume';
-    if (it.type === 'book') return 'book';
+    if (it.type === 'book' || arr(it.actions).includes('study')) return 'book';
     return 'misc';
   }
   // action → [按鈕文字, 指令, 填進輸入框]
@@ -1363,6 +1363,7 @@
     const hit = n > 1 ? RS + 4 : CELL - 6;
     const dc = dangerClass(r);
     const flags = [];
+    if (r.portal) flags.push(['門', '傳送星門']);
     if (r.hasMaster) {
       const mList = arr(r.masterNames);
       flags.push(['師', mList.length ? `師父：${mList.join('、')}` : '有師父可拜師／學藝']);
@@ -1375,7 +1376,7 @@
     const badges = faint ? null : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
       sv('text', { x: x - RS / 2 + 3 + (i % 2) * 7, y: y - RS / 2 + 6 + Math.floor(i / 2) * 6 }, ch)));
     const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${flags.length ? `　${flags.map(([, t]) => t).join('、')}` : ''}`;
-    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.questTarget ? ' quest-target' : ''}`, 'data-id': id },
+    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.portal ? ' portal' : ''}${r.questTarget ? ' quest-target' : ''}`, 'data-id': id },
       sv('title', null, tip),
       sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
       cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
@@ -1425,6 +1426,20 @@
     $('#map-empty').hidden = !!d;
     $('#map-name').textContent = d ? d.name || d.zone || '地圖' : '地圖';
     $('#map-floor').textContent = d && multi ? `・${floorName(M.viewZ)}` : '';
+    const mp = $('#map-portal');
+    if (mp) {
+      const pi = d?.portalInfo;
+      mp.hidden = !pi;
+      if (pi) {
+        const atPortal = S.roomId && pi.roomId && String(pi.roomId) === S.roomId;
+        const btn = atPortal
+          ? (pi.roomId === 'gate/hall'
+            ? h('button', { type: 'button', onclick: () => act('portal', true) }, '開星門')
+            : h('button', { type: 'button', onclick: () => act('portal home', true) }, '回萬界星門'))
+          : (pi.cmd ? h('button', { type: 'button', onclick: () => act(pi.cmd, true) }, '前往星門') : null);
+        mp.replaceChildren(h('span', null, `✦ ${pi.hint}`), ...(btn ? [btn] : []));
+      }
+    }
     $('#map-zup').hidden = !multi;
     $('#map-zdown').hidden = !multi;
     $('#map-zup').disabled = zi < 0 || zi >= M.floors.length - 1;
@@ -1513,6 +1528,7 @@
             ? h('span', { class: 'map-here' }, `${r.name}（你在這裡）`)
             : h('button', { type: 'button', 'data-fk': `map:${id}`, 'aria-label': `走到${r.name}`, onclick: () => act(`travel ${id}`, true) }, r.name),
           multi ? h('span', { class: 'tag' }, floorName(zOf(r))) : null,
+          r.portal ? h('span', { class: 'tag on' }, '傳送星門') : null,
           r.questTarget ? h('span', { class: 'tag on' }, '目前任務目標') : null,
           h('span', { class: 'exits' }, ex ? `出口：${ex}` : '沒有出口'));
       })),

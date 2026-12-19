@@ -63,7 +63,7 @@ export default {
         key: `@${it.uid}`,
         name: it.name,
         quality: it.quality || 'common',
-        type: it.type || 'misc',
+        type: it.book ? 'book' : (it.type || 'misc'),
         slot: it.equipped || (it.weapon ? 'weapon' : it.armor?.slot || null),
         equipped: !!it.equipped,
         count,
@@ -411,7 +411,7 @@ export default {
       }
     }
     const data = {
-      zone: zoneId, name: z?.name || zoneId,
+      zone: zoneId, name: z?.name || zoneId, portalInfo: w.d.nav?.portalInfo?.(zoneId) || null,
       rooms: ids.map((id) => {
         const r = w.room(id);
         const q = pos.get(id);
@@ -431,7 +431,7 @@ export default {
         return {
           id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits },
           danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r),
-          safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, hasMaster, masterNames, hasShop, hasQuest, quest: hasQuest, questTarget: false,
+          safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, portal: r.has?.('portal') ?? r.flags?.has?.('portal') ?? false, hasMaster, masterNames, hasShop, hasQuest, quest: hasQuest, questTarget: false,
         };
       }),
     };

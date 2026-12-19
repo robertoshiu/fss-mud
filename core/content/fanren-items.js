@@ -21,7 +21,7 @@ const TREASURES = {
     desc: '風希妖王以本命翎羽煉成的飛行法寶，展翅時風雷齊鳴，瞬息千里；雖被奪來，翎羽上仍殘留妖王的桀驁氣息。',
   },
   'yuanci-shenguang-jade': {
-    name: '元磁神光玉簡', ids: uniq(['yuanci-shenguang-jade', '元磁神光玉簡', '元磁玉簡', 'yuanci jade']), unit: '枚', type: 'misc', value: 240000, weight: 1,
+    name: '元磁神光玉簡', ids: uniq(['yuanci-shenguang-jade', '元磁神光玉簡', '元磁玉簡', 'yuanci jade']), unit: '枚', type: 'book', book: { skill: 'yuanci-shenguang', max: 930 }, value: 240000, weight: 1,
     desc: '記載元磁神光修練法門的玉簡，玉質沉重、隱泛五色磁光；須以五行靈物輔助，方可化解五行反噬。',
   },
   'wuxing-zhibao': {
@@ -33,7 +33,7 @@ const TREASURES = {
     desc: '五色孔雀隕落後留下的真血殘片，五色靈光流轉不息；傳聞能洗鍊五行靈根、壓制元磁反噬。',
   },
   'feisheng-jade': {
-    name: '飛昇玉簡', ids: uniq(['feisheng-jade', '飛昇玉簡', '飛升玉简', 'feisheng jade']), unit: '枚', type: 'misc', value: 300000, weight: 1,
+    name: '飛昇玉簡', ids: uniq(['feisheng-jade', '飛昇玉簡', '飛升玉简', 'feisheng jade']), unit: '枚', type: 'book', book: { skill: 'dayan-jue', max: 950 }, value: 300000, weight: 1,
     desc: '小極宮空間裂隙中流出的飛昇玉簡，內含通往靈界的空間座標與破界之法；持此玉簡者，方有資格踏入化神之後的飛昇之路。',
   },
   'zhenling-gu-yu': {

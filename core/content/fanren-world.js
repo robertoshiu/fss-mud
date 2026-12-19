@@ -346,10 +346,10 @@ const ITEM_SPECS = {
   'fenglei-chi-zhu-yu': ['風雷翅主羽', 'misc', '風雷翅最核心的主羽，隱隱泛著雷光，是煉製風雷翅的關鍵材料。'],
   'liefeng-shou-yaoyu': ['裂風獸妖羽', 'misc', '裂風獸身上的妖羽，輕若無物卻能破風而行，可用於煉製飛行法器。'],
   'shangguleipeng-jingyu': ['上古雷鵬精羽', 'misc', '上古雷鵬遺留的一根精羽，蘊含浩瀚雷力，是煉製風雷翅的極品材料。'],
-  'yuanci-shenguang-jade': ['元磁神光玉簡', 'misc', '天星宮記載元磁神光修練法門的玉簡，入手微沉，內蘊星辰磁力。'],
+  'yuanci-shenguang-jade': ['元磁神光玉簡', 'book', '天星宮記載元磁神光修練法門的玉簡，入手微沉，內蘊星辰磁力。', { skill: 'yuanci-shenguang', max: 930 }],
   'wuxing-zhibao': ['五行至寶', 'misc', '匯聚五行本源之力的至寶，靈光五色流轉，是天道盟鎮盟之寶。'],
   'wuse-kongque-xue': ['五色孔雀真血殘片', 'misc', '五色孔雀真靈血脈凝成的血晶殘片，五色神光隱隱流轉，價值不可估量。'],
-  'feisheng-jade': ['飛昇玉簡', 'misc', '小極宮飛昇台上遺留的玉簡，記載著穿越空間裂隙的要訣與上古秘聞。'],
+  'feisheng-jade': ['飛昇玉簡', 'book', '小極宮飛昇台上遺留的玉簡，記載著穿越空間裂隙的要訣與上古秘聞。', { skill: 'dayan-jue', max: 950 }],
   'zhenling-gu-yu': ['真靈古羽', 'misc', '傳說中真靈遺留的古羽，靈光內斂，似乎蘊藏著一絲真靈血脈的奧秘。'],
   'jingxue-canpian': ['精血殘片', 'misc', '高階妖獸精血凝成的暗紅殘片，藥力狂暴，可煉丹亦可煉器。'],
   'tiansha-moshi-core': ['天煞魔屍核心', 'misc', '天煞魔屍體內的陰煞核心，烏黑冰冷，蘊含精純的屍道陰氣。'],
@@ -374,11 +374,11 @@ export function applyFanrenStoriesBridge(zone) {
 
 function buildItems() {
   const items = {};
-  for (const [id, [name, type, desc, pill]] of Object.entries(ITEM_SPECS)) {
+  for (const [id, [name, type, desc, extra]] of Object.entries(ITEM_SPECS)) {
     items[id] = {
-      name, ids: [id, name], unit: type === 'pill' ? '顆' : '件', type,
+      name, ids: [id, name], unit: type === 'pill' ? '顆' : (type === 'book' ? '枚' : '件'), type,
       value: 200 + (id.includes('1000') ? 120000 : id.includes('100') ? 18000 : 3000), weight: 1, desc,
-      ...(pill ? { pill } : {}),
+      ...(extra ? (type === 'book' ? { book: extra } : { pill: extra }) : {}),
     };
   }
   // 跨模組共用的核心物品（法寶、真靈材料、基礎資源、丹藥、鎮派秘笈）以 fanren-items.js 為單一定義。

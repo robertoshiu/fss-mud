@@ -144,6 +144,10 @@ export default {
     if (/^(練功|打怪|練級|hunt|train)$/i.test(word) && S) return S.nearestHunt(me);
     if (/^(機庫|hangar|MH)$/i.test(word) && S) return S.nearest(me, 'hangar')?.room.id || null;
     if (/^(錢莊|銀行|bank)$/i.test(word) && S) return S.nearest(me, 'bank')?.room.id || null;
+    if (/^(星門|傳送星門|傳送門|萬界星門|portal|stargate)$/i.test(word)) {
+      const info = this.portalInfo(me.room()?.zone);
+      return info?.roomId || 'gate/hall';
+    }
     // 網頁地圖點房間時送房間 id（例如 village/store）
     if (/^[a-z0-9-]+\/[a-z0-9-]+$/.test(word)) {
       const r = w.room(word);
@@ -314,6 +318,8 @@ export default {
       o += '{HIM}◎ 異界（王都中央廣場往下的萬界星門，portal 〈代號〉）◎{NOR}\n';
       for (const x of worlds) o += `  ${pad(x.name, 18)}${pad(x.levels || '?', 10)}${pad(`portal ${x.key}`, 18)}${x.homage ? `致敬《${x.homage}》` : ''}\n`;
     }
+    const pi = this.portalInfo(me.room()?.zone);
+    if (pi) o += `{HIC}★ ${pi.hint}{NOR}\n`;
     me.tell(o + `目前你的實力約 ${w.d.skills.power(me)}。\n`);
   },
 
@@ -332,6 +338,53 @@ export default {
     w.d.move.teleport(me, room, `${me.name}捏碎一枚星符，化作一道流光消失了。\n`, `一道流光落下，${me.name}出現在這裡。\n`);
   },
 
+  // ---------- 各區傳送星門位置 ----------
+  portalInfo(zoneOrRoomId) {
+    const w = this.world;
+    const raw = String(zoneOrRoomId || '');
+    const zoneId = raw.includes('/') ? raw.split('/')[0] : raw;
+    const z = w.zones.get(zoneId);
+    if (!z) return null;
+    if (zoneId === 'gate') {
+      const r = w.room('gate/hall');
+      return {
+        zone: zoneId, roomId: 'gate/hall', roomName: r?.name || '萬界星門', inZone: true, cmd: 'portal',
+        hint: `本區即為傳送星門「${r?.name || '萬界星門'}」（輸入 portal 〈異界代號〉 前往各異界）`,
+      };
+    }
+    if (z.world) {
+      const entryId = z.world.entry || `${zoneId}/entry`;
+      const r = w.room(entryId);
+      const name = r?.name || entryId;
+      return {
+        zone: zoneId, roomId: entryId, roomName: name, inZone: true, cmd: 'travel 星門',
+        hint: `本區傳送星門：${name}（輸入 travel 星門前往，到門前輸入 portal home 返回萬界星門）`,
+      };
+    }
+    if (zoneId === 'ghost') {
+      return {
+        zone: zoneId, roomId: 'ghost/gate', roomName: '復活之門', inZone: true, cmd: null,
+        hint: '請先沿虛數迴廊復活，再到格利斯王都中央廣場往下的「萬界星門」',
+      };
+    }
+    const sampleRoomId = z.rooms?.[0]?.id || `${zoneId}/entry`;
+    const planet = this.planet(sampleRoomId);
+    if (planet !== 'delta') {
+      const portId = this.portOf(planet);
+      const portRoom = portId ? w.room(portId) : null;
+      const portName = portRoom?.name || '當地星港';
+      return {
+        zone: zoneId, roomId: portId || 'gate/hall', roomName: portName, inZone: !!portRoom && portRoom.zone === zoneId, cmd: 'travel 星門',
+        hint: `本星無直接星門：請先往「${portName}」搭航線（fly）回格利斯王都，再由中央廣場往下即達萬界星門`,
+      };
+    }
+    const gate = w.room('gate/hall');
+    return {
+      zone: zoneId, roomId: 'gate/hall', roomName: gate?.name || '萬界星門', inZone: false, cmd: 'travel 星門',
+      hint: `傳送星門：${gate?.name || '萬界星門'}（格利斯王都・中央廣場往下，輸入 travel 星門可自動帶路）`,
+    };
+  },
+
   // ---------- 萬界星門 ----------
   portal(me, arg) {
     const w = this.world;
@@ -341,12 +394,12 @@ export default {
     if (me.isFighting()) return me.tell('戰鬥中無法穩住心神穿越星門！\n');
     if (me.mech) return me.tell('MH 太巨大了，穿不過星門。先下機吧。\n');
     if (inWorld) {
-      if (!room.has('portal')) return me.tell('這裡感覺不到星門的波動，得回到你來時的入口。\n');
+      if (!room.has('portal')) { const info = this.portalInfo(room.zone); return me.tell(`這裡感覺不到星門的波動。${info ? info.hint : '得回到你來時的入口。'}\n`); }
       if (arg && arg !== 'home' && arg !== '回去') return me.tell('在異界只能 portal home 回到萬界星門。\n');
       me.travelling = null;
       return w.d.move.teleport(me, w.room('gate/hall'), `${me.name}踏入光門，身影漸漸淡去。\n`, `星門泛起漣漪，${me.name}從光中走了出來。\n`);
     }
-    if (room.id !== 'gate/hall') return me.tell('只有在萬界星門（王都中央廣場往下）才能開啟通往異界的門。\n');
+    if (room.id !== 'gate/hall') { const info = this.portalInfo(room.zone); return me.tell(`只有在萬界星門才能開啟通往異界的門。${info ? info.hint : '（王都中央廣場往下）'}\n`); }
     if (!arg) {
       const lines = worlds.map((x) => `  ${pad(x.key, 10)}${pad(x.name, 22)}建議 ${pad(x.levels || '?', 9)}${x.homage ? `（向${x.homage}致敬）` : ''}`);
       return me.tell(`{HIM}萬界星門映出 ${worlds.length} 個異界的光影{NOR}（portal 〈代號〉 前往，在異界入口 portal home 回來）：\n${lines.join('\n')}\n輸入 stories 看各異界的劇情線。\n`);

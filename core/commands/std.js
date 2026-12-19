@@ -128,38 +128,69 @@ export default [
     },
   },
   {
-    name: 'give', aliases: ['給'], usage: 'give 〈物品〉 to 〈對象〉  或  give 〈數目〉 gold to 〈對象〉',
-    help: '把東西或星團幣交給別人。交任務物品給 NPC 也用這個指令；把兵器或防具給模擬玩家，他們會換上更好的裝備。',
+    name: 'give', aliases: ['給', '轉帳'], usage: 'give 〈物品〉 to 〈對象〉  或  give 〈數目〉 星團幣 to 〈玩家〉  或  give 〈玩家〉 〈數目〉 [星團幣]',
+    help: '把東西或星團幣交給別人（星團幣支援同房間或線上跨房轉給其他玩家）。交任務物品給 NPC 也用這個指令；把兵器或防具給模擬玩家，他們會換上更好的裝備。',
     fn(me, arg, w) {
-      const m = arg.match(/^(.+?)\s+to\s+(.+)$/i);
-      if (!m) return me.tell('用法：give 〈物品〉 to 〈對象〉\n');
-      const t = findLiving(me, m[2]);
-      if (!t || t === me) return me.tell('這裡沒有這個人。\n');
-      const gm = m[1].match(/^(\d+)\s*(gold|星團幣|錢)$/i);
-      if (gm) {
-        const n = Number(gm[1]);
-        if (n <= 0 || n > me.gold) return me.tell('你沒有那麼多錢。\n');
+      const trimmed = String(arg || '').trim();
+      const findOnlinePlayer = (key) => {
+        const q = String(key || '').trim().toLowerCase();
+        if (!q) return null;
+        for (const pl of w.players?.values?.() || []) {
+          if (pl === me) continue;
+          if (pl.id?.toLowerCase() === q || pl.name?.toLowerCase() === q) return pl;
+        }
+        return null;
+      };
+      const transferGold = (targetKey, amountStr) => {
+        const n = Math.floor(Number(amountStr));
+        if (!Number.isFinite(n) || n <= 0) return me.tell('請輸入大於 0 的星團幣數額。\n');
+        if (n > me.gold) return me.tell(`你身上只有 ${me.gold} 枚星團幣，不夠給出 ${n} 枚。\n`);
+        const local = findLiving(me, targetKey);
+        const t = (local && local !== me) ? local : findOnlinePlayer(targetKey);
+        if (!t || t === me) return me.tell('找不到這位玩家（對方需在同房間或在線上）。\n');
+        if (!(t instanceof Player)) return me.tell(`${t.name}不是玩家，星團幣只能交給其他玩家。\n`);
         me.gold -= n;
-        t.gold += n;
-        me.tell(`你給了${t.name} ${n} 枚星團幣。\n`);
-        t.tell(`${me.name}給了你 ${n} 枚星團幣。\n`);
+        t.gold = (t.gold || 0) + n;
+        const sameRoom = me.room() && t.room() === me.room();
+        me.tell(`{HIY}你給了${t.name} ${n} 枚星團幣（餘額 ${me.gold} 枚）。{NOR}\n`);
+        t.tell(`{HIY}${me.name}給了你 ${n} 枚星團幣（目前持有 ${t.gold} 枚）。{NOR}\n`);
+        if (sameRoom) me.room().broadcast(`${me.name}拿出一袋星團幣交給了${t.name}。\n`, me, t);
+        w.d.login?.sendVitals?.(me);
+        w.d.login?.sendVitals?.(t);
+        w.d.ui?.push?.(me, 'inv');
+        w.d.ui?.push?.(t, 'inv');
+      };
+
+      const m = trimmed.match(/^(.+?)\s+to\s+(.+)$/i);
+      if (m) {
+        const gm = m[1].match(/^(\d+)(?:\s*(?:gold|coins?|g|星團幣|幣|錢))?$/i);
+        if (gm) return transferGold(m[2], gm[1]);
+        const t = findLiving(me, m[2]);
+        if (!t || t === me) return me.tell('這裡沒有這個人。\n');
+        const it = findIn(me.inv, m[1], (o) => o instanceof Item);
+        if (!it) return me.tell('你身上沒有這樣東西。\n');
+        if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
+        // 任務物品只能交給任務指定的 NPC（由 quest.onGive 判定）；不可轉交其他玩家或當成禮物送掉。
+        if (it.has('quest') && t instanceof Player) return me.tell(`${it.name}是任務物品，不能交給別人。\n`);
+        if (!(t instanceof Player)) {
+          if (t.sim && w.d.sim.giveGear(me, t, it)) return;
+          if (w.d.quest?.onGive(me, t, it)) return;
+          if (t.isFatima && t.owner === me) return w.d.fatima.gift(me, it);
+          return me.tell(`${t.name}對你搖了搖頭，看來不想要這個東西。\n`);
+        }
+        it.moveTo(t);
+        me.tell(`你把${it.short()}交給${t.name}。\n`);
+        t.tell(`${me.name}給了你${it.short()}。\n`);
+        me.room().broadcast(`${me.name}把${it.short()}交給${t.name}。\n`, me, t);
+        w.d.ui?.push?.(me, 'inv');
+        w.d.ui?.push?.(t, 'inv');
         return;
       }
-      const it = findIn(me.inv, m[1], (o) => o instanceof Item);
-      if (!it) return me.tell('你身上沒有這樣東西。\n');
-      if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
-      // 任務道具只能交給任務指定的 NPC（由 quest.onGive 判定）；不可轉交其他玩家或當成禮物送掉。
-      if (it.has('quest') && t instanceof Player) return me.tell(`${it.name}是任務物品，不能交給別人。\n`);
-      if (!(t instanceof Player)) {
-        if (t.sim && w.d.sim.giveGear(me, t, it)) return;
-        if (w.d.quest?.onGive(me, t, it)) return;
-        if (t.isFatima && t.owner === me) return w.d.fatima.gift(me, it);
-        return me.tell(`${t.name}對你搖了搖頭，看來不想要這個東西。\n`);
-      }
-      it.moveTo(t);
-      me.tell(`你把${it.short()}交給${t.name}。\n`);
-      t.tell(`${me.name}給了你${it.short()}。\n`);
-      me.room().broadcast(`${me.name}把${it.short()}交給${t.name}。\n`, me, t);
+
+      // 直覺語序：give 〈玩家〉 〈數目〉 [星團幣|gold|幣|錢]
+      const directGold = trimmed.match(/^(\S+)\s+(\d+)(?:\s*(?:gold|coins?|g|星團幣|幣|錢))?$/i);
+      if (directGold) return transferGold(directGold[1], directGold[2]);
+      return me.tell('用法：give 〈物品〉 to 〈對象〉  或  give 〈玩家〉 〈數目〉 星團幣\n');
     },
   },
   {

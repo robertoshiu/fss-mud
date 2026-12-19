@@ -276,3 +276,116 @@ test('法提瑪 status：顯示等級、經驗進度與能量，升級後同步�
   out = await c.cmd('fatima');
   assert.match(out, /好感度：25\/100　等級：4（經驗 0\/450）　能量：80\/100/);
 });
+
+test('秘笈分類修復：33 本曾誤歸 misc 的秘笈皆為 book、可研讀且背包歸入書冊', async () => {
+  const w = makeWorld();
+  const c = await newChar(w, 'vbookfix', '秘笈驗證');
+  const p = c.player;
+  p.pot = 5000;
+  p.jing = p.maxJing;
+  p.exp = w.d.leveling.expForCap(p, 300);
+  Object.assign(p.skills, { literate: 30, force: 30, sword: 30, spells: 30 });
+
+  const patchedIds = [
+    'w-xiake/jiuyin-page', 'w-xiake/diamond-sutra', 'w-xiake/zhenlong-chess-manual', 'w-xiake/bixue-jinshe-scroll',
+    'w-kok/selphysis-codex', 'w-fanren-human/yuanci-shenguang-jade', 'w-fanren-human/feisheng-jade',
+    'w-pili/shennong-medical-book', 'w-pili/mingsheng-book', 'w-pili/ningan-book', 'w-pili/hongchen-manual',
+    'w-pili/kuanglong-manual', 'w-pili/wujue-manual', 'w-pili/fengzhihen-manual', 'w-pili/jiuyang-manual',
+    'w-pili/mori-manual', 'w-pili/minghong-scroll', 'w-pili/chunqiu-scroll', 'w-pili/canglong-codex',
+    'w-pili/heijuan-scroll', 'w-pili/borechan-scroll', 'w-pili/tiandigen-manual', 'w-pili/rujiao-wudian',
+    'w-pili/xindian-book', 'w-pili/jiulong-sutra', 'w-pili/guchen-manual', 'w-pili/wusheng-manual',
+    'w-pili/tianmolu-book', 'w-pili/zhongxing-book', 'w-pili/canshen-manual', 'w-pili/wuliang-qin-score',
+    'w-pili/pusayin-manual', 'w-pili/jiuxiao-manual',
+  ];
+  for (const id of patchedIds) {
+    const proto = w.protos.get(id);
+    assert.ok(proto, `應存在原型 ${id}`);
+    assert.equal(proto.type, 'book', `${id} 應為 book`);
+    assert.ok(proto.book?.skill && w.d.skills.defs[proto.book.skill], `${id} 應有有效 book.skill`);
+  }
+
+  for (const sampleId of ['w-xiake/jiuyin-page', 'w-pili/fengzhihen-manual', 'w-fanren-human/yuanci-shenguang-jade']) {
+    const item = w.clone(sampleId);
+    item.moveTo(p);
+    const inv = w.d.ui.inv(p);
+    const row = inv.items.find((x) => x.key === `@${item.uid}`);
+    assert.equal(row?.type, 'book', `${sampleId} 在背包 UI 應歸類為 book`);
+    assert.ok(row?.actions?.includes('study'), `${sampleId} 應提供 study 操作`);
+
+    const skillId = item.book.skill;
+    const before = p.skills[skillId] || 0;
+    const out = await c.cmd(`study ${item.ids[0]}`);
+    assert.ok((p.skills[skillId] || 0) > before, `研讀 ${sampleId} 應提升 ${skillId}，輸出：${out}`);
+  }
+});
+
+test('傳送星門指引：所有 26 區皆有 portalInfo、nav 可尋路星門、地圖與 look 皆標示星門', async () => {
+  const w = makeWorld();
+  const c = await newChar(w, 'vportalinfo', '星門指引');
+  const p = c.player;
+
+  for (const [zid] of w.zones) {
+    const info = w.d.nav.portalInfo(zid);
+    assert.ok(info && info.roomId && w.rooms.has(info.roomId), `${zid} 應有有效 portalInfo.roomId`);
+    assert.ok(info.hint && info.hint.length > 0, `${zid} 應有 portalInfo.hint`);
+  }
+
+  // 在異界（凡人篇非入口房）查星門與地圖
+  p.moveTo(w.room('w-fanren-human/huangfeng-hall'));
+  const resolved = w.d.nav.resolve(p, '星門');
+  assert.equal(resolved, 'w-fanren-human/qixuan-back', '異界尋路「星門」應指向該世界入口星門房');
+  const zmap = w.d.ui.zoneMap('w-fanren-human', p);
+  assert.equal(zmap.portalInfo?.roomId, 'w-fanren-human/qixuan-back');
+  assert.equal(zmap.rooms.find((r) => r.id === 'w-fanren-human/qixuan-back')?.portal, true);
+
+  // 站在星門房 look 應明確提示傳送星門指令
+  p.moveTo(w.room('w-fanren-human/qixuan-back'));
+  const lookOut = await c.cmd('look');
+  assert.match(lookOut, /portal/, '站在傳送星門房 look 應顯示星門傳送提示');
+
+  // 在德爾塔主星一般地區查星門應指向萬界星門樞紐
+  p.moveTo(w.room('capital/plaza'));
+  const mainResolved = w.d.nav.resolve(p, '傳送星門');
+  assert.equal(mainResolved, 'gate/hall', '主星尋路「傳送星門」應指向萬界星門');
+});
+
+test('玩家間轉帳星團幣：支援兩種語法與跨房線上玩家、拒絕給 NPC 且禁轉任務物品', async () => {
+  const w = makeWorld();
+  const c1 = await newChar(w, 'vgoldgiver', '財神甲');
+  const c2 = await newChar(w, 'vgoldrecv', '俠客乙');
+  const p1 = c1.player;
+  const p2 = c2.player;
+  p1.gold = 2000;
+  p2.gold = 100;
+
+  // 語法 1：give <數量> 星團幣 to <玩家>（同房）
+  let out = await c1.cmd('give 500 星團幣 to vgoldrecv');
+  assert.equal(p1.gold, 1500);
+  assert.equal(p2.gold, 600);
+  assert.match(out, /500.*星團幣/);
+
+  // 語法 2：give <玩家> <數量> 星團幣（跨房線上玩家）
+  p2.moveTo(w.room('capital/plaza'));
+  out = await c1.cmd('give vgoldrecv 300 星團幣');
+  assert.equal(p1.gold, 1200);
+  assert.equal(p2.gold, 900);
+  assert.match(out, /300.*星團幣/);
+
+  // 拒絕把星團幣轉給 NPC
+  p1.moveTo(w.room('capital/plaza'));
+  const npc = p1.room().livings().find((l) => !l.isPlayer);
+  if (npc) {
+    const beforeGold = p1.gold;
+    const npcOut = await c1.cmd(`give 100 星團幣 to ${npc.ids[0]}`);
+    assert.equal(p1.gold, beforeGold, '不應扣除給 NPC 的星團幣');
+    assert.match(npcOut, /其他玩家|不收/);
+  }
+
+  // 禁止把 quest 物品給其他玩家
+  const qItem = w.clone('capital/knight-charm');
+  qItem.flags.add('quest');
+  qItem.moveTo(p1);
+  const qOut = await c1.cmd(`give ${qItem.ids[0]} to vgoldrecv`);
+  assert.equal(qItem.env, p1, '任務物品不應被轉給其他玩家');
+  assert.match(qOut, /任務/);
+});

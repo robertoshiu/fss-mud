@@ -51,7 +51,7 @@ const NEW_ITEMS = {
   'bixue-jinshe-scroll': {
     name: '金蛇遺卷', ids: ['jinshe scroll', 'golden snake scroll', '金蛇遺卷', '金蛇卷'], unit: '卷',
     desc: '藏在金蛇洞石壁暗格中的一卷舊帛，記載著夏雪宜破解溫家五老陣法的要訣與金蛇劍法的總綱；帛角沾著早已乾涸的暗紅血跡。',
-    type: 'misc', value: 6000, weight: 1,
+    type: 'book', book: { skill: 'jinshe-jianfa', max: 220 }, value: 6000, weight: 1,
   },
 };
 
