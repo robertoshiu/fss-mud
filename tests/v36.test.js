@@ -370,8 +370,8 @@ test('主線「拜師學藝」可以用新門派完成；help family 列出 10 �
 
   // help family 精簡規則；help family all 列出 10 個區域（含數量）、全部派別與師父。
   const helpRules = strip(await c.cmd('help family'));
-  assert.match(helpRules, /最多同時保有 13 門/);
-  assert.match(helpRules, /苦境武林、俠客古道、風雲城/);
+  assert.match(helpRules, /最多同時保有 15 門/);
+  assert.match(helpRules, /苦境武林、俠客古道、風雲城、凡人修仙・人界篇/);
   assert.match(helpRules, /sect/);
   const help = strip(await c.cmd('help family all'));
   for (const region of REGIONS) {
@@ -390,8 +390,8 @@ test('主線「拜師學藝」可以用新門派完成；help family 列出 10 �
   // 俠客古道各大門派（含 7 個轉正＋慕容世家；新版圖在動態名單補列）都在 help family all。
   for (const id of XIAKE_IDS) assert.ok(help.includes(FAMILIES[id].name), `help family all 要列出俠客古道門派 ${FAMILIES[id].name}`);
   // 新規則
-  assert.match(help, /最多同時保有 13 門師門/);
-  assert.match(help, /苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位/);
+  assert.match(help, /最多同時保有 15 門師門/);
+  assert.match(help, /苦境武林、俠客古道、風雲城、凡人修仙・人界篇門派規模較大，各可多拜一位/);
   assert.match(help, /每個區域通常只能拜一位師父/);
   assert.match(help, /不同區域可以同時拜師/);
   assert.match(help, /betray 〈世界〉 yes|betray 俠客古道 yes/);
@@ -408,7 +408,7 @@ test('主線「拜師學藝」可以用新門派完成；help family 列出 10 �
   assert.match(hint, /bai 〈師父〉/);
   assert.match(hint, /help family/);
   assert.match(hint, /10 個區域/);
-  assert.match(hint, /苦境武林、俠客古道、風雲城/);
+  assert.match(hint, /苦境武林、俠客古道、風雲城、凡人修仙・人界篇/);
   // 星團：提示列出四派。
   goto(w, p, 'capital/plaza');
   const starHint = w.d.require.familyHowTo(p);

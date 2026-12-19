@@ -1972,12 +1972,12 @@ const { SECT_FAMILIES, SECT_SCHOOLS } = __require("core/content/sects.js");
 const { FANREN_REALMS, FANREN_LADDER, FANREN_LEVEL_CAP, fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap } = __require("core/fanren-realms.js");
 const { FANREN_SECT_FAMILIES } = __require("core/content/fanren-sects.js");
 
-// 門派規模較大的三個世界：每個世界可多拜一個師門（最多同時兩位師父）；其他區域仍只收一位。
-// 星團與其餘異界維持一位；總上限 = 10 個區域的基本名額 + 3 個加拜名額 = 13 門師門。
-const EXTRA_SECT_WORLDS = Object.freeze(['苦境武林', '俠客古道', '風雲城']);
+// 門派規模較大的四個世界：每個世界可多拜一個師門（最多同時兩位師父）；其他區域仍只收一位。
+// 星團與其餘異界維持一位；總上限 = 11 個區域的基本名額 + 4 個加拜名額 = 15 門師門。
+const EXTRA_SECT_WORLDS = Object.freeze(['苦境武林', '俠客古道', '風雲城', '凡人修仙・人界篇']);
 const SECT_SLOTS_PER_REGION = 2;
 const sectLimit = (region) => (EXTRA_SECT_WORLDS.includes(region) ? SECT_SLOTS_PER_REGION : 1);
-const SECT_TOTAL_SLOTS = 10 + EXTRA_SECT_WORLDS.length;
+const SECT_TOTAL_SLOTS = 11 + EXTRA_SECT_WORLDS.length;
 
 // attrBonus：所有屬性（膂力、悟性、根骨、身法、福緣）的有效值加成；basicBonus：所有基本功的有效等級加成；
 // mult：技能上限的境界倍率（與 basicBonus 相同數字，1 + basicBonus）。
@@ -83664,7 +83664,7 @@ const _help = {
 `,
   family: `{HIY}◎ 各地門派 ◎{NOR}
 十個區域、五十六個師門（星團 4、東方故事 4、異想世界 4、再戰江湖 7、俠客古道 9、風雲城 6、坦格拉美亞 4、失落的國度 5、金庸修真錄 5、苦境武林 8）。
-每個區域通常只能拜一位師父（星團四選一；各異界多選一，俠客古道九大門派、再戰江湖五嶽劍派等）；但苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 13 門師門（10 個區域＋3 個加拜名額）。
+每個區域通常只能拜一位師父（星團四選一；各異界多選一，俠客古道九大門派、再戰江湖五嶽劍派等）；但苦境武林、俠客古道、風雲城、凡人修仙・人界篇門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 15 門師門（11 個區域＋4 個加拜名額）。
 拜師：到各地門派找收新人的 rank1 入門師父（look 看誰是師父；ask 師父 about 拜師 可打聽），bai 〈師父〉 入門。**78 個師門現在都各有一位 rank2 二階掌門**：師門貢獻滿 20、經驗滿 5000，再向本派掌門 bai，就成為親傳弟子，可學掌門的高階武功（例如風雲城秦霜→雄霸、劍晨→無名、絕心→絕無神、破軍→帝釋天、獨孤一方→劍聖；完整名單見 help family 末尾動態名單）。師門貢獻可用 contribute 查看與兌換（本派秘笈 12、信物 8、彗星碎晶 6、專屬稱號 30）。每個師門稱號在該區可威懾複數型主動怪：1 個稱號讓高你 10 級以內的怪不主動出手，2 個到 20 級，依此類推。
 入門後可向該區師父 learn 當地內功、基本功與本派特殊功夫；每位師父至少教 2 門非心法特殊功夫（例如洪七公的降龍十八掌、打狗棒法；小龍女的玉女素心劍、玉蜂針；無崖子的天山折梅手、天山六陽掌；張三豐的太極拳、太極劍），skills 〈師父〉 可看全部可學武功。除了師父，相關的既有 NPC 也會本派／家傳武功：黃蓉會打狗棒法與黃藥師的落英神劍掌、彈指神通、玉簫劍法；郭靖會降龍十八掌；楊過會玉女素心劍與黯然銷魂掌；令狐沖會獨孤九劍與華山劍法；師父本人與相關人士在切磋、戰鬥中都會真的使出來，在他們面前用 skills 〈名字〉 可看他們會的武功（例：skills 黃蓉）。師門任務：ask 〈師父〉 about 任務，有擊殺、送密函、收集三型（另有 4 種收集獸皮／凝金丹的差事）；送信交給指定同門再回原師父、收集集齊後回師父覆命，得到經驗、潛能與師門貢獻；quest 看進度、quest cancel 可放棄。高階師門目標已補到 449 級（每 30 級帶 4–6 個可選目標，180–209 起）；懸賞同樣覆蓋到 440 級帶；師門與懸賞都不會派你殺自己門派的師父（含二階掌門）。
 每個師門都配有自己的武器、防裝、秘笈與信物：師父身上有兵器、防裝與隨身信物，打敗各派模擬玩家（help sim）可取得本派兵器、防裝、手套、靴子與配飾，並有機會掉出秘笈與信物。ask 師父 about 師門 可聽本門來歷與原作典故，inspect 〈模擬玩家〉 可看完整掉落。
@@ -101395,7 +101395,7 @@ __exports.default = [
     },
   },
   {
-    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個區域通常只能拜一位師父（星團四選一、各異界多選一）；但苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 13 門師門。入門師父收新人（不限經驗，叛師過的人也收），掌門只收經驗夠、師門貢獻足的本門弟子。',
+    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: `拜師入門。每個區域通常只能拜一位師父（星團四選一、各異界多選一）；但${EXTRA_SECT_WORLDS.join('、')}門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 ${SECT_TOTAL_SLOTS} 門師門。入門師父收新人（不限經驗，叛師過的人也收），掌門只收經驗夠、師門貢獻足的本門弟子。`,
     fn(me, arg, w) {
       const npc = findLiving(me, arg);
       if (!npc || !(npc instanceof Npc) || !npc.master || npc.master.public) return me.tell('這裡沒有可以拜的師父。\n');
@@ -104568,8 +104568,8 @@ __exports.default = {
   },
 
   // 跳級／推進後同步拉升武功：
-  // 1) 清單內「所有已學基本功」先從最低等開始分攤 jump 點配額（上限 goal），不無限白嫖；
-  // 2) 核心四類（內功／輕功／招架／主攻）依「最低基本功(<goal) → 最低已激發主力特殊功(<goal) → 放開至 cap」補到 S.power(p) >= goal。
+  // 1) 清單內「所有已學基本功＋所有已學特殊功」一起依最低等優先雨露均霑分攤有限配額（上限 goal），等級越低分得越多；
+  // 2) 若戰力仍未達 goal，核心四類（內功／輕功／招架／主攻）的基本功與主力特殊功同樣合併依最低等雨露均霑補到 goal，必要時放開至 cap。
   syncSkillsToPower(p, targetLevel, jumpHint = null) {
     const S = this.world?.d?.skills;
     if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
@@ -104597,49 +104597,62 @@ __exports.default = {
       return pick;
     };
 
-    // 階段 0：清單內所有已學基本功（含拳腳／刀法／讀書識字／機甲駕駛等），先從最低等分攤有限配額
-    const allBasicSet = new Set(cats);
-    for (const sk of Object.keys(p.skills)) {
-      if ((p.skills[sk] || 0) > 0 && S.def?.(sk)?.type === 'basic') allBasicSet.add(sk);
+    const bump = (entry) => {
+      p.skills[entry.skill] = (p.skills[entry.skill] || 0) + 1;
+      raised.add(entry.skill);
+      if (entry.isSpecial) {
+        for (const c of S.enabledAs?.(p, entry.skill) || []) S.syncPrimary?.(p, c);
+      }
+    };
+
+    // 階段 0：清單內所有已學基本功與所有已學特殊功一起從最低等開始雨露均霑分攤有限配額
+    const allPool = [];
+    const seenAll = new Set();
+    for (const cat of cats) {
+      if (!seenAll.has(cat)) {
+        seenAll.add(cat);
+        allPool.push({ skill: cat, isSpecial: false });
+      }
     }
-    const allBasicPool = [...allBasicSet].map((sk) => ({ skill: sk, isSpecial: false }));
-    const basicQuota = Math.max(1, Math.round(Number(jumpHint) || (goal - beforePower)));
-    for (let i = 0; i < basicQuota && S.power(p) < goal; i++) {
-      const pick = pickLowest(allBasicPool, goal);
-      if (!pick) break;
-      p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
-      raised.add(pick.skill);
+    for (const sk of Object.keys(p.skills)) {
+      if ((p.skills[sk] || 0) <= 0 || seenAll.has(sk)) continue;
+      const def = S.def?.(sk);
+      if (!def) continue;
+      if (def.type === 'basic') {
+        seenAll.add(sk);
+        allPool.push({ skill: sk, isSpecial: false });
+      } else if (def.type === 'special') {
+        seenAll.add(sk);
+        allPool.push({ skill: sk, isSpecial: true });
+      }
     }
 
-    // 核心四類：只包含真正決定 skills.power 的基本功＋每類已激發的主力特殊功（最多 4 門）
-    const coreBasicPool = cats.map((cat) => ({ skill: cat, isSpecial: false }));
-    const coreSpecialPool = [];
-    const seenSpecial = new Set();
+    const quota = Math.max(1, Math.round(Number(jumpHint) || (goal - beforePower)));
+    for (let i = 0; i < quota && S.power(p) < goal; i++) {
+      const pick = pickLowest(allPool, goal);
+      if (!pick) break;
+      bump(pick);
+    }
+
+    // 階段 1：核心四類基本功與主力特殊功合併，依最低等優先雨露均霑補到 S.power(p) >= goal（先 goal、再 cap）
+    const corePool = cats.map((cat) => ({ skill: cat, isSpecial: false }));
+    const seenCore = new Set(cats);
     for (const cat of cats) {
       const specials = S.list(p, cat);
       if (!specials.length) continue;
       const top = specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a));
-      if (!seenSpecial.has(top)) {
-        seenSpecial.add(top);
-        coreSpecialPool.push({ skill: top, isSpecial: true });
+      if (!seenCore.has(top)) {
+        seenCore.add(top);
+        corePool.push({ skill: top, isSpecial: true });
       }
     }
 
-    // 階段 1–3：基本功(<goal) → 已激發主力特殊功(<goal) → 放開至 cap
     let guard = 0;
-    const maxSteps = Math.max(2000, (coreBasicPool.length + coreSpecialPool.length) * (cap + 1));
+    const maxSteps = Math.max(2000, corePool.length * (cap + 1));
     while (S.power(p) < goal && guard++ < maxSteps) {
-      const pick = pickLowest(coreBasicPool, goal)
-        || pickLowest(coreSpecialPool, goal)
-        || pickLowest(coreBasicPool, cap)
-        || pickLowest(coreSpecialPool, cap);
+      const pick = pickLowest(corePool, goal) || pickLowest(corePool, cap);
       if (!pick) break;
-
-      p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
-      raised.add(pick.skill);
-      if (pick.isSpecial) {
-        for (const c of S.enabledAs?.(p, pick.skill) || []) S.syncPrimary?.(p, c);
-      }
+      bump(pick);
     }
     return [...raised];
   },

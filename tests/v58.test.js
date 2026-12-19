@@ -252,9 +252,10 @@ test('門派規模加拜：苦境武林、俠客古道、風雲城各可拜兩�
   p.exp = 50000;
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   const cmd = async (line) => { await pause(110); return c.cmd(line); };
-  assert.deepEqual([...EXTRA_SECT_WORLDS], ['苦境武林', '俠客古道', '風雲城']);
+  assert.deepEqual([...EXTRA_SECT_WORLDS], ['苦境武林', '俠客古道', '風雲城', '凡人修仙・人界篇']);
   assert.equal(SECT_SLOTS_PER_REGION, 2);
-  assert.equal(SECT_TOTAL_SLOTS, 13);
+  assert.equal(SECT_TOTAL_SLOTS, 15);
+  assert.equal(sectLimit('凡人修仙・人界篇'), 2);
   assert.equal(sectLimit('苦境武林'), 2);
   assert.equal(sectLimit('俠客古道'), 2);
   assert.equal(sectLimit('風雲城'), 2);
@@ -355,12 +356,12 @@ test('門派規模加拜：苦境武林、俠客古道、風雲城各可拜兩�
   assert.match(help, /風雲城（8）/);
   assert.match(help, /正派 中華閣、無雙城/);
   assert.match(help, /反派 天下會、無神絕宮、天門/);
-  assert.match(help, /苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位/);
-  assert.match(help, /最多同時保有 13 門師門/);
+  assert.match(help, /苦境武林、俠客古道、風雲城、凡人修仙・人界篇門派規模較大，各可多拜一位/);
+  assert.match(help, /最多同時保有 15 門師門/);
   assert.match(help, /betray 〈門派名〉 yes|betray 天下會 yes/);
   const hint = w.d.require.familyHowTo(p);
-  assert.match(hint, /苦境武林、俠客古道、風雲城/);
-  assert.match(hint, /最多同時保有 13 門師門/);
+  assert.match(hint, /苦境武林、俠客古道、風雲城、凡人修仙・人界篇/);
+  assert.match(hint, /最多同時保有 15 門師門/);
 
   // 稱號／狀態：同一世界兩門都列得出來。
   const score = strip(await cmd('score'));

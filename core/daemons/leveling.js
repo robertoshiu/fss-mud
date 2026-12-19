@@ -157,8 +157,8 @@ export default {
   },
 
   // 跳級／推進後同步拉升武功：
-  // 1) 清單內「所有已學基本功」先從最低等開始分攤 jump 點配額（上限 goal），不無限白嫖；
-  // 2) 核心四類（內功／輕功／招架／主攻）依「最低基本功(<goal) → 最低已激發主力特殊功(<goal) → 放開至 cap」補到 S.power(p) >= goal。
+  // 1) 清單內「所有已學基本功＋所有已學特殊功」一起依最低等優先雨露均霑分攤有限配額（上限 goal），等級越低分得越多；
+  // 2) 若戰力仍未達 goal，核心四類（內功／輕功／招架／主攻）的基本功與主力特殊功同樣合併依最低等雨露均霑補到 goal，必要時放開至 cap。
   syncSkillsToPower(p, targetLevel, jumpHint = null) {
     const S = this.world?.d?.skills;
     if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
@@ -186,49 +186,62 @@ export default {
       return pick;
     };
 
-    // 階段 0：清單內所有已學基本功（含拳腳／刀法／讀書識字／機甲駕駛等），先從最低等分攤有限配額
-    const allBasicSet = new Set(cats);
-    for (const sk of Object.keys(p.skills)) {
-      if ((p.skills[sk] || 0) > 0 && S.def?.(sk)?.type === 'basic') allBasicSet.add(sk);
+    const bump = (entry) => {
+      p.skills[entry.skill] = (p.skills[entry.skill] || 0) + 1;
+      raised.add(entry.skill);
+      if (entry.isSpecial) {
+        for (const c of S.enabledAs?.(p, entry.skill) || []) S.syncPrimary?.(p, c);
+      }
+    };
+
+    // 階段 0：清單內所有已學基本功與所有已學特殊功一起從最低等開始雨露均霑分攤有限配額
+    const allPool = [];
+    const seenAll = new Set();
+    for (const cat of cats) {
+      if (!seenAll.has(cat)) {
+        seenAll.add(cat);
+        allPool.push({ skill: cat, isSpecial: false });
+      }
     }
-    const allBasicPool = [...allBasicSet].map((sk) => ({ skill: sk, isSpecial: false }));
-    const basicQuota = Math.max(1, Math.round(Number(jumpHint) || (goal - beforePower)));
-    for (let i = 0; i < basicQuota && S.power(p) < goal; i++) {
-      const pick = pickLowest(allBasicPool, goal);
-      if (!pick) break;
-      p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
-      raised.add(pick.skill);
+    for (const sk of Object.keys(p.skills)) {
+      if ((p.skills[sk] || 0) <= 0 || seenAll.has(sk)) continue;
+      const def = S.def?.(sk);
+      if (!def) continue;
+      if (def.type === 'basic') {
+        seenAll.add(sk);
+        allPool.push({ skill: sk, isSpecial: false });
+      } else if (def.type === 'special') {
+        seenAll.add(sk);
+        allPool.push({ skill: sk, isSpecial: true });
+      }
     }
 
-    // 核心四類：只包含真正決定 skills.power 的基本功＋每類已激發的主力特殊功（最多 4 門）
-    const coreBasicPool = cats.map((cat) => ({ skill: cat, isSpecial: false }));
-    const coreSpecialPool = [];
-    const seenSpecial = new Set();
+    const quota = Math.max(1, Math.round(Number(jumpHint) || (goal - beforePower)));
+    for (let i = 0; i < quota && S.power(p) < goal; i++) {
+      const pick = pickLowest(allPool, goal);
+      if (!pick) break;
+      bump(pick);
+    }
+
+    // 階段 1：核心四類基本功與主力特殊功合併，依最低等優先雨露均霑補到 S.power(p) >= goal（先 goal、再 cap）
+    const corePool = cats.map((cat) => ({ skill: cat, isSpecial: false }));
+    const seenCore = new Set(cats);
     for (const cat of cats) {
       const specials = S.list(p, cat);
       if (!specials.length) continue;
       const top = specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a));
-      if (!seenSpecial.has(top)) {
-        seenSpecial.add(top);
-        coreSpecialPool.push({ skill: top, isSpecial: true });
+      if (!seenCore.has(top)) {
+        seenCore.add(top);
+        corePool.push({ skill: top, isSpecial: true });
       }
     }
 
-    // 階段 1–3：基本功(<goal) → 已激發主力特殊功(<goal) → 放開至 cap
     let guard = 0;
-    const maxSteps = Math.max(2000, (coreBasicPool.length + coreSpecialPool.length) * (cap + 1));
+    const maxSteps = Math.max(2000, corePool.length * (cap + 1));
     while (S.power(p) < goal && guard++ < maxSteps) {
-      const pick = pickLowest(coreBasicPool, goal)
-        || pickLowest(coreSpecialPool, goal)
-        || pickLowest(coreBasicPool, cap)
-        || pickLowest(coreSpecialPool, cap);
+      const pick = pickLowest(corePool, goal) || pickLowest(corePool, cap);
       if (!pick) break;
-
-      p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
-      raised.add(pick.skill);
-      if (pick.isSpecial) {
-        for (const c of S.enabledAs?.(p, pick.skill) || []) S.syncPrimary?.(p, c);
-      }
+      bump(pick);
     }
     return [...raised];
   },

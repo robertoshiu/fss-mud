@@ -1,7 +1,8 @@
-// v103：技能同步（非核心基本功有限配額、核心四類／已激發主力特殊功補到 goal／cap）與法提瑪經驗升級。
+// v103：技能同步（基本功＋特殊功雨露均霑、低等優先分配）、凡人修仙雙師門與法提瑪經驗升級。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, newChar } from './helpers.js';
+import { EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, sectLimit } from '../core/realms.js';
 
 const makeFatimaPlayer = async (w, id, name, fatima = {}) => {
   const c = await newChar(w, id, name);
@@ -14,69 +15,45 @@ const makeFatimaPlayer = async (w, id, name, fatima = {}) => {
   return { c, p };
 };
 
-test('syncSkillsToPower：非核心已學基本功只分有限配額，核心四類補滿 goal，未激發特殊功不列入', async () => {
+test('syncSkillsToPower：基本功與特殊功雨露均霑分配，等級越低的功夫分得越多', async () => {
   const w = makeWorld();
-  const c = await newChar(w, 'vskillphase', '技能三階段');
+  const c = await newChar(w, 'vskillphase', '雨露均霑');
   const p = c.player;
   const L = w.d.leveling;
   const S = w.d.skills;
   p.realm = 0;
   p.exp = L.expForCap(p, 120);
   const cap = S.cap(p);
-  assert.ok(cap >= 120, `技能上限應 ≥120，實際 ${cap}`);
+  assert.ok(cap >= 120);
   const goal = 60;
   p.weapon = () => ({ weapon: { skill: 'sword' } });
 
   const initial = {
     force: 20, dodge: 25, parry: 30, sword: 35, unarmed: 3, blade: 1, literate: 2, pilot: 4,
-    'taiyi-force': 5, 'cloud-step': 10, 'liuyun-palm': 8, 'knight-force': 7,
+    'taiyi-force': 5, 'cloud-step': 10, 'liuyun-palm': 8, 'knight-force': 2,
   };
-  const coreBasics = ['force', 'dodge', 'parry', 'sword'];
-  const nonCoreBasics = ['unarmed', 'blade', 'literate', 'pilot'];
-  const activeSpecials = ['taiyi-force', 'cloud-step', 'liuyun-palm'];
-  const log = [];
-  p.skills = new Proxy({ ...initial }, {
-    set(obj, key, value) {
-      log.push([key, value]);
-      obj[key] = value;
-      return true;
-    },
-  });
-  // active 三門是各類目前等級最高的已激發特殊功；knight-force 已學但未激發，不應被灌等。
+  p.skills = { ...initial };
   p.enabled = { force: 'taiyi-force', dodge: 'cloud-step', parry: 'liuyun-palm' };
   p.enabledSet = undefined;
 
-  const beforePower = S.power(p);
-  const quota = 10;
+  const quota = 20;
   const raised = L.syncSkillsToPower(p, goal, quota);
-  assert.equal(beforePower, 18, '初始戰力（用於確認配額為獨立有限點數）');
 
-  // 前 quota 點全數由低等非核心基本功輪流分掉：blade 1→5、literate 2→5、unarmed 3→5、pilot 4→5。
-  assert.ok(log.slice(0, quota).every(([k]) => nonCoreBasics.includes(k)), '配額先給最低等的已學基本功');
-  assert.ok(log.slice(quota).every(([k]) => !nonCoreBasics.includes(k)), '配額用完後不得再升非核心基本功');
-  assert.equal(nonCoreBasics.reduce((sum, k) => sum + p.skills[k] - initial[k], 0), quota, '非核心基本功總加點恰為配額');
-  assert.deepEqual(Object.fromEntries(nonCoreBasics.map((k) => [k, p.skills[k]])), {
-    unarmed: 5, blade: 5, literate: 5, pilot: 5,
-  });
+  // 非核心基本功與未激發特殊功 knight-force（初始 2 級）都在階段 0 依最低等優先分到點數
+  assert.ok(p.skills['knight-force'] > initial['knight-force'], '低等特殊功 knight-force 應分到點數');
+  assert.ok(raised.includes('knight-force'));
+  assert.ok(p.skills.blade > initial.blade && p.skills.literate > initial.literate);
+  // 越低的功夫分得越多：blade(1) 加點 >= pilot(4) 加點
+  assert.ok((p.skills.blade - initial.blade) >= (p.skills.pilot - initial.pilot), '等級較低的功夫應分得更多點數');
 
-  // 配額用完後交回核心四類基本功補到 goal 以上，再由已激發主力特殊功補到 goal。
+  // 核心四類基本功與主力特殊功在階段 1 合併雨露均霑拉升，最終戰力達標且彼此差距不超過 1
   assert.ok(S.power(p) >= goal, `戰力應追上 ${goal}，實際 ${S.power(p)}`);
-  for (const key of coreBasics) {
-    assert.ok(p.skills[key] >= goal && p.skills[key] <= cap, `${key} 應由核心階段補到 goal..cap（實際 ${p.skills[key]}）`);
-  }
-  for (const key of activeSpecials) {
-    assert.equal(p.skills[key], goal, `已激發主力特殊功 ${key} 應補到 goal 即止（戰力在核心基本功放開時達標）`);
-    assert.ok(raised.includes(key), `raised 應包含 ${key}`);
-  }
-  assert.equal(p.skills['knight-force'], initial['knight-force'], '未激發特殊功不列入自動拉升');
-  assert.ok(!raised.includes('knight-force'));
-  assert.ok(!log.some(([k]) => k === 'knight-force'));
-  assert.equal(p.enabled.force, 'taiyi-force');
-  assert.equal(p.enabled.dodge, 'cloud-step');
-  assert.equal(p.enabled.parry, 'liuyun-palm');
+  const coreAll = ['force', 'dodge', 'parry', 'sword', 'taiyi-force', 'cloud-step', 'liuyun-palm'];
+  const coreLevels = coreAll.map((k) => p.skills[k]);
+  assert.ok(Math.max(...coreLevels) - Math.min(...coreLevels) <= 1, `核心基本功與主力特殊功應雨露均霑拉齊，實際 ${JSON.stringify(coreLevels)}`);
 });
 
-test('syncSkillsToPower：未傳 jumpHint 時，非核心基本功配額為 goal - beforePower', async () => {
+test('syncSkillsToPower：未傳 jumpHint 時，全清單雨露均霑配額為 goal - beforePower', async () => {
   const w = makeWorld();
   const c = await newChar(w, 'vskillquota', '預設配額');
   const p = c.player;
@@ -86,7 +63,7 @@ test('syncSkillsToPower：未傳 jumpHint 時，非核心基本功配額為 goal
   p.exp = L.expForCap(p, 120);
   p.weapon = () => ({ weapon: { skill: 'sword' } });
   const goal = 40;
-  const initial = { force: goal, dodge: goal, parry: goal, sword: goal, unarmed: 4, blade: 1, literate: 2, pilot: 3 };
+  const initial = { force: goal, dodge: goal, parry: goal, sword: goal, unarmed: 4, blade: 1, literate: 2, pilot: 3, 'knight-force': 2 };
   p.skills = { ...initial };
   p.enabled = {};
   p.enabledSet = undefined;
@@ -94,15 +71,14 @@ test('syncSkillsToPower：未傳 jumpHint 時，非核心基本功配額為 goal
   const expectedQuota = goal - beforePower;
   assert.ok(expectedQuota > 10);
   const raised = L.syncSkillsToPower(p, goal);
-  const nonCoreBasics = ['unarmed', 'blade', 'literate', 'pilot'];
-  const used = nonCoreBasics.reduce((sum, k) => sum + p.skills[k] - initial[k], 0);
-  assert.equal(used, expectedQuota, '未指定 jumpHint 時以目標戰力差作為配額');
-  assert.ok(nonCoreBasics.every((k) => raised.includes(k) && p.skills[k] < goal), '配額由低等非核心基本功輪流分攤');
-  assert.ok(p.skills.force >= goal && p.skills.force <= S.cap(p), '核心基本功接手補到 goal');
+  const nonCore = ['unarmed', 'blade', 'literate', 'pilot', 'knight-force'];
+  const used = nonCore.reduce((sum, k) => sum + p.skills[k] - initial[k], 0);
+  assert.equal(used, expectedQuota, '未指定 jumpHint 時以目標戰力差作為雨露均霑配額');
+  assert.ok(nonCore.every((k) => raised.includes(k) && p.skills[k] < goal), '配額由低等基本功與特殊功輪流分攤');
   assert.ok(S.power(p) >= goal);
 });
 
-test('syncSkillsToPower：主力特殊功升級時同步更新所有啟用該功類別的主技能，非主力不升', async () => {
+test('syncSkillsToPower：主力特殊功升級時同步更新所有啟用該功類別的主技能，且副特殊功也享配額', async () => {
   const w = makeWorld();
   const c = await newChar(w, 'vskillpri', '主技能同步');
   const p = c.player;
@@ -111,14 +87,11 @@ test('syncSkillsToPower：主力特殊功升級時同步更新所有啟用該功
   p.realm = 0;
   p.exp = L.expForCap(p, 120);
   const goal = 60;
-  // 空手：核心四類為 force／dodge／parry／unarmed。
   p.weapon = () => ({});
   p.skills = {
     force: goal, dodge: goal, parry: goal, unarmed: goal,
     'cloud-whip': 30, 'liuyun-palm': 10, 'paiyun-zhang': 5,
   };
-  // 流雲掌同時激發在招架與拳腳；招架主技能原本是等級較高的雲帚，拳腳主技能是流雲掌。
-  // 流雲掌升級追平雲帚後，招架的主技能也要同步切換；未列為主力的排雲掌不應被拉升。
   p.enabledSet = {
     parry: ['liuyun-palm', 'cloud-whip'],
     unarmed: ['liuyun-palm', 'paiyun-zhang'],
@@ -128,65 +101,34 @@ test('syncSkillsToPower：主力特殊功升級時同步更新所有啟用該功
   const raised = L.syncSkillsToPower(p, goal);
   assert.ok(raised.includes('liuyun-palm'));
   assert.ok(raised.includes('cloud-whip'));
-  assert.ok(p.skills['liuyun-palm'] >= 30, `流雲掌應補上，實際 ${p.skills['liuyun-palm']}`);
-  assert.equal(p.skills['paiyun-zhang'], 5, '非該類主力的已激發特殊功不列入');
-  assert.ok(!raised.includes('paiyun-zhang'));
-  assert.equal(p.enabled.parry, 'liuyun-palm', '流雲掌成為招架最高等後應同步切換招架主技能');
-  assert.equal(p.enabled.unarmed, 'liuyun-palm', '拳腳主技能同為流雲掌');
-  assert.ok(S.power(p) >= goal, `戰力應追上 ${goal}`);
+  assert.ok(raised.includes('paiyun-zhang'), '低等副特殊功排雲掌也應雨露均霑分到配額');
+  assert.ok(p.skills['paiyun-zhang'] > 5);
+  assert.ok(p.skills['liuyun-palm'] >= 30);
+  assert.ok(Math.abs(p.skills['liuyun-palm'] - p.skills['cloud-whip']) <= 1, '流雲掌與雲帚應雨露均霑拉齊');
+  assert.ok(['liuyun-palm', 'cloud-whip'].includes(p.enabled.parry));
+  assert.equal(p.enabled.unarmed, 'liuyun-palm');
+  assert.ok(S.power(p) >= goal);
 });
 
-test('syncSkillsToPower：核心基本功全達 cap 仍不足時，才把已激發主力特殊功推過 goal 補至 cap', async () => {
+test('凡人修仙・人界篇可同時拜師兩門，第三門被拒且總上限為 15 門', async () => {
   const w = makeWorld();
-  const c = await newChar(w, 'vskillcap', '放開上限');
+  const c = await newChar(w, 'fanrenb', '雙門修士');
   const p = c.player;
-  const L = w.d.leveling;
-  const S = w.d.skills;
-  p.realm = 0;
-  p.exp = L.expForCap(p, 120);
-  const cap = S.cap(p);
-  assert.equal(cap, 120);
-  const goal = Math.floor(cap * 0.8); // 96
-  p.weapon = () => ({ weapon: { skill: 'sword' } });
-  const coreBasics = ['force', 'dodge', 'parry', 'sword'];
-  const activeSpecials = ['taiyi-force', 'cloud-step', 'liuyun-palm'];
-  const initial = {
-    force: goal, dodge: goal, parry: goal, sword: goal,
-    'taiyi-force': 10, 'cloud-step': 10, 'liuyun-palm': 10, 'knight-force': 5,
-  };
-  const log = [];
-  p.skills = new Proxy({ ...initial }, {
-    set(obj, key, value) {
-      log.push([key, value]);
-      obj[key] = value;
-      return true;
-    },
-  });
-  p.enabled = { force: 'taiyi-force', dodge: 'cloud-step', parry: 'liuyun-palm' };
-  p.enabledSet = undefined;
+  p.exp = 50000;
+  assert.ok(EXTRA_SECT_WORLDS.includes('凡人修仙・人界篇'));
+  assert.equal(sectLimit('凡人修仙・人界篇'), 2);
+  assert.equal(SECT_TOTAL_SLOTS, 15);
 
-  const raised = L.syncSkillsToPower(p, goal);
-  const lastBefore = (idx, key) => log.slice(0, idx).reverse().find(([k]) => k === key)?.[1] ?? initial[key];
-  // 階段二：三個主角特殊功先由 10 補到 goal，才出現第一次核心基本功放開超過 goal。
-  const firstBasic = log.findIndex(([k]) => coreBasics.includes(k));
-  assert.ok(firstBasic > 0, '基本功先於特殊功階段的紀錄');
-  for (const key of activeSpecials) assert.equal(lastBefore(firstBasic, key), goal, `${key} 應先補到 goal`);
-  assert.ok(log.slice(firstBasic).some(([k]) => coreBasics.includes(k)));
-  // 階段三：核心基本功由 goal 全數補到 cap，戰力仍只有 93 < 96。
-  const firstSpecialAboveGoal = log.findIndex(([k, v]) => activeSpecials.includes(k) && v > goal);
-  assert.ok(firstSpecialAboveGoal > firstBasic, '主力特殊功要在核心基本功全開到 cap 後才超過 goal');
-  for (const key of coreBasics) assert.equal(lastBefore(firstSpecialAboveGoal, key), cap, `${key} 應先補到 cap`);
-  assert.ok(log.slice(0, firstSpecialAboveGoal).every(([k, v]) => !activeSpecials.includes(k) || v <= goal), '基本功全滿 cap 前特殊功不得超過 goal');
-  assert.ok(log.slice(firstSpecialAboveGoal).every(([k]) => activeSpecials.includes(k)), '放開 cap 後只再補已激發主力特殊功');
+  p.moveTo(w.room('w-fanren-human/huangfeng-hall'));
+  await c.cmd('bai 李化元');
+  p.moveTo(w.room('w-fanren-human/yanyue-gate'));
+  await c.cmd('bai 南宮婉');
+  assert.equal(p.sectsInRegion('凡人修仙・人界篇').length, 2, '凡人修仙・人界篇可拜師兩門');
 
-  assert.ok(S.power(p) >= goal, `戰力應追上 ${goal}，實際 ${S.power(p)}`);
-  for (const key of coreBasics) assert.equal(p.skills[key], cap);
-  for (const key of activeSpecials) {
-    assert.ok(p.skills[key] > goal && p.skills[key] <= cap, `${key} 應越過 goal 補到 cap 範圍（實際 ${p.skills[key]}）`);
-    assert.ok(raised.includes(key));
-  }
-  assert.equal(p.skills['knight-force'], 5, '未激發特殊功維持原等級');
-  assert.ok(!raised.includes('knight-force'));
+  p.moveTo(w.room('w-fanren-human/luoyun-gate'));
+  const third = await c.cmd('bai 呂洛');
+  assert.equal(p.sectsInRegion('凡人修仙・人界篇').length, 2, '第三門應被拒絕');
+  assert.match(third, /最多|兩/);
 });
 
 test('法提瑪經驗曲線、跨多級升級、同行者等級更新與滿級上限', async () => {

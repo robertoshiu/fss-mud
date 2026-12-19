@@ -336,7 +336,7 @@ test('sect 指令、help family 精簡／轉交、nav 門派／師父尋路與 u
   // 2) help family 精簡規則（不再洗版），help family <關鍵字> 直接轉交 sect
   const helpShort = strip(await c.cmd('help family'));
   assert.ok(helpShort.split('\n').length < 30, `help family 無參數應維持精簡（實際 ${helpShort.split('\n').length} 行）`);
-  assert.match(helpShort, /最多同時保有 13 門/);
+  assert.match(helpShort, /最多同時保有 15 門/);
   assert.match(helpShort, /sect 〈門派或師父名〉/);
 
   const helpForwarded = strip(await c.cmd('help family 黃楓谷'));

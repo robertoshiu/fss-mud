@@ -6,12 +6,12 @@ import { SECT_FAMILIES, SECT_SCHOOLS } from './content/sects.js';
 import { FANREN_REALMS, FANREN_LADDER, FANREN_LEVEL_CAP, fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap } from './fanren-realms.js';
 import { FANREN_SECT_FAMILIES } from './content/fanren-sects.js';
 
-// 門派規模較大的三個世界：每個世界可多拜一個師門（最多同時兩位師父）；其他區域仍只收一位。
-// 星團與其餘異界維持一位；總上限 = 10 個區域的基本名額 + 3 個加拜名額 = 13 門師門。
-export const EXTRA_SECT_WORLDS = Object.freeze(['苦境武林', '俠客古道', '風雲城']);
+// 門派規模較大的四個世界：每個世界可多拜一個師門（最多同時兩位師父）；其他區域仍只收一位。
+// 星團與其餘異界維持一位；總上限 = 11 個區域的基本名額 + 4 個加拜名額 = 15 門師門。
+export const EXTRA_SECT_WORLDS = Object.freeze(['苦境武林', '俠客古道', '風雲城', '凡人修仙・人界篇']);
 export const SECT_SLOTS_PER_REGION = 2;
 export const sectLimit = (region) => (EXTRA_SECT_WORLDS.includes(region) ? SECT_SLOTS_PER_REGION : 1);
-export const SECT_TOTAL_SLOTS = 10 + EXTRA_SECT_WORLDS.length;
+export const SECT_TOTAL_SLOTS = 11 + EXTRA_SECT_WORLDS.length;
 
 // attrBonus：所有屬性（膂力、悟性、根骨、身法、福緣）的有效值加成；basicBonus：所有基本功的有效等級加成；
 // mult：技能上限的境界倍率（與 basicBonus 相同數字，1 + basicBonus）。
