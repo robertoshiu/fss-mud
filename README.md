@@ -253,6 +253,10 @@ node --test tests/*.test.js
 - **網頁**：`web/brand.js` 替換標題與按鈕文字；`web/edition.js` 決定單機版跑哪個版本，由打包器換掉。
 - **檢查**：`node tools/check-world.mjs --edition=wuxia`；`tests/v109.test.js` 會掃描全部指令與內容，出現星團用語就失敗。新增內容時若冒出原版用語，在 `terms.js` 補規則。
 
+## 介面視覺規格
+
+2D／2.5D／3D 介面升級的圖形化規格書：[docs/specs/2026-12-24-ui-visual-spec.html](docs/specs/2026-12-24-ui-visual-spec.html)（單一檔案，用瀏覽器開啟；羅盤、房景、地圖、戰鬥都能操作）。目前是規格，遊戲本體還沒有改。
+
 ## 目錄
 
 ```
