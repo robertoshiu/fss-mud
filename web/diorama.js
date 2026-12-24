@@ -36,6 +36,17 @@
     const o = 0.75;
     slab(b.x0 - o - 0.12, b.y0 - o - 0.12, FLOOR - 0.3, b.x1 + o + 0.12, b.y1 + o + 0.12, FLOOR - 0.08, board.rim, ISO.mix(board.rim, '#000000', 0.3));
     slab(b.x0 - o, b.y0 - o, FLOOR - 0.08, b.x1 + o, b.y1 + o, FLOOR, board.felt, ISO.mix(board.felt, '#000000', 0.3));
+    if (board.grid) {
+      const w = 0.012;
+      const X0 = b.x0 - o;
+      const X1 = b.x1 + o;
+      const Y0 = b.y0 - o;
+      const Y1 = b.y1 + o;
+      const up = [0, 0, 1];
+      const strip = (x0, y0, x1, y1) => put([[x0, y0, FLOOR + 0.003], [x1, y0, FLOOR + 0.003], [x1, y1, FLOOR + 0.003], [x0, y1, FLOOR + 0.003]], board.grid, 2, up);
+      for (let x = Math.ceil(X0 - 0.5) + 0.5; x < X1; x++) strip(x - w, Y0, x + w, Y1);
+      for (let y = Math.ceil(Y0 - 0.5) + 0.5; y < Y1; y++) strip(X0, y - w, X1, y + w);
+    }
     const base = D.length / 10;
     const zOf = (r) => Math.max(-0.1, r.alt) * ALT;
     for (const r of rooms) {

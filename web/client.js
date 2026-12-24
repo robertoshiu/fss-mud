@@ -393,6 +393,9 @@
   };
   const ico = (k) => (ICONS[k] ? sv('svg', { class: 'ico', viewBox: '0 0 48 48', 'aria-hidden': 'true' }, sv('path', { d: ICONS[k] })) : null);
 
+  // 這個版本的造型：star 星盤、luopan 羅盤（棋子、方向鍵中心、立體羅盤、沙盤共用；由 brand.js 替換）
+  const ART = 'star';
+
   // ---------- 羅盤方向鍵 ----------
   // 側欄與手機底部各一個；格子只建一次，之後只改狀態，焦點才不會在走路時跳掉
   const PAD_DIRS = [['north', '北'], ['northeast', '東北'], ['east', '東'], ['southeast', '東南'], ['south', '南'], ['southwest', '西南'], ['west', '西'], ['northwest', '西北']];
@@ -417,7 +420,9 @@
       padKeys.push({ dir, el: g, wedge: true });
     });
     svg.append(sv('g', { class: 'pad-look', role: 'button', tabindex: 0, 'aria-label': '看看四周', onclick: () => send('look') },
-      sv('circle', { cx: 130, cy: 130, r: 46 }), sv('path', { class: 'needle-n', d: 'M130 94l8 36h-16Z' }), sv('path', { class: 'needle-s', d: 'M130 166l8-36h-16Z' })));
+      sv('circle', { cx: 130, cy: 130, r: 46 }), ART === 'star'
+        ? [sv('ellipse', { class: 'pad-orbit', cx: 130, cy: 130, rx: 37, ry: 14, transform: 'rotate(-24 130 130)' }), sv('path', { class: 'pad-star', d: 'M130 98l8 24 24 8-24 8-8 24-8-24-24-8 24-8Z' })]
+        : [sv('path', { class: 'needle-n', d: 'M130 94l8 36h-16Z' }), sv('path', { class: 'needle-s', d: 'M130 166l8-36h-16Z' })]));
     svg.addEventListener('keydown', (e) => {
       const g = e.target.closest('[role="button"]');
       if (g && (e.key === 'Enter' || e.key === ' ')) {
@@ -498,7 +503,7 @@
   // 棋子的畫法在 piece.js
   function piece(glyph, kind) {
     const box = h('span', { class: 'glyph', 'aria-hidden': 'true' });
-    box.innerHTML = window.FSS_PIECE ? window.FSS_PIECE.draw(glyph, kind) : esc(glyph);
+    box.innerHTML = window.FSS_PIECE ? window.FSS_PIECE.draw(glyph, kind, ART) : esc(glyph);
     return box;
   }
 
@@ -654,7 +659,6 @@
 
   // ---------- 時刻 ----------
   // 登入、突破、令牌合一：最多 1.6 秒，點一下或按任何鍵就跳過；圖在 compass.js
-  const ART = 'star'; // brand.js 會換成該版本的羅盤樣式
   const COMP = window.FSS_COMPASS || null;
   const cssVar = (k) => getComputedStyle(document.documentElement).getPropertyValue(`--${k}`).trim();
   const moBox = $('#moment');
@@ -688,8 +692,8 @@
       };
       if (CALM.matches) up();
       else requestAnimationFrame(() => requestAnimationFrame(up));
-    } else if (m.kind === 'realm') art.innerHTML = COMP.realm(window.FSS_PIECE ? window.FSS_PIECE.draw(m.glyph, 'me').replace(/<\/?svg[^>]*>/g, '') : '', m.tier, cssVar);
-    else art.innerHTML = COMP.token(cssVar);
+    } else if (m.kind === 'realm') art.innerHTML = COMP.realm(window.FSS_PIECE ? window.FSS_PIECE.draw(m.glyph, 'me', ART).replace(/<\/?svg[^>]*>/g, '') : '', m.tier, cssVar, ART);
+    else art.innerHTML = COMP.token(cssVar, ART);
     moTimer = setTimeout(nextMoment, ms);
   }
   moBox.addEventListener('pointerdown', (e) => {
@@ -2005,7 +2009,9 @@
       return { ...r, edge: room.questTarget ? cssVar('gold') : col[dangerClass(room)] || '' };
     });
     if (!rooms.length) return;
-    dio.load(rooms, { rim: ISO.mix(cssVar('rite'), cssVar('bad'), 0.12), felt: ISO.mix(cssVar('panel'), cssVar('good'), 0.18) }, `${M.zone}|${M.viewZ}|${rooms.map((r) => r.id + r.edge).join()}`);
+    const board = ART === 'star' ? { rim: ISO.mix(cssVar('rite'), cssVar('act'), 0.3), felt: ISO.mix(cssVar('sink'), cssVar('panel'), 0.75), grid: ISO.mix(cssVar('panel'), cssVar('act'), 0.45) }
+      : { rim: ISO.mix(cssVar('rite'), cssVar('bad'), 0.12), felt: ISO.mix(cssVar('panel'), cssVar('good'), 0.18) };
+    dio.load(rooms, board, `${M.zone}|${M.viewZ}|${rooms.map((r) => r.id + r.edge).join()}`);
     const near = new Set(Object.values(M.byId.get(S.roomId)?.exits || {}).map(String));
     M.tags = rooms.map((r) => {
       const room = M.byId.get(r.id);

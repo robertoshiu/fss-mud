@@ -15,7 +15,7 @@ const tokens = (text) => Object.fromEntries([...text.slice(0, text.indexOf('}'))
 const lum = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const GROUND = ['bg', 'bg2', 'panel', 'sink', 'rite'];
-const LINES = ['line', 'gold2'];
+const LINES = ['act2', 'line', 'gold2'];
 
 test('v110：色票以外沒有寫死的顏色，也沒有用到不存在的變數', () => {
   const rules = css.slice(css.indexOf('* { box-sizing'));
@@ -27,7 +27,7 @@ test('v110：色票以外沒有寫死的顏色，也沒有用到不存在的變�
 
 test('v110：每個版本的色票欄位一致，文字在五種底色上對比都高於 4.5', () => {
   const star = tokens(css);
-  assert.equal(Object.keys(star).length, 22);
+  assert.equal(Object.keys(star).length, 25);
   for (const [id, t] of Object.entries({ full: star, ...THEMES })) {
     assert.deepEqual(Object.keys(t).sort(), Object.keys(star).sort(), id);
     for (const [k, v] of Object.entries(t)) {

@@ -95,13 +95,14 @@ export async function bundle(entry, { edition = 'full' } = {}) {
 async function build(ed, outFile, site) {
   const js = await bundle('web/local.js', { edition: ed.id });
   const read = (f) => fs.readFile(path.join(ROOT, f), 'utf8');
-  const [html0, css0, client0, icon, manifest0, ...art] = await Promise.all([
+  const [html0, css0, client0, icon0, manifest0, ...art] = await Promise.all([
     read('web/client.html'), read('web/client.css'), read('web/client.js'), read('web/icon.svg'), read('web/manifest.webmanifest'), ...ART.map((f) => read(`web/${f}`)),
   ]);
   const html = brand(ed, 'client.html', html0);
   let css = brand(ed, 'client.css', css0);
   // 字型內嵌，單檔離線也看得到楷體
   for (const [url, file] of [...css.matchAll(/url\("(fonts\/[\w.-]+\.woff2)"\)/g)]) css = css.replace(url, `url("data:font/woff2;base64,${(await fs.readFile(path.join(ROOT, 'web', file))).toString('base64')}")`);
+  const icon = brand(ed, 'icon.svg', icon0);
   const client = brand(ed, 'client.js', client0);
   const manifest = brand(ed, 'manifest.webmanifest', manifest0);
   const safe = (s) => s.replace(/<\/script/gi, '<\\/script');

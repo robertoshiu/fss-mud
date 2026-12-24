@@ -15,7 +15,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%0A%20%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%2296%22%20fill%3D%22%230b0f1a%22%2F%3E%0A%20%20%3Cellipse%20cx%3D%22256%22%20cy%3D%22268%22%20rx%3D%22200%22%20ry%3D%2270%22%20fill%3D%22none%22%20stroke%3D%22%237fd1ff%22%20stroke-width%3D%2214%22%20stroke-opacity%3D%220.55%22%20transform%3D%22rotate(-18%20256%20268)%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M256%2092%20L296%20212%20L422%20212%20L320%20286%20L358%20408%20L256%20334%20L154%20408%20L192%20286%20L90%20212%20L216%20212%20Z%22%20fill%3D%22%23e6c36a%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22420%22%20cy%3D%22132%22%20r%3D%2214%22%20fill%3D%22%23ffffff%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2298%22%20cy%3D%22372%22%20r%3D%229%22%20fill%3D%22%237fd1ff%22%2F%3E%0A%3C%2Fsvg%3E" type="image/svg+xml">
 <style>
 /* 色票：全部顏色只寫在這裡。其他版本（武俠版）由 web/themes.js 換掉這一段，下面的規則不動。
-   前 14 個是介面色，--blue 之後 8 個給遊戲文字與分類標籤用。 */
+   前 17 個是介面色，--blue 之後 8 個給遊戲文字與分類標籤用。
+   星團版：夜藍為底，冷光（act）＝可以按的，恆星金（gold、place）＝地點、焦點與金錢。 */
 :root {
   --bg: #0b0f1a;
   --bg2: #111829;
@@ -31,6 +32,9 @@
   --bad: #ff8a8a;
   --warn: #ffae42;
   --rite: #151d31;
+  --act: #9fd8ff;
+  --act2: #4d7fae;
+  --place: #f0d58c;
   --blue: #8fb4ff;
   --pink: #f79ae8;
   --t-red: #ec7470;
@@ -67,7 +71,8 @@ body {
 }
 .brand { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }
 .brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.3em; color: var(--gold); font-weight: 600; font-family: var(--title); }
-.brand .mark { color: var(--gold); }
+.brand .mark { color: var(--gold); align-self: center; line-height: 0; }
+.brand .mark svg { width: 26px; height: 26px; }
 .brand .sub { color: var(--dim); font-size: 13px; letter-spacing: 0.1em; }
 .tools { display: flex; align-items: center; gap: 6px; }
 .tools button { padding: 4px 8px; font-size: 14px; }
@@ -92,29 +97,29 @@ body {
 .out::-webkit-scrollbar { width: 10px; }
 .out::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
 .out a.cmd {
-  color: inherit; text-decoration: underline; text-decoration-color: var(--gold2);
+  color: inherit; text-decoration: underline; text-decoration-color: var(--act2);
   text-underline-offset: 3px; cursor: pointer; border-radius: 4px;
 }
-.out a.cmd:hover, .out a.cmd:focus-visible { color: var(--gold); text-decoration-color: var(--gold); outline: none; }
+.out a.cmd:hover, .out a.cmd:focus-visible { color: var(--act); text-decoration-color: var(--act); outline: none; }
 
 .prompt {
   display: flex; align-items: center; gap: 8px; padding: 10px 14px;
   padding-bottom: max(10px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--line); background: var(--bg2);
 }
-.caret { color: var(--gold); font-size: 20px; }
+.caret { color: var(--act); font-size: 20px; }
 .prompt input {
   flex: 1; background: transparent; border: 1px solid var(--line); border-radius: 8px; color: var(--ink);
   font-family: var(--mono); font-size: 16px; padding: 9px 10px; outline: none;
 }
-.prompt input:focus { border-color: var(--gold2); box-shadow: 0 0 0 1px var(--gold2); }
+.prompt input:focus { border-color: var(--act2); box-shadow: 0 0 0 1px var(--act2); }
 button {
   background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
   padding: 6px 10px; font-family: var(--sans); font-size: 14px; cursor: pointer;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-button:hover:not(:disabled) { border-color: var(--gold2); color: var(--gold); }
-button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+button:hover:not(:disabled) { border-color: var(--act2); color: var(--act); }
+button:focus-visible { outline: 2px solid var(--act); outline-offset: 1px; }
 button:disabled { opacity: 0.4; cursor: default; }
 .prompt button { padding: 9px 14px; }
 
@@ -126,7 +131,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .chips::-webkit-scrollbar { display: none; }
 .chips button { flex: none; white-space: nowrap; border-radius: 999px; padding: 7px 14px; }
 .chips.main button { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 6px; text-align: center; }
-.chips .panel-btn { display: none; color: var(--gold); border-color: var(--gold2); }
+.chips .panel-btn { display: none; color: var(--act); border-color: var(--act2); }
 /* 原生捲軸被隱藏：還有內容可滑的那一側用漸層遮罩提示（class 由 client.js 依 scrollLeft 切換） */
 .chips.fade-l { -webkit-mask-image: linear-gradient(to right, transparent, black 26px); mask-image: linear-gradient(to right, transparent, black 26px); }
 .chips.fade-r { -webkit-mask-image: linear-gradient(to right, black calc(100% - 26px), transparent); mask-image: linear-gradient(to right, black calc(100% - 26px), transparent); }
@@ -160,18 +165,18 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* 背包分類頁籤 */
 .inv-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
 .inv-tabs button { border-radius: 999px; padding: 5px 12px; font-size: 14px; }
-.inv-tabs button.on { color: var(--gold); border-color: var(--gold2); font-weight: 600; }
+.inv-tabs button.on { color: var(--act); border-color: var(--act2); font-weight: 600; }
 .perform-chips {
   display: flex; flex-wrap: wrap; gap: 6px;
   max-height: 108px; overflow-y: auto; overscroll-behavior: contain;
   padding-top: 2px;
 }
 .perform-chips:empty { display: none; }
-.perform-chips button { color: var(--gold); padding: 5px 12px; font-size: 14px; }
+.perform-chips button { color: var(--act); padding: 5px 12px; font-size: 14px; }
 .perform-chips button.cd { color: var(--dim); border-style: dashed; }
 .perform-tabs { display: inline-flex; flex: none; align-items: center; gap: 4px; margin-left: 4px; }
 .perform-tabs button { flex: none; padding: 4px 10px; font-size: 13px; color: var(--dim); }
-.perform-tabs button.on { color: var(--gold); border-color: var(--gold2); background: var(--sink); font-weight: 600; }
+.perform-tabs button.on { color: var(--act); border-color: var(--act2); background: var(--sink); font-weight: 600; }
 .perform-tabs button .cnt { font-size: 13px; }
 
 /* 側欄 */
@@ -199,25 +204,27 @@ button:disabled { opacity: 0.4; cursor: default; }
 .meta b { color: var(--ink); font-weight: 500; }
 /* 羅盤方向鍵：亮的格子才有路 */
 .pad { display: block; width: 100%; max-width: 216px; margin: 0 auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.pad-rim { fill: var(--sink); stroke: var(--gold2); stroke-width: 2; }
+.pad-rim { fill: var(--sink); stroke: var(--act2); stroke-width: 2; }
 .pad-key path { fill: var(--rite); opacity: 0.55; }
 .pad-key text { font-family: var(--title); font-size: 30px; font-weight: 700; fill: var(--dim); opacity: 0.55; text-anchor: middle; dominant-baseline: central; }
 .pad-key.dia text { font-size: 20px; }
 .pad-key.on { cursor: pointer; }
-.pad-key.on path { fill: var(--gold); opacity: 1; }
+.pad-key.on path { fill: var(--act); opacity: 1; }
 .pad-key.on text { fill: var(--sink); opacity: 1; }
 .pad-key.risky path { fill: var(--warn); stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 5; }
 .pad-key.deadly path { fill: var(--bad); stroke: var(--ink); stroke-width: 4; }
 .pad-look { cursor: pointer; }
-.pad-look circle { fill: var(--panel); stroke: var(--gold2); stroke-width: 3; }
+.pad-look circle { fill: var(--panel); stroke: var(--act2); stroke-width: 3; }
 .needle-n { fill: var(--bad); }
 .needle-s { fill: var(--ink); }
+.pad-star { fill: var(--gold); }
+.pad-orbit { fill: none; stroke: var(--act2); stroke-width: 2; }
 .pad [role="button"]:focus { outline: none; }
 .pad [role="button"]:focus-visible path, .pad [role="button"]:focus-visible circle { stroke: var(--ink); stroke-width: 6; }
 .pad-key.on:hover path { fill: var(--ink); }
 .pad-extra { display: flex; gap: 6px; margin-top: 8px; }
 .pad-extra button { flex: 1; }
-.extra-dir { color: var(--gold); border-color: var(--gold2); }
+.extra-dir { color: var(--act); border-color: var(--act2); }
 .extra-dir.risky { color: var(--warn); border-color: var(--warn); }
 .extra-dir.deadly { color: var(--bad); border-color: var(--bad); }
 #dock-pad { display: none; }
@@ -233,17 +240,17 @@ button:disabled { opacity: 0.4; cursor: default; }
 .sc svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
 .sl { transition: transform 0.25s ease-out; will-change: transform; }
 .here-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
-.here-name { margin: 0; font-family: var(--title); font-size: 30px; line-height: 1.25; font-weight: 700; color: var(--accent); }
+.here-name { margin: 0; font-family: var(--title); font-size: 30px; line-height: 1.25; font-weight: 700; color: var(--place); }
 .here-meta { margin: 0; font-size: 14px; color: var(--dim); }
 .here-desc { margin: 6px 0 10px; max-width: 42em; font-size: 17px; line-height: 1.75; }
 .here-more { display: none; }
 .here-row, .here-exits { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
 .here-exits { margin-top: 8px; }
 .ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.here .act { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); border-color: var(--gold2); font-size: 15px; }
+.here .act { display: inline-flex; align-items: center; gap: 6px; color: var(--act); border-color: var(--act2); font-size: 15px; }
 .here .thing { font-size: 15px; border-style: dashed; }
 .here .exit { font-size: 15px; }
-.here .exit b { font-family: var(--title); color: var(--gold); }
+.here .exit b { font-family: var(--title); color: var(--act); }
 .here .exit.risky { border-color: var(--warn); }
 .here .exit.risky b, .here .exit.risky small { color: var(--warn); }
 .here .exit.deadly { border-color: var(--bad); }
@@ -319,7 +326,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .tabbar { display: flex; gap: 6px; align-items: stretch; }
 .tabs { flex: 1; display: flex; gap: 4px; }
 .tab { flex: 1 1 0; position: relative; padding: 6px 2px; font-size: 14px; white-space: nowrap; color: var(--dim); }
-.tab[aria-selected="true"] { color: var(--gold); border-color: var(--gold2); background: var(--sink); box-shadow: inset 0 -2px 0 var(--gold); }
+.tab[aria-selected="true"] { color: var(--act); border-color: var(--act2); background: var(--sink); box-shadow: inset 0 -2px 0 var(--act); }
 .tab.ping::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
 .tab-status, .tab-close { display: none; }
 .tab-close { flex: none; width: 44px; padding: 0; color: var(--dim); }
@@ -360,7 +367,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .tag.k-story { color: var(--blue); border-color: var(--blue); }
 .btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .btns button { flex: 1 1 auto; }
-button.primary { color: var(--gold); border-color: var(--gold2); background: var(--sink); }
+button.primary { color: var(--act); border-color: var(--act2); background: var(--sink); }
 button.wide { width: 100%; padding: 9px 10px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
@@ -379,7 +386,7 @@ button.wide { width: 100%; padding: 9px 10px; }
 .item.q-rare .it-ico { color: var(--blue); }
 .item.q-legend .it-ico { color: var(--gold); }
 .item.q-rare, .item.q-legend { padding: 11px 12px; }
-.item:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.item:focus-visible { outline: 2px solid var(--act); outline-offset: 1px; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .row.item:hover { transform: perspective(500px) rotateX(3deg) rotateY(-3deg); }
 }
@@ -410,7 +417,7 @@ button.wide { width: 100%; padding: 9px 10px; }
   width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: 8px;
   border: 1px solid var(--line); background: var(--sink); color: var(--ink); font-size: 14px;
 }
-.sect-search:focus { outline: none; border-color: var(--gold2); }
+.sect-search:focus { outline: none; border-color: var(--act2); }
 .sect-masters { display: flex; flex-direction: column; gap: 5px; }
 .sect-master { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; color: var(--ink); }
 .sect-m-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
@@ -419,11 +426,11 @@ button.wide { width: 100%; padding: 9px 10px; }
 
 /* 圖形地圖 */
 .map-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
-.map-title { font-size: 14px; color: var(--accent); }
+.map-title { font-size: 14px; color: var(--place); }
 .map-floor { color: var(--dim); font-size: 13px; }
 .map-tools { display: flex; gap: 4px; margin-left: auto; }
 .map-tools button { flex: none; min-width: 34px; padding: 4px 8px; white-space: nowrap; }
-.map-tools button[aria-pressed="true"] { color: var(--gold); border-color: var(--gold2); }
+.map-tools button[aria-pressed="true"] { color: var(--act); border-color: var(--act2); }
 .map-wrap { position: relative; height: clamp(220px, 40vh, 420px); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--sink); }
 .map-stage { position: absolute; inset: -30%; will-change: transform; } /* 四周多畫三成，拖曳時只平移（client.js 的 OVER） */
 .map-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -502,7 +509,7 @@ button.wide { width: 100%; padding: 9px 10px; }
 .pop {
   position: fixed; z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; max-width: min(320px, calc(100vw - 16px));
   max-height: calc(var(--app-h, 100dvh) - 16px); overflow-y: auto;
-  padding: 10px; background: var(--panel); border: 1px solid var(--gold2); border-radius: 8px;
+  padding: 10px; background: var(--panel); border: 1px solid var(--act2); border-radius: 8px;
   box-shadow: var(--lift);
 }
 .pop .pop-title { flex-basis: 100%; font-size: 13px; color: var(--dim); margin-bottom: 2px; }
@@ -575,7 +582,7 @@ button.wide { width: 100%; padding: 9px 10px; }
   .here-head { flex-wrap: nowrap; align-items: center; }
   .here-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .here-meta { flex: 1; line-height: 1.35; }
-  .here-more { display: block; flex: none; margin: -4px -6px -4px 0; border: 0; background: none; color: var(--gold); }
+  .here-more { display: block; flex: none; margin: -4px -6px -4px 0; border: 0; background: none; color: var(--act); }
   .here-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 2px 12px; }
   .here-row > * { flex: none; }
   .here-exits { display: none; }
@@ -614,7 +621,7 @@ button.wide { width: 100%; padding: 9px 10px; }
   .side {
     position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: 78%;
     padding: 0 12px max(12px, env(safe-area-inset-bottom)); gap: 10px;
-    border-top: 1px solid var(--gold2); border-radius: 16px 16px 0 0;
+    border-top: 1px solid var(--act2); border-radius: 16px 16px 0 0;
     background: var(--bg2); box-shadow: var(--lift);
     transform: translateY(105%); transition: transform 0.25s ease; visibility: hidden;
   }
@@ -673,9 +680,9 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
 .mo-art > svg { width: 100%; height: auto; display: block; overflow: visible; font-family: var(--title); }
 .mo-t { margin: 0; font: 700 clamp(34px, 9vw, 58px)/1.2 var(--title); color: var(--gold); }
 .mo-s { margin: 0; font-size: 17px; color: var(--ink); }
-.worlds { width: min(560px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); padding: 14px 16px 16px; border: 1px solid var(--gold2); border-radius: 14px; background: var(--bg2); color: var(--ink); overflow-y: auto; }
+.worlds { width: min(560px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); padding: 14px 16px 16px; border: 1px solid var(--act2); border-radius: 14px; background: var(--bg2); color: var(--ink); overflow-y: auto; }
 .worlds::backdrop { background: var(--bg); opacity: 0.78; }
-.worlds h2 { margin: 0; font: 700 24px/1.3 var(--title); color: var(--accent); text-align: center; }
+.worlds h2 { margin: 0; font: 700 24px/1.3 var(--title); color: var(--place); text-align: center; }
 .worlds-dial { width: min(78vw, 42vh, 340px); margin: -2% auto -5%; }
 .worlds-say { margin: 0 0 10px; min-height: 3em; text-align: center; font-size: 16px; line-height: 1.5; }
 .worlds-say.danger { color: var(--bad); }
@@ -687,10 +694,10 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
 .worlds-list .ok small { color: var(--good); }
 .worlds-list .hard small { color: var(--warn); }
 .worlds-list .danger small { color: var(--bad); }
-.worlds-list [aria-pressed="true"] { border-color: var(--gold); background: var(--sink); box-shadow: inset 0 -3px 0 var(--gold); }
+.worlds-list [aria-pressed="true"] { border-color: var(--act); background: var(--sink); box-shadow: inset 0 -3px 0 var(--act); }
 .worlds-go { display: flex; gap: 8px; margin-top: 12px; }
 .worlds-go button { flex: 1; min-height: 48px; font-size: 16px; }
-.worlds-go .pri, .worlds-go .pri:hover, .worlds-go .pri:active { flex: 2; background: var(--gold); border-color: var(--gold); color: var(--sink); font-weight: 700; }
+.worlds-go .pri, .worlds-go .pri:hover, .worlds-go .pri:active { flex: 2; background: var(--act); border-color: var(--act); color: var(--sink); font-weight: 700; }
 @media (max-height: 700px) { .worlds-dial { width: min(60vw, 32vh); } .worlds-list { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } }
 @keyframes mo-bg { 0% { opacity: 0; } 10%, 86% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
@@ -722,7 +729,7 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
 <body>
 <header class="bar">
   <div class="brand">
-    <span class="mark" aria-hidden="true">★</span>
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 48 48"><ellipse cx="24" cy="25" rx="22" ry="8" transform="rotate(-20 24 25)" fill="none" stroke="var(--act)" stroke-width="2.2"/><path d="M24 7l4.6 11.6L41 19.4l-9.6 7.9 3.2 12.1L24 32.6l-10.6 6.8 3.2-12.1L7 19.4l12.4-.8Z" fill="currentColor"/></svg></span>
     <h1>星團群俠錄</h1>
     <span class="sub">究加太陽星團・星團曆 2988</span>
   </div>
@@ -1622,30 +1629,41 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
 </script>
 <script>
 // 棋子：一個字、一種棋形代表一個人。獨立的傳統 script，掛在 window.FSS_PIECE。
-// 自己＝銅綠、友善＝木色、敵人＝朱砂、野獸＝八角、首領＝雙框加朱頂、其他玩家＝墨綠。
+// 羅盤版（luopan）：木與漆——自己銅綠、友善木色、敵人朱砂、首領雙框加朱頂。
+// 星盤版（star）：金屬與冷光——六角盤面，自己深藍、友善淡金、敵人緋紅、首領雙框加冷光頂。
+// 兩種都一樣：野獸是八角，棋形比顏色先認得出來。
 (() => {
   'use strict';
   // [面, 側, 字]
-  const KIND = {
-    me: ['#2f7f78', '#123f3d', '#f1faf4'], player: ['#dcebe2', '#6f9488', '#143a34'], sim: ['#c9d6d8', '#6b7f86', '#22343a'],
+  const LUOPAN = {
+    me: ['#2c7a73', '#123f3d', '#f1faf4'], player: ['#dcebe2', '#6f9488', '#143a34'], sim: ['#c9d6d8', '#6b7f86', '#22343a'],
     folk: ['#f1e2bd', '#b98f4f', '#2a2013'], foe: ['#c8321d', '#6f170b', '#fff1d8'], beast: ['#b3946a', '#5d4727', '#1d140a'],
     boss: ['#3a120b', '#160503', '#f0cf84'],
   };
+  const STAR = {
+    me: ['#1f5f96', '#0c2947', '#eaf6ff'], player: ['#dde7f2', '#73869f', '#152641'], sim: ['#a9b7ca', '#55657d', '#111c30'],
+    folk: ['#ecdfb4', '#93794a', '#2b2410'], foe: ['#ab2f4b', '#54101f', '#ffe9ee'], beast: ['#5d9187', '#254a43', '#071a16'],
+    boss: ['#1b1136', '#070413', '#f0d58c'],
+  };
+  const SKIN = { luopan: LUOPAN, star: STAR };
   const f = (n) => n.toFixed(1);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-  const oct = (r, y) => Array.from({ length: 8 }, (_, i) => `${f(60 + r * Math.cos((i + 0.5) * Math.PI / 4))},${f(y + r * 0.94 * Math.sin((i + 0.5) * Math.PI / 4))}`).join(' ');
-  function draw(glyph, kind) {
-    const [top, side, ink] = KIND[kind] || KIND.folk;
-    const disc = (r, y, at) => (kind === 'beast' ? `<polygon points="${oct(r + 2, y)}" ${at}/>` : `<ellipse cx="60" cy="${y}" rx="${r}" ry="${f(r * 0.94)}" ${at}/>`);
+  const ngon = (n, turn, r, y) => Array.from({ length: n }, (_, i) => `${f(60 + r * Math.cos((i + turn) * 2 * Math.PI / n))},${f(y + r * 0.94 * Math.sin((i + turn) * 2 * Math.PI / n))}`).join(' ');
+  function draw(glyph, kind, art = 'luopan') {
+    const star = art === 'star';
+    const set = SKIN[art] || LUOPAN;
+    const [top, side, ink] = set[kind] || set.folk;
+    const disc = (r, y, at) => (kind === 'beast' ? `<polygon points="${ngon(8, 0.5, r + 2, y)}" ${at}/>` : star ? `<polygon points="${ngon(6, 0, r + 3, y)}" stroke-linejoin="round" ${at}/>` : `<ellipse cx="60" cy="${y}" rx="${r}" ry="${f(r * 0.94)}" ${at}/>`);
     const boss = kind === 'boss';
     return `<svg class="piece" viewBox="0 0 120 134" aria-hidden="true"><ellipse cx="64" cy="118" rx="52" ry="13" fill="#020a0b" opacity=".5"/>`
       + disc(50, 72, `fill="${side}"`) + disc(50, 64, `fill="${side}"`) + disc(50, 56, `fill="${top}"`)
-      + '<path d="M24 34Q38 12 64 11" stroke="#fff" stroke-opacity=".5" stroke-width="4" fill="none" stroke-linecap="round"/>'
+      + (star ? disc(50, 64, 'fill="none" stroke="#9fd8ff" stroke-opacity=".75" stroke-width="1.6"') + disc(50, 56, `fill="${top}"`) + '<path d="M12 46L35 12H70" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+        : '<path d="M24 34Q38 12 64 11" stroke="#fff" stroke-opacity=".5" stroke-width="4" fill="none" stroke-linecap="round"/>')
       + disc(41, 56, `fill="none" stroke="${ink}" stroke-width="2.4"`)
-      + (boss ? `${disc(35, 56, `fill="none" stroke="${ink}" stroke-width="1.6"`)}<path d="M60-3l7 9-7 9-7-9Z" fill="#ff7452"/>` : '')
+      + (boss ? `${disc(35, 56, `fill="none" stroke="${ink}" stroke-width="1.6"`)}<path d="M60-3l7 9-7 9-7-9Z" fill="${star ? '#9fd8ff' : '#ff7452'}"/>` : '')
       + `<text x="60" y="58" font-size="${boss ? 46 : 52}" font-weight="700" fill="${ink}" text-anchor="middle" dominant-baseline="central">${esc(glyph)}</text></svg>`;
   }
-  window.FSS_PIECE = { draw, kinds: Object.keys(KIND) };
+  window.FSS_PIECE = { draw, kinds: Object.keys(LUOPAN), arts: Object.keys(SKIN) };
 })();
 
 </script>
@@ -1665,14 +1683,17 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
   let uid = 0; // 漸層 id 不能重複：同一頁可能有兩個羅盤
 
   // 由色票算出一套漆色：底盤（漆）、盤面（金屬）、天池（面板色）、紅線
-  function palette(get) {
+  function palette(get, art) {
     const v = (k, d) => (/^#[0-9a-f]{6}$/i.test(get(k) || '') ? get(k) : d);
-    const metal = v('gold', '#e0b86e');
+    const star = art === 'star';
+    const metal = v('act', '#e0b86e'); // 武俠版是黃銅，星團版是冷光
+    const deep = star ? '#0a1a36' : '#2a1205'; // 金屬的暗面
     const lac = v('rite', '#5d190f');
     return {
-      metal, metalHi: mix(metal, '#ffffff', 0.42), metalLo: mix(metal, '#2a1205', 0.36), edge: mix(metal, '#2a1205', 0.5), etch: mix(metal, '#120a02', 0.8),
+      metal, metalHi: mix(metal, '#ffffff', 0.42), metalLo: mix(metal, deep, star ? 0.52 : 0.36), edge: mix(metal, deep, star ? 0.7 : 0.5), etch: star ? '#0b1c38' : mix(metal, '#120a02', 0.8),
       lac, lacHi: mix(lac, '#ffffff', 0.16), lacLo: mix(lac, '#000000', 0.35), pool: v('panel', '#17383b'), ink: v('ink', '#e6f1eb'), sink: v('sink', '#071214'),
-      red: mix(v('bad', '#ff8a6b'), '#b01800', 0.55), stone: '#7d908d', stoneLo: '#5f7270',
+      // 標記色：武俠版朱砂，星團版恆星金（上面壓深字）
+      red: star ? v('gold', '#e6c36a') : mix(v('bad', '#ff8a6b'), '#b01800', 0.55), stone: '#7d908d', stoneLo: '#5f7270',
     };
   }
 
@@ -1737,7 +1758,7 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
 
   // 把羅盤裝進 el（正方形的盒子）。回傳 { tilt(rx, rz), to(i), needle(deg) }
   function build(el, { art = 'luopan', worlds = [], get = () => '' } = {}) {
-    const C = palette(get);
+    const C = palette(get, art);
     const id = ++uid;
     const studs = [[52, 52], [548, 52], [52, 548], [548, 548]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="${C.metal}"/><circle cx="${x}" cy="${y}" r="8" fill="${C.lacLo}"/>`).join('');
     const ly = (z, inner, cls = '') => `<div class="lp-ly ${cls}" style="--lp-z:${z}">${S6(inner)}</div>`;
@@ -1768,6 +1789,7 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
           const on = Number(g.dataset.i) === i;
           g.classList.toggle('on', on);
           g.firstChild.setAttribute('fill', on ? C.red : C.pool);
+          g.lastChild.setAttribute('fill', on && art === 'star' ? C.sink : C.ink);
         }
       },
       needle: (deg) => el.querySelector('.lp-needle').style.setProperty('--lp-a', `${deg}deg`),
@@ -1779,8 +1801,8 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
   }
 
   // 突破：每一階疊一層盤，棋子站在最上層。tier＝新的階數（1 起算），最後一層由上落下
-  function realm(piece, tier, get) {
-    const C = palette(get);
+  function realm(piece, tier, get, art) {
+    const C = palette(get, art);
     const n = Math.max(1, Math.min(8, tier));
     const gap = n > 5 ? 20 : 26;
     let s = `<ellipse cx="200" cy="322" rx="172" ry="42" fill="${C.sink}" opacity=".6"/>`;
@@ -1800,8 +1822,8 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
   }
 
   // 令牌合一：兩半鐵牌由左右靠近、咬合，正面浮出羅盤刻度
-  function token(get) {
-    const C = palette(get);
+  function token(get, art) {
+    const C = palette(get, art);
     const half = (right) => `<g class="mo-half ${right ? 'r' : 'l'}"><path d="${right ? 'M0-138H78L108-102V66L0 138 18 90-18 48 18 6-18-42 18-90Z' : 'M0-138H-78L-108-102V66L0 138 18 90-18 48 18 6-18-42 18-90Z'}" fill="${right ? C.stone : C.stoneLo}" stroke="${C.metal}" stroke-width="5" stroke-linejoin="round"/><path d="${right ? 'M30-116H70L90-92V54L30 96' : 'M-30-116H-70L-90-92V54L-30 96'}" fill="none" stroke="${C.sink}" stroke-opacity=".45" stroke-width="3"/></g>`;
     let ticks = '';
     for (let i = 0; i < 24; i++) {
@@ -1856,6 +1878,17 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
     const o = 0.75;
     slab(b.x0 - o - 0.12, b.y0 - o - 0.12, FLOOR - 0.3, b.x1 + o + 0.12, b.y1 + o + 0.12, FLOOR - 0.08, board.rim, ISO.mix(board.rim, '#000000', 0.3));
     slab(b.x0 - o, b.y0 - o, FLOOR - 0.08, b.x1 + o, b.y1 + o, FLOOR, board.felt, ISO.mix(board.felt, '#000000', 0.3));
+    if (board.grid) {
+      const w = 0.012;
+      const X0 = b.x0 - o;
+      const X1 = b.x1 + o;
+      const Y0 = b.y0 - o;
+      const Y1 = b.y1 + o;
+      const up = [0, 0, 1];
+      const strip = (x0, y0, x1, y1) => put([[x0, y0, FLOOR + 0.003], [x1, y0, FLOOR + 0.003], [x1, y1, FLOOR + 0.003], [x0, y1, FLOOR + 0.003]], board.grid, 2, up);
+      for (let x = Math.ceil(X0 - 0.5) + 0.5; x < X1; x++) strip(x - w, Y0, x + w, Y1);
+      for (let y = Math.ceil(Y0 - 0.5) + 0.5; y < Y1; y++) strip(X0, y - w, X1, y + w);
+    }
     const base = D.length / 10;
     const zOf = (r) => Math.max(-0.1, r.alt) * ALT;
     for (const r of rooms) {
@@ -109882,7 +109915,7 @@ __defs["web/brand.js"] = function (__exports, __require) {
 // 把網頁客戶端（client.html／client.js／manifest）換成指定版本的名稱與用語。
 // 伺服器（server/http.js）與打包器（tools/bundle.mjs）共用；原版原封不動。
 
-const { FONTS, THEMES, themeCss } = __require("web/themes.js");
+const { FONTS, ICONS, MARKS, THEMES, themeCss } = __require("web/themes.js");
 
 const must = (text, from, to, file) => {
   if (!text.includes(from)) throw new Error(`brand：${file} 找不到「${from.slice(0, 40)}」，客戶端改過了，請同步更新 web/brand.js`);
@@ -109900,6 +109933,7 @@ function brand(ed, file, text) {
   const c = ed.client;
   const rep = (from, to) => { text = must(text, from, to, file); };
   if (file === 'client.html') {
+    text = text.replace(/(<span class="mark" aria-hidden="true">)[\s\S]*?(<\/span>)/, `$1${MARKS[ed.id]}$2`);
     rep('<title>星團群俠錄</title>', `<title>${ed.title}</title>`);
     rep('<h1>星團群俠錄</h1>', `<h1>${ed.title}</h1>`);
     rep('apple-mobile-web-app-title" content="星團群俠錄"', `apple-mobile-web-app-title" content="${ed.title}"`);
@@ -109932,6 +109966,8 @@ function brand(ed, file, text) {
       text = must(text, '--title: var(--sans);', `--title: "${font.family}", ${font.fallback};`, file);
       text += `\n/* 標題字型：只收房名、人名、招式用得到的字（tools/font.py） */\n@font-face { font-family: "${font.family}"; font-weight: 700; font-display: swap; src: url("${font.file}") format("woff2"); }\n`;
     }
+  } else if (file === 'icon.svg') {
+    text = ICONS[ed.id];
   } else if (file === 'manifest.webmanifest') {
     const m = JSON.parse(text);
     const bg = THEMES[ed.id].bg;
@@ -109947,15 +109983,16 @@ __defs["web/themes.js"] = function (__exports, __require) {
 // 各版本的色票。原版（full）的色票直接寫在 client.css 最前面；這裡放其他版本，
 // 由 web/brand.js 換掉 client.css 的那一段。欄位必須和 client.css 完全一致（tests/v110.test.js 會檢查）。
 //
-// 介面色 14 個：
+// 介面色 17 個：
 //   bg 主底　bg2 側欄與橫列　panel 卡片與按鈕　sink 凹槽與輸入框　line 分隔線　ink 內文　dim 次要文字
-//   gold 可操作與選取　gold2 選取的框線　accent 地點與連結　good 安全　bad 危險　warn 小心　rite 頂列與儀式
+//   gold 焦點、任務與金錢　gold2 焦點的框線　accent 內力與補充說明　good 安全　bad 危險　warn 小心　rite 頂列與儀式
+//   act 可以按的　act2 可以按的框線　place 地點名稱（武俠版與 gold、gold2、accent 同色，星團版不同）
 // 文字色 8 個：blue、pink 給稀有與劇情標籤；t-* 是遊戲文字的暗色調（{RED}{GRN}{YEL}{BLU}{MAG}{CYN}）。
 const THEMES = {
   wuxia: {
     bg: '#0b1a1c', bg2: '#10272a', panel: '#17383b', sink: '#071214', line: '#48716f',
     ink: '#e6f1eb', dim: '#a3bdb6', gold: '#e0b86e', gold2: '#b08a48', accent: '#8fd3c6',
-    good: '#93d68c', bad: '#ff8a6b', warn: '#ffb454', rite: '#5d190f',
+    good: '#93d68c', bad: '#ff8a6b', warn: '#ffb454', rite: '#5d190f', act: '#e0b86e', act2: '#b08a48', place: '#8fd3c6',
     blue: '#9cc4f5', pink: '#f0a8c4', 't-red': '#ee8c74', 't-grn': '#74b56e', 't-yel': '#c9a35a',
     't-blu': '#82a8dc', 't-mag': '#cf8bab', 't-cyn': '#5fb3ad',
   },
@@ -109968,9 +110005,21 @@ const FONTS = {
   wuxia: { family: 'Luopan Kai', file: 'fonts/wuxia-kai.woff2', fallback: '"LXGW WenKai TC", "BiauKai", "DFKai-SB", "KaiTi", var(--sans)' },
 };
 
+// 標誌與圖示。原版的星與軌道直接寫在 client.html 與 icon.svg；其他版本放這裡。
+// 武俠版：二十四格的羅盤，壬、申兩格亮起來（正北偏西一格、西南偏西）。
+const wedge = (deg, r0, r1, half = 9) => {
+  const p = (r, a) => `${(24 + r * Math.sin((a * Math.PI) / 180)).toFixed(2)} ${(24 - r * Math.cos((a * Math.PI) / 180)).toFixed(2)}`;
+  return `M${p(r1, deg - half)}A${r1} ${r1} 0 0 1 ${p(r1, deg + half)}L${p(r0, deg + half)}A${r0} ${r0} 0 0 0 ${p(r0, deg - half)}Z`;
+};
+const luopan = (line, hot, pin) => `<circle cx="24" cy="24" r="21.5" fill="none" stroke="${line}" stroke-width="2.6"/><circle cx="24" cy="24" r="12" fill="none" stroke="${line}" stroke-width="1.8"/><path d="${[45, 105, 165, 195, 285].map((d) => wedge(d, 14, 19.5, 2.2)).join('')}" fill="${line}"/><path d="${wedge(345, 13.4, 20, 12)}${wedge(240, 13.4, 20, 12)}" fill="${hot}"/><path d="M24 14.5L27 24H21Z" fill="${hot}"/><path d="M24 33.5L27 24H21Z" fill="${pin}"/>`;
+const MARKS = { wuxia: `<svg viewBox="0 0 48 48">${luopan('currentColor', 'var(--bad)', 'var(--ink)')}</svg>` };
+const ICONS = { wuxia: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#5d190f"/><g transform="translate(64 64) scale(8)">${luopan('#e0b86e', '#ff7452', '#e6f1eb')}</g></svg>\n` };
+
 Object.defineProperty(__exports, "THEMES", { enumerable: true, get: () => THEMES });
 Object.defineProperty(__exports, "themeCss", { enumerable: true, get: () => themeCss });
 Object.defineProperty(__exports, "FONTS", { enumerable: true, get: () => FONTS });
+Object.defineProperty(__exports, "MARKS", { enumerable: true, get: () => MARKS });
+Object.defineProperty(__exports, "ICONS", { enumerable: true, get: () => ICONS });
 };
 __require("web/local.js");
 })();
@@ -110372,6 +110421,9 @@ __require("web/local.js");
   };
   const ico = (k) => (ICONS[k] ? sv('svg', { class: 'ico', viewBox: '0 0 48 48', 'aria-hidden': 'true' }, sv('path', { d: ICONS[k] })) : null);
 
+  // 這個版本的造型：star 星盤、luopan 羅盤（棋子、方向鍵中心、立體羅盤、沙盤共用；由 brand.js 替換）
+  const ART = 'star';
+
   // ---------- 羅盤方向鍵 ----------
   // 側欄與手機底部各一個；格子只建一次，之後只改狀態，焦點才不會在走路時跳掉
   const PAD_DIRS = [['north', '北'], ['northeast', '東北'], ['east', '東'], ['southeast', '東南'], ['south', '南'], ['southwest', '西南'], ['west', '西'], ['northwest', '西北']];
@@ -110396,7 +110448,9 @@ __require("web/local.js");
       padKeys.push({ dir, el: g, wedge: true });
     });
     svg.append(sv('g', { class: 'pad-look', role: 'button', tabindex: 0, 'aria-label': '看看四周', onclick: () => send('look') },
-      sv('circle', { cx: 130, cy: 130, r: 46 }), sv('path', { class: 'needle-n', d: 'M130 94l8 36h-16Z' }), sv('path', { class: 'needle-s', d: 'M130 166l8-36h-16Z' })));
+      sv('circle', { cx: 130, cy: 130, r: 46 }), ART === 'star'
+        ? [sv('ellipse', { class: 'pad-orbit', cx: 130, cy: 130, rx: 37, ry: 14, transform: 'rotate(-24 130 130)' }), sv('path', { class: 'pad-star', d: 'M130 98l8 24 24 8-24 8-8 24-8-24-24-8 24-8Z' })]
+        : [sv('path', { class: 'needle-n', d: 'M130 94l8 36h-16Z' }), sv('path', { class: 'needle-s', d: 'M130 166l8-36h-16Z' })]));
     svg.addEventListener('keydown', (e) => {
       const g = e.target.closest('[role="button"]');
       if (g && (e.key === 'Enter' || e.key === ' ')) {
@@ -110477,7 +110531,7 @@ __require("web/local.js");
   // 棋子的畫法在 piece.js
   function piece(glyph, kind) {
     const box = h('span', { class: 'glyph', 'aria-hidden': 'true' });
-    box.innerHTML = window.FSS_PIECE ? window.FSS_PIECE.draw(glyph, kind) : esc(glyph);
+    box.innerHTML = window.FSS_PIECE ? window.FSS_PIECE.draw(glyph, kind, ART) : esc(glyph);
     return box;
   }
 
@@ -110633,7 +110687,6 @@ __require("web/local.js");
 
   // ---------- 時刻 ----------
   // 登入、突破、令牌合一：最多 1.6 秒，點一下或按任何鍵就跳過；圖在 compass.js
-  const ART = 'star'; // brand.js 會換成該版本的羅盤樣式
   const COMP = window.FSS_COMPASS || null;
   const cssVar = (k) => getComputedStyle(document.documentElement).getPropertyValue(`--${k}`).trim();
   const moBox = $('#moment');
@@ -110667,8 +110720,8 @@ __require("web/local.js");
       };
       if (CALM.matches) up();
       else requestAnimationFrame(() => requestAnimationFrame(up));
-    } else if (m.kind === 'realm') art.innerHTML = COMP.realm(window.FSS_PIECE ? window.FSS_PIECE.draw(m.glyph, 'me').replace(/<\/?svg[^>]*>/g, '') : '', m.tier, cssVar);
-    else art.innerHTML = COMP.token(cssVar);
+    } else if (m.kind === 'realm') art.innerHTML = COMP.realm(window.FSS_PIECE ? window.FSS_PIECE.draw(m.glyph, 'me', ART).replace(/<\/?svg[^>]*>/g, '') : '', m.tier, cssVar, ART);
+    else art.innerHTML = COMP.token(cssVar, ART);
     moTimer = setTimeout(nextMoment, ms);
   }
   moBox.addEventListener('pointerdown', (e) => {
@@ -111984,7 +112037,9 @@ __require("web/local.js");
       return { ...r, edge: room.questTarget ? cssVar('gold') : col[dangerClass(room)] || '' };
     });
     if (!rooms.length) return;
-    dio.load(rooms, { rim: ISO.mix(cssVar('rite'), cssVar('bad'), 0.12), felt: ISO.mix(cssVar('panel'), cssVar('good'), 0.18) }, `${M.zone}|${M.viewZ}|${rooms.map((r) => r.id + r.edge).join()}`);
+    const board = ART === 'star' ? { rim: ISO.mix(cssVar('rite'), cssVar('act'), 0.3), felt: ISO.mix(cssVar('sink'), cssVar('panel'), 0.75), grid: ISO.mix(cssVar('panel'), cssVar('act'), 0.45) }
+      : { rim: ISO.mix(cssVar('rite'), cssVar('bad'), 0.12), felt: ISO.mix(cssVar('panel'), cssVar('good'), 0.18) };
+    dio.load(rooms, board, `${M.zone}|${M.viewZ}|${rooms.map((r) => r.id + r.edge).join()}`);
     const near = new Set(Object.values(M.byId.get(S.roomId)?.exits || {}).map(String));
     M.tags = rooms.map((r) => {
       const room = M.byId.get(r.id);

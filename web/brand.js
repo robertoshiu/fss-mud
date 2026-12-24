@@ -1,7 +1,7 @@
 // 把網頁客戶端（client.html／client.js／manifest）換成指定版本的名稱與用語。
 // 伺服器（server/http.js）與打包器（tools/bundle.mjs）共用；原版原封不動。
 
-import { FONTS, THEMES, themeCss } from './themes.js';
+import { FONTS, ICONS, MARKS, THEMES, themeCss } from './themes.js';
 
 const must = (text, from, to, file) => {
   if (!text.includes(from)) throw new Error(`brand：${file} 找不到「${from.slice(0, 40)}」，客戶端改過了，請同步更新 web/brand.js`);
@@ -19,6 +19,7 @@ export function brand(ed, file, text) {
   const c = ed.client;
   const rep = (from, to) => { text = must(text, from, to, file); };
   if (file === 'client.html') {
+    text = text.replace(/(<span class="mark" aria-hidden="true">)[\s\S]*?(<\/span>)/, `$1${MARKS[ed.id]}$2`);
     rep('<title>星團群俠錄</title>', `<title>${ed.title}</title>`);
     rep('<h1>星團群俠錄</h1>', `<h1>${ed.title}</h1>`);
     rep('apple-mobile-web-app-title" content="星團群俠錄"', `apple-mobile-web-app-title" content="${ed.title}"`);
@@ -51,6 +52,8 @@ export function brand(ed, file, text) {
       text = must(text, '--title: var(--sans);', `--title: "${font.family}", ${font.fallback};`, file);
       text += `\n/* 標題字型：只收房名、人名、招式用得到的字（tools/font.py） */\n@font-face { font-family: "${font.family}"; font-weight: 700; font-display: swap; src: url("${font.file}") format("woff2"); }\n`;
     }
+  } else if (file === 'icon.svg') {
+    text = ICONS[ed.id];
   } else if (file === 'manifest.webmanifest') {
     const m = JSON.parse(text);
     const bg = THEMES[ed.id].bg;

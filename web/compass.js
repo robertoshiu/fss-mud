@@ -13,14 +13,17 @@
   let uid = 0; // 漸層 id 不能重複：同一頁可能有兩個羅盤
 
   // 由色票算出一套漆色：底盤（漆）、盤面（金屬）、天池（面板色）、紅線
-  function palette(get) {
+  function palette(get, art) {
     const v = (k, d) => (/^#[0-9a-f]{6}$/i.test(get(k) || '') ? get(k) : d);
-    const metal = v('gold', '#e0b86e');
+    const star = art === 'star';
+    const metal = v('act', '#e0b86e'); // 武俠版是黃銅，星團版是冷光
+    const deep = star ? '#0a1a36' : '#2a1205'; // 金屬的暗面
     const lac = v('rite', '#5d190f');
     return {
-      metal, metalHi: mix(metal, '#ffffff', 0.42), metalLo: mix(metal, '#2a1205', 0.36), edge: mix(metal, '#2a1205', 0.5), etch: mix(metal, '#120a02', 0.8),
+      metal, metalHi: mix(metal, '#ffffff', 0.42), metalLo: mix(metal, deep, star ? 0.52 : 0.36), edge: mix(metal, deep, star ? 0.7 : 0.5), etch: star ? '#0b1c38' : mix(metal, '#120a02', 0.8),
       lac, lacHi: mix(lac, '#ffffff', 0.16), lacLo: mix(lac, '#000000', 0.35), pool: v('panel', '#17383b'), ink: v('ink', '#e6f1eb'), sink: v('sink', '#071214'),
-      red: mix(v('bad', '#ff8a6b'), '#b01800', 0.55), stone: '#7d908d', stoneLo: '#5f7270',
+      // 標記色：武俠版朱砂，星團版恆星金（上面壓深字）
+      red: star ? v('gold', '#e6c36a') : mix(v('bad', '#ff8a6b'), '#b01800', 0.55), stone: '#7d908d', stoneLo: '#5f7270',
     };
   }
 
@@ -85,7 +88,7 @@
 
   // 把羅盤裝進 el（正方形的盒子）。回傳 { tilt(rx, rz), to(i), needle(deg) }
   function build(el, { art = 'luopan', worlds = [], get = () => '' } = {}) {
-    const C = palette(get);
+    const C = palette(get, art);
     const id = ++uid;
     const studs = [[52, 52], [548, 52], [52, 548], [548, 548]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="${C.metal}"/><circle cx="${x}" cy="${y}" r="8" fill="${C.lacLo}"/>`).join('');
     const ly = (z, inner, cls = '') => `<div class="lp-ly ${cls}" style="--lp-z:${z}">${S6(inner)}</div>`;
@@ -116,6 +119,7 @@
           const on = Number(g.dataset.i) === i;
           g.classList.toggle('on', on);
           g.firstChild.setAttribute('fill', on ? C.red : C.pool);
+          g.lastChild.setAttribute('fill', on && art === 'star' ? C.sink : C.ink);
         }
       },
       needle: (deg) => el.querySelector('.lp-needle').style.setProperty('--lp-a', `${deg}deg`),
@@ -127,8 +131,8 @@
   }
 
   // 突破：每一階疊一層盤，棋子站在最上層。tier＝新的階數（1 起算），最後一層由上落下
-  function realm(piece, tier, get) {
-    const C = palette(get);
+  function realm(piece, tier, get, art) {
+    const C = palette(get, art);
     const n = Math.max(1, Math.min(8, tier));
     const gap = n > 5 ? 20 : 26;
     let s = `<ellipse cx="200" cy="322" rx="172" ry="42" fill="${C.sink}" opacity=".6"/>`;
@@ -148,8 +152,8 @@
   }
 
   // 令牌合一：兩半鐵牌由左右靠近、咬合，正面浮出羅盤刻度
-  function token(get) {
-    const C = palette(get);
+  function token(get, art) {
+    const C = palette(get, art);
     const half = (right) => `<g class="mo-half ${right ? 'r' : 'l'}"><path d="${right ? 'M0-138H78L108-102V66L0 138 18 90-18 48 18 6-18-42 18-90Z' : 'M0-138H-78L-108-102V66L0 138 18 90-18 48 18 6-18-42 18-90Z'}" fill="${right ? C.stone : C.stoneLo}" stroke="${C.metal}" stroke-width="5" stroke-linejoin="round"/><path d="${right ? 'M30-116H70L90-92V54L30 96' : 'M-30-116H-70L-90-92V54L-30 96'}" fill="none" stroke="${C.sink}" stroke-opacity=".45" stroke-width="3"/></g>`;
     let ticks = '';
     for (let i = 0; i < 24; i++) {
