@@ -110964,7 +110964,13 @@ __require("web/local.js");
   function cullLabels() {
     const lf = 13 / M.scale;
     const taken = [];
-    // 圓牌先放（它們說的是「能做什麼」），再放房名
+    const boxOf = (l) => [l.x - l.wide * lf / 2 - 2, l.y, l.x + l.wide * lf / 2 + 2, l.y + l.rows * lf * 1.08];
+    // 目前位置的房名永遠優先，再放圓牌（它們說的是「能做什麼」），最後是其他房名
+    const me = (M.labels || []).find((l) => l.rank === 0);
+    if (me) {
+      me.el.classList.remove('cull');
+      taken.push(boxOf(me));
+    }
     const r = lf * 0.72;
     for (const b of M.badges || []) {
       const box = [b.x - r, b.y - r, b.x + r, b.y + r];
@@ -110975,12 +110981,12 @@ __require("web/local.js");
     // 縮得比較小的時候，只標目前位置、相鄰的房間和有標記的地方
     const all = M.scale >= 1.3;
     for (const l of M.labels || []) {
+      if (l === me) continue;
       if (!all && l.rank > 3) {
         l.el.classList.add('cull');
         continue;
       }
-      const w = l.wide * lf / 2 + 2;
-      const box = [l.x - w, l.y, l.x + w, l.y + l.rows * lf * 1.08];
+      const box = boxOf(l);
       const hit = taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]);
       l.el.classList.toggle('cull', hit);
       if (!hit) taken.push(box);
