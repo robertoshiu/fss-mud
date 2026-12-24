@@ -143,7 +143,7 @@ test('負重與倉庫：太重拿不動；錢莊存取，存檔後還在', async
 
 test('好友名單：加好友、上下線通知', async () => {
   const w = makeWorld();
-  const a = await newChar(w, 'alice', '艾莉絲');
+  const a = await newChar(w, 'alice', '阿麗絲');
   const b = await newChar(w, 'bobby', '鮑比');
   await a.cmd('friend add bobby');
   assert.deepEqual(a.player.friends, ['bobby']);

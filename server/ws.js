@@ -83,13 +83,27 @@ export function decodeFrames(buf) {
 }
 
 // 把一條已升級的 socket 包成簡單的訊息介面
-export function wrapSocket(socket, { onMessage, onClose }) {
+export function wrapSocket(socket, { onMessage, onClose, pingMs = 30000 }) {
   let buf = Buffer.alloc(0);
   let fragments = [];
   let closed = false;
+  // 每 30 秒 ping 一次；90 秒沒收到任何資料（含 pong）就當作斷線，走一般的斷線流程
+  let lastSeen = Date.now();
+  const beat = setInterval(() => {
+    if (closed) return clearInterval(beat);
+    if (Date.now() - lastSeen > pingMs * 3) {
+      close(1001);
+      return socket.destroy();
+    }
+    try {
+      socket.write(encodeFrame('', 0x9));
+    } catch {}
+  }, pingMs);
+  beat.unref?.();
   const close = (code = 1000) => {
     if (closed) return;
     closed = true;
+    clearInterval(beat);
     const b = Buffer.alloc(2);
     b.writeUInt16BE(code);
     try {
@@ -99,6 +113,7 @@ export function wrapSocket(socket, { onMessage, onClose }) {
     onClose?.();
   };
   socket.on('data', (chunk) => {
+    lastSeen = Date.now();
     buf = Buffer.concat([buf, chunk]);
     if (buf.length > MAX_PAYLOAD * 2) return close(1009);
     let res;
@@ -129,6 +144,7 @@ export function wrapSocket(socket, { onMessage, onClose }) {
   socket.on('close', () => {
     if (!closed) {
       closed = true;
+      clearInterval(beat);
       onClose?.();
     }
   });

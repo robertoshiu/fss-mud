@@ -29,6 +29,41 @@ export default {
       .sort((a, b) => lo(a) - lo(b));
   },
 
+  // 異界的等級分布：main 是劇情建議區間（區域檔的 levels），high 是超過上限、可以挑戰的高階人物。
+  // 由實際生怪算出來，內容改了標示就跟著變。
+  worldBands(zoneId) {
+    this._bands ||= new Map();
+    if (this._bands.has(zoneId)) return this._bands.get(zoneId);
+    const w = this.world;
+    const z = w.zones.get(zoneId);
+    const [lo, hi] = (String(z?.world?.levels || '').match(/\d+/g) || []).map(Number);
+    const high = [];
+    for (const room of z?.rooms || []) {
+      for (const s of room.spawns || []) {
+        const p = s.kind === 'npc' && w.protos.get(s.id);
+        if (p?.level > hi && !w.d.combat.isProtected(p)) high.push(p.level);
+      }
+    }
+    high.sort((a, b) => a - b);
+    const out = { lo, hi, high: high.length ? { min: high[0], max: high.at(-1), count: high.length } : null };
+    this._bands.set(zoneId, out);
+    return out;
+  },
+
+  bandText(zoneId) {
+    const b = this.worldBands(zoneId);
+    if (!b.lo) return '?';
+    return `主線 ${b.lo}–${b.hi}${b.high ? `，高階 ${b.high.min}–${b.high.max}（${b.high.count} 位）` : ''}`;
+  },
+
+  // 這個異界對玩家合不合適：danger 要再確認一次才能進
+  worldFit(p, zoneId) {
+    const { lo, hi } = this.worldBands(zoneId);
+    const L = this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p);
+    if (!lo) return 'ok';
+    return L < lo - 10 ? 'danger' : L < lo - 3 ? 'hard' : L <= hi ? 'ok' : 'easy';
+  },
+
   // 跨行星或異界時，先要去的出入口
   portOf(planet) {
     if (planet.startsWith('world:')) {
@@ -320,7 +355,7 @@ export default {
     const worlds = this.worlds();
     if (worlds.length) {
       o += '{HIM}◎ 異界（王都中央廣場往下的萬界星門，portal 〈代號〉）◎{NOR}\n';
-      for (const x of worlds) o += `  ${pad(x.name, 18)}${pad(x.levels || '?', 10)}${pad(`portal ${x.key}`, 18)}${x.homage ? `致敬《${x.homage}》` : ''}\n`;
+      for (const x of worlds) o += `  ${pad(x.name, 20)}${pad(`portal ${x.key}`, 18)}${this.bandText(x.zone)}　${x.homage ? `致敬《${x.homage}》` : ''}\n`;
     }
     const pi = this.portalInfo(me.room()?.zone);
     if (pi) o += `{HIC}★ ${pi.hint}{NOR}\n`;
@@ -367,7 +402,7 @@ export default {
     }
     if (zoneId === 'ghost') {
       return {
-        zone: zoneId, roomId: 'ghost/gate', roomName: '復活之門', inZone: true, cmd: null,
+        zone: zoneId, roomId: 'ghost/gate', roomName: '復生之門', inZone: true, cmd: null,
         hint: '請先沿虛數迴廊復活，再到格利斯王都中央廣場往下的「萬界星門」',
       };
     }
@@ -405,13 +440,26 @@ export default {
     }
     if (room.id !== 'gate/hall') { const info = this.portalInfo(room.zone); return me.tell(`只有在萬界星門才能開啟通往異界的門。${info ? info.hint : '（王都中央廣場往下）'}\n`); }
     if (!arg) {
-      const lines = worlds.map((x) => `  ${pad(x.key, 10)}${pad(x.name, 22)}建議 ${pad(x.levels || '?', 9)}${x.homage ? `（向${x.homage}致敬）` : ''}`);
+      const FIT = { ok: ['{HIG}適合{NOR}', 0], hard: ['{HIY}偏難{NOR}', 1], easy: ['{GRN}已超過{NOR}', 2], danger: ['{HIR}危險{NOR}', 3] };
+      const rows = worlds.map((x) => ({ x, fit: FIT[this.worldFit(me, x.zone)] })).sort((a, b) => a.fit[1] - b.fit[1]);
+      const lines = rows.map(({ x, fit }) => `  ${fit[0]}  ${pad(x.key, 10)}${pad(x.name, 20)}${this.bandText(x.zone)}${x.homage ? `（向${x.homage}致敬）` : ''}`);
       return me.tell(`{HIM}萬界星門映出 ${worlds.length} 個異界的光影{NOR}（portal 〈代號〉 前往，在異界入口 portal home 回來）：\n${lines.join('\n')}\n輸入 stories 看各異界的劇情線。\n`);
     }
     const dest = worlds.find((x) => x.key === arg || x.name.includes(arg) || x.homage === arg);
     if (!dest) return me.tell('星門裡沒有這個異界。輸入 portal 看清單。\n');
     const target = w.room(dest.entry);
     if (!target) return me.tell('那個異界的入口似乎崩塌了。\n');
+    // 實力差太多：先說清楚，一分鐘內再輸入一次才進去
+    if (this.worldFit(me, dest.zone) === 'danger') {
+      const ack = me.portalAck;
+      if (!(ack && ack.zone === dest.zone && ack.until > w.pulses)) {
+        me.portalAck = { zone: dest.zone, until: w.pulses + 240 };
+        const fit = worlds.filter((x) => ['ok', 'hard'].includes(this.worldFit(me, x.zone))).map((x) => `${x.name}（portal ${x.key}）`).slice(0, 3);
+        const L = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
+        return me.tell(`{HIR}⚠ 「${dest.name}」建議 ${dest.levels} 級，你才 ${L} 級，裡面隨便一個敵人都能要你的命。{NOR}\n${fit.length ? `比較適合你的：${fit.join('、')}。\n` : '先在星團把等級練起來吧（hunt 看練功地點）。\n'}還是想去的話，一分鐘內再輸入一次 portal ${dest.key}。（到了那邊，在入口輸入 portal home 可以回來）\n`);
+      }
+      me.portalAck = null;
+    }
     me.travelling = null;
     me.tell(`{HIM}你踏進星門，四周的景物化作流動的光，耳邊響起另一個世界的風聲……{NOR}\n`);
     w.d.move.teleport(me, target, `${me.name}踏入星門，消失在光芒裡。\n`, `空間裂開一道光門，${me.name}從另一個世界走了進來。\n`);

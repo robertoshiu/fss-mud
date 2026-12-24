@@ -14,6 +14,7 @@ export default {
 
   invite(p, t) {
     if (!t || t === p || !t.isPlayer) return p.tell('你要邀請誰？對方必須在你身邊。\n');
+    if (this.world.d.security?.ignores(t, p)) return p.tell(`${t.name}不想理會你的邀請。\n`);
     let team = this.of(p);
     if (team && team.leader !== p) return p.tell('只有隊長可以邀請人。\n');
     if (t.team) return p.tell(`${t.name}已經在別的隊伍裡了。\n`);

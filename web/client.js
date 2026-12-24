@@ -260,6 +260,7 @@
     // 進出戰鬥會改變絕招能不能按；錢變了要重算商店買不買得起
     if (!!d.fighting !== wasFighting && S.skills) paint('skills');
     if (d.gold !== oldGold && S.shop) paint('shop');
+    updateCtxChip();
   }
 
   // 戰鬥中：顯示敵人血條，快捷列換成戰鬥指令與可用的絕招。
@@ -376,6 +377,8 @@
   }
 
   function onRoom(d) {
+    S.room = d;
+    updateCtxChip();
     $('#room-name').textContent = d.name || '—';
     $('#room-zone').textContent = d.zone || '';
     const exits = new Set(d.exits || []);
@@ -664,6 +667,42 @@
     e.preventDefault();
     selectTab(vis[i], true);
   });
+  // ---------- 主快捷列：情境按鈕與「更多」 ----------
+  // 情境優先序：魂魄 → 商店 → 受傷又能休息 → 一般（看）
+  function updateCtxChip() {
+    const b = $('#chip-ctx');
+    if (!b) return;
+    const v = S.vitals || {};
+    const room = S.room || {};
+    const can = arr(room.can);
+    const exits = arr(room.exits);
+    const hurt = v.maxHp && v.hp < v.maxHp * 0.7;
+    const [text, cmd, tab] = v.ghost ? ['復生', exits.includes('north') ? 'north' : 'out']
+      : S.shop ? ['商店', '', 'shop']
+        : hurt && can.includes('rest') ? ['休息', 'rest']
+          : ['看', 'look'];
+    setText(b, text);
+    b.dataset.cmd = cmd;
+    b.dataset.ctxTab = tab || '';
+  }
+
+  const MORE = [
+    ['下一步', 'next'], ['攻略', 'guide'], ['練功清單', 'hunt'], ['補給', 'supply'],
+    ['背包', 'inv', 'tab'], ['武功', 'skills', 'tab'], ['任務清單', 'quest', 'tab'], ['師門', 'sects', 'tab'], ['地圖', 'map', 'tab'],
+    ['狀態', 'score'], ['撿全部', 'get all'], ['地標導航', 'travel'], ['回城', 'recall'],
+    ['打坐…', 'dazuo ', true], ['說…', 'say ', true], ['閒聊…', 'chat ', true], ['系統', 'features'], ['說明', 'help'],
+  ];
+  $('#chip-more')?.addEventListener('click', (e) => {
+    if (!pop.hidden) return closePop();
+    const can = arr(S.room?.can);
+    const here = [can.includes('rest') && ['休息', 'rest'], can.includes('work') && ['打工', 'work'], can.includes('fill') && ['裝水', 'fill'], can.includes('portal') && ['星門', S.room?.area === 'gate' ? 'portal' : 'portal home']].filter(Boolean);
+    openPop(e.currentTarget, '更多指令', [...here, ...MORE]);
+  });
+  $('#chip-ctx')?.addEventListener('click', () => {
+    const b = $('#chip-ctx');
+    if (b.dataset.ctxTab) openTab(b.dataset.ctxTab);
+    else send(b.dataset.cmd);
+  });
   document.querySelectorAll('.chips [data-tab]').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
 
   // 重畫分頁內容；焦點原本在裡面的話，畫完放回同一個按鈕（伺服器在每個動作後都會推新資料）
@@ -723,6 +762,7 @@
     if (mode === 'confirm') return openPop(anchor, `確定要${label}「${title}」嗎？`, [[label, cmd], ['取消', null, 'cancel']]);
     if (mode !== true && anchor?.isConnected) anchor.focus?.({ preventScroll: true });
     if (mode === 'cancel' || cmd == null) return;
+    if (mode === 'tab') return openTab(cmd);
     if (mode === true) {
       input.value = cmd;
       if (isPhone()) setPanel(false);
@@ -756,7 +796,7 @@
     }
   });
   document.addEventListener('pointerdown', (e) => {
-    if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('a.cmd')) closePop();
+    if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('a.cmd, #chip-more')) closePop();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -1188,6 +1228,7 @@
     if (!S.shop) tabBtn('shop').classList.remove('ping');
     paint('shop');
     applyTabs();
+    updateCtxChip();
   }
 
   function renderShop() {
@@ -1706,7 +1747,7 @@
     send(b.dataset.dir);
     if (isPhone()) setPanel(false);
   }));
-  document.querySelectorAll('[data-cmd]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-cmd]:not(#chip-ctx)').forEach((b) => b.addEventListener('click', () => {
     send(b.dataset.cmd);
     if (isPhone()) setPanel(false);
   }));

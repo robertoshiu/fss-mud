@@ -337,6 +337,8 @@ test('萬界星門 portal fanren 可直達七玄門後山；portal home 可回�
   const c = await newChar(w);
   const p = c.player;
   goto(w, p, 'gate/hall');
+  assert.match(strip(await c.cmd('portal fanren')), /⚠.*建議 180–1110 級/, '低等角色第一次只提醒');
+  assert.equal(p.room().id, 'gate/hall');
   const out = strip(await c.cmd('portal fanren'));
   assert.equal(p.room().id, 'w-fanren-human/qixuan-back', `portal fanren 到七玄門後山（${out.slice(0, 80)}）`);
   assert.ok(p.room().has('portal') && p.room().has('safe'));

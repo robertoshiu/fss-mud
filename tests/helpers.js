@@ -55,6 +55,12 @@ export function makeClient(world) {
 }
 
 export async function newChar(world, id = 'tester', name = '測試者', gift = '20 20 20 20') {
+  // 角色名字不能重複：同一個世界裡用預設名多開角色時，自動加一兩個字
+  if (name === '測試者') {
+    const X = '甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥';
+    const tries = ['', ...X, ...[...X].flatMap((x) => [...X].map((y) => x + y))];
+    name += tries.find((x) => !world.d.security.nameTaken(name + x)) ?? '';
+  }
   const c = makeClient(world);
   await c.cmd(id);
   await c.cmd('y');

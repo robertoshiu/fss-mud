@@ -564,6 +564,7 @@ export default [
       }
       const err = w.d.combat.canAttack(me, t, 'fight');
       if (err) return me.tell(err + '\n');
+      if (t instanceof Player && w.d.security?.ignores(t, me)) return me.tell(`${t.name}不想理會你。\n`);
       if (t instanceof Player && t.fightRequest !== me) {
         me.fightRequest = t;
         me.tell(`你向${t.name}提出切磋的邀請。\n`);

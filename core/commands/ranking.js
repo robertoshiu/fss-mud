@@ -94,7 +94,7 @@ export function refreshRankingTitles(w, entries = null) {
 export default [
   {
     name: 'ranking', aliases: ['兵器譜', '百曉生兵器譜', '兵器谱', '實力榜'], free: true,
-    usage: 'ranking', help: '查看百曉生兵器譜：依實力（skills.power）排行線上玩家與 168 名模擬玩家的前 10 名，顯示稱號、門派、等級與實力。前十名玩家可獲得「兵器譜第一」～「兵器譜第十」專屬稱號（即時更新）；top 仍保留原本的經驗／境界等排行榜。',
+    usage: 'ranking', help: '查看百曉生兵器譜：依實力（skills.power）排行線上玩家與 222 名模擬玩家的前 10 名，顯示稱號、門派、等級與實力。前十名玩家可獲得「兵器譜第一」～「兵器譜第十」專屬稱號（即時更新）；top 仍保留原本的經驗／境界等排行榜。',
     fn(me, arg, w) {
       const before = rankingEntries(w);
       const { top } = refreshRankingTitles(w, before);

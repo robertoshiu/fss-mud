@@ -73,6 +73,8 @@ test('已經完成三條劇情的人，走到異界篇時直接跳過', async ()
   p.quests.linesDone = ['a', 'b', 'c', 'd'];
   p.quests.main.step = stepIndex('portal');
   goto(w, p, 'gate/hall');
+  assert.match(await c.cmd('portal dream'), /建議 20–60 級/, '實力差太多要先確認');
+  assert.equal(p.room().id, 'gate/hall');
   await c.cmd('portal dream');
   assert.equal(MAIN[p.quests.main.step].id, 'six', '三條已達成，停在累計六條');
   assert.match(await c.cmd('quest'), /4\/6/);

@@ -137,3 +137,9 @@ actions 與對應指令（客戶端照這張表組指令）：
 
 - `room` 資料多了 `id`（原本就有）。
 - 玩家設定 `screenreader`（`set screenreader on`）開啟時，伺服器會送 `{ t: 'mode', d: { screenreader: true } }`。客戶端應該把裝飾性的元素加上 `aria-hidden`，並讓新的輸出逐段朗讀。
+
+## 情境按鈕用的欄位（2026-12）
+
+- `room.can`：這個房間能做的事，`rest`／`work`／`fill`／`portal` 的陣列。
+- `vitals.ghost`：玩家是不是魂魄狀態。
+- 手機主快捷列固定五顆：面板、任務、打怪（`hunt go`）、情境鈕、更多。情境鈕依序看：魂魄（復生）→ 有商人（商店）→ 受傷且可休息（休息）→ 看。

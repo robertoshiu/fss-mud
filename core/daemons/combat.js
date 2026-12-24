@@ -308,6 +308,8 @@ export default {
           else if (ab.kind === 'summon') total *= 1.2;
         }
       }
+      if (this.noviceGuard(a, t)) total *= 1.3;
+      else if (this.noviceGuard(t, a)) total *= 0.5;
       return Math.max(0.01, total);
     });
   },
@@ -833,7 +835,16 @@ export default {
     return '{HIR}結果「轟」的一聲正中要害，$n被打得倒飛出去！{NOR}';
   },
 
+  // 新手護持：經驗 1000 以下、實力 12 以下的角色在星墜村受到怪物的傷害減半、自己出手多三成，
+  // 讓四種天賦配點都打得過主線第一戰；離開村子或成長之後就沒有了。
+  noviceGuard(p, foe) {
+    return !!p?.isPlayer && foe instanceof Npc && (foe.level || 0) <= 12 && (p.exp || 0) < 1000
+      && p.room?.()?.zone === 'village' && this.world.d.skills.power(p) <= 12;
+  },
+
   receiveDamage(t, dmg, a, opts = {}) {
+    if (this.noviceGuard(t, a)) dmg = Math.max(1, Math.round(dmg * 0.5));
+    else if (this.noviceGuard(a, t)) dmg = Math.round(dmg * 1.3);
     if (this.world.d.jobtree && t.isPlayer) dmg = this.world.d.jobtree.reduceDamage(t, dmg, a);
     if (this.world.d.formation) dmg = this.world.d.formation.reduceDamage(t, dmg, a);
     // v94：所有入口的傷害先夾成有限整數；上限兼顧 1110 級 NPC 的氣血與超額擊殺，
@@ -1004,7 +1015,7 @@ export default {
           ? `${killer.name}（模擬玩家，${killer.level || S.power(killer)} 級）`
           : `${killer.name}（${S.power(killer)} 級）`;
       const label = t.master ? '師門師父' : this.isBeast(t) ? '高階野獸' : '高階高手';
-      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${targetLevel} 級）！`, '{HIR}');
+      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${targetLevel} 級）！`, '{HIR}', { minor: !(player instanceof Player), room, involved: [player] });
     }
     // 模擬玩家結盟的討伐目標倒下：任務完成、解除結盟
     w.d.sim?.onTargetDead(t, killer);

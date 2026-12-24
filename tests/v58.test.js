@@ -352,7 +352,7 @@ test('門派規模加拜：苦境武林、俠客古道、風雲城各可拜兩�
 
   // help / 提示都說明三個加拜世界與 13 門上限。
   const help = strip(await cmd('help family all'));
-  assert.match(help, /十個區域、五十六個師門/);
+  assert.match(help, /11 個區域、97 個師門/);
   assert.match(help, /風雲城（8）/);
   assert.match(help, /正派 中華閣、無雙城/);
   assert.match(help, /反派 天下會、無神絕宮、天門/);

@@ -104,6 +104,11 @@ export default {
     return room.has('inn') || room.has('recall') || room.has('portal') || !!LODGES[room.id];
   },
 
+  // 這個房間能做的事，給網頁客戶端的情境按鈕用
+  actionsAt(room) {
+    return [this.canRestHere(room) && 'rest', this.jobAt(room) && 'work', room.has('water') && 'fill', room.has('portal') && 'portal'].filter(Boolean);
+  },
+
   restCost(p) {
     const power = this.world.d.skills.power(p);
     return power < 20 ? 0 : Math.round(5 + power * 1.5);
@@ -220,7 +225,7 @@ export default {
   },
 
   // hunt go：走到最近還有怪的地方，到了就對那隻怪動手
-  huntGo(p) {
+  huntGo(p, tries = 0) {
     const w = this.world;
     if (p.ghost) return p.tell('你現在只是一縷魂魄，先沿著迴廊走到復生之門吧。\n');
     if (p.isFighting()) return p.tell('先把眼前這一架打完吧。\n');
@@ -229,7 +234,11 @@ export default {
     if (!spot) return p.tell(this.huntEmptyText(p) + '\n');
     w.d.nav.travel(p, spot.room.id, () => {
       const t = p.room().livings().find((l) => l.protoId === spot.proto.id && l.unconscious <= 0 && !l.isFighting());
-      if (!t) return p.tell(`${spot.proto.name}已經不在這裡了。（再輸入一次 hunt go 找下一隻）\n`);
+      if (!t) {
+        // 會走動的怪可能剛離開：直接改找下一隻，最多追三次
+        if (tries < 3 && !p.isFighting()) return this.huntGo(p, tries + 1);
+        return p.tell(`${spot.proto.name}已經不在這裡了。（再輸入一次 hunt go 找下一隻）\n`);
+      }
       w.cmds.get('kill').fn(p, `@${t.uid}`, w);
     });
   },
@@ -342,7 +351,7 @@ export default {
       }
     }
     // 現在有活怪的優先，再來是不主動攻擊、等級最貼近、最近的；同一種怪只列一處
-    const score = (x) => (x.alive ? 0 : 200) + (x.agg ? 40 : 0) + (x.elite ? 20 : 0) + (1 - x.win) * 60 + Math.abs(x.proto.level - (power - 2)) * 2 + x.dist * 0.5;
+    const score = (x) => (x.alive ? 0 : 200) + (x.agg ? 40 : 0) + (x.elite ? 20 : 0) + (1 - x.win) * 120 + Math.abs(x.proto.level - (power - 2)) * 2 + x.dist * 0.5;
     spots.sort((a, b) => score(a) - score(b));
     const out = [];
     const used = new Set();

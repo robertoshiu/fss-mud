@@ -276,6 +276,12 @@ test('v100 aura 跨界橫幅：w-xiake→w-xiuzhen→w-pili→w-fanren-human，�
   const xkRooms = w.zones.get('w-xiake').rooms;
   const xzRooms = w.zones.get('w-xiuzhen').rooms;
   const plRooms = w.zones.get('w-pili').rooms;
+  // 新手看不到靈氣橫幅（60 級以後、有修仙物件或進凡人界才顯示）
+  c.clear();
+  goto(w, p, xkRooms[2].id);
+  assert.ok(!strip(c.text()).includes('【此界靈氣微弱】'), '新手不顯示');
+  p.lastAura = null;
+  p.level = 100;
   c.clear();
   goto(w, p, xkRooms[0].id);
   let out = strip(c.text());

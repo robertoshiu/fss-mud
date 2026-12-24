@@ -57,27 +57,13 @@
       </div>
       <div id="perform-chips" class="perform-chips"></div>
     </nav>
-    <nav class="chips" id="chips" aria-label="快捷指令">
-      <button type="button" data-cmd="guide">攻略</button><button type="button" data-cmd="features">系統</button><button type="button" data-cmd="help guide">攻略總覽</button><button type="button" data-cmd="supply">補給</button><button type="button" data-cmd="hunt">練功</button>
+    <!-- 五顆主按鈕：手機最窄 360px 也要全部看得到；中間那顆依情境換（商店／休息／復生／看），其餘收進「更多」 -->
+    <nav class="chips main" id="chips" aria-label="快捷指令">
       <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side">☰ 面板</button>
-      <button type="button" data-cmd="look">看</button>
-      <button type="button" data-tab="map">地圖</button>
-      <button type="button" data-tab="inv">背包</button>
-      <button type="button" data-tab="skills">武功</button>
-      <button type="button" data-tab="quest">任務</button>
-      <button type="button" data-tab="sects">師門</button>
-      <button type="button" data-cmd="hp">氣血</button>
-      <button type="button" data-cmd="score">狀態</button>
-      <button type="button" data-cmd="get all">撿全部</button>
-      <button type="button" data-cmd="kill">打怪</button>
-      <button type="button" data-cmd="travel quest">任務導航</button>
-      <button type="button" data-cmd="travel">導航…</button>
-      <button type="button" data-cmd="recall">回城</button>
-      <button type="button" data-fill="kill ">殺…</button>
-      <button type="button" data-fill="say ">說…</button>
-      <button type="button" data-fill="chat ">閒聊…</button>
-      <button type="button" data-fill="dazuo ">打坐…</button>
-      <button type="button" data-cmd="help">說明</button>
+      <button type="button" data-cmd="travel quest">任務</button>
+      <button type="button" data-cmd="hunt go">打怪</button>
+      <button type="button" id="chip-ctx" data-cmd="look">看</button>
+      <button type="button" id="chip-more" aria-haspopup="menu">更多</button>
     </nav>
     <form id="form" class="prompt" autocomplete="off">
       <span class="caret" aria-hidden="true">›</span>

@@ -17,6 +17,14 @@ const BANNER = `
 
 const GIFT_NAMES = ['膂力', '悟性', '根骨', '身法'];
 
+// 建角的四個預設配點（膂力 悟性 根骨 身法）
+export const GIFT_PRESETS = [
+  { name: '剛猛', gift: [28, 14, 26, 12], desc: '傷害高、耐打，開局最輕鬆' },
+  { name: '均衡', gift: [20, 20, 20, 20], desc: '什麼都能學，不知道選什麼就選這個' },
+  { name: '靈巧', gift: [20, 14, 20, 26], desc: '閃避與連擊見長，適合輕功與劍法' },
+  { name: '修行', gift: [16, 28, 22, 14], desc: '學武快、技能上限高，開局稍慢、後勁最足' },
+];
+
 export class Session {
   constructor(world, conn) {
     this.world = world;
@@ -72,6 +80,11 @@ export class Session {
         const id = line.toLowerCase();
         if (!id) return this.ask('請輸入你的英文代號：');
         if (!/^[a-z]{3,12}$/.test(id)) return this.ask('代號只能是 3–12 個小寫英文字母，請重新輸入：');
+        const banned = w.d.security?.banText(id);
+        if (banned) {
+          this.write(banned);
+          return this.close();
+        }
         this.tmp.id = id;
         const online = w.players.get(id);
         let data = null;
@@ -99,7 +112,16 @@ export class Session {
         this.write('\n');
         const online = w.players.get(this.tmp.id);
         const hash = online ? online.pwHash : this.tmp.data?.pwHash;
-        if (await w.storage.verify(line, hash)) return this.login();
+        const wait = w.d.security?.loginWait(this.tmp.id, this.conn) || 0;
+        if (wait) {
+          this.write(`密碼錯誤次數太多，請 ${wait} 秒後再試。\n`);
+          return this.close();
+        }
+        if (await w.storage.verify(line, hash)) {
+          w.d.security?.loginOk(this.tmp.id, this.conn);
+          return this.login();
+        }
+        w.d.security?.loginFail(this.tmp.id, this.conn);
         this.fails++;
         if (this.fails >= 3) {
           this.write('密碼錯誤太多次，再見。\n');
@@ -141,6 +163,8 @@ export class Session {
       }
       case 'cname': {
         if (!/^[一-鿿]{2,6}$/.test(line)) return this.ask('名字必須是 2–6 個漢字，請重新輸入：');
+        const taken = w.d.security?.nameTaken(line);
+        if (taken) return this.ask(`「${line}」${taken === 'npc' ? '是這個世界裡人物的名字' : '已經有人用了'}，請換一個（例如加上一個字）：`);
         this.tmp.name = line;
         this.state = 'gender';
         return this.ask('你的性別？ 1) 男　2) 女：');
@@ -154,9 +178,10 @@ export class Session {
       case 'gift': {
         let vals;
         if (/^r$/i.test(line) || line === '') vals = this.randomGift();
+        else if (GIFT_PRESETS[Number(line) - 1]) vals = [...GIFT_PRESETS[Number(line) - 1].gift];
         else vals = line.split(/[\s,，]+/).map(Number);
         if (vals.length !== 4 || vals.some((v) => !Number.isInteger(v) || v < 10 || v > 30) || vals.reduce((a, b) => a + b, 0) !== 80) {
-          return this.ask('格式不對：要四個 10–30 的整數，總和 80（例如 20 25 15 20），或輸入 r 隨機：');
+          return this.ask('格式不對：輸入 1–4 選預設，或四個 10–30 的整數、總和 80（例如 20 25 15 20），或 r 隨機：');
         }
         this.tmp.gift = vals;
         this.state = 'gift-confirm';
@@ -203,14 +228,15 @@ export class Session {
 
   askGift() {
     this.write(`
-先天天賦決定你一生的資質，建角後很難再改變：
+先天天賦影響你的長處（20 級以前可以用 respec 免費重配一次）：
   {HIW}膂力{NOR}：攻擊力、傷害、能吃多少東西
   {HIW}悟性{NOR}：學習速度、技能上限
   {HIW}根骨{NOR}：氣血上限、突破成功率
   {HIW}身法{NOR}：閃避、命中、逃跑
 每項 10–30，四項總和必須是 80。
+${GIFT_PRESETS.map((g, i) => `  ${i + 1}) {HIY}${g.name}{NOR}（${g.gift.join(' ')}）：${g.desc}`).join('\n')}
 `);
-    return this.ask('請輸入四個數字（膂力 悟性 根骨 身法），或輸入 r 隨機分配：');
+    return this.ask('輸入 1–4 選預設，或自己輸入四個數字（膂力 悟性 根骨 身法），或 r 隨機：');
   }
 
   randomGift() {

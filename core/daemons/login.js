@@ -152,6 +152,7 @@ export default {
       exp: p.exp, pot: p.pot, gold: p.gold, realm: fanrenStageOf(level), power: level,
       mech: p.mech ? { name: p.mech.name, hp: p.mech.hp, maxHp: p.mech.maxHp } : null,
       fighting: p.isFighting(),
+      ghost: !!p.ghost,
       target: this.targetInfo(p),
       performs: p.isFighting() ? this.world.d.skills.performStatus(p) : [],
     });
@@ -177,6 +178,7 @@ export default {
       exits: Object.keys(room.exits),
       exitMap: Object.fromEntries(Object.entries(room.exits).map(([d, to]) => [d, this.roomNum(to)])),
       danger: this.world.d.service?.exitDangers(p, room) || {},
+      can: this.world.d.service?.actionsAt(room) || [],
     });
     this.world.d.ui?.push(p, 'map');
     this.world.d.ui?.push(p, 'shop');

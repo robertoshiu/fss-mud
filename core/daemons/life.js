@@ -66,6 +66,10 @@ export default {
       const heal = w.d.jobtree?.roundRegen?.(l) || 0;
       if (heal) w.d.login.sendVitals(l);
     }
+    if (l.isPlayer) {
+      if (l.newsHeld) w.d.channel?.flushNews(l);
+      if (l.hintQueue?.length) w.d.guide?.flushHints(l);
+    }
     // 別人給東西、戰鬥掉落、冷卻結束等不經過自己指令的變化，靠心跳補送面板
     if (l.isPlayer && l.session?.conn.panels && w.pulses % 8 === 0) w.d.ui?.push(l);
     if (l.isFatima) return w.d.fatima.heartBeat(l);

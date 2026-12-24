@@ -162,10 +162,9 @@ test('next：固定三項（主線／最適支線／下一系統），並保留 
   const oldPower = w.d.skills.power;
   try {
     let tips = w.d.guide.next(p);
-    assert.equal(tips.length, 3, '固定三項');
+    assert.equal(tips.length, 2, '新手只給主線與練功兩項');
     assert.match(tips[0], /主線下一步/);
-    assert.match(tips[2], /原版復刻系統/);
-    assert.match(tips[2], /features/);
+    assert.ok(!/原版復刻系統|features/.test(tips.join('')), '新手不推薦進階系統');
     const early = tips.join('\n');
     assert.ok(!/portal/.test(early), '新角色不應被叫去異界');
     assert.match(early, /星墜村/);

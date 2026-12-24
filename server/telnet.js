@@ -164,7 +164,10 @@ export function startTelnet(world, { port, host }, log = console.log) {
     }
     perIp.set(ip, n);
     socket.setNoDelay(true);
+    // 對方斷電或斷網時不會送出 FIN，靠 keepalive 偵測
+    socket.setKeepAlive(true, 60000);
     const conn = new TelnetConn(socket);
+    conn.ip = ip;
     const session = new Session(world, conn);
     conn.onLine = (line) => session.input(line);
     conn.onClose = () => {

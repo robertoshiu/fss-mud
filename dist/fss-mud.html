@@ -110,6 +110,7 @@ button:disabled { opacity: 0.28; cursor: default; }
 }
 .chips::-webkit-scrollbar { display: none; }
 .chips button { flex: none; white-space: nowrap; border-radius: 999px; padding: 7px 14px; }
+.chips.main button { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 6px; text-align: center; }
 .chips .panel-btn { display: none; color: var(--gold); border-color: var(--gold2); }
 /* 原生捲軸被隱藏：還有內容可滑的那一側用漸層遮罩提示（class 由 client.js 依 scrollLeft 切換） */
 .chips.fade-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 26px); mask-image: linear-gradient(to right, transparent, #000 26px); }
@@ -334,6 +335,7 @@ button.wide { width: 100%; padding: 9px 10px; }
 /* 點選人物或物品時的動作選單 */
 .pop {
   position: fixed; z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(var(--app-h, 100dvh) - 16px); overflow-y: auto;
   padding: 10px; background: #1a2440; border: 1px solid var(--gold2); border-radius: 12px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
@@ -472,27 +474,13 @@ body.sr .map-hint { display: none; }
       </div>
       <div id="perform-chips" class="perform-chips"></div>
     </nav>
-    <nav class="chips" id="chips" aria-label="快捷指令">
-      <button type="button" data-cmd="guide">攻略</button><button type="button" data-cmd="features">系統</button><button type="button" data-cmd="help guide">攻略總覽</button><button type="button" data-cmd="supply">補給</button><button type="button" data-cmd="hunt">練功</button>
+    <!-- 五顆主按鈕：手機最窄 360px 也要全部看得到；中間那顆依情境換（商店／休息／復生／看），其餘收進「更多」 -->
+    <nav class="chips main" id="chips" aria-label="快捷指令">
       <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side">☰ 面板</button>
-      <button type="button" data-cmd="look">看</button>
-      <button type="button" data-tab="map">地圖</button>
-      <button type="button" data-tab="inv">背包</button>
-      <button type="button" data-tab="skills">武功</button>
-      <button type="button" data-tab="quest">任務</button>
-      <button type="button" data-tab="sects">師門</button>
-      <button type="button" data-cmd="hp">氣血</button>
-      <button type="button" data-cmd="score">狀態</button>
-      <button type="button" data-cmd="get all">撿全部</button>
-      <button type="button" data-cmd="kill">打怪</button>
-      <button type="button" data-cmd="travel quest">任務導航</button>
-      <button type="button" data-cmd="travel">導航…</button>
-      <button type="button" data-cmd="recall">回城</button>
-      <button type="button" data-fill="kill ">殺…</button>
-      <button type="button" data-fill="say ">說…</button>
-      <button type="button" data-fill="chat ">閒聊…</button>
-      <button type="button" data-fill="dazuo ">打坐…</button>
-      <button type="button" data-cmd="help">說明</button>
+      <button type="button" data-cmd="travel quest">任務</button>
+      <button type="button" data-cmd="hunt go">打怪</button>
+      <button type="button" id="chip-ctx" data-cmd="look">看</button>
+      <button type="button" id="chip-more" aria-haspopup="menu">更多</button>
     </nav>
     <form id="form" class="prompt" autocomplete="off">
       <span class="caret" aria-hidden="true">›</span>
@@ -892,12 +880,14 @@ const leveling = __require("core/daemons/leveling.js").default;
 const levelingCmds = __require("core/commands/leveling.js").default;
 const sect = __require("core/daemons/sect.js").default;
 const sectCmds = __require("core/commands/sect.js").default;
+const security = __require("core/daemons/security.js").default;
+const securityCmds = __require("core/commands/security.js").default;
 
 function createWorld(opts = {}) {
   const w = new World(opts);
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, sect };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, sect, security };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
-  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds, sectCmds]) w.registerCommands(list);
+  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds, sectCmds, securityCmds]) w.registerCommands(list);
   w.load(opts.content || content);
   // 遺跡寶箱／開鎖工具：在房間與模擬玩家生成後以 runtime 注入既有房間（不改 zone 原始檔）。
   w.d.treasure.install(w);
@@ -21809,6 +21799,14 @@ const BANNER = `
 
 const GIFT_NAMES = ['膂力', '悟性', '根骨', '身法'];
 
+// 建角的四個預設配點（膂力 悟性 根骨 身法）
+const GIFT_PRESETS = [
+  { name: '剛猛', gift: [28, 14, 26, 12], desc: '傷害高、耐打，開局最輕鬆' },
+  { name: '均衡', gift: [20, 20, 20, 20], desc: '什麼都能學，不知道選什麼就選這個' },
+  { name: '靈巧', gift: [20, 14, 20, 26], desc: '閃避與連擊見長，適合輕功與劍法' },
+  { name: '修行', gift: [16, 28, 22, 14], desc: '學武快、技能上限高，開局稍慢、後勁最足' },
+];
+
 class Session {
   constructor(world, conn) {
     this.world = world;
@@ -21864,6 +21862,11 @@ class Session {
         const id = line.toLowerCase();
         if (!id) return this.ask('請輸入你的英文代號：');
         if (!/^[a-z]{3,12}$/.test(id)) return this.ask('代號只能是 3–12 個小寫英文字母，請重新輸入：');
+        const banned = w.d.security?.banText(id);
+        if (banned) {
+          this.write(banned);
+          return this.close();
+        }
         this.tmp.id = id;
         const online = w.players.get(id);
         let data = null;
@@ -21891,7 +21894,16 @@ class Session {
         this.write('\n');
         const online = w.players.get(this.tmp.id);
         const hash = online ? online.pwHash : this.tmp.data?.pwHash;
-        if (await w.storage.verify(line, hash)) return this.login();
+        const wait = w.d.security?.loginWait(this.tmp.id, this.conn) || 0;
+        if (wait) {
+          this.write(`密碼錯誤次數太多，請 ${wait} 秒後再試。\n`);
+          return this.close();
+        }
+        if (await w.storage.verify(line, hash)) {
+          w.d.security?.loginOk(this.tmp.id, this.conn);
+          return this.login();
+        }
+        w.d.security?.loginFail(this.tmp.id, this.conn);
         this.fails++;
         if (this.fails >= 3) {
           this.write('密碼錯誤太多次，再見。\n');
@@ -21933,6 +21945,8 @@ class Session {
       }
       case 'cname': {
         if (!/^[一-鿿]{2,6}$/.test(line)) return this.ask('名字必須是 2–6 個漢字，請重新輸入：');
+        const taken = w.d.security?.nameTaken(line);
+        if (taken) return this.ask(`「${line}」${taken === 'npc' ? '是這個世界裡人物的名字' : '已經有人用了'}，請換一個（例如加上一個字）：`);
         this.tmp.name = line;
         this.state = 'gender';
         return this.ask('你的性別？ 1) 男　2) 女：');
@@ -21946,9 +21960,10 @@ class Session {
       case 'gift': {
         let vals;
         if (/^r$/i.test(line) || line === '') vals = this.randomGift();
+        else if (GIFT_PRESETS[Number(line) - 1]) vals = [...GIFT_PRESETS[Number(line) - 1].gift];
         else vals = line.split(/[\s,，]+/).map(Number);
         if (vals.length !== 4 || vals.some((v) => !Number.isInteger(v) || v < 10 || v > 30) || vals.reduce((a, b) => a + b, 0) !== 80) {
-          return this.ask('格式不對：要四個 10–30 的整數，總和 80（例如 20 25 15 20），或輸入 r 隨機：');
+          return this.ask('格式不對：輸入 1–4 選預設，或四個 10–30 的整數、總和 80（例如 20 25 15 20），或 r 隨機：');
         }
         this.tmp.gift = vals;
         this.state = 'gift-confirm';
@@ -21995,14 +22010,15 @@ class Session {
 
   askGift() {
     this.write(`
-先天天賦決定你一生的資質，建角後很難再改變：
+先天天賦影響你的長處（20 級以前可以用 respec 免費重配一次）：
   {HIW}膂力{NOR}：攻擊力、傷害、能吃多少東西
   {HIW}悟性{NOR}：學習速度、技能上限
   {HIW}根骨{NOR}：氣血上限、突破成功率
   {HIW}身法{NOR}：閃避、命中、逃跑
 每項 10–30，四項總和必須是 80。
+${GIFT_PRESETS.map((g, i) => `  ${i + 1}) {HIY}${g.name}{NOR}（${g.gift.join(' ')}）：${g.desc}`).join('\n')}
 `);
-    return this.ask('請輸入四個數字（膂力 悟性 根骨 身法），或輸入 r 隨機分配：');
+    return this.ask('輸入 1–4 選預設，或自己輸入四個數字（膂力 悟性 根骨 身法），或 r 隨機：');
   }
 
   randomGift() {
@@ -22088,6 +22104,7 @@ class Session {
   }
 }
 
+Object.defineProperty(__exports, "GIFT_PRESETS", { enumerable: true, get: () => GIFT_PRESETS });
 Object.defineProperty(__exports, "Session", { enumerable: true, get: () => Session });
 };
 __defs["core/parser.js"] = function (__exports, __require) {
@@ -83543,6 +83560,12 @@ __exports.default = {
 __defs["core/content/help.js"] = function (__exports, __require) {
 // 說明文件。help 〈主題〉。
 const { XIUXIAN_TOPICS } = __require("core/daemons/guide.js");
+const { FAMILIES } = __require("core/realms.js");
+
+// 門派數量由資料算出來，不寫死
+const SECTS = Object.keys(FAMILIES).length;
+const REGIONS = new Set(Object.values(FAMILIES).map((f) => f.world)).size;
+const REGION_COUNTS = [...Object.values(FAMILIES).reduce((m, f) => m.set(f.world, (m.get(f.world) || 0) + 1), new Map())].map(([k, n]) => `${k} ${n}`).join('、');
 
 const _help = {
   index: `{HIC}◎ 星團群俠錄・說明目錄 ◎{NOR}
@@ -83552,7 +83575,7 @@ const _help = {
   help skill     武功：學習、練習、激發、絕招
   help combat    戰鬥與死亡
   help realm     修真境界與突破
-  help family    各地門派（10 個區域、78 個師門）
+  help family    各地門派（${REGIONS} 個區域、${SECTS} 個師門）
   help fatima    法提瑪與披露會
   help mh        MH 機甲
   help nation    國家、結拜、結婚
@@ -83650,19 +83673,21 @@ const _help = {
 死鬥中把怪物打倒：你先出手的直接死；先撲向你的主動攻擊敵人，普通一擊先昏倒、下一擊才致命（暴擊當場斃命）。
 氣血歸零會昏迷；死鬥中昏迷可能被對手下殺手。
 死後魂魄進入「虛數迴廊」，走到復生之門（out）就會在最後拜訪的神殿復活。
-死亡懲罰：經驗 −2%、潛能減半、每項技能 30% 機率退一級。經驗 1000 以下的新手沒有懲罰。
+死亡沒有懲罰：不掉經驗、潛能、技能與物品，反而會從敗戰中領悟一些經驗與潛能，復活時全滿。
+剛打敗你的對手 30 回合內不能再挑戰；等級差太多的會標示「不可挑戰」，等實力接近再來。
+新手護持：經驗 1000 以下在星墜村打怪，受到的傷害減半、自己的傷害多三成。
 `,
   realm: `{HIY}◎ 修真境界 ◎{NOR}
 凡人 → 練氣 → 築基 → 金丹 → 元嬰 → 化神 → 煉虛 → 合體 → 大乘
   練氣：經驗 1,000、內力上限 100
-  築基：經驗 10,000、內力上限 300、築基丹（王都藥鋪）
-  金丹：經驗 60,000、內力上限 600、凝金丹、渡雷劫
-  元嬰：經驗 250,000、內力上限 1,200、元嬰果、渡心魔劫
-  化神：經驗 1,000,000、內力上限 2,400、彗星核晶、渡星劫
-  煉虛：經驗 2,500,000、內力上限 4,800、彗星核晶、渡星劫
-  合體：經驗 5,000,000、內力上限 9,600、彗星核晶、渡星劫
-  大乘：經驗 9,000,000、內力上限 19,200、彗星核晶、渡星劫
-輸入 breakthrough 突破。成功率看根骨、福緣與境界；太一宗心法另有加成。
+  築基：等級 229、經驗 10,000、內力上限 300、築基丹（王都藥鋪）
+  金丹：等級 458、經驗 60,000、內力上限 600、凝金丹、渡雷劫
+  元嬰：等級 665、經驗 250,000、內力上限 1,200、元嬰果、渡心魔劫
+  化神：等級 986、經驗 1,000,000、內力上限 2,400、彗星核晶、渡星劫
+  煉虛：等級 1110、經驗 2,500,000、內力上限 4,800、彗星核晶、渡星劫
+  合體：等級 1368、經驗 5,000,000、內力上限 9,600、彗星核晶、渡星劫
+  大乘：等級 1687、經驗 9,000,000、內力上限 19,200、彗星核晶、渡星劫
+輸入 breakthrough 突破。{HIY}築基以上請在剛到達那個等級時就先突破，再繼續升級{NOR}。成功率看根骨、福緣與境界；太一宗心法另有加成。
 失敗會走火入魔：內力歸零，十分鐘內氣血上限降低兩成。
 金丹以上要先在野外擊敗天劫，才能再次 breakthrough 完成突破。
 金丹以上的高手可以生身與 MH 對抗。
@@ -83674,9 +83699,9 @@ const _help = {
 基本功夫加成作用在有效等級的基本功部分（特殊功不乘）；突破成功後即時生效，score 會顯示目前加成。
 `,
   family: `{HIY}◎ 各地門派 ◎{NOR}
-十個區域、五十六個師門（星團 4、東方故事 4、異想世界 4、再戰江湖 7、俠客古道 9、風雲城 6、坦格拉美亞 4、失落的國度 5、金庸修真錄 5、苦境武林 8）。
+${REGIONS} 個區域、${SECTS} 個師門（${REGION_COUNTS}）。
 每個區域通常只能拜一位師父（星團四選一；各異界多選一，俠客古道九大門派、再戰江湖五嶽劍派等）；但苦境武林、俠客古道、風雲城、凡人修仙・人界篇門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 15 門師門（11 個區域＋4 個加拜名額）。
-拜師：到各地門派找收新人的 rank1 入門師父（look 看誰是師父；ask 師父 about 拜師 可打聽），bai 〈師父〉 入門。**78 個師門現在都各有一位 rank2 二階掌門**：師門貢獻滿 20、經驗滿 5000，再向本派掌門 bai，就成為親傳弟子，可學掌門的高階武功（例如風雲城秦霜→雄霸、劍晨→無名、絕心→絕無神、破軍→帝釋天、獨孤一方→劍聖；完整名單見 help family 末尾動態名單）。師門貢獻可用 contribute 查看與兌換（本派秘笈 12、信物 8、彗星碎晶 6、專屬稱號 30）。每個師門稱號在該區可威懾複數型主動怪：1 個稱號讓高你 10 級以內的怪不主動出手，2 個到 20 級，依此類推。
+拜師：到各地門派找收新人的 rank1 入門師父（look 看誰是師父；ask 師父 about 拜師 可打聽），bai 〈師父〉 入門。每個師門各有一位 rank2 二階掌門：師門貢獻滿 20、經驗滿 5000，再向本派掌門 bai，就成為親傳弟子，可學掌門的高階武功（例如風雲城秦霜→雄霸、劍晨→無名、絕心→絕無神、破軍→帝釋天、獨孤一方→劍聖；完整名單見 help family 末尾動態名單）。師門貢獻可用 contribute 查看與兌換（本派秘笈 12、信物 8、彗星碎晶 6、專屬稱號 30）。每個師門稱號在該區可威懾複數型主動怪：1 個稱號讓高你 10 級以內的怪不主動出手，2 個到 20 級，依此類推。
 入門後可向該區師父 learn 當地內功、基本功與本派特殊功夫；每位師父至少教 2 門非心法特殊功夫（例如洪七公的降龍十八掌、打狗棒法；小龍女的玉女素心劍、玉蜂針；無崖子的天山折梅手、天山六陽掌；張三豐的太極拳、太極劍），skills 〈師父〉 可看全部可學武功。除了師父，相關的既有 NPC 也會本派／家傳武功：黃蓉會打狗棒法與黃藥師的落英神劍掌、彈指神通、玉簫劍法；郭靖會降龍十八掌；楊過會玉女素心劍與黯然銷魂掌；令狐沖會獨孤九劍與華山劍法；師父本人與相關人士在切磋、戰鬥中都會真的使出來，在他們面前用 skills 〈名字〉 可看他們會的武功（例：skills 黃蓉）。師門任務：ask 〈師父〉 about 任務，有擊殺、送密函、收集三型（另有 4 種收集獸皮／凝金丹的差事）；送信交給指定同門再回原師父、收集集齊後回師父覆命，得到經驗、潛能與師門貢獻；quest 看進度、quest cancel 可放棄。高階師門目標已補到 449 級（每 30 級帶 4–6 個可選目標，180–209 起）；懸賞同樣覆蓋到 440 級帶；師門與懸賞都不會派你殺自己門派的師父（含二階掌門）。
 每個師門都配有自己的武器、防裝、秘笈與信物：師父身上有兵器、防裝與隨身信物，打敗各派模擬玩家（help sim）可取得本派兵器、防裝、手套、靴子與配飾，並有機會掉出秘笈與信物。ask 師父 about 師門 可聽本門來歷與原作典故，inspect 〈模擬玩家〉 可看完整掉落。
 師父不再 nokill；50 級以上的高階對手也可以挑戰、擊殺（50 級以下的一般 NPC 仍保留 nokill）。**清靜之地（禁止打鬥的房間）只解鎖 50 級以上高階對手與師傅**，低階一般 NPC 仍不能在清靜之地動手。**擊殺公告**：80 級以下一律不公告。**複數型對手**（一般會重生的主動怪／野獸／召喚手下，包含一般教眾、幫眾、兵）只有**比玩家高 10 級以上（弱勝強）**被擊殺才公告，即使 90 級以上、比玩家低或差距 ≤10 也不公告。**80 級以上非複數型對手**（人物角色、師門師父、名門正派與切磋人物、首領、菁英、試煉塔守關者等）**一律公告**，即使比玩家低。例：105 級玩家殺 81 級 Boss／95 級嗔怒／85 級令狐沖會公告；殺 90 級神龍教教眾不公告；78 級玩家殺 88 級雪嶺白羆不公告、殺 89 級（高 11 級）才公告；洪七公與郭靖同為 200 級（低於 80 的師父只有查猛 60 級）。模擬玩家不挑戰 50 級以上非師傅（含高階劇情人物、商人）；可以挑戰師傅，但只在模擬玩家等級低於師傅時。所有可擊殺角色（含野獸、NPC、師父與模擬玩家）的掉落依敵人等級分配：新防具、既有兵器／防具與消耗品／材料都會出現在他們的掉落裡；高等級野獸不再只掉獸皮。低階 nokill 居民不列入掉落分配。
@@ -83946,9 +83971,9 @@ top tower 看登塔排行。
 
 【NPC 標記】look 房間清單：名字後黃色 ! 表示可接新劇情；綠色 ? 表示可覆命或下一步 ask。網頁小地圖圖示：師（師父）、店（商店）、任（有任務或目前任務目標）、安（安全區）、宿（可休息）。
 
-【next 與 features】next 固定給三項：① 主線下一步 ② 最適合你等級的未解支線 ③ 下一個可解鎖／未體驗的原版復刻系統。
+【next 與 features】新手階段 next 只給主線與練功兩項；之後固定給三項：① 主線下一步 ② 最適合你等級的未解支線 ③ 下一個可解鎖／未體驗的原版復刻系統。
 features（功能／系統總覽）列出依你實力已解鎖／未解鎖的系統、入口指令與 travel 地點；features 〈代號〉 看詳情。目前已實作：檢定戰／公證決鬥、裝備強化、師門與貢獻、奇經八脈、押鏢、左右互搏、式神、六扇門緝捕、開鎖、KOK 二轉／附魔、MH 改裝、陣法合招、Fatima 共鳴、兵器譜、古龍線。
-規劃中／尚未開放：科舉 exam、煉丹 alchemy、開光、入魔、祈禱、建城、晉升、化身、雅藝、正邪值等；features 會誠實標示，不會假裝已開放。
+規劃中／尚未開放：科舉 exam、開光、入魔、祈禱、建城、晉升、雅藝、正邪值等；features 會誠實標示，不會假裝已開放。
 
 【首次提示 HINTS】重要時機會跳一次提示（set hints off 可關）：features、檢定戰、師門貢獻、鍛造、押鏢、左右互搏、奇經八脈、式神、六扇門、開鎖、KOK 二轉／附魔、MH 改裝、陣法、共鳴、兵器譜、古龍線等；每種只出現一次。
 `,
@@ -83956,7 +83981,7 @@ features（功能／系統總覽）列出依你實力已解鎖／未解鎖的系
 輸入 features（別名：功能、系統總覽）會依你目前的實力 Lv 列出：
   ✔ 已解鎖：可以直接體驗的系統、入口指令、travel 地點與說明。
   ○ 未解鎖：還需要練到哪個等級、解鎖後的入口。
-  · 規劃中／尚未開放：科舉 exam、煉丹 alchemy、開光 kaiguang、入魔 demonize、祈禱 pray、建城 build、晉升 promote、化身 avatar、雅藝 play、正邪值等。
+  · 規劃中／尚未開放：科舉 exam、開光 kaiguang、入魔 demonize、祈禱 pray、建城 build、晉升 promote、雅藝 play、正邪值等。
 輸入 features 〈系統代號〉 看詳情，例如 features escort、features track、features jobtree、features refit、features resonance。
 已實作系統：duel、forge、sect、meridian、escort、hubo、shikigami、track、treasure、jobtree、enchant、refit、formation、resonance、ranking、gulong。
 想看下一步：next；想看完整攻略：help guide；首次提示會以【提示】出現，每種一次。
@@ -84009,19 +84034,19 @@ const HINTS = {
   refit: 'MH 改裝：在機庫搭乘 MH 後輸入 refit／tuneup，引擎、裝甲、光劍各 3 階，永久保留。',
   formation: '陣法合招：組隊後輸入 formation，可佈天罡伏神陣（2–3 人）或三先天合招，對 Boss 有加成。',
   resonance: 'Fatima 同步共鳴：搭 MH、法提瑪在身邊、同步率 ≥90%、能量 ≥30 時輸入 resonance（或 resonance guard 代償防禦）。',
-  ranking: '百曉生兵器譜：輸入 ranking（兵器譜／實力榜）看線上玩家＋168 模擬玩家的實力排名；前十有稱號。',
+  ranking: '百曉生兵器譜：輸入 ranking（兵器譜／實力榜）看線上玩家＋222 模擬玩家的實力排名；前十有稱號。',
   gulong: '古龍線：到風雲城（travel 風雲閣／天機閣）找天機老人、李尋歡、陸小鳳、西門吹雪、葉孤城、上官金虹、荊無命、花滿樓、阿飛、孫小紅；主線「王圖一夢」可從天機老人開始。',
   poem: '詩號：look 或 look 〈人物〉 會顯示人物的詩號（天機老人、李尋歡、陸小鳳、西門吹雪、葉孤城等）；poems 系統已實作，人物介紹與詩號一併收錄。',
   mine: '開採／採集 mine／gather：規劃中／尚未開放；目前鍛造強化可用 enhance（王都鐵匠鋪、防具鋪或各異界鑄兵師）。',
-  planned: '以下系統規劃中／尚未開放：科舉 exam、煉丹 alchemy、入魔／開光、祈禱 pray、建城 build、晉升 promote、化身 avatar、雅藝 play、正邪值等；features 會標示「規劃中」，目前請先體驗已解鎖系統。',
+  planned: '以下系統規劃中／尚未開放：科舉 exam、入魔／開光、祈禱 pray、建城 build、晉升 promote、雅藝 play、正邪值等；features 會標示「規劃中」，目前請先體驗已解鎖系統。',
   exam: '科舉 exam：規劃中／尚未開放。目前可先看 features 的已解鎖系統。',
-  alchemy: '煉丹 alchemy：規劃中／尚未開放。目前可先看 features 的已解鎖系統。',
+  alchemy: '煉丹 alchemy：在凡人修仙・人界篇（或金庸修真錄、苦境）輸入 alchemy 看丹方；靈草用掌天瓶催熟（guide bottle）。',
   kaiguang: '開光 kaiguang：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
   demonize: '入魔 demonize：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
   pray: '祈禱 pray：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
   build: '建城 build：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
   promote: '晉升 promote：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
-  avatar: '化身 avatar：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
+  avatar: '化身 avatar：輸入 deploy 部署化身與傀儡到三個槽位，avatar mode 切換攻伐／替劫（guide deploy）。',
   play: '雅藝 play：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
   arts: '雅藝／琴棋書畫：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
   alignment: '正邪值：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
@@ -84044,21 +84069,24 @@ const FEATURES = [
   { id: 'refit', name: 'MH 改裝 refit', min: 150, travel: '機庫', where: '王都騎士團機庫／各機庫', command: 'refit（engine／armor／sword）', desc: '引擎／裝甲／光劍各 3 階，花費星團幣與彗星碎晶／核晶，永久保留。' },
   { id: 'formation', name: '陣法合招 formation', min: 170, travel: '王都', where: '組隊後隨處可用', command: 'formation', desc: '天罡伏神陣／三先天合招（2–3 人），減傷、定時合招、對 Boss 加成。' },
   { id: 'resonance', name: 'Fatima 同步共鳴 resonance', min: 180, travel: '機庫', where: '機庫（搭 MH、法提瑪在身邊）', command: 'resonance；resonance guard', desc: '同步率 ≥90%、能量 ≥30：攻擊共鳴必中增傷，或代償防禦擋致命傷。' },
+  { id: 'alchemy', name: '煉丹 alchemy', min: 180, travel: '萬界星門', where: '凡人修仙・人界篇、金庸修真錄、苦境武林', command: 'alchemy；bottle', desc: '掌天瓶催熟靈草，開爐煉築基丹、降塵丹、補天丹。' },
+  { id: 'avatar', name: '化身傀儡 deploy／avatar', min: 180, travel: '萬界星門', where: '凡人修仙・人界篇、金庸修真錄、苦境武林', command: 'deploy；avatar', desc: '三個槽位部署化身與傀儡協戰，可切換攻伐或替劫。' },
   { id: 'gulong', name: '古龍線人物與紫禁之巔', min: 250, travel: '天機閣', where: '風雲城・天機閣／風雲閣／萬梅山莊', command: 'ask 天機老人 about 紫禁之巔；stories', desc: '天機老人、李尋歡、陸小鳳、西門吹雪、葉孤城、上官金虹、荊無命、花滿樓、阿飛、孫小紅。' },
-  { id: 'ranking', name: '百曉生兵器譜 ranking', min: 250, travel: '風雲閣', where: '風雲城・風雲閣（隨處可查）', command: 'ranking（兵器譜／實力榜）', desc: '線上玩家＋168 模擬玩家實力排行；前十名取得兵器譜稱號。' },
+  { id: 'ranking', name: '百曉生兵器譜 ranking', min: 250, travel: '風雲閣', where: '風雲城・風雲閣（隨處可查）', command: 'ranking（兵器譜／實力榜）', desc: '線上玩家＋222 模擬玩家實力排行；前十名取得兵器譜稱號。' },
 ];
 const PLANNED_FEATURES = [
-  { id: 'exam', name: '科舉 exam' }, { id: 'alchemy', name: '煉丹 alchemy' },
+  { id: 'exam', name: '科舉 exam' },
   { id: 'kaiguang', name: '開光 kaiguang' }, { id: 'demonize', name: '入魔 demonize' },
   { id: 'pray', name: '祈禱 pray' }, { id: 'build', name: '建城 build' },
-  { id: 'promote', name: '晉升 promote' }, { id: 'avatar', name: '化身 avatar' },
+  { id: 'promote', name: '晉升 promote' },
   { id: 'play', name: '雅藝 play' }, { id: 'alignment', name: '正邪值 alignment' },
   { id: 'arts', name: '雅藝／琴棋書畫 arts' }, { id: 'mine', name: '開採／採集 mine／gather' },
 ];
 
 const FEATURE_RULES = [
-  ['features', () => true],
-  ['duel', ({ power, hasSpar, hasDuelGoal }) => power >= 10 || hasSpar || hasDuelGoal],
+  // 拜師之後（或 30 級）才介紹進階系統；新手先學會移動、對話、戰鬥與補給
+  ['features', ({ power, hasSect }) => power >= 30 || hasSect],
+  ['duel', ({ power, hasDuelGoal }) => power >= 15 || hasDuelGoal],
   ['forge', ({ power }) => power >= 20],
   ['sectContrib', ({ power, contrib, hasSect }) => contrib >= 12 || (power >= 20 && hasSect)],
   ['meridian', ({ power }) => power >= 30],
@@ -84074,8 +84102,11 @@ const FEATURE_RULES = [
   ['resonance', ({ power, hasFatima }) => power >= 180 || (hasFatima && power >= 60)],
   ['ranking', ({ power }) => power >= 250],
   ['gulong', ({ power }) => power >= 250],
-  ['poem', ({ hasPoem }) => hasPoem],
+  ['poem', ({ power, hasPoem }) => power >= 20 && hasPoem],
 ];
+
+const FEATURE_KEYS = new Set(FEATURE_RULES.map(([k]) => k));
+const HINT_GAP = 240; // 一分鐘
 
 const XIUXIAN_TOPICS = {
   xiuxian: "【凡人修仙・人界篇 新功能總覽】\n本總覽：guide xiuxian（help xiuxian 同文）｜各主題：guide linggen、guide bottle、guide fabao、guide deploy、guide pet／spirit、guide aura、guide realm、guide ascend。\n本傳修仙分三級靈氣：純武俠（mortal_wuxia）、丹武中轉／高武先天（xiuzhen_hybrid／pili_high_martial）、凡人人界（mortal_thin）。純武俠諸界關閉修仙系統；想修仙請往 w-xiuzhen（金庸修真錄）、w-pili（苦境武林）或 portal fanren 的凡人人界。\n入門六步：1) 測靈根：linggen（凡人人界太南小會測靈根壇）或 ask 書中仙 about 靈根（w-xiuzhen 蓬萊醉仙亭，詩詞全對 +10% 純度）／ask 書中仙 about 洗脈（+5%～8%）。2) 掌天瓶：bottle、bottle drip <靈草>、alchemy、alchemy use <丹>。3) 法寶：fabao、fabao temper、fabao equip [1-6] <法寶>、fabao auto <on|off|順序>。4) 化身：deploy、deploy <1-3> <單位>、deploy recall、avatar mode <攻伐|替劫>。5) 靈獸：pet summon <靈獸>、spirit bind <1|2> <殘靈>、spirit unbind <1|2|all>。6) 境界與飛昇：realm、realm aura、breakthrough、ascend check／export／verify。\n首次提示：踏入凡人人界或醉仙亭會提示測靈根與掌天瓶；成功 deploy／fabao equip／spirit bind 會有一次提示；輸入 guide <主題> 或 help <主題> 可隨時重看（xiuxian、linggen、bottle、fabao、deploy、pet、aura、realm、ascend）。\n數值核心：L459 結丹、L666 元嬰、L987 化神；越級單挑高出 10 級以上可跳級（傷害占比須 ≥30%，單次最多 60 級；同具名每境界只 1 次）；大境界瓶頸鎖頂（458／665／986／1110），溢出轉破境底蘊。",
@@ -84113,10 +84144,33 @@ __exports.default = {
     p.hintsSeen ||= [];
     if (p.hintsSeen.includes(key) || !HINTS[key]) return;
     p.hintsSeen.push(key);
+    // 系統介紹類的提示一次只說一則，其餘排隊，隔一分鐘再說；戰鬥、飢餓等當下要用的提示立刻顯示
+    const w = this.world;
+    if (FEATURE_KEYS.has(key)) {
+      const wait = (p.lastFeatureHint ?? -Infinity) + HINT_GAP > w.pulses;
+      if (wait || p.isFighting?.()) {
+        (p.hintQueue ||= []).push(key);
+        return;
+      }
+      p.lastFeatureHint = w.pulses;
+    }
     p.tell(`{HIG}【提示】${HINTS[key]}{NOR}\n`);
   },
 
-  // next 指令（v83）：固定三項——① 主線下一步 ② 最適合等級的未解支線 ③ 下一個可解鎖／未體驗的原版復刻系統
+  flushHints(p) {
+    const w = this.world;
+    if (!p.hintQueue?.length || p.isFighting() || p.ghost || p.settings?.hints === false) return;
+    if ((p.lastFeatureHint ?? -Infinity) + HINT_GAP > w.pulses) return;
+    p.lastFeatureHint = w.pulses;
+    p.tell(`{HIG}【提示】${HINTS[p.hintQueue.shift()]}{NOR}\n`);
+  },
+
+  // 新手階段：還沒拜師、實力不到 10，只給主線與練功兩項，不提進階系統
+  isNovice(p, power = this.world.d.skills.power(p)) {
+    return power < 10 && !(p.sectList?.().length || p.family);
+  },
+
+  // next 指令（v83）：新手之後固定三項——① 主線下一步 ② 最適合等級的未解支線 ③ 下一個可解鎖／未體驗的原版復刻系統
   next(p) {
     const w = this.world;
     const power = w.d.skills.power(p);
@@ -84143,6 +84197,7 @@ __exports.default = {
       const spot = this.trainingSpot(p, power);
       tips.push(`② ${spot || '目前沒有符合等級的未接支線，先練功或輸入 stories 查看劇情。'}`);
     }
+    if (this.isNovice(p, power)) return tips.slice(0, 2);
     const feat = this.nextFeature(p, power);
     if (feat) tips.push(`③ 原版復刻系統：${feat.name}（${feat.unlocked ? '已解鎖' : `Lv${feat.min}+ 解鎖`}）— ${feat.command}${feat.travel ? `；travel ${feat.travel}` : ''}。輸入 features 看全部。`);
     else tips.push('③ 原版復刻系統：全部已看過，輸入 features 複習。');
@@ -84377,7 +84432,10 @@ __exports.default = {
     const aura = w.zones.get(target.zone)?.aura || 'mortal_wuxia';
     if (l.lastAura !== aura) {
       l.lastAura = aura;
-      l.tell?.('{HIC}' + this.auraBanner(aura) + '{NOR}\n');
+      // 還沒接觸修仙系統的人，看靈氣規則只會一頭霧水：進凡人修仙人界或 60 級以後才顯示
+      const f = l.fanren || {};
+      const cultivator = !!(f.linggen || f.root || f.fabao?.owned?.length || f.fabao?.wheel?.length || f.slots?.some?.(Boolean));
+      if (cultivator || ['mortal_thin', 'spirit_rich'].includes(aura) || (w.d.leveling?.levelOf?.(l) ?? w.d.skills.power(l)) >= 60) l.tell?.('{HIC}' + this.auraBanner(aura) + '{NOR}\n');
     }
     return this.checkHints(l);
   },
@@ -88809,6 +88867,8 @@ __exports.default = {
           else if (ab.kind === 'summon') total *= 1.2;
         }
       }
+      if (this.noviceGuard(a, t)) total *= 1.3;
+      else if (this.noviceGuard(t, a)) total *= 0.5;
       return Math.max(0.01, total);
     });
   },
@@ -89334,7 +89394,16 @@ __exports.default = {
     return '{HIR}結果「轟」的一聲正中要害，$n被打得倒飛出去！{NOR}';
   },
 
+  // 新手護持：經驗 1000 以下、實力 12 以下的角色在星墜村受到怪物的傷害減半、自己出手多三成，
+  // 讓四種天賦配點都打得過主線第一戰；離開村子或成長之後就沒有了。
+  noviceGuard(p, foe) {
+    return !!p?.isPlayer && foe instanceof Npc && (foe.level || 0) <= 12 && (p.exp || 0) < 1000
+      && p.room?.()?.zone === 'village' && this.world.d.skills.power(p) <= 12;
+  },
+
   receiveDamage(t, dmg, a, opts = {}) {
+    if (this.noviceGuard(t, a)) dmg = Math.max(1, Math.round(dmg * 0.5));
+    else if (this.noviceGuard(a, t)) dmg = Math.round(dmg * 1.3);
     if (this.world.d.jobtree && t.isPlayer) dmg = this.world.d.jobtree.reduceDamage(t, dmg, a);
     if (this.world.d.formation) dmg = this.world.d.formation.reduceDamage(t, dmg, a);
     // v94：所有入口的傷害先夾成有限整數；上限兼顧 1110 級 NPC 的氣血與超額擊殺，
@@ -89505,7 +89574,7 @@ __exports.default = {
           ? `${killer.name}（模擬玩家，${killer.level || S.power(killer)} 級）`
           : `${killer.name}（${S.power(killer)} 級）`;
       const label = t.master ? '師門師父' : this.isBeast(t) ? '高階野獸' : '高階高手';
-      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${targetLevel} 級）！`, '{HIR}');
+      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${targetLevel} 級）！`, '{HIR}', { minor: !(player instanceof Player), room, involved: [player] });
     }
     // 模擬玩家結盟的討伐目標倒下：任務完成、解除結盟
     w.d.sim?.onTargetDead(t, killer);
@@ -89865,6 +89934,10 @@ __exports.default = {
     if (l.isPlayer && l.hp > 0) {
       const heal = w.d.jobtree?.roundRegen?.(l) || 0;
       if (heal) w.d.login.sendVitals(l);
+    }
+    if (l.isPlayer) {
+      if (l.newsHeld) w.d.channel?.flushNews(l);
+      if (l.hintQueue?.length) w.d.guide?.flushHints(l);
     }
     // 別人給東西、戰鬥掉落、冷卻結束等不經過自己指令的變化，靠心跳補送面板
     if (l.isPlayer && l.session?.conn.panels && w.pulses % 8 === 0) w.d.ui?.push(l);
@@ -90649,6 +90722,7 @@ __exports.default = {
       exp: p.exp, pot: p.pot, gold: p.gold, realm: fanrenStageOf(level), power: level,
       mech: p.mech ? { name: p.mech.name, hp: p.mech.hp, maxHp: p.mech.maxHp } : null,
       fighting: p.isFighting(),
+      ghost: !!p.ghost,
       target: this.targetInfo(p),
       performs: p.isFighting() ? this.world.d.skills.performStatus(p) : [],
     });
@@ -90674,6 +90748,7 @@ __exports.default = {
       exits: Object.keys(room.exits),
       exitMap: Object.fromEntries(Object.entries(room.exits).map(([d, to]) => [d, this.roomNum(to)])),
       danger: this.world.d.service?.exitDangers(p, room) || {},
+      can: this.world.d.service?.actionsAt(room) || [],
     });
     this.world.d.ui?.push(p, 'map');
     this.world.d.ui?.push(p, 'shop');
@@ -90835,6 +90910,12 @@ __exports.default = {
       me.tell(`你關閉了【${ch.name}】頻道，用 tune ${key} 打開。\n`);
       return true;
     }
+    const muted = this.world.d.security?.muteText(me);
+    if (muted) {
+      me.tell(muted);
+      return true;
+    }
+    if (key !== 'wiz' && !this.allowSpeak(me, arg)) return true;
     if (key === 'nation' && !me.nation) {
       me.tell('你沒有加入任何國家。\n');
       return true;
@@ -90855,6 +90936,22 @@ __exports.default = {
     return true;
   },
 
+  // 洗版限制：10 秒內最多 5 則，同樣的話 30 秒內不重送
+  allowSpeak(me, text) {
+    const now = this.world.pulses;
+    me.speakLog = (me.speakLog || []).filter((x) => now - x.at < 120);
+    if (me.speakLog.filter((x) => now - x.at < 40).length >= 5) {
+      me.tell('{YEL}你說得太快了，喝口水再說。{NOR}\n');
+      return false;
+    }
+    if (me.speakLog.some((x) => x.text === text)) {
+      me.tell('{YEL}同樣的話剛剛才說過。{NOR}\n');
+      return false;
+    }
+    me.speakLog.push({ at: now, text });
+    return true;
+  },
+
   send(key, text, from) {
     const h = (this.history[key] ||= []);
     h.push(text);
@@ -90863,6 +90960,7 @@ __exports.default = {
       if (p.blocked?.[key]) continue;
       if ((CHANNELS[key].level || 0) > (p.wiz || 0)) continue;
       if (key === 'nation' && (!from || p.nation !== from.nation)) continue;
+      if (from && p !== from && this.world.d.security?.ignores(p, from)) continue;
       p.tell(text + '\n');
     }
   },
@@ -90875,9 +90973,43 @@ __exports.default = {
     this.send('rumor', `{HIM}【謠言】某人：${text}{NOR}`);
   },
 
-  // 江湖動態公告（tune news 可以關閉）
-  news(text, color = '{HIY}') {
-    this.send('news', `${color}【江湖】${text}{NOR}`);
+  // 江湖動態公告（tune news 整個關閉；set news important|all|off 調整多寡）。
+  // opts.minor：模擬玩家的日常勝負——預設只給當事人（opts.involved）與同房間的人看，其他人要 set news all；
+  //             全部都留在紀錄裡，輸入 news 查得到。
+  // 跟自己無關的公告：戰鬥中先收著，打完再一次補報；每分鐘最多直接顯示 NEWS_PER_MIN 則。
+  NEWS_PER_MIN: 3,
+
+  news(text, color = '{HIY}', opts = {}) {
+    const w = this.world;
+    const line = `${color}【江湖】${text}{NOR}`;
+    const h = (this.history.news ||= []);
+    h.push(line);
+    if (h.length > 20) h.shift();
+    for (const p of w.players.values()) {
+      const mode = p.settings?.news || 'important';
+      if (p.blocked?.news || mode === 'off') continue;
+      const mine = (opts.involved || []).includes(p) || text.includes(p.name) || (!!opts.room && p.room() === opts.room);
+      if (mine) p.tell(line + '\n');
+      else if (opts.minor && mode !== 'all') continue;
+      else if (mode === 'all') p.tell(line + '\n');
+      else if (p.isFighting()) p.newsHeld = (p.newsHeld || 0) + 1;
+      else {
+        p.newsTimes = (p.newsTimes || []).filter((t) => w.pulses - t < 240);
+        if (p.newsTimes.length >= this.NEWS_PER_MIN) p.newsHeld = (p.newsHeld || 0) + 1;
+        else {
+          p.newsTimes.push(w.pulses);
+          p.tell(line + '\n');
+        }
+      }
+    }
+  },
+
+  // 心跳呼叫：戰鬥結束、又過了限流時間，就把收著的則數報一聲
+  flushNews(p) {
+    if (!p.newsHeld || p.isFighting()) return;
+    if ((p.newsTimes || []).filter((t) => this.world.pulses - t < 240).length >= this.NEWS_PER_MIN) return;
+    p.tell(`{CYN}【江湖】剛才另有 ${p.newsHeld} 則動態（輸入 news 查看）。{NOR}\n`);
+    p.newsHeld = 0;
   },
 };
 
@@ -92991,6 +93123,7 @@ __exports.default = {
         if (!n || !['國王', '大臣'].includes(rank)) return p.tell('只有國王和大臣可以邀請人入國。\n');
         const t = w.findPlayer(val);
         if (!t || t.room() !== p.room()) return p.tell('邀請的人必須在你身邊。\n');
+        if (w.d.security?.ignores(t, p)) return p.tell(`${t.name}不想理會你的邀請。\n`);
         if (t.nation) return p.tell(`${t.name}已經是別國的人了。\n`);
         t.nationInvite = n.id;
         t.tell(`{HIY}${p.name}邀請你加入「${n.name}」。同意請輸入 nation join。{NOR}\n`);
@@ -93104,6 +93237,7 @@ __exports.default = {
   swear(p, t) {
     const w = this.world;
     if (!t || t === p || !t.isPlayer) return p.tell('你要和誰結拜？對方必須在你身邊。\n');
+    if (w.d.security?.ignores(t, p)) return p.tell(`${t.name}不想理會你。\n`);
     if (p.sworn.some((s) => s.id === t.id)) return p.tell(`你和${t.name}早已是結拜兄弟姊妹了。\n`);
     if (p.sworn.length >= MAX_SWORN || t.sworn.length >= MAX_SWORN) return p.tell(`結拜最多 ${MAX_SWORN} 人。\n`);
     if (t.swearReq === p && w.pulses - (t.swearAt || 0) < 240) {
@@ -93125,6 +93259,7 @@ __exports.default = {
     const room = p.room();
     if (!room.inv.some((o) => o.has?.('priest'))) return p.tell('求婚要在星辰神殿，由神官見證。\n');
     if (!t || t === p || !t.isPlayer) return p.tell('你要向誰求婚？對方必須在你身邊。\n');
+    if (w.d.security?.ignores(t, p)) return p.tell(`${t.name}不想理會你。\n`);
     if (p.spouse) return p.tell('你已經成親了。\n');
     if (t.spouse) return p.tell(`${t.name}已經成親了。\n`);
     p.proposal = t;
@@ -93242,6 +93377,41 @@ __exports.default = {
       .filter((z) => z.world)
       .map((z) => ({ zone: z.id, ...z.world, entry: z.world.entry || `${z.id}/entry` }))
       .sort((a, b) => lo(a) - lo(b));
+  },
+
+  // 異界的等級分布：main 是劇情建議區間（區域檔的 levels），high 是超過上限、可以挑戰的高階人物。
+  // 由實際生怪算出來，內容改了標示就跟著變。
+  worldBands(zoneId) {
+    this._bands ||= new Map();
+    if (this._bands.has(zoneId)) return this._bands.get(zoneId);
+    const w = this.world;
+    const z = w.zones.get(zoneId);
+    const [lo, hi] = (String(z?.world?.levels || '').match(/\d+/g) || []).map(Number);
+    const high = [];
+    for (const room of z?.rooms || []) {
+      for (const s of room.spawns || []) {
+        const p = s.kind === 'npc' && w.protos.get(s.id);
+        if (p?.level > hi && !w.d.combat.isProtected(p)) high.push(p.level);
+      }
+    }
+    high.sort((a, b) => a - b);
+    const out = { lo, hi, high: high.length ? { min: high[0], max: high.at(-1), count: high.length } : null };
+    this._bands.set(zoneId, out);
+    return out;
+  },
+
+  bandText(zoneId) {
+    const b = this.worldBands(zoneId);
+    if (!b.lo) return '?';
+    return `主線 ${b.lo}–${b.hi}${b.high ? `，高階 ${b.high.min}–${b.high.max}（${b.high.count} 位）` : ''}`;
+  },
+
+  // 這個異界對玩家合不合適：danger 要再確認一次才能進
+  worldFit(p, zoneId) {
+    const { lo, hi } = this.worldBands(zoneId);
+    const L = this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p);
+    if (!lo) return 'ok';
+    return L < lo - 10 ? 'danger' : L < lo - 3 ? 'hard' : L <= hi ? 'ok' : 'easy';
   },
 
   // 跨行星或異界時，先要去的出入口
@@ -93535,7 +93705,7 @@ __exports.default = {
     const worlds = this.worlds();
     if (worlds.length) {
       o += '{HIM}◎ 異界（王都中央廣場往下的萬界星門，portal 〈代號〉）◎{NOR}\n';
-      for (const x of worlds) o += `  ${pad(x.name, 18)}${pad(x.levels || '?', 10)}${pad(`portal ${x.key}`, 18)}${x.homage ? `致敬《${x.homage}》` : ''}\n`;
+      for (const x of worlds) o += `  ${pad(x.name, 20)}${pad(`portal ${x.key}`, 18)}${this.bandText(x.zone)}　${x.homage ? `致敬《${x.homage}》` : ''}\n`;
     }
     const pi = this.portalInfo(me.room()?.zone);
     if (pi) o += `{HIC}★ ${pi.hint}{NOR}\n`;
@@ -93582,7 +93752,7 @@ __exports.default = {
     }
     if (zoneId === 'ghost') {
       return {
-        zone: zoneId, roomId: 'ghost/gate', roomName: '復活之門', inZone: true, cmd: null,
+        zone: zoneId, roomId: 'ghost/gate', roomName: '復生之門', inZone: true, cmd: null,
         hint: '請先沿虛數迴廊復活，再到格利斯王都中央廣場往下的「萬界星門」',
       };
     }
@@ -93620,13 +93790,26 @@ __exports.default = {
     }
     if (room.id !== 'gate/hall') { const info = this.portalInfo(room.zone); return me.tell(`只有在萬界星門才能開啟通往異界的門。${info ? info.hint : '（王都中央廣場往下）'}\n`); }
     if (!arg) {
-      const lines = worlds.map((x) => `  ${pad(x.key, 10)}${pad(x.name, 22)}建議 ${pad(x.levels || '?', 9)}${x.homage ? `（向${x.homage}致敬）` : ''}`);
+      const FIT = { ok: ['{HIG}適合{NOR}', 0], hard: ['{HIY}偏難{NOR}', 1], easy: ['{GRN}已超過{NOR}', 2], danger: ['{HIR}危險{NOR}', 3] };
+      const rows = worlds.map((x) => ({ x, fit: FIT[this.worldFit(me, x.zone)] })).sort((a, b) => a.fit[1] - b.fit[1]);
+      const lines = rows.map(({ x, fit }) => `  ${fit[0]}  ${pad(x.key, 10)}${pad(x.name, 20)}${this.bandText(x.zone)}${x.homage ? `（向${x.homage}致敬）` : ''}`);
       return me.tell(`{HIM}萬界星門映出 ${worlds.length} 個異界的光影{NOR}（portal 〈代號〉 前往，在異界入口 portal home 回來）：\n${lines.join('\n')}\n輸入 stories 看各異界的劇情線。\n`);
     }
     const dest = worlds.find((x) => x.key === arg || x.name.includes(arg) || x.homage === arg);
     if (!dest) return me.tell('星門裡沒有這個異界。輸入 portal 看清單。\n');
     const target = w.room(dest.entry);
     if (!target) return me.tell('那個異界的入口似乎崩塌了。\n');
+    // 實力差太多：先說清楚，一分鐘內再輸入一次才進去
+    if (this.worldFit(me, dest.zone) === 'danger') {
+      const ack = me.portalAck;
+      if (!(ack && ack.zone === dest.zone && ack.until > w.pulses)) {
+        me.portalAck = { zone: dest.zone, until: w.pulses + 240 };
+        const fit = worlds.filter((x) => ['ok', 'hard'].includes(this.worldFit(me, x.zone))).map((x) => `${x.name}（portal ${x.key}）`).slice(0, 3);
+        const L = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
+        return me.tell(`{HIR}⚠ 「${dest.name}」建議 ${dest.levels} 級，你才 ${L} 級，裡面隨便一個敵人都能要你的命。{NOR}\n${fit.length ? `比較適合你的：${fit.join('、')}。\n` : '先在星團把等級練起來吧（hunt 看練功地點）。\n'}還是想去的話，一分鐘內再輸入一次 portal ${dest.key}。（到了那邊，在入口輸入 portal home 可以回來）\n`);
+      }
+      me.portalAck = null;
+    }
     me.travelling = null;
     me.tell(`{HIM}你踏進星門，四周的景物化作流動的光，耳邊響起另一個世界的風聲……{NOR}\n`);
     w.d.move.teleport(me, target, `${me.name}踏入星門，消失在光芒裡。\n`, `空間裂開一道光門，${me.name}從另一個世界走了進來。\n`);
@@ -93686,6 +93869,7 @@ __exports.default = {
 
   invite(p, t) {
     if (!t || t === p || !t.isPlayer) return p.tell('你要邀請誰？對方必須在你身邊。\n');
+    if (this.world.d.security?.ignores(t, p)) return p.tell(`${t.name}不想理會你的邀請。\n`);
     let team = this.of(p);
     if (team && team.leader !== p) return p.tell('只有隊長可以邀請人。\n');
     if (t.team) return p.tell(`${t.name}已經在別的隊伍裡了。\n`);
@@ -94310,9 +94494,16 @@ __exports.default = {
     return line.levels || this.world.zones.get(line.zone)?.world?.levels || '?';
   },
 
-  availableText(p, limit = 8) {
-    const list = this.available(p);
-    const elsewhere = this.available(p, true).length - list.length;
+  availableText(p, limit = 3) {
+    // 日誌只列適合目前等級（上下 15 級）的前幾條，免得新手被一長串高階支線淹沒；stories 看全部
+    const power = this.world.d.skills.power(p);
+    const all = this.available(p);
+    const near = all.filter(({ line }) => {
+      const [lo, hi] = (String(this.levelsOf(line)).match(/\d+/g) || []).map(Number);
+      return lo === undefined || (lo <= power + 15 && (hi ?? lo) >= power - 15);
+    });
+    const list = near.length ? near : all;
+    const elsewhere = this.available(p, true).length - all.length;
     const more = elsewhere > 0 ? `{CYN}  其他世界還有 ${elsewhere} 條可接的劇情與支線（stories 看全部；網頁版任務分頁依世界列出）。{NOR}\n` : '';
     if (!list.length) return more;
     let o = '{HIC}【可接的劇情・支線（這個世界）】{NOR}\n';
@@ -94320,7 +94511,7 @@ __exports.default = {
       o += `  ${line.title}（${this.levelsOf(line)}）：${this.startHint(line)}${gear.length ? `，可得 ${gear.map((g) => g.name).join('、')}` : ''}\n`;
       if (locked) o += this.world.d.require.text(this.world.d.require.storyLock(p, line), '    ');
     }
-    if (list.length > limit) o += `  ……還有 ${list.length - limit} 條，輸入 stories 看全部。\n`;
+    if (all.length > Math.min(limit, list.length)) o += `  ……這個世界還有 ${all.length - Math.min(limit, list.length)} 條，輸入 stories 看全部。\n`;
     return o + more;
   },
 
@@ -95463,6 +95654,11 @@ __exports.default = {
     return room.has('inn') || room.has('recall') || room.has('portal') || !!LODGES[room.id];
   },
 
+  // 這個房間能做的事，給網頁客戶端的情境按鈕用
+  actionsAt(room) {
+    return [this.canRestHere(room) && 'rest', this.jobAt(room) && 'work', room.has('water') && 'fill', room.has('portal') && 'portal'].filter(Boolean);
+  },
+
   restCost(p) {
     const power = this.world.d.skills.power(p);
     return power < 20 ? 0 : Math.round(5 + power * 1.5);
@@ -95579,7 +95775,7 @@ __exports.default = {
   },
 
   // hunt go：走到最近還有怪的地方，到了就對那隻怪動手
-  huntGo(p) {
+  huntGo(p, tries = 0) {
     const w = this.world;
     if (p.ghost) return p.tell('你現在只是一縷魂魄，先沿著迴廊走到復生之門吧。\n');
     if (p.isFighting()) return p.tell('先把眼前這一架打完吧。\n');
@@ -95588,7 +95784,11 @@ __exports.default = {
     if (!spot) return p.tell(this.huntEmptyText(p) + '\n');
     w.d.nav.travel(p, spot.room.id, () => {
       const t = p.room().livings().find((l) => l.protoId === spot.proto.id && l.unconscious <= 0 && !l.isFighting());
-      if (!t) return p.tell(`${spot.proto.name}已經不在這裡了。（再輸入一次 hunt go 找下一隻）\n`);
+      if (!t) {
+        // 會走動的怪可能剛離開：直接改找下一隻，最多追三次
+        if (tries < 3 && !p.isFighting()) return this.huntGo(p, tries + 1);
+        return p.tell(`${spot.proto.name}已經不在這裡了。（再輸入一次 hunt go 找下一隻）\n`);
+      }
       w.cmds.get('kill').fn(p, `@${t.uid}`, w);
     });
   },
@@ -95701,7 +95901,7 @@ __exports.default = {
       }
     }
     // 現在有活怪的優先，再來是不主動攻擊、等級最貼近、最近的；同一種怪只列一處
-    const score = (x) => (x.alive ? 0 : 200) + (x.agg ? 40 : 0) + (x.elite ? 20 : 0) + (1 - x.win) * 60 + Math.abs(x.proto.level - (power - 2)) * 2 + x.dist * 0.5;
+    const score = (x) => (x.alive ? 0 : 200) + (x.agg ? 40 : 0) + (x.elite ? 20 : 0) + (1 - x.win) * 120 + Math.abs(x.proto.level - (power - 2)) * 2 + x.dist * 0.5;
     spots.sort((a, b) => score(a) - score(b));
     const out = [];
     const used = new Set();
@@ -96672,7 +96872,9 @@ __exports.default = {
     const sect = this.sect(npc.sim?.sect);
     const by = killer && killer !== npc ? `被${killer.name}${killer.isPlayer ? '' : killer.sim ? '（模擬玩家）' : ''}殺死了` : '倒下了';
     const side = npc.ally ? `（與${npc.ally.leader.name}結盟討伐${npc.ally.target.name}時）` : '';
-    this.world.d.channel?.news(`${sect?.name || ''}的${npc.name}（模擬玩家，${npc.level} 級）${side}在「${room?.name || '某處'}」${by}。`, '{HIR}');
+    this.world.d.channel?.news(`${sect?.name || ''}的${npc.name}（模擬玩家，${npc.level} 級）${side}在「${room?.name || '某處'}」${by}。`, '{YEL}', {
+      minor: true, room, involved: [npc.ally?.leader, killer?.isPlayer ? killer : null].filter(Boolean),
+    });
     if (npc.ally) this.leave(npc, '陣亡');
     this.respawnAt.set(npc.protoId, this.world.pulses + this.RESPAWN_SEC * 4);
   },
@@ -100885,7 +101087,7 @@ __exports.default = [
       if (titleCount.total) o += L(`區域稱號：${regionHere} 共 ${titleCount.total} 個（師門 ${titleCount.sect}＋其他 ${titleCount.story}）→ 複數型主動怪高出你 ${titleCount.total * 10} 級以內不主動出手`);
       // 顯示有效屬性（已含境界加成）；基礎值仍存在 me.attrs
       o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attr(k)}{NOR}`).join('　'));
-      o += L(`境界加成：${t.attrBonus ? `所有屬性 +${Math.round(t.attrBonus * 100)}%、基本功夫 +${Math.round(t.basicBonus * 100)}%（含氣血、精神、內力、食物、飲水）` : '無（凡人）'}`);
+      o += L(`境界加成：${t.attrBonus ? `所有屬性 +${Math.round(t.attrBonus * 100)}%、基本功夫 +${Math.round(t.basicBonus * 100)}%（含氣血、精神、內力、食物、飲水）` : '無（尚未突破；經驗 1,000、內力上限 100 後 breakthrough 突破練氣）'}`);
       o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
       o += L(`等級：{HIY}${curLevel}{NOR}（當前境界上限 L${realmCap}；輸入 realm 查看破境進度）`);
       o += L(`經驗：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
@@ -100931,6 +101133,10 @@ __exports.default = [
       if (!m) return me.tell('用法：tell 〈玩家〉 〈話〉\n');
       const t = w.findPlayer(m[1]);
       if (!t || !t.session) return me.tell('目前沒有這位玩家在線上。\n');
+      const muted = w.d.security?.muteText(me);
+      if (muted) return me.tell(muted);
+      if (w.d.security?.ignores(t, me)) return me.tell(`${t.name}不想收到你的訊息。\n`);
+      if (t !== me && !w.d.channel.allowSpeak(me, `${t.id} ${m[2]}`)) return;
       t.tell(`{HIG}${me.name}(${me.id})告訴你：${m[2]}{NOR}\n`);
       me.tell(`{HIG}你告訴${t.name}：${m[2]}{NOR}\n`);
       t.lastTell = me.id;
@@ -101073,6 +101279,7 @@ __exports.default = [
   wimpy 〈0-80〉      氣血低於這個百分比時自動逃跑，0 是關閉
   autoloot on|off   打倒怪物時自動拿走屍體上的東西
   hints on|off      新手提示
+  news important|all|off  江湖動態：預設只看要事；all 連模擬玩家的勝負都顯示；off 不顯示（輸入 news 看最近紀錄）
   screenreader on|off  螢幕閱讀器模式（省略圖形符號，地圖改文字）`,
     fn(me, arg, w) {
       const [k, v] = arg.split(/\s+/);
@@ -101096,6 +101303,10 @@ __exports.default = [
           S.wimpy = n;
           return me.tell(n ? `氣血低於 ${n}% 時你會自動逃跑。\n` : '自動逃跑已關閉。\n');
         }
+        case 'news':
+          if (!['important', 'all', 'off'].includes(v)) return me.tell('用法：set news important|all|off\n');
+          S.news = v;
+          break;
         case 'autoloot':
           S.autoloot = on;
           break;
@@ -101116,7 +101327,7 @@ __exports.default = [
           const hp = S.hpline ?? me.session?.conn?.kind === 'telnet';
           return me.tell(`目前設定：
   brief ${yn(S.brief)}　combat ${S.combat || 'full'}　numbers ${yn(S.numbers !== false)}　hpline ${yn(hp)}
-  wimpy ${S.wimpy || 0}%　autoloot ${yn(S.autoloot)}　hints ${yn(S.hints !== false)}　screenreader ${yn(S.screenreader)}
+  wimpy ${S.wimpy || 0}%　autoloot ${yn(S.autoloot)}　hints ${yn(S.hints !== false)}　news ${S.news || 'important'}　screenreader ${yn(S.screenreader)}
 （輸入 help set 看說明）\n`);
         }
         default:
@@ -101146,6 +101357,25 @@ __exports.default = [
     async fn(me, arg, w) {
       if (me.isFighting()) return me.tell('你正在戰鬥中，不能離開！\n');
       await w.d.login.quit(me);
+    },
+  },
+  {
+    name: 'respec', aliases: ['重配天賦'], free: true, usage: 'respec 〈膂力〉 〈悟性〉 〈根骨〉 〈身法〉', help: '20 級以前可以免費重新分配先天天賦一次（每項 10–30，總和 80）。',
+    fn(me, arg, w) {
+      if (me.settings.respecUsed) return me.tell('你已經重配過天賦了，只有一次機會。\n');
+      const lv = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
+      if (lv > 20) return me.tell(`重配天賦只限 20 級以前，你已經 ${lv} 級了。\n`);
+      if (me.isFighting()) return me.tell('戰鬥中沒辦法靜下心來。\n');
+      const v = arg.split(/[\s,，]+/).map(Number);
+      if (v.length !== 4 || v.some((x) => !Number.isInteger(x) || x < 10 || x > 30) || v.reduce((a, b) => a + b, 0) !== 80) {
+        return me.tell('用法：respec 〈膂力〉 〈悟性〉 〈根骨〉 〈身法〉，每項 10–30、總和 80，例如 respec 20 20 20 20。只有一次機會。\n');
+      }
+      [me.attrs.str, me.attrs.int, me.attrs.con, me.attrs.dex] = v;
+      me.settings.respecUsed = true;
+      me.hp = Math.min(me.hp, me.maxHp);
+      me.jing = Math.min(me.jing, me.maxJing);
+      me.tell(`你靜坐調息，筋骨與心性都重新沉澱了一遍：膂力 ${v[0]}、悟性 ${v[1]}、根骨 ${v[2]}、身法 ${v[3]}。\n`);
+      w.d.login.sendVitals(me);
     },
   },
   {
@@ -101754,6 +101984,7 @@ __exports.default = [
       }
       const err = w.d.combat.canAttack(me, t, 'fight');
       if (err) return me.tell(err + '\n');
+      if (t instanceof Player && w.d.security?.ignores(t, me)) return me.tell(`${t.name}不想理會你。\n`);
       if (t instanceof Player && t.fightRequest !== me) {
         me.fightRequest = t;
         me.tell(`你向${t.name}提出切磋的邀請。\n`);
@@ -102724,7 +102955,7 @@ function refreshRankingTitles(w, entries = null) {
 __exports.default = [
   {
     name: 'ranking', aliases: ['兵器譜', '百曉生兵器譜', '兵器谱', '實力榜'], free: true,
-    usage: 'ranking', help: '查看百曉生兵器譜：依實力（skills.power）排行線上玩家與 168 名模擬玩家的前 10 名，顯示稱號、門派、等級與實力。前十名玩家可獲得「兵器譜第一」～「兵器譜第十」專屬稱號（即時更新）；top 仍保留原本的經驗／境界等排行榜。',
+    usage: 'ranking', help: '查看百曉生兵器譜：依實力（skills.power）排行線上玩家與 222 名模擬玩家的前 10 名，顯示稱號、門派、等級與實力。前十名玩家可獲得「兵器譜第一」～「兵器譜第十」專屬稱號（即時更新）；top 仍保留原本的經驗／境界等排行榜。',
     fn(me, arg, w) {
       const before = rankingEntries(w);
       const { top } = refreshRankingTitles(w, before);
@@ -105873,6 +106104,198 @@ __exports.default = [
 
 
 };
+__defs["core/daemons/security.js"] = function (__exports, __require) {
+// SECURITY_D：封鎖名單（ignore）、檢舉、禁言、踢出、停權、登入失敗延遲、角色名稱檢查。
+// 停權、禁言、檢舉與管理紀錄放在 world.state（隨世界狀態存檔）；封鎖名單放在玩家自己的 settings。
+
+const MAX_LOG = 200;
+const MAX_IGNORE = 100;
+const FREE_FAILS = 5; // 同一帳號、同一來源連續輸錯這麼多次之後開始延遲
+const MAX_DELAY = 15 * 60; // 秒
+
+const idOf = (x) => String(x || '').trim().toLowerCase();
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+    this.fails = new Map();
+  },
+
+  now() {
+    return Date.now();
+  },
+
+  store(key, empty) {
+    return (this.world.state[key] ||= empty);
+  },
+
+  log(key, entry) {
+    const list = this.store(key, []);
+    list.push({ at: this.now(), ...entry });
+    if (list.length > MAX_LOG) list.splice(0, list.length - MAX_LOG);
+  },
+
+  // ---------- 名字：不能和其他玩家、NPC、模擬玩家同名 ----------
+  nameTaken(name, exceptId = null) {
+    const w = this.world;
+    for (const p of w.players.values()) if (p.id !== exceptId && p.name === name) return 'player';
+    for (const [id, t] of Object.entries(w.state.top || {})) if (id !== exceptId && t?.name === name) return 'player';
+    if (!this._npcNames) this._npcNames = new Set([...w.protos.values()].filter((p) => p.kind === 'npc').map((p) => p.name));
+    return this._npcNames.has(name) ? 'npc' : null;
+  },
+
+  // ---------- 封鎖 ----------
+  ignores(p, from) {
+    return !!from && p !== from && (p.settings?.ignored || []).includes(from.id);
+  },
+
+  ignore(p, who) {
+    const list = (p.settings.ignored ||= []);
+    const id = idOf(who);
+    if (!id) return p.tell(list.length ? `你封鎖了：${list.join('、')}\n（ignore 〈代號〉 再輸入一次就解除）\n` : '你沒有封鎖任何人。用法：ignore 〈玩家代號〉\n');
+    if (!/^[a-z]{3,12}$/.test(id) || id === p.id) return p.tell('用法：ignore 〈玩家代號〉\n');
+    if (list.includes(id)) {
+      p.settings.ignored = list.filter((x) => x !== id);
+      return p.tell(`你解除了對 ${id} 的封鎖。\n`);
+    }
+    if (list.length >= MAX_IGNORE) return p.tell(`封鎖名單最多 ${MAX_IGNORE} 人。\n`);
+    list.push(id);
+    p.tell(`你封鎖了 ${id}：看不到對方的私聊與頻道發言，也不會收到邀請、結拜、求婚與切磋。\n`);
+  },
+
+  // ---------- 檢舉 ----------
+  report(p, arg) {
+    const m = String(arg || '').match(/^(\S+)\s+(.+)$/);
+    if (!m) return p.tell('用法：report 〈玩家代號〉 〈原因〉\n');
+    const now = this.world.pulses;
+    if (p.lastReport && now - p.lastReport < 240) return p.tell('你剛檢舉過，請稍等一分鐘。\n');
+    p.lastReport = now;
+    const recent = ['chat', 'newbie', 'rumor'].flatMap((k) => (this.world.d.channel?.history[k] || []).slice(-7));
+    this.log('reports', { by: p.id, target: idOf(m[1]), reason: m[2].slice(0, 200), room: p.room()?.id || null, recent });
+    p.tell('你的檢舉已經記錄下來，巫師上線後會處理。\n');
+    for (const o of this.world.players.values()) if (o.wiz >= 2) o.tell(`{HIW}【檢舉】${p.id} 檢舉 ${idOf(m[1])}：${m[2].slice(0, 200)}（reports 查看）{NOR}\n`);
+  },
+
+  // ---------- 禁言、停權 ----------
+  active(key, id) {
+    const list = this.store(key, {});
+    const e = list[id];
+    if (!e) return null;
+    if (e.until <= this.now()) {
+      delete list[id];
+      return null;
+    }
+    return e;
+  },
+
+  leftText(e) {
+    const min = Math.max(1, Math.ceil((e.until - this.now()) / 60000));
+    return min >= 1440 ? `${Math.ceil(min / 1440)} 天` : min >= 60 ? `${Math.ceil(min / 60)} 小時` : `${min} 分鐘`;
+  },
+
+  muteText(p) {
+    const e = this.active('mutes', p.id);
+    return e ? `{HIR}你被禁言中，還有 ${this.leftText(e)}。原因：${e.reason}{NOR}\n` : null;
+  },
+
+  banText(id) {
+    const e = this.active('bans', id);
+    return e ? `{HIR}這個角色被停權中，還有 ${this.leftText(e)}。原因：${e.reason}{NOR}\n` : null;
+  },
+
+  // 管理動作一律要對象、期限（分鐘）與原因，並留下紀錄；不能對同級或更高的巫師使用
+  sanction(me, key, arg) {
+    const m = String(arg || '').match(/^(\S+)\s+(\d+)\s+(.+)$/);
+    const verb = key === 'mutes' ? 'mute' : 'ban';
+    if (!m) return me.tell(`用法：${verb} 〈玩家代號〉 〈分鐘〉 〈原因〉（un${verb} 〈代號〉 解除）\n`);
+    const id = idOf(m[1]);
+    const t = this.world.players.get(id);
+    if (!/^[a-z]{3,12}$/.test(id) || id === me.id) return me.tell('對象不正確。\n');
+    if ((t?.wiz || 0) >= me.wiz) return me.tell('你不能對同級或更高階的巫師這麼做。\n');
+    const min = Math.min(525600, Math.max(1, Number(m[2])));
+    this.store(key, {})[id] = { until: this.now() + min * 60000, reason: m[3].slice(0, 200), by: me.id };
+    this.log('audit', { by: me.id, action: verb, target: id, minutes: min, reason: m[3].slice(0, 200) });
+    me.tell(`${id} 已${key === 'mutes' ? '禁言' : '停權'} ${min} 分鐘。\n`);
+    if (key === 'mutes') t?.tell(this.muteText(t));
+    else if (t) return this.disconnect(t, this.banText(id));
+  },
+
+  lift(me, key, who) {
+    const id = idOf(who);
+    const list = this.store(key, {});
+    if (!list[id]) return me.tell('這個角色沒有被處分。\n');
+    delete list[id];
+    this.log('audit', { by: me.id, action: key === 'mutes' ? 'unmute' : 'unban', target: id });
+    me.tell(`已解除 ${id} 的${key === 'mutes' ? '禁言' : '停權'}。\n`);
+  },
+
+  async disconnect(t, text) {
+    t.tell(text);
+    await this.world.d.login.quit(t, true);
+  },
+
+  async kick(me, arg) {
+    const [who, ...why] = String(arg || '').split(/\s+/);
+    const t = this.world.players.get(idOf(who));
+    if (!t || !why.length) return me.tell('用法：kick 〈線上玩家代號〉 〈原因〉\n');
+    if (t === me || t.wiz >= me.wiz) return me.tell('你不能對同級或更高階的巫師這麼做。\n');
+    this.log('audit', { by: me.id, action: 'kick', target: t.id, reason: why.join(' ').slice(0, 200) });
+    me.tell(`${t.id} 已被請離。\n`);
+    await this.disconnect(t, `{HIR}你被巫師請離了遊戲。原因：${why.join(' ')}{NOR}\n`);
+  },
+
+  listLog(me, key, empty) {
+    const list = this.store(key, []).slice(-15).reverse();
+    if (!list.length) return me.tell(empty);
+    const when = (at) => new Date(at).toISOString().slice(0, 16).replace('T', ' ');
+    me.tell(list.map((e) => `  ${when(e.at)}　${e.by} → ${e.target}　${e.action || '檢舉'}${e.minutes ? ` ${e.minutes} 分鐘` : ''}　${e.reason || ''}${e.room ? `（${e.room}）` : ''}`).join('\n') + '\n');
+  },
+
+  // ---------- 登入失敗延遲 ----------
+  // 用「帳號＋來源」計數，所以別人亂猜你的密碼只會拖慢他自己，不會把你鎖在外面。
+  loginKey(id, conn) {
+    return `${id}|${conn?.ip || ''}`;
+  },
+
+  loginWait(id, conn) {
+    const e = this.fails.get(this.loginKey(id, conn));
+    return e ? Math.max(0, Math.ceil((e.until - this.now()) / 1000)) : 0;
+  },
+
+  loginFail(id, conn) {
+    const key = this.loginKey(id, conn);
+    const e = this.fails.get(key) || { n: 0, until: 0 };
+    e.n++;
+    if (e.n >= FREE_FAILS) e.until = this.now() + Math.min(MAX_DELAY, 5 * 2 ** (e.n - FREE_FAILS)) * 1000;
+    e.at = this.now();
+    this.fails.set(key, e);
+    // 避免長期開服累積：超過上限時丟掉一小時以上沒動靜的
+    if (this.fails.size > 5000) for (const [k, v] of this.fails) if (this.now() - v.at > 3600000) this.fails.delete(k);
+  },
+
+  loginOk(id, conn) {
+    this.fails.delete(this.loginKey(id, conn));
+  },
+};
+
+
+};
+__defs["core/commands/security.js"] = function (__exports, __require) {
+// 防騷擾與管理指令。玩家：ignore、report；巫師：mute／unmute、kick、ban／unban、reports、audit。
+__exports.default = [
+  { name: 'ignore', aliases: ['封鎖'], free: true, usage: 'ignore [玩家代號]', help: '封鎖某位玩家的私聊、頻道發言、邀請與切磋；再輸入一次解除，不加代號列出名單。', fn: (me, arg, w) => w.d.security.ignore(me, arg) },
+  { name: 'report', aliases: ['檢舉'], free: true, usage: 'report 〈玩家代號〉 〈原因〉', help: '向巫師檢舉騷擾或洗版，會一併留下最近的頻道訊息。', fn: (me, arg, w) => w.d.security.report(me, arg) },
+  { name: 'mute', level: 3, free: true, usage: 'mute 〈代號〉 〈分鐘〉 〈原因〉', help: '禁言：不能用頻道與私聊。', fn: (me, arg, w) => w.d.security.sanction(me, 'mutes', arg) },
+  { name: 'unmute', level: 3, free: true, usage: 'unmute 〈代號〉', help: '解除禁言。', fn: (me, arg, w) => w.d.security.lift(me, 'mutes', arg) },
+  { name: 'kick', level: 3, free: true, usage: 'kick 〈代號〉 〈原因〉', help: '請離一位線上玩家（會先存檔）。', fn: (me, arg, w) => w.d.security.kick(me, arg) },
+  { name: 'ban', level: 4, free: true, usage: 'ban 〈代號〉 〈分鐘〉 〈原因〉', help: '停權：期限內不能登入。', fn: (me, arg, w) => w.d.security.sanction(me, 'bans', arg) },
+  { name: 'unban', level: 4, free: true, usage: 'unban 〈代號〉', help: '解除停權。', fn: (me, arg, w) => w.d.security.lift(me, 'bans', arg) },
+  { name: 'reports', level: 2, free: true, help: '查看最近的檢舉。', fn: (me, arg, w) => w.d.security.listLog(me, 'reports', '目前沒有檢舉。\n') },
+  { name: 'audit', level: 3, free: true, help: '查看最近的管理紀錄。', fn: (me, arg, w) => w.d.security.listLog(me, 'audit', '目前沒有管理紀錄。\n') },
+];
+
+
+};
 __defs["core/storage-memory.js"] = function (__exports, __require) {
 // 記憶體存檔（測試用，也是單機版 localStorage 存檔的基底）。passwordless 時不驗證密碼。
 
@@ -106387,6 +106810,7 @@ __require("web/local.js");
     // 進出戰鬥會改變絕招能不能按；錢變了要重算商店買不買得起
     if (!!d.fighting !== wasFighting && S.skills) paint('skills');
     if (d.gold !== oldGold && S.shop) paint('shop');
+    updateCtxChip();
   }
 
   // 戰鬥中：顯示敵人血條，快捷列換成戰鬥指令與可用的絕招。
@@ -106503,6 +106927,8 @@ __require("web/local.js");
   }
 
   function onRoom(d) {
+    S.room = d;
+    updateCtxChip();
     $('#room-name').textContent = d.name || '—';
     $('#room-zone').textContent = d.zone || '';
     const exits = new Set(d.exits || []);
@@ -106791,6 +107217,42 @@ __require("web/local.js");
     e.preventDefault();
     selectTab(vis[i], true);
   });
+  // ---------- 主快捷列：情境按鈕與「更多」 ----------
+  // 情境優先序：魂魄 → 商店 → 受傷又能休息 → 一般（看）
+  function updateCtxChip() {
+    const b = $('#chip-ctx');
+    if (!b) return;
+    const v = S.vitals || {};
+    const room = S.room || {};
+    const can = arr(room.can);
+    const exits = arr(room.exits);
+    const hurt = v.maxHp && v.hp < v.maxHp * 0.7;
+    const [text, cmd, tab] = v.ghost ? ['復生', exits.includes('north') ? 'north' : 'out']
+      : S.shop ? ['商店', '', 'shop']
+        : hurt && can.includes('rest') ? ['休息', 'rest']
+          : ['看', 'look'];
+    setText(b, text);
+    b.dataset.cmd = cmd;
+    b.dataset.ctxTab = tab || '';
+  }
+
+  const MORE = [
+    ['下一步', 'next'], ['攻略', 'guide'], ['練功清單', 'hunt'], ['補給', 'supply'],
+    ['背包', 'inv', 'tab'], ['武功', 'skills', 'tab'], ['任務清單', 'quest', 'tab'], ['師門', 'sects', 'tab'], ['地圖', 'map', 'tab'],
+    ['狀態', 'score'], ['撿全部', 'get all'], ['地標導航', 'travel'], ['回城', 'recall'],
+    ['打坐…', 'dazuo ', true], ['說…', 'say ', true], ['閒聊…', 'chat ', true], ['系統', 'features'], ['說明', 'help'],
+  ];
+  $('#chip-more')?.addEventListener('click', (e) => {
+    if (!pop.hidden) return closePop();
+    const can = arr(S.room?.can);
+    const here = [can.includes('rest') && ['休息', 'rest'], can.includes('work') && ['打工', 'work'], can.includes('fill') && ['裝水', 'fill'], can.includes('portal') && ['星門', S.room?.area === 'gate' ? 'portal' : 'portal home']].filter(Boolean);
+    openPop(e.currentTarget, '更多指令', [...here, ...MORE]);
+  });
+  $('#chip-ctx')?.addEventListener('click', () => {
+    const b = $('#chip-ctx');
+    if (b.dataset.ctxTab) openTab(b.dataset.ctxTab);
+    else send(b.dataset.cmd);
+  });
   document.querySelectorAll('.chips [data-tab]').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
 
   // 重畫分頁內容；焦點原本在裡面的話，畫完放回同一個按鈕（伺服器在每個動作後都會推新資料）
@@ -106850,6 +107312,7 @@ __require("web/local.js");
     if (mode === 'confirm') return openPop(anchor, `確定要${label}「${title}」嗎？`, [[label, cmd], ['取消', null, 'cancel']]);
     if (mode !== true && anchor?.isConnected) anchor.focus?.({ preventScroll: true });
     if (mode === 'cancel' || cmd == null) return;
+    if (mode === 'tab') return openTab(cmd);
     if (mode === true) {
       input.value = cmd;
       if (isPhone()) setPanel(false);
@@ -106883,7 +107346,7 @@ __require("web/local.js");
     }
   });
   document.addEventListener('pointerdown', (e) => {
-    if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('a.cmd')) closePop();
+    if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('a.cmd, #chip-more')) closePop();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -107315,6 +107778,7 @@ __require("web/local.js");
     if (!S.shop) tabBtn('shop').classList.remove('ping');
     paint('shop');
     applyTabs();
+    updateCtxChip();
   }
 
   function renderShop() {
@@ -107833,7 +108297,7 @@ __require("web/local.js");
     send(b.dataset.dir);
     if (isPhone()) setPanel(false);
   }));
-  document.querySelectorAll('[data-cmd]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-cmd]:not(#chip-ctx)').forEach((b) => b.addEventListener('click', () => {
     send(b.dataset.cmd);
     if (isPhone()) setPanel(false);
   }));

@@ -125,13 +125,14 @@ test('模擬玩家全世界常駐：開服就有 222 名，沒有玩家的區域
   for (const z of ['capital', 'w-xiake', 'w-jianghu', 'w-pili', 'w-xiuzhen', 'w-fengyun', 'w-kok', 'w-lost', 'w-dream', 'w-eastern']) assert.ok(zones.has(z), z);
   // 玩家待在新手村（沒有任何玩家在練功路線上），模擬玩家照樣在打
   const { c } = await strongChar(w);
+  await c.cmd('set news all');
   let fought = 0;
   for (let i = 0; i < 600; i++) {
     w.advance(2);
     if (D.all().some((s) => s.isFighting())) fought++;
   }
   assert.ok(fought > 100, `沒人看也在打（${fought}）`);
-  assert.match(strip(c.text()), /【江湖】.+（模擬玩家，\d+ 級）在「[^」]+」被.+殺死了/, '遠方的陣亡也會公告');
+  assert.match(strip(c.text()), /【江湖】.+（模擬玩家，\d+ 級）在「[^」]+」被.+殺死了/, 'set news all 時，遠方的陣亡也會公告');
   assert.ok(D.all().length >= 95, '陣亡的會重生');
 });
 
