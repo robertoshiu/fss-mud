@@ -280,8 +280,9 @@ export default [
     },
   },
   {
-    name: 'hunt', aliases: ['練功', '打怪', '練級'], free: true, help: '列出附近適合你等級練功的怪物：等級、會不會主動攻擊、一次幾隻、估計勝算與怎麼走過去。travel 練功 直接走到最適合的地方。',
+    name: 'hunt', aliases: ['練功', '打怪', '練級'], free: true, usage: 'hunt [go]', help: '列出附近適合你等級練功的怪物：等級、會不會主動攻擊、一次幾隻、估計勝算與怎麼走過去。travel 練功 走到最近還有怪的地方；hunt go 走過去並直接開打（連續練功用）。',
     fn(me, arg, w) {
+      if (/^(go|開打|走)$/i.test(arg)) return w.d.service.huntGo(me);
       w.d.service.hunt(me);
     },
   },

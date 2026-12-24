@@ -344,9 +344,9 @@ test('v100 瓶頸鎖頂防呆：越級與百分比推進訊息含【大境界瓶
   assert.equal(r.leaped, true);
   assert.equal(r.capped, true, '越級鎖頂');
   assert.equal(p.level, 458, '鎖在結丹前 cap 458');
-  assert.equal(p.breakthroughBonus, 35, '溢出轉 breakthroughBonus 上限 35');
+  assert.equal(p.breakthroughBonus, 2, '溢出 1 級轉 2% 契機');
   assert.ok(out.includes('【大境界瓶頸鎖頂】'), '越級鎖頂標題');
-  assert.ok(out.includes('L458') && out.includes('+35%'), '含 cap 與 bonus');
+  assert.ok(out.includes('L458') && out.includes('+2%'), '含 cap 與 bonus');
   assert.ok(out.includes('realm') && out.includes('breakthrough'), '提示 realm／breakthrough');
   p.level = 650;
   p.breakthroughBonus = 0;

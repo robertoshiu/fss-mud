@@ -724,11 +724,11 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 ### 三、苦境辟邪神雷 +40%
 - `combat.bixieMultiplier(a,t)`：玩家已學／啟用 `bixie-shenlei`（或 `dageng-jianzhen`／本命法寶解鎖辟邪）時，對 `w-pili/qitiandi-true`（棄天帝本體 L900）、`w-pili/qitiandi`、flags `demon`／`yidu`／`moyu`、名稱含棄天帝／異度魔界等目標 → **1.4x**；普通目標 1；`attack` 最終傷害套用；`fanren.isBixieTarget`／`bixieBonus` 同步。
 
-### 四、越級平均數跳級與大境界瓶頸（`core/daemons/leveling.js`＋`core/leveling.js` 相容入口）
+### 四、越級跳級與大境界瓶頸（`core/daemons/leveling.js`＋`core/leveling.js` 相容入口）
 - **境界 cap 表**（`REALM_CAPS`／`getCurrentRealmCap`）：煉氣～築基 1–458→459；結丹 459–665→666；元嬰 666–986→987；化神 987–1110→1111；煉虛 1111–1368→1369；合體 1369–1687→1688；大乘 1688–4599→4600。
 - **越級跳級 `onEnemyDefeated(player, enemy, damageShare=1, opts)`**：
   - 條件：`diff = enemy.level - player.level >= 10`、`damageShare >= 0.30`、同境界同 `protoId` 未認領。
-  - `rawJump = min(floor((diff/2) * damageShare), 60)`；`target = player.level + rawJump`。
+  - `rawJump = min(9, max(1, floor(diff * 0.3 * damageShare)))`；`target = player.level + rawJump`。
   - **瓶頸鎖頂**：若 target ≥ 當前境界 cap → `player.level = cap`、`overflow = targetRaw - cap`、`player.breakthroughBonus = min(35, +overflow*2)`；不跨大境界；否則直接 `player.level = target`。
   - `player.leapfrogClaimed[realmKey]` 記錄 `protoId`（同具名同境界只跳 1 次；換境界可再）；回傳 `{leaped, rawJump, target, capped, overflow, realmKey, share, diff, ...}`；訊息含「越級斬殺…連升 N 級」／「修為直抵當前境界大圓滿…溢出底蘊轉為破境契機」。
   - `player.level` 預設 `null`（舊玩家不受影響）；`leveling.ensure`／`setLevel` 可啟用；`combat.die` 僅對 `isActive`（已明設 `p.level`）的玩家自動觸發，並以 `t.damageBy[player.id] / t.damageTotal` 計傷害占比（玩家 0 傷害→1；<0.30 不跳）。
@@ -770,7 +770,7 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 ### 四、防呆錯誤導引（原因＋下一步）
 - **純武俠界祭法寶／放傀儡**：`此界（{zoneName}）天地元氣稀薄，無法驅動法寶輪盤與高階傀儡；請前往「金庸修真錄」「苦境武林」或「凡人人界」施展（輸入 guide aura 查看各界權限）。`（`systemGuard`；覆蓋 fabao／deploy／linggen／bottle 等）。
 - **3 槽重複部署**：`【槽位衝突】槽位 {slot} 已部署「{unitName}」。化身與傀儡 3 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。`
-- **越級擊殺傷害占比 <30%**：`【未觸發越級頓悟】你對 {enemyName} 的傷害佔比為 {pct}%（須達 30% 以上方可觸發等級差距平均數跳級），本次僅結算常規戰鬥經驗。`（`reason:'low_share'`，不跳級）。
+- **越級擊殺傷害占比 <30%**：`【未觸發越級頓悟】你對 {enemyName} 的傷害佔比為 {pct}%（須達 30% 以上方可觸發越級跳級），本次僅結算常規戰鬥經驗。`（`reason:'low_share'`，不跳級）。
 - **大境界瓶頸鎖頂**：越級與 `advanceRealmPercent` 鎖頂訊息含 `【大境界瓶頸鎖頂】你已達當前境界大圓滿（L{cap}），溢出的越級頓悟已轉存為破境底蘊（+{bonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`
 - **未達 L987 嘗試 ascend export**：`【飛昇資格未滿】空間風暴極為狂暴，須達化神初期（L987+）並完成《小極宮空間裂隙》方能偷渡靈界。輸入 ascend check 查看目前缺漏條件。`
 - **人界嘗試驚蟄十二變**：`【靈氣不足】人界元氣稀薄，無法支撐完整《驚蟄十二變》真靈法相；你目前收集的真靈古羽／精血已安全保存，待飛昇獨立靈界續作後將自動解鎖變身。`（`fanren.tryJingzhe`／`jingzhe`；僅 `spirit_rich` 可啟動）。

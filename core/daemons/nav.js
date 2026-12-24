@@ -6,6 +6,7 @@ import { MAIN } from '../content/quests.js';
 
 const RECALL_COOLDOWN = 600; // 秒
 const STEP_SECONDS = 1;
+const HUNT_WORD = /^(練功|打怪|練級|hunt|train)$/i;
 
 export default {
   init(world) {
@@ -141,7 +142,7 @@ export default {
         : /^(水源|水|喝水|water)$/i.test(word) ? 'water'
           : /^(打工|工作|work|job)$/i.test(word) ? 'work' : null;
     if (kind && S) return S.nearest(me, kind)?.room.id || null;
-    if (/^(練功|打怪|練級|hunt|train)$/i.test(word) && S) return S.nearestHunt(me);
+    if (HUNT_WORD.test(word) && S) return S.nearestHunt(me);
     if (/^(機庫|hangar|MH)$/i.test(word) && S) return S.nearest(me, 'hangar')?.room.id || null;
     if (/^(錢莊|銀行|bank)$/i.test(word) && S) return S.nearest(me, 'bank')?.room.id || null;
     if (/^(星門|傳送星門|傳送門|萬界星門|portal|stargate)$/i.test(word)) {
@@ -190,6 +191,7 @@ export default {
   plan(me, word) {
     const w = this.world;
     const dest = this.resolve(me, word);
+    if (!dest && HUNT_WORD.test(String(word).trim()) && w.d.service) return { error: w.d.service.huntEmptyText(me) };
     if (!dest || !w.room(dest)) return { error: `找不到「${word}」這個地方。輸入 travel 看地標清單。` };
     const here = me.room();
     let target = dest;
@@ -240,7 +242,8 @@ export default {
     me.tell(`往{HIC}${room.name}{NOR}的路（${r.dirs.length} 步）：{HIY}${this.compress(r.dirs)}{NOR}\n${r.note ? r.note + '\n' : ''}輸入 travel ${word} 可以自動走過去。\n`);
   },
 
-  travel(me, word) {
+  // onArrive：抵達後（或本來就在那裡）接著做的事，中途被打斷就不做
+  travel(me, word, onArrive = null) {
     const w = this.world;
     if (!word) return this.listLandmarks(me);
     if (me.isFighting()) return me.tell('戰鬥中沒辦法趕路。\n');
@@ -248,7 +251,7 @@ export default {
     const r = this.plan(me, word);
     if (r.error) return me.tell(r.error + '\n');
     const room = w.room(r.target);
-    if (!r.dirs.length) return me.tell(`你已經在${room.name}了。${r.note || ''}\n`);
+    if (!r.dirs.length) return onArrive && !r.note ? onArrive() : me.tell(`你已經在${room.name}了。${r.note || ''}\n`);
     // 非經過危險區域不可：先提醒，一分鐘內再輸入一次才出發
     if (r.danger?.length) {
       const ack = me.travelAck;
@@ -282,6 +285,7 @@ export default {
       if (i >= r.dirs.length) {
         me.travelling = null;
         me.tell(`{HIG}你抵達了${me.room().name}。{NOR}\n`);
+        if (onArrive && !r.note) onArrive();
         return;
       }
       w.callOut(step, STEP_SECONDS);

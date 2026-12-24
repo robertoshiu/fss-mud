@@ -57,7 +57,7 @@ export default [
         `  當前 cap：L${info.cap}｜next：L${info.next}（${info.nextRealm || info.nextName || '下一大境界'}）`,
         `  breakthroughBonus：+${bonus}%（上限 35%）｜越級跳級已認領：${parts.length ? parts.join('；') : '（尚無）'}`,
         `  破境提示：達 L${info.cap} 後輸入 breakthrough；${cond}。`,
-        '  越級：單挑高出 ≥10 級且傷害占比 ≥30% 可跳級（ΔL=min(floor((Lm-Lp)/2×k),60)）；觸及 cap 鎖頂，溢出轉 breakthroughBonus。',
+        '  越級：單挑高出 ≥10 級且傷害占比 ≥30% 可跳級（跳升等級差的三成×傷害占比，單次最多 9 級）；觸及 cap 鎖頂，溢出轉 breakthroughBonus。',
         '  查看靈氣界：realm aura｜完整玩法：guide realm／guide aura｜進度指令：leveling。',
       ];
       return me.tell(lines.join('\n') + '\n');

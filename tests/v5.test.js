@@ -17,8 +17,10 @@ test('裝備需求依出處等級：異界劇情獎勵與商店貨在當地穿�
   // 歐陽鋒已上調至 342（五絕），其蛇頭鐵杖依出處換算為金丹（3）；不再是新手築基裝備。
   assert.ok(req('w-xiake/snake-staff') <= 3, '蛇頭鐵杖最多金丹');
   assert.equal(req('common/iron-blade'), 0, '新手村賣的刀沒有需求');
-  // 高等首領的兵器還是要金丹
-  assert.ok(req('w-pili/fallen-god-blade') >= zhuji + 1);
+  // 高等首領的兵器有對應的等級需求（境界需求改由等級換算，築基以上只出現在 230 級以後的裝備）
+  const god = w.clone('w-pili/fallen-god-blade');
+  assert.ok(I.reqLevel(god) >= 100, `魔神兵器需求 ${I.reqLevel(god)} 級`);
+  assert.equal(I.reqRealm(god), I.reqLevel(god) >= 230 ? zhuji : 1);
   // 不會比依強度算的更嚴格
   for (const [id, p] of w.protos) {
     if (p.kind !== 'item' || !(p.weapon || p.armor)) continue;

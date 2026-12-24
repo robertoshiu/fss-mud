@@ -3,7 +3,7 @@
 
 import { Item, Npc } from '../entity.js';
 import { DIR_VEC } from '../text.js';
-import { REALMS, SECT_TOTAL_SLOTS } from '../realms.js';
+import { SECT_TOTAL_SLOTS } from '../realms.js';
 import { MAIN } from '../content/quests.js';
 
 const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'];
@@ -58,7 +58,6 @@ export default {
       if (canStore && !it.equipped) actions.push('store');
       if (!it.equipped) actions.push('give');
       if (smith && I.isGear(it) && (it.plus || 0) < 10) actions.push('enhance');
-      const need = I ? I.reqRealm(it) : 0;
       return {
         key: `@${it.uid}`,
         name: it.name,
@@ -70,8 +69,8 @@ export default {
         value: it.value || 0,
         weight: it.weight || 0,
         quest,
-        req: need ? REALMS[need].name : null,
-        reqOk: !need || (p.realm || 0) >= need,
+        req: I ? I.reqText(it) : null,
+        reqOk: !I || !I.canEquip(p, it),
         stats: I ? I.stats(it) : '',
         actions,
       };
@@ -344,10 +343,9 @@ export default {
         const proto = w.protos.get(id);
         if (!proto) return null;
         const it = I ? w.clone(id) : null;
-        const need = it && I ? I.reqRealm(it) : 0;
         return {
           ref: proto.ids?.[0] || proto.name, name: proto.name, price: proto.value,
-          stats: it && I ? I.stats(it) : '', req: need ? REALMS[need].name : null,
+          stats: it && I ? I.stats(it) : '', req: it && I ? I.reqText(it) : null, reqOk: !it || !I || !I.canEquip(p, it),
         };
       })
       .filter(Boolean);

@@ -24,6 +24,22 @@ export const AFFIXES = [
   { key: 'ward', name: '護法的', kind: 'armor', text: (v) => `減傷 ${v}%`, roll: (t, r) => r.range(2, 3) + t },
 ];
 
+// 裝備威力 → 需求等級的對照點（中間內插）。各點取自現有裝備在各等級帶的中位數與上緣，
+// 讓每 20～30 級都有更強一點的兵器護具可以換上；87 傷害以上才會落在築基（230 級）之後。
+const POWER_LEVEL = {
+  weapon: [[14, 1], [22, 15], [26, 30], [30, 45], [34, 65], [38, 85], [44, 115], [50, 150], [60, 175], [80, 220], [100, 250], [125, 290], [150, 340], [185, 400]],
+  body: [[6, 1], [10, 15], [12, 35], [14, 60], [16, 85], [18, 110], [20, 135], [22, 165], [26, 195], [30, 225], [34, 260]],
+  other: [[2, 1], [4, 5], [5, 25], [6, 55], [7, 80], [8, 110], [9, 145], [10, 190], [11, 225], [14, 260]],
+};
+function lerp(curve, x) {
+  if (x <= curve[0][0]) return curve[0][1];
+  for (let i = 1; i < curve.length; i++) {
+    const [x0, y0] = curve[i - 1];
+    const [x1, y1] = curve[i];
+    if (x <= x1) return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+  }
+  return curve.at(-1)[1];
+}
 const MAX_PLUS = 10;
 const STORAGE_CAP = 40;
 
@@ -62,35 +78,35 @@ export default {
     return 1;
   },
 
-  // 需求境界：原型可以用 req: { realm: 'zhuji' } 指定。
-  // 沒指定時取兩者較低的：①依強度（傷害、護甲）②依出處等級（在哪裡拿得到）——
-  // 出處等級減 15 之後，那個實力的玩家通常修到什麼境界，就要求什麼境界，
-  // 這樣異界的商店貨、首領掉寶與劇情獎勵，在拿到它的地方就穿得上。
-  reqRealm(it) {
-    const r = it.req?.realm;
-    if (r !== undefined) {
-      const i = typeof r === 'number' ? r : REALMS.findIndex((x) => x.id === r);
-      return Math.max(0, i);
-    }
-    if (!this.isGear(it)) return 0;
-    const byPower = this.tier(it) - 1;
-    const lv = this.sourceLevels().get(it.protoId);
-    return lv === undefined ? byPower : Math.min(byPower, this.typicalRealm(lv - 15));
+  // 需求等級：由裝備本身的威力（兵器傷害、防具護甲）換算，見 POWER_LEVEL。
+  // 不看出處等級——同一件神兵可能同時列在低等區域的劇情獎勵裡，照出處算會讓 80 級就拿得動屠龍刀。
+  // 強度一階的入門裝備沒有等級需求；原型可以用 req: { level } 指定。
+  reqLevel(it) {
+    if (!this.isGear(it)) return 1;
+    if (Number.isFinite(it.req?.level)) return Math.max(1, it.req.level);
+    if (this.tier(it) < 2) return 1;
+    const curve = it.weapon ? POWER_LEVEL.weapon : it.armor.slot === 'body' ? POWER_LEVEL.body : POWER_LEVEL.other;
+    return Math.max(1, Math.round(lerp(curve, it.weapon ? it.weapon.damage : it.armor.ac)));
   },
 
-  // 實力 P 的玩家（技能練到上限）通常修到的境界：技能 ≈ P − 5，上限 = ∛(exp×10) × 境界倍率
+  // 需求境界：看需求等級的玩家通常修到什麼境界，且不超過強度階級。
+  // 原型寫死的 req.realm 是照舊的經驗門檻填的（當時築基約 50 級），同樣以需求等級封頂，
+  // 否則 230 級以前的裝備會被鎖到築基之後，練氣期中段完全沒有裝備可換。
+  reqRealm(it) {
+    if (!this.isGear(it) && it.req?.realm === undefined) return 0;
+    const r = it.req?.realm;
+    if (r === undefined) return Math.min(this.tier(it) - 1, this.typicalRealm(this.reqLevel(it)));
+    const i = Math.max(0, typeof r === 'number' ? r : REALMS.findIndex((x) => x.id === r));
+    return this.isGear(it) ? Math.min(i, Math.max(1, this.typicalRealm(this.reqLevel(it)))) : i;
+  },
+
+  // 實力 P 的玩家通常修到的境界。練氣看經驗門檻（約 27 級）；築基以上對齊突破的等級門檻
+  //（REALMS.entryLevel：築基 230、金丹 459……）。
   typicalRealm(power) {
-    const S = Math.max(1, power - 5);
-    let r = 0;
-    for (let k = 0; k < REALMS.length; k++) {
-      const exp = (S / REALMS[r].mult) ** 3 / 10 - 100;
-      let nr = 0;
-      REALMS.forEach((x, i) => {
-        if (exp >= x.exp) nr = i;
-      });
-      if (nr <= r) return r;
-      r = nr;
-    }
+    const exp = Math.max(1, power - 5) ** 3 / 10 - 100;
+    if (exp < REALMS[1].exp) return 0;
+    let r = 1;
+    for (let i = 2; i < REALMS.length; i++) if (power >= REALMS[i].entryLevel) r = i;
     return r;
   },
 
@@ -140,9 +156,21 @@ export default {
     return lv;
   },
 
+  // 需求的簡短文字（境界、等級），沒有需求回傳 null；面板、商店與 look 共用
+  reqText(it) {
+    const realm = this.reqRealm(it);
+    const lv = this.reqLevel(it);
+    return [realm ? `${REALMS[realm].name}境界` : '', lv > 1 ? `${lv} 級` : ''].filter(Boolean).join('、') || null;
+  },
+
   canEquip(me, it) {
+    if (!me.isPlayer) return null;
     const need = this.reqRealm(it);
-    if (!me.isPlayer || (me.realm || 0) >= need) return null;
+    if ((me.realm || 0) >= need) {
+      const lv = this.reqLevel(it);
+      const mine = this.world.d.leveling?.levelOf?.(me) ?? this.world.d.skills.power(me);
+      return mine >= lv ? null : `你的等級還不足以駕馭${it.name}（需要 ${lv} 級，目前 ${mine} 級）。`;
+    }
     return `你的修為還不足以駕馭${it.name}（需要${REALMS[need].name}境界）。突破境界：打坐把內力上限練夠、湊齊材料後 breakthrough（輸入 breakthrough 會列出還差什麼；help realm）。`;
   },
 

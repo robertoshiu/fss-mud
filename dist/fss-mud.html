@@ -1953,8 +1953,8 @@ class Player extends Living {
       if (!item) continue;
       if (!world.d.items && it.u !== undefined) item.uses = it.u;
       item.moveTo(p);
-      // 改版前穿上的裝備如果境界不夠，就先放回背包
-      if (it.eq && world.d.items?.canEquip(p, item)) (p.unequipped ||= []).push(item.name);
+      // 改版前穿上的裝備如果境界不夠，就先放回背包（等級需求只管新穿上的，已經穿著的不卸下）
+      if (it.eq && (world.d.items?.reqRealm(item) || 0) > (p.realm || 0)) (p.unequipped ||= []).push(item.name);
       else if (it.eq) {
         item.equipped = it.eq;
         p.equip[it.eq] = item;
@@ -83850,7 +83850,7 @@ top tower 看登塔排行。
   飾品有兩格（飾品一、飾品二），可同時佩戴兩件不同的飾品：wear 先填飾品一、再填飾品二，第三件會提示兩格已滿；wear all 會戴滿兩格；remove／背包／inspect／存檔都支援飾品二。
   拿什麼兵器，就用那一門基本功和激發在上面的特殊功出招。門派各有專精：
   騎士團 騎士槍術（staff）、太一宗 太一斬月刀（blade）、流雲門 流雲鞭法（whip）。
-境界需求：強力的兵器護具要練氣、築基、金丹……才駕馭得了，look 物品可以看到需求。
+使用需求：強力的兵器護具有境界與等級需求，威力越強需求越高，look 物品可以看到。築基以上的境界需求只出現在需求 230 級以上的裝備。
 品質：怪物掉的裝備可能帶詞綴。{HIG}精良{NOR} 1 個、{HIB}稀有{NOR} 2 個、{HIY}傳說{NOR} 3 個；首領最常掉好東西。
   詞綴：鋒利（傷害%）、致命（暴擊）、噬血（吸血）、迅捷（連擊）、破甲（無視護甲）、
         堅韌（護甲）、強健（氣血）、輕靈（閃避）、護法（減傷）。
@@ -84085,7 +84085,7 @@ const XIUXIAN_TOPICS = {
   deploy: "【化身與傀儡 3 槽】\ndeploy 看可部署清單；deploy <1|2|3> <單位>（或 deploy <單位> <槽位>）部署；deploy recall <1|2|3|all>（或 slots recall）收回；slots 看三槽獨立 HP。\n可部署：天煞魔屍（HP 6000）、五子同心魔（HP 5200，單一獨立實體只佔 1 槽）、大衍古傀（HP 4200）、銀罡傀儡（HP 7000）。\n嚴格唯一槽位：同一單位不可佔兩槽；重複時回【槽位衝突】。avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）切換模式，預設攻伐；avatar 無參顯示 3 槽與模式。純武俠界不可部署；請往 w-xiuzhen、w-pili、w-fanren-human。神識海寄宿「大衍神君神念碎片」可使三槽傀儡攻防 +15%。",
   pet: "【靈獸與神識海】\n出戰（限 1）：pet summon <靈獸> 或 pet <靈獸>／pet active <靈獸>；可選 噬金蟲群、啼魂獸、豹麟獸；pet none 卸下。\n神識海（最多 2，純被動、不受傷害，不佔場上實體）：spirit bind <1|2> <殘靈> 設定第 1／2 位；spirit unbind <1|2|all>；spirit 查看。可選 養魂木殘靈、青竹劍靈雛形、辛如音陣道靈印、曲魂神識印記、大衍神君神念碎片、玄骨殘魂、銀月（玲瓏妖妃分魂）；各有被動加成。pet sea <名> 與 spirit bind 共用同一份神識海；出戰寵不可放入神識海，第 3 位會被拒。純武俠諸界封印。",
   aura: "【三級靈氣與跨界權限】\nmortal_wuxia 純武俠（w-xiake、w-jianghu、w-fengyun、w-eastern、w-dream、w-kok、w-lost）：關閉修仙系統，只留武學招式／內功／兵器；法寶輪盤、3 槽化身、靈根、掌天瓶暫封印。\nxiuzhen_hybrid 丹武中轉（w-xiuzhen 金庸修真錄；星團等）：武學與修仙全面互通；w-xiuzhen 內既有內功總修為 ×15% 折算「武道真元抗性」，受擊減傷最多 35%；可 ask 書中仙 about 靈根／洗脈（醉仙亭）。\npili_high_martial 苦境高武先天（w-pili）：武學、三教先天神通與修仙法寶、3 槽化身全面互通；不強塞凡人 19 派；辟邪神雷對棄天帝本體（L900）／異度魔界 +40%。\nmortal_thin 凡人人界（w-fanren-human）：完整修仙（19 派、掌天瓶、三大主線、化神飛昇）；完整《驚蟄十二變》須飛昇靈界（spirit_rich）方能啟用；真靈古羽／精血殘片留背包。\nspirit_rich 靈界淨土（獨立續作）：全開，含完整驚蟄十二變。\n指令：realm aura 顯示目前 aura 與權限；跨界時會出現【靈氣界】橫幅；純武俠被阻時會提示前往「金庸修真錄」「苦境武林」或「凡人人界」。w-xiuzhen=xiuzhen_hybrid、w-pili=pili_high_martial、w-fanren-human=mortal_thin。",
-  realm: "【境界、越級跳級與瓶頸鎖頂】\nrealm（或 境界）顯示目前等級、境界（結丹 L459／元嬰 L666／化神 L987）、當前 cap、next、breakthroughBonus、leapfrogClaimed 摘要與破境提示；realm aura 顯示目前靈氣界與權限。\n大境界 cap：練氣～築基 458→459；結丹 665→666；元嬰 986→987；化神 1110→1111（靈界煉虛）；煉虛 1368→1369；合體 1687→1688；大乘 4599→4600。\n越級跳級：擊殺高出自身 ≥10 級之敵人，傷害占比 k≥30%，ΔL=min(floor((Lm-Lp)/2×k),60)；單挑 k=1；組隊／NPC 助戰 k=自身傷害占比；<30% 不跳。同一具名對手在每個大境界只觸發 1 次（leapfrogClaimed[境界]）。\n瓶頸鎖頂：目標等級不得跨大境界；觸及 cap 強制鎖在該境界大圓滿，overflow 轉 breakthroughBonus=min(35, +overflow×2)；達 cap 後請輸入 breakthrough，備齊丹藥（結金丹／降塵丹／化神丹）或完成試煉。\n破境：breakthrough 成功率受根骨、福緣、breakthroughBonus（≤+35%）影響；成功破入新大境界贈 +5 級靈氣灌體緩衝（例 666→671，受 cap 保護）。\n百分比推進：主線 w-fanren-xutian +20%、w-fanren-yuanci +25%、w-fanren-hulaoguai +30%；丹藥 結金丹 15%／降塵丹 20%／化神丹、補天丹 25%（受 cap 鎖頂）。\n小幅越級：擊殺高 3–9 級敵人經驗 ×1.5（3 級）～×2.5（9 級）；高出 10 級以上改觸發跳級（經驗倍率回 1，由頓悟跳級取代）。首次達 L450 或首次跳級會提示 realm；輸入 guide realm 可重看。",
+  realm: "【境界、越級跳級與瓶頸鎖頂】\nrealm（或 境界）顯示目前等級、境界（結丹 L459／元嬰 L666／化神 L987）、當前 cap、next、breakthroughBonus、leapfrogClaimed 摘要與破境提示；realm aura 顯示目前靈氣界與權限。\n大境界 cap：練氣～築基 458→459；結丹 665→666；元嬰 986→987；化神 1110→1111（靈界煉虛）；煉虛 1368→1369；合體 1687→1688；大乘 4599→4600。\n越級跳級：擊殺高出自身 ≥10 級之敵人，傷害占比 k≥30%，跳升等級差的三成（×k），單次最多 9 級；單挑 k=1；組隊／NPC 助戰 k=自身傷害占比；<30% 不跳。同一具名對手在每個大境界只觸發 1 次（leapfrogClaimed[境界]）。\n瓶頸鎖頂：目標等級不得跨大境界；觸及 cap 強制鎖在該境界大圓滿，overflow 轉 breakthroughBonus=min(35, +overflow×2)；達 cap 後請輸入 breakthrough，備齊丹藥（結金丹／降塵丹／化神丹）或完成試煉。\n破境：breakthrough 成功率受根骨、福緣、breakthroughBonus（≤+35%）影響；成功破入新大境界贈 +5 級靈氣灌體緩衝（例 666→671，受 cap 保護）。\n百分比推進：主線 w-fanren-xutian +20%、w-fanren-yuanci +25%、w-fanren-hulaoguai +30%；丹藥 結金丹 15%／降塵丹 20%／化神丹、補天丹 25%（受 cap 鎖頂）。\n小幅越級：擊殺高 3–9 級敵人經驗 ×1.5（3 級）～×2.5（9 級）；高出 10 級以上改觸發跳級（經驗倍率回 1，由頓悟跳級取代）。首次達 L450 或首次跳級會提示 realm；輸入 guide realm 可重看。",
   ascend: "【飛昇玉簡】\n資格：等級 ≥ L987（化神初期）且完成《小極宮空間裂隙》（w-fanren-jixiao）；ascend check（或 ascend status）列出等級、主線、靈根、資格與缺項；未達時 ascend export 會顯示【飛昇資格未滿】。\nascend export：成功只輸出純 JSON 玉簡（format fss-fanren-ascend-jade）；payload 白名單：level、realm、linggen、bottle、natalSword、treasures、puppets、pets、spiritItems、keptTitle（一等鹿鼎公／星宮客卿優先）、legacyPassive 下界武道真意、legacyMarks（武道金丹→抗魔 +3%、佛道舍利→抗心魔 +3%）；武俠招式／裝備／銀兩僅以 filtered 計數、不進 payload。\nascend verify <json>（或 ascend verify last）驗 HMAC-SHA256，回 OK／FAIL；ascend inspect <json> 查看內容；竄改即 FAIL。\n取得條件：完成 w-fanren-hulaoguai→w-fanren-jixiao，於小極宮空間裂隙（feisheng-rift）取得飛昇玉簡；飛昇後獨立靈界保留化神等級 L987–L1110，武俠資產轉永久被動「下界武道真意（初入靈界神識／體魄 +5%）」並保留 1 個代表稱號。\n驚蟄十二變：人界無法啟動完整變身；輸入 jingzhe（或 驚蟄十二變）會提示【靈氣不足】，真靈古羽／精血殘片安全保存，飛昇靈界（spirit_rich）後解鎖。",
 };
 
@@ -84095,7 +84095,7 @@ Object.assign(HINTS, {
   xiuxian_fabao: "修仙法寶不佔手腳兵器槽！請輸入 fabao equip 放入 6 格輪盤，戰鬥中每回合享有免費神識御寶副動作；達結丹／元嬰／化神可同時御使 1／2／3 件法寶。",
   xiuxian_deploy: "身外化身與傀儡共用 3 個獨立實體槽（嚴禁重複部署相同單位，五子同心魔為單一實體佔 1 槽）；輸入 deploy 1 天煞魔屍 即可於戰鬥中自動協戰。",
   xiuxian_pet: "神識海可常駐寄宿 2 位輔助殘靈／器靈（純被動、不受傷害），輸入 spirit bind 1 養魂木殘靈 立即生效。",
-  xiuxian_realm: "越級單挑擊殺高出 10 級以上強敵，將依等級差距平均數直接跳級！觸及境界鎖頂（458／665／986）時，輸入 realm 查看破境任務與丹藥需求。",
+  xiuxian_realm: "越級單挑擊殺高出 10 級以上強敵，可直接跳升等級差的三成（單次最多 9 級）！觸及境界鎖頂（458／665／986）時，輸入 realm 查看破境任務與丹藥需求。",
   xiuxian_ascend: "你已具備偷渡靈界資格！輸入 ascend check 確認所有可攜帶的修真資產，並輸入 ascend export 產出飛昇玉簡供獨立靈界續作匯入。",
 });
 
@@ -88504,11 +88504,15 @@ __defs["core/daemons/combat.js"] = function (__exports, __require) {
 // COMBAT_D：先閃避、後招架、皆失敗才命中（判定順序依北大俠客行），昏迷、死亡、屍體、獎勵。
 
 const { Npc, Player, Item } = __require("core/entity.js");
+const { makeRng } = __require("core/rng.js");
 const { fill, pronoun, span, markMoves, resolveSpans, WEAPON_COLOR } = __require("core/text.js");
 const { FANREN_LEVEL_CAP, fanrenRealmOf, fanrenStageOf, fanrenRealmGap, fanrenLevelGap } = __require("core/fanren-realms.js");
 
 // 閃避與招架判定的權重（0.5 讓命中率約五到六成，戰鬥節奏較快）
 const DEFENSE = 0.5;
+// 勝算曲線的斜率：雙方「打倒對方所需回合」的比值取對數後乘上它（用模擬對戰校正，見 tests/v107）
+const WIN_SLOPE = 6;
+const WIN_CENTER = -0.2;
 // 輕功、招架同時激發多門時成功率加總，但每一層有上限：對上同等級的對手 85%，
 // 對手每高我 1 級上限少 3%、每低我 1 級多 3%（最低 5%、最高 95%，免得完全躲不掉或完全打不中）
 const MAX_DEFENSE = 0.85;
@@ -88759,20 +88763,93 @@ __exports.default = {
 
   // ---------- 勝算、再戰限制、不可挑戰 ----------
   // 敗給某個對手後，REMATCH_ROUNDS 回合內不能再挑戰對方，對方也不會主動找你；
-  // 如果對方等級高出 20 以上、或估計勝算不到三成，在你變強之前都標示「不可挑戰」。
+  // 如果對方等級高出 20 以上、或等級比值太低，在你變強之前都標示「不可挑戰」。
   REMATCH_ROUNDS: 30,
 
-  // 估計 me 對上 t 的勝算（0～1）：等級比加上首領／菁英的加成，用首領模擬校正過
+  // 估計每回合的期望傷害：命中率（輕功、招架）× 平均單擊傷害，再加上追擊、拳腳補招與絕招。
+  // 和 attack() 用同一組函式（attackPower、defenseChance、baseDamage、mitigate），所以兵器、護甲、
+  // 門派武功、境界都算進去；用自己的亂數，不會動到世界亂數。
+  expectedDamage(a, t) {
+    const w = this.world;
+    const S = w.d.skills;
+    const I = w.d.items;
+    const rng = (this._estRng ||= makeRng(1));
+    return w.withRng(rng, () => {
+      const lv = damageFactor(a, t);
+      const one = (cat, bare = false, sp = S.list(a, cat)[0] || null) => {
+        const boost = S.forceBoost(a, sp);
+        const ap = this.attackPower(a, cat);
+        const hit = (1 - this.defenseChance(a, t, 'dodge', ap, boost).total) * (1 - this.defenseChance(a, t, 'parry', ap, boost).total);
+        const crit = Math.min(0.9, (I?.bonus(a, 'crit') || 0) / 100 + (a.isPlayer ? w.d.jobtree?.critChance?.(a) || 0 : 0));
+        let d = this.mitigate(this.baseDamage(a, cat, bare) * (1 + crit), t, I?.bonus(a, 'pierce') || 0) * lv;
+        d *= 1 - Math.min(40, I?.bonus(t, 'ward') || 0) / 100;
+        return hit * Math.max(1, d);
+      };
+      const cat = S.attackCat(a);
+      const base = one(cat);
+      const extra = Math.max(0, Math.min(1, (attrOf(a, 'dex') - attrOf(t, 'dex')) / 100 + (I?.bonus(a, 'extra') || 0) / 100));
+      let total = base * (1 + extra);
+      if (a.weapon?.()) {
+        const u = S.eff(a, 'unarmed');
+        if (u >= 10) total += Math.min(0.3, u / 400) * 0.6 * one('unarmed', true);
+      }
+      // 絕招：玩家算練成、付得起內力的；一回合頂多出一招，冷卻三回合，手動施展打八折
+      if (a.isPlayer) {
+        const ready = S.performStatus(a).filter((x) => a.neili >= x.cost);
+        const best = S.performsOf(a).filter((x) => ready.some((r) => r.id === x.id) && x.kind !== 'busy')
+          .map((x) => one(x.cat, x.cat === 'unarmed' && !!a.weapon?.(), x.skill) * (x.mult || 1) * (x.hits || 1))
+          .sort((x, y) => y - x).slice(0, 3);
+        total += (best.reduce((x, y) => x + y, 0) / 3) * 0.8;
+      } else {
+        for (const ab of a.proto?.abilities || a.abilities || []) {
+          const ch = ab.chance ?? 0.15;
+          if (ab.kind === 'damage' || ab.kind === 'aoe') total += ch * base * ((ab.mult || 1.5) - 1);
+          else if (ab.kind === 'busy') total += ch * base * 0.5;
+          else if (ab.kind === 'enrage') total *= 1.15;
+          else if (ab.kind === 'summon') total *= 1.2;
+        }
+      }
+      return Math.max(0.01, total);
+    });
+  },
+
+  // 估計 me 對上 t 的勝算（0～1）：比較「我打倒他要幾回合」與「他打倒我要幾回合」。
   winChance(me, t) {
+    return this.winEstimate(me, t).chance;
+  },
+
+  // count：同時面對幾隻（要打 count 倍久，平均同時挨 (count+1)/2 隻的打）
+  winEstimate(me, t, count = 1) {
+    const mine = (Math.max(1, t.maxHp) / this.expectedDamage(me, t)) * count;
+    const theirs = Math.max(1, me.maxHp) / (this.expectedDamage(t, me) * ((count + 1) / 2));
+    const chance = 1 / (1 + Math.exp(-WIN_SLOPE * (Math.log(theirs / mine) - WIN_CENTER)));
+    return { chance, mine, theirs };
+  },
+
+  // 五級勝算；處於劣勢時附上最值得先補的一件事
+  winGrade(p) {
+    return p >= 0.9 ? '必勝' : p >= 0.65 ? '有利' : p >= 0.35 ? '相當' : p >= 0.1 ? '危險' : '必敗';
+  },
+
+  winAdvice(me, t) {
+    if (!me?.isPlayer) return '';
     const S = this.world.d.skills;
-    const x = (S.power(me) + 10) / (S.power(t) + 10);
-    const c = t.rank === 'boss' ? 0.93 : t.rank === 'elite' ? 0.85 : 0.75;
-    return 1 / (1 + Math.exp(-9 * (x - c)));
+    if (S.power(t) - S.power(me) >= 20) return '等級差距太大';
+    if (!me.weapon?.() && S.attackCat(me) !== 'unarmed') return '手上沒有兵器';
+    if (!me.weapon?.() && !S.list(me, 'unarmed').length) return '還沒拿兵器';
+    const L = S.power(me);
+    if ((me.ac || 0) < Math.min(45, 6 + L * 0.35)) return '護甲偏低';
+    if (['force', 'dodge', 'parry', S.attackCat(me)].some((c) => !S.list(me, c).length)) return '還有武功沒激發（enable）';
+    if (!S.performStatus(me).length) return '還沒有能用的絕招';
+    return '對方實力在你之上';
   },
 
   tooStrong(me, t) {
     const S = this.world.d.skills;
-    return S.power(t) - S.power(me) >= 20 || this.winChance(me, t) < 0.3;
+    // 只看等級，不看裝備：「不可挑戰」是防止硬撞的保護，不該因為剛好沒穿裝備就把人擋在外面
+    const x = (S.power(me) + 10) / (S.power(t) + 10);
+    const c = t.rank === 'boss' ? 0.836 : t.rank === 'elite' ? 0.756 : 0.656;
+    return S.power(t) - S.power(me) >= 20 || x < c;
   },
 
   // 玩家現在能不能挑戰這個 NPC；不能的話回傳原因
@@ -88787,12 +88864,13 @@ __exports.default = {
   blockText(p, t, block) {
     const S = this.world.d.skills;
     if (block.kind === 'rematch') return `你剛敗在${t.name}手下，還要 ${block.rounds} 回合才能再挑戰${t.pro}。`;
-    return `{HIR}${t.name}不可挑戰{NOR}：你曾敗在${t.pro}手下，${t.pro}的等級 ${S.power(t)} 遠高於你的 ${S.power(p)}，勝算不到三成。等實力接近了再來。`;
+    return `{HIR}${t.name}不可挑戰{NOR}：你曾敗在${t.pro}手下，${t.pro}的等級 ${S.power(t)} 遠高於你的 ${S.power(p)}。等實力接近了再來。`;
   },
 
   winText(p, t) {
-    const r = Math.round(this.winChance(p, t) * 10);
-    return r >= 10 ? '十拿九穩' : r <= 0 ? '幾乎沒有勝算' : `約 ${r} 成`;
+    const c = this.winChance(p, t);
+    const why = c < 0.65 ? this.winAdvice(p, t) : '';
+    return `${this.winGrade(c)}（約 ${Math.round(Math.max(0, Math.min(0.99, c)) * 100)}%${why ? `，${why}` : ''}）`;
   },
 
   startFight(a, t, mode = 'fight') {
@@ -89541,13 +89619,13 @@ __exports.default = {
   // 難度顏色：給房間清單與 consider 用
   diffColor(me, t) {
     const S = this.world.d.skills;
+    // 玩家看 NPC：和 consider、hunt 用同一個勝算；其他情況只比等級
+    if (me.isPlayer && t instanceof Npc && !t.mech && !me.mech) {
+      const c = this.winChance(me, t);
+      return c >= 0.97 ? '{HIG}' : c >= 0.8 ? '{GRN}' : c >= 0.5 ? '{HIY}' : c >= 0.25 ? '{YEL}' : c >= 0.05 ? '{HIR}' : '{MAG}';
+    }
     const r = S.power(t) / Math.max(1, S.power(me));
-    if (r < 0.6) return '{HIG}';
-    if (r < 0.9) return '{GRN}';
-    if (r < 1.15) return '{HIY}';
-    if (r < 1.6) return '{YEL}';
-    if (r < 2.5) return '{HIR}';
-    return '{MAG}';
+    return r < 0.6 ? '{HIG}' : r < 0.9 ? '{GRN}' : r < 1.15 ? '{HIY}' : r < 1.6 ? '{YEL}' : r < 2.5 ? '{HIR}' : '{MAG}';
   },
 
   // 逃跑：指令與自動逃跑（wimpy）共用
@@ -90319,8 +90397,8 @@ __exports.default = {
       let out = `${I ? I.colorName(target) : target.short()}${target.quality && target.quality !== 'common' ? `　{CYN}［${({ fine: '精良', rare: '稀有', legend: '傳說' })[target.quality]}］{NOR}` : ''}\n${target.desc || '一件普通的東西。'}\n`;
       if (I && (target.weapon || target.armor)) {
         out += `（${target.weapon ? '武器' : `防具，穿在${SLOT_NAMES[target.armor.slot]}`}：${I.stats(target)}）\n`;
-        const need = I.reqRealm(target);
-        if (need) out += `${(me.realm || 0) >= need ? '{GRN}' : '{HIR}'}需要${REALMS[need].name}境界才能使用。{NOR}\n`;
+        const need = I.reqText(target);
+        if (need) out += `${I.canEquip(me, target) ? '{HIR}' : '{GRN}'}需要${need}才能使用。{NOR}\n`;
         if (target.plus) out += `{HIC}強化 +${target.plus}：${I.plusText(target)}（每級武器傷害 +6%、防具護甲 +1，最多 +10）{NOR}\n`;
         if (target.env === me && I.smithIn(me.room()) && (target.plus || 0) < 10) {
           const c = I.enhanceCost(target);
@@ -93143,6 +93221,7 @@ const { MAIN } = __require("core/content/quests.js");
 
 const RECALL_COOLDOWN = 600; // 秒
 const STEP_SECONDS = 1;
+const HUNT_WORD = /^(練功|打怪|練級|hunt|train)$/i;
 
 __exports.default = {
   init(world) {
@@ -93278,7 +93357,7 @@ __exports.default = {
         : /^(水源|水|喝水|water)$/i.test(word) ? 'water'
           : /^(打工|工作|work|job)$/i.test(word) ? 'work' : null;
     if (kind && S) return S.nearest(me, kind)?.room.id || null;
-    if (/^(練功|打怪|練級|hunt|train)$/i.test(word) && S) return S.nearestHunt(me);
+    if (HUNT_WORD.test(word) && S) return S.nearestHunt(me);
     if (/^(機庫|hangar|MH)$/i.test(word) && S) return S.nearest(me, 'hangar')?.room.id || null;
     if (/^(錢莊|銀行|bank)$/i.test(word) && S) return S.nearest(me, 'bank')?.room.id || null;
     if (/^(星門|傳送星門|傳送門|萬界星門|portal|stargate)$/i.test(word)) {
@@ -93327,6 +93406,7 @@ __exports.default = {
   plan(me, word) {
     const w = this.world;
     const dest = this.resolve(me, word);
+    if (!dest && HUNT_WORD.test(String(word).trim()) && w.d.service) return { error: w.d.service.huntEmptyText(me) };
     if (!dest || !w.room(dest)) return { error: `找不到「${word}」這個地方。輸入 travel 看地標清單。` };
     const here = me.room();
     let target = dest;
@@ -93377,7 +93457,8 @@ __exports.default = {
     me.tell(`往{HIC}${room.name}{NOR}的路（${r.dirs.length} 步）：{HIY}${this.compress(r.dirs)}{NOR}\n${r.note ? r.note + '\n' : ''}輸入 travel ${word} 可以自動走過去。\n`);
   },
 
-  travel(me, word) {
+  // onArrive：抵達後（或本來就在那裡）接著做的事，中途被打斷就不做
+  travel(me, word, onArrive = null) {
     const w = this.world;
     if (!word) return this.listLandmarks(me);
     if (me.isFighting()) return me.tell('戰鬥中沒辦法趕路。\n');
@@ -93385,7 +93466,7 @@ __exports.default = {
     const r = this.plan(me, word);
     if (r.error) return me.tell(r.error + '\n');
     const room = w.room(r.target);
-    if (!r.dirs.length) return me.tell(`你已經在${room.name}了。${r.note || ''}\n`);
+    if (!r.dirs.length) return onArrive && !r.note ? onArrive() : me.tell(`你已經在${room.name}了。${r.note || ''}\n`);
     // 非經過危險區域不可：先提醒，一分鐘內再輸入一次才出發
     if (r.danger?.length) {
       const ack = me.travelAck;
@@ -93419,6 +93500,7 @@ __exports.default = {
       if (i >= r.dirs.length) {
         me.travelling = null;
         me.tell(`{HIG}你抵達了${me.room().name}。{NOR}\n`);
+        if (onArrive && !r.note) onArrive();
         return;
       }
       w.callOut(step, STEP_SECONDS);
@@ -94372,6 +94454,22 @@ const AFFIXES = [
   { key: 'ward', name: '護法的', kind: 'armor', text: (v) => `減傷 ${v}%`, roll: (t, r) => r.range(2, 3) + t },
 ];
 
+// 裝備威力 → 需求等級的對照點（中間內插）。各點取自現有裝備在各等級帶的中位數與上緣，
+// 讓每 20～30 級都有更強一點的兵器護具可以換上；87 傷害以上才會落在築基（230 級）之後。
+const POWER_LEVEL = {
+  weapon: [[14, 1], [22, 15], [26, 30], [30, 45], [34, 65], [38, 85], [44, 115], [50, 150], [60, 175], [80, 220], [100, 250], [125, 290], [150, 340], [185, 400]],
+  body: [[6, 1], [10, 15], [12, 35], [14, 60], [16, 85], [18, 110], [20, 135], [22, 165], [26, 195], [30, 225], [34, 260]],
+  other: [[2, 1], [4, 5], [5, 25], [6, 55], [7, 80], [8, 110], [9, 145], [10, 190], [11, 225], [14, 260]],
+};
+function lerp(curve, x) {
+  if (x <= curve[0][0]) return curve[0][1];
+  for (let i = 1; i < curve.length; i++) {
+    const [x0, y0] = curve[i - 1];
+    const [x1, y1] = curve[i];
+    if (x <= x1) return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+  }
+  return curve.at(-1)[1];
+}
 const MAX_PLUS = 10;
 const STORAGE_CAP = 40;
 
@@ -94410,35 +94508,35 @@ __exports.default = {
     return 1;
   },
 
-  // 需求境界：原型可以用 req: { realm: 'zhuji' } 指定。
-  // 沒指定時取兩者較低的：①依強度（傷害、護甲）②依出處等級（在哪裡拿得到）——
-  // 出處等級減 15 之後，那個實力的玩家通常修到什麼境界，就要求什麼境界，
-  // 這樣異界的商店貨、首領掉寶與劇情獎勵，在拿到它的地方就穿得上。
-  reqRealm(it) {
-    const r = it.req?.realm;
-    if (r !== undefined) {
-      const i = typeof r === 'number' ? r : REALMS.findIndex((x) => x.id === r);
-      return Math.max(0, i);
-    }
-    if (!this.isGear(it)) return 0;
-    const byPower = this.tier(it) - 1;
-    const lv = this.sourceLevels().get(it.protoId);
-    return lv === undefined ? byPower : Math.min(byPower, this.typicalRealm(lv - 15));
+  // 需求等級：由裝備本身的威力（兵器傷害、防具護甲）換算，見 POWER_LEVEL。
+  // 不看出處等級——同一件神兵可能同時列在低等區域的劇情獎勵裡，照出處算會讓 80 級就拿得動屠龍刀。
+  // 強度一階的入門裝備沒有等級需求；原型可以用 req: { level } 指定。
+  reqLevel(it) {
+    if (!this.isGear(it)) return 1;
+    if (Number.isFinite(it.req?.level)) return Math.max(1, it.req.level);
+    if (this.tier(it) < 2) return 1;
+    const curve = it.weapon ? POWER_LEVEL.weapon : it.armor.slot === 'body' ? POWER_LEVEL.body : POWER_LEVEL.other;
+    return Math.max(1, Math.round(lerp(curve, it.weapon ? it.weapon.damage : it.armor.ac)));
   },
 
-  // 實力 P 的玩家（技能練到上限）通常修到的境界：技能 ≈ P − 5，上限 = ∛(exp×10) × 境界倍率
+  // 需求境界：看需求等級的玩家通常修到什麼境界，且不超過強度階級。
+  // 原型寫死的 req.realm 是照舊的經驗門檻填的（當時築基約 50 級），同樣以需求等級封頂，
+  // 否則 230 級以前的裝備會被鎖到築基之後，練氣期中段完全沒有裝備可換。
+  reqRealm(it) {
+    if (!this.isGear(it) && it.req?.realm === undefined) return 0;
+    const r = it.req?.realm;
+    if (r === undefined) return Math.min(this.tier(it) - 1, this.typicalRealm(this.reqLevel(it)));
+    const i = Math.max(0, typeof r === 'number' ? r : REALMS.findIndex((x) => x.id === r));
+    return this.isGear(it) ? Math.min(i, Math.max(1, this.typicalRealm(this.reqLevel(it)))) : i;
+  },
+
+  // 實力 P 的玩家通常修到的境界。練氣看經驗門檻（約 27 級）；築基以上對齊突破的等級門檻
+  //（REALMS.entryLevel：築基 230、金丹 459……）。
   typicalRealm(power) {
-    const S = Math.max(1, power - 5);
-    let r = 0;
-    for (let k = 0; k < REALMS.length; k++) {
-      const exp = (S / REALMS[r].mult) ** 3 / 10 - 100;
-      let nr = 0;
-      REALMS.forEach((x, i) => {
-        if (exp >= x.exp) nr = i;
-      });
-      if (nr <= r) return r;
-      r = nr;
-    }
+    const exp = Math.max(1, power - 5) ** 3 / 10 - 100;
+    if (exp < REALMS[1].exp) return 0;
+    let r = 1;
+    for (let i = 2; i < REALMS.length; i++) if (power >= REALMS[i].entryLevel) r = i;
     return r;
   },
 
@@ -94488,9 +94586,21 @@ __exports.default = {
     return lv;
   },
 
+  // 需求的簡短文字（境界、等級），沒有需求回傳 null；面板、商店與 look 共用
+  reqText(it) {
+    const realm = this.reqRealm(it);
+    const lv = this.reqLevel(it);
+    return [realm ? `${REALMS[realm].name}境界` : '', lv > 1 ? `${lv} 級` : ''].filter(Boolean).join('、') || null;
+  },
+
   canEquip(me, it) {
+    if (!me.isPlayer) return null;
     const need = this.reqRealm(it);
-    if (!me.isPlayer || (me.realm || 0) >= need) return null;
+    if ((me.realm || 0) >= need) {
+      const lv = this.reqLevel(it);
+      const mine = this.world.d.leveling?.levelOf?.(me) ?? this.world.d.skills.power(me);
+      return mine >= lv ? null : `你的等級還不足以駕馭${it.name}（需要 ${lv} 級，目前 ${mine} 級）。`;
+    }
     return `你的修為還不足以駕馭${it.name}（需要${REALMS[need].name}境界）。突破境界：打坐把內力上限練夠、湊齊材料後 breakthrough（輸入 breakthrough 會列出還差什麼；help realm）。`;
   },
 
@@ -94756,7 +94866,7 @@ __defs["core/daemons/ui.js"] = function (__exports, __require) {
 
 const { Item, Npc } = __require("core/entity.js");
 const { DIR_VEC } = __require("core/text.js");
-const { REALMS, SECT_TOTAL_SLOTS } = __require("core/realms.js");
+const { SECT_TOTAL_SLOTS } = __require("core/realms.js");
 const { MAIN } = __require("core/content/quests.js");
 
 const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'];
@@ -94811,7 +94921,6 @@ __exports.default = {
       if (canStore && !it.equipped) actions.push('store');
       if (!it.equipped) actions.push('give');
       if (smith && I.isGear(it) && (it.plus || 0) < 10) actions.push('enhance');
-      const need = I ? I.reqRealm(it) : 0;
       return {
         key: `@${it.uid}`,
         name: it.name,
@@ -94823,8 +94932,8 @@ __exports.default = {
         value: it.value || 0,
         weight: it.weight || 0,
         quest,
-        req: need ? REALMS[need].name : null,
-        reqOk: !need || (p.realm || 0) >= need,
+        req: I ? I.reqText(it) : null,
+        reqOk: !I || !I.canEquip(p, it),
         stats: I ? I.stats(it) : '',
         actions,
       };
@@ -95097,10 +95206,9 @@ __exports.default = {
         const proto = w.protos.get(id);
         if (!proto) return null;
         const it = I ? w.clone(id) : null;
-        const need = it && I ? I.reqRealm(it) : 0;
         return {
           ref: proto.ids?.[0] || proto.name, name: proto.name, price: proto.value,
-          stats: it && I ? I.stats(it) : '', req: need ? REALMS[need].name : null,
+          stats: it && I ? I.stats(it) : '', req: it && I ? I.reqText(it) : null, reqOk: !it || !I || !I.canEquip(p, it),
         };
       })
       .filter(Boolean);
@@ -95255,6 +95363,7 @@ const LODGES = __require("core/content/lodges.js").default;
 const { REALMS } = __require("core/realms.js");
 const { MAIN } = __require("core/content/quests.js");
 const JOBS = __require("core/content/jobs.js").default;
+const { makeRng } = __require("core/rng.js");
 
 const DEADLY = 15; // 主動攻擊的怪物比你強這麼多級：危險，走進去前要再確認
 const RISKY = 5; // 比你強這麼多級：小心
@@ -95458,10 +95567,36 @@ __exports.default = {
     bank: { name: '錢莊', test(_s, room) { return room.has('bank') || room.livings().some((l) => l.has?.('banker')); } },
   },
 
-  // travel 練功：走到 hunt 清單第一名的地方
+  // travel 練功：走到 hunt 清單裡第一個「現在有活怪」的地方；全部打光了回傳 null（huntEmptyText 說明多久重生）
   nearestHunt(p) {
-    const best = this.huntSpots(p, 1)[0];
-    return best ? best.room.id : null;
+    return this.huntSpots(p, 1, true)[0]?.room.id || null;
+  },
+
+  respawnText(room) {
+    const w = this.world;
+    const sec = Math.max(0, Math.ceil((w.zones.get(room.zone)?.nextReset || 0) - w.pulses / 4));
+    return sec >= 90 ? `約 ${Math.round(sec / 60)} 分鐘後重生` : `約 ${Math.max(1, sec)} 秒後重生`;
+  },
+
+  // hunt go：走到最近還有怪的地方，到了就對那隻怪動手
+  huntGo(p) {
+    const w = this.world;
+    if (p.ghost) return p.tell('你現在只是一縷魂魄，先沿著迴廊走到復生之門吧。\n');
+    if (p.isFighting()) return p.tell('先把眼前這一架打完吧。\n');
+    if (p.busy > 0) return p.tell('你現在正忙著，等一下再說。\n');
+    const spot = this.huntSpots(p, 1, true)[0];
+    if (!spot) return p.tell(this.huntEmptyText(p) + '\n');
+    w.d.nav.travel(p, spot.room.id, () => {
+      const t = p.room().livings().find((l) => l.protoId === spot.proto.id && l.unconscious <= 0 && !l.isFighting());
+      if (!t) return p.tell(`${spot.proto.name}已經不在這裡了。（再輸入一次 hunt go 找下一隻）\n`);
+      w.cmds.get('kill').fn(p, `@${t.uid}`, w);
+    });
+  },
+
+  huntEmptyText(p) {
+    const x = this.huntSpots(p, 1)[0];
+    if (!x) return `這一帶沒有適合你（等級 ${this.world.d.skills.power(p)}）練功的對手。（hunt 看適合的異界）`;
+    return `附近適合你的對手都被打光了，最近的一批在${x.room.name}（${x.proto.name}，${this.respawnText(x.room)}）。先休息（rest）、學武，或向師父接師門任務吧。`;
   },
 
   // 同一顆行星（或同一個異界）裡最近的地點
@@ -95490,12 +95625,16 @@ __exports.default = {
   },
 
   // ---------- 練功：附近適合你等級的怪物 ----------
-  // 估計勝算：等級比加上菁英的加成（和 combat.winChance 同一套公式，只是用原型算）
-  protoWin(p, proto) {
-    const power = this.world.d.skills.power(p);
-    const f = proto.flags || [];
-    const c = f.includes('boss') ? 0.93 : f.includes('elite') ? 0.85 : 0.75;
-    return 1 / (1 + Math.exp(-9 * ((power + 10) / (proto.level + 10) - c)));
+  // 還沒重生的怪沒有實體可以估，用原型做一個替身（不放進世界）；同一種怪共用
+  huntDummy(proto) {
+    const w = this.world;
+    this._dummies ||= new Map();
+    if (!this._dummies.has(proto.id)) {
+      const d = w.withRng((this._dummyRng ||= makeRng(1)), () => w.clone(proto.id));
+      w.livings.delete(d);
+      this._dummies.set(proto.id, d);
+    }
+    return this._dummies.get(proto.id);
   },
 
   // 能拿來練功的怪：會死、不是首領、不是師父商人衛兵、不是試煉塔
@@ -95511,7 +95650,8 @@ __exports.default = {
     return true;
   },
 
-  huntSpots(p, limit = 6) {
+  // 只看得到活怪的排前面；alive 為 true 時只列現在有活怪的地點
+  huntSpots(p, limit = 6, alive = false) {
     const w = this.world;
     const nav = w.d.nav;
     const start = p.room();
@@ -95519,20 +95659,37 @@ __exports.default = {
     const power = w.d.skills.power(p);
     const planet = nav.planet(start.id);
     const spots = [];
+    const wins = new Map();
+    const win = (living, proto, n) => {
+      const key = `${proto.id}*${n}`;
+      if (!wins.has(key)) wins.set(key, w.d.combat.winEstimate(p, living || this.huntDummy(proto), n).chance);
+      return wins.get(key);
+    };
     const seen = new Map([[start.id, 0]]);
     const queue = [start.id];
     while (queue.length && seen.size < 4000) {
       const id = queue.shift();
       const room = w.room(id);
       if (!room.has('city')) {
-        for (const s of room.spawns || []) {
-          const proto = w.protos.get(s.id);
-          if (!this.trainable(proto)) continue;
+        const live = new Map();
+        for (const l of room.livings()) {
+          if (!l.protoId || l.isPlayer || l.sim || l.summoned || l.isFighting() || l.unconscious > 0) continue;
+          if (!live.has(l.protoId)) live.set(l.protoId, []);
+          live.get(l.protoId).push(l);
+        }
+        for (const pid of new Set([...live.keys(), ...(room.spawns || []).filter((s) => s.kind === 'npc').map((s) => s.id)])) {
+          const proto = w.protos.get(pid);
+          if (!this.trainable(proto) || proto.level < power - 12 || proto.level > power + 15) continue;
+          const here = live.get(pid) || [];
+          if (alive && !here.length) continue;
           const agg = (proto.flags || []).includes('aggressive');
-          const n = s.max + (agg ? 0 : w.extraSpawn(s.id, w.zones.get(room.zone)));
-          const win = this.protoWin(p, proto) - (agg ? 0.12 * (n - 1) : 0);
-          if (win < 0.55 || proto.level < power - 12) continue;
-          spots.push({ room, dist: seen.get(id), proto, n, agg, win, elite: (proto.flags || []).includes('elite') });
+          const max = (room.spawns || []).find((s) => s.id === pid)?.max || 1;
+          const n = here.length || max + (agg ? 0 : w.extraSpawn(pid, w.zones.get(room.zone)));
+          // 剛敗給他、還在冷卻或不可挑戰的不推薦
+          if (here.length && w.d.combat.challengeBlock(p, here[0])) continue;
+          const chance = win(here[0], proto, agg ? n : 1);
+          if (chance < 0.7) continue;
+          spots.push({ room, dist: seen.get(id), proto, n, alive: here.length > 0, agg, win: chance, elite: (proto.flags || []).includes('elite') });
         }
       }
       for (const to of Object.values(room.exits || {})) {
@@ -95543,8 +95700,8 @@ __exports.default = {
         queue.push(to);
       }
     }
-    // 不主動攻擊的優先，再挑等級最貼近、最近的；同一種怪只列最近的一處
-    const score = (x) => (x.agg ? 40 : 0) + (x.elite ? 20 : 0) + Math.abs(x.proto.level - (power - 2)) * 2 + x.dist * 0.5;
+    // 現在有活怪的優先，再來是不主動攻擊、等級最貼近、最近的；同一種怪只列一處
+    const score = (x) => (x.alive ? 0 : 200) + (x.agg ? 40 : 0) + (x.elite ? 20 : 0) + (1 - x.win) * 60 + Math.abs(x.proto.level - (power - 2)) * 2 + x.dist * 0.5;
     spots.sort((a, b) => score(a) - score(b));
     const out = [];
     const used = new Set();
@@ -95589,9 +95746,9 @@ __exports.default = {
     const rows = list.map((x) => {
       const where = x.dist ? `${x.dist} 步` : '就在這裡';
       const tag = x.agg ? `{YEL}主動攻擊${x.n > 1 ? `、一次 ${x.n} 隻` : ''}{NOR}` : `不主動攻擊${x.n > 1 ? `、${x.n} 隻` : ''}`;
-      return `  Lv${String(x.proto.level).padEnd(4)}${x.proto.name}${x.elite ? '（菁英）' : ''}　${tag}　勝算約 ${Math.round(Math.min(0.99, x.win) * 10)} 成\n        ${x.room.name}（${where}${x.dist ? `，travel ${x.room.id}` : ''}）`;
+      return `  Lv${String(x.proto.level).padEnd(4)}${x.proto.name}${x.elite ? '（菁英）' : ''}　${tag}　勝算${w.d.combat.winGrade(x.win)}${x.alive ? '' : `　{CYN}（${this.respawnText(x.room)}）{NOR}`}\n        ${x.room.name}（${where}${x.dist ? `，travel ${x.room.id}` : ''}）`;
     });
-    p.tell(`{HIC}◎ 附近適合練功的對手（你的等級 ${power}）◎{NOR}\n${rows.join('\n')}\n輸入 travel 練功 直接走到最適合的地方；比你低 12 級以上的經驗太少，不列。\n{CYN}${this.worldHint(p)}{NOR}`);
+    p.tell(`{HIC}◎ 附近適合練功的對手（你的等級 ${power}）◎{NOR}\n${rows.join('\n')}\n輸入 travel 練功 直接走到最近還有怪的地方，hunt go 走過去並直接開打；比你低 12 級以上的經驗太少，不列。\n{CYN}${this.worldHint(p)}{NOR}`);
   },
 
   // ---------- 情報：這個世界哪裡拿得到武器、防具、武功秘笈 ----------
@@ -101613,7 +101770,7 @@ __exports.default = [
     name: 'kill', aliases: ['k', '殺'], usage: 'kill [對象]', help: '和對方以命相搏，直到一方倒下。不指定對象時，自動挑正在打你的、主動攻擊的或附近的一般怪物。',
     fn(me, arg, w) {
       const t = arg ? findLiving(me, arg) : w.d.combat.autoTarget(me);
-      if (!t) return me.tell('這裡沒有這個人。\n');
+      if (!t) return me.tell(arg ? '這裡沒有這個人。\n' : '這裡沒有可以打的對手。（hunt 找練功地點，hunt go 直接過去開打）\n');
       const err = w.d.combat.canAttack(me, t, 'kill');
       if (err) return me.tell(err + '\n');
       w.d.combat.msg(me.room(), '{HIR}$N對著$n喝道：「納命來！」{NOR}', me, t);
@@ -101624,7 +101781,7 @@ __exports.default = [
     name: 'hit', aliases: ['偷襲'], usage: 'hit [對象]', help: '趁對方不備搶先出手，然後以命相搏。',
     fn(me, arg, w) {
       const t = arg ? findLiving(me, arg) : w.d.combat.autoTarget(me);
-      if (!t) return me.tell('這裡沒有這個人。\n');
+      if (!t) return me.tell(arg ? '這裡沒有這個人。\n' : '這裡沒有可以打的對手。（hunt 找練功地點，hunt go 直接過去開打）\n');
       const err = w.d.combat.canAttack(me, t, 'kill');
       if (err) return me.tell(err + '\n');
       w.d.combat.startFight(me, t, 'kill');
@@ -101994,8 +102151,9 @@ __exports.default = [
     },
   },
   {
-    name: 'hunt', aliases: ['練功', '打怪', '練級'], free: true, help: '列出附近適合你等級練功的怪物：等級、會不會主動攻擊、一次幾隻、估計勝算與怎麼走過去。travel 練功 直接走到最適合的地方。',
+    name: 'hunt', aliases: ['練功', '打怪', '練級'], free: true, usage: 'hunt [go]', help: '列出附近適合你等級練功的怪物：等級、會不會主動攻擊、一次幾隻、估計勝算與怎麼走過去。travel 練功 走到最近還有怪的地方；hunt go 走過去並直接開打（連續練功用）。',
     fn(me, arg, w) {
+      if (/^(go|開打|走)$/i.test(arg)) return w.d.service.huntGo(me);
       w.d.service.hunt(me);
     },
   },
@@ -104508,7 +104666,7 @@ __exports.default = [
 
 };
 __defs["core/daemons/leveling.js"] = function (__exports, __require) {
-// 等級進度 daemon（v99）：越級平均數跳級＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
+// 等級進度 daemon（v99）：越級跳級（等級差三成、單次最多 9 級）＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
 // 只有玩家明確設了 p.level（測試／修真進度）時才啟用；預設玩家 p.level 為 null，舊武俠行為完全不變。
 
 const { REALMS } = __require("core/realms.js");
@@ -104524,7 +104682,8 @@ const REALM_CAPS = Object.freeze([
 ]);
 const REALM_BRACKETS = REALM_CAPS;
 
-const MAX_LEAPFROG = 60;
+const MAX_LEAPFROG = 9;
+const LEAPFROG_RATE = 0.3; // 跳級量 = 等級差 × 三成 × 傷害占比
 const MIN_LEAPFROG_DIFF = 10;
 const MIN_DAMAGE_SHARE = 0.30;
 const BREAKTHROUGH_BUFFER = 5;
@@ -104586,6 +104745,7 @@ __exports.default = {
   REALM_CAPS,
   REALM_BRACKETS,
   MAX_LEAPFROG,
+  LEAPFROG_RATE,
   MIN_LEAPFROG_DIFF,
   MIN_DAMAGE_SHARE,
   BREAKTHROUGH_BUFFER,
@@ -104811,7 +104971,7 @@ __exports.default = {
     return p.breakthroughBonus;
   },
 
-  // 戰鬥／直接擊殺後結算：小幅越級經驗（非 combat 時）＋越級平均數跳級（diff>=10、傷害占比>=0.30）。
+  // 戰鬥／直接擊殺後結算：小幅越級經驗（非 combat 時）＋越級跳級（diff>=10、傷害占比>=0.30；等級差三成、最多 9 級）。
   onEnemyDefeated(player, enemy, damageShare = 1, opts = {}) {
     const p = player;
     if (!p) return { leaped: false, rawJump: 0, regularExp: 0, multiplier: 1 };
@@ -104856,7 +105016,7 @@ __exports.default = {
     if (diff >= 1 && diff < MIN_LEAPFROG_DIFF) {
       const multText = multiplier > 1
         ? `，觸發小幅越級歷練加成（經驗 ×${Number(multiplier.toFixed(2))}）`
-        : '（10 級內小幅越級，不觸發平均數跳級）';
+        : '（10 級內小幅越級，不觸發越級跳級）';
       this._tell(p, `{HIC}【越級成功】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級）${multText}！{NOR}`);
       return { ...resultBase, overleveled: true };
     }
@@ -104867,7 +105027,7 @@ __exports.default = {
     // 情況 A-1：越級但傷害占比不足 30% → 明確告知原因（僅結算常規經驗）。
     if (share < MIN_DAMAGE_SHARE) {
       const pct = Math.round(share * 100);
-      this._tell(p, `【未觸發越級頓悟】你對 ${enemy?.name || '強敵'} 的傷害佔比為 ${pct}%（須達 30% 以上方可觸發等級差距平均數跳級），本次僅結算常規戰鬥經驗。`);
+      this._tell(p, `【未觸發越級頓悟】你對 ${enemy?.name || '強敵'} 的傷害佔比為 ${pct}%（須達 30% 以上方可觸發越級跳級），本次僅結算常規戰鬥經驗。`);
       try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
       return { ...resultBase, reason: 'low_share', pct };
     }
@@ -104877,8 +105037,8 @@ __exports.default = {
       return { ...resultBase, reason: 'already_claimed' };
     }
 
-    const rawJump = Math.min(Math.floor((diff / 2) * share), MAX_LEAPFROG);
-    if (rawJump <= 0) return { ...resultBase, rawJump };
+    // 達到門檻就至少跳 1 級；加 1e-9 避免浮點誤差把 3 級算成 2 級
+    const rawJump = Math.min(MAX_LEAPFROG, Math.max(1, Math.floor(diff * LEAPFROG_RATE * share + 1e-9)));
 
     const cap = getCurrentRealmCap(curLevel);
     const targetRaw = playerLevel + rawJump;
@@ -105048,7 +105208,7 @@ __exports.default = {
     } else {
       o += '  已認領越級跳級：尚無\n';
     }
-    o += '  門檻：越級差 ≥10、傷害占比 ≥30%、單次最多 +60 級；大境界瓶頸鎖頂，溢出轉破境契機（上限 35）。\n';
+    o += `  門檻：越級差 ≥10、傷害占比 ≥30%；跳級量為等級差的三成、單次最多 +${MAX_LEAPFROG} 級；大境界瓶頸鎖頂，溢出轉破境契機（上限 35）。\n`;
     return o;
   },
 };
@@ -105056,6 +105216,7 @@ __exports.default = {
 Object.defineProperty(__exports, "REALM_CAPS", { enumerable: true, get: () => REALM_CAPS });
 Object.defineProperty(__exports, "REALM_BRACKETS", { enumerable: true, get: () => REALM_BRACKETS });
 Object.defineProperty(__exports, "MAX_LEAPFROG", { enumerable: true, get: () => MAX_LEAPFROG });
+Object.defineProperty(__exports, "LEAPFROG_RATE", { enumerable: true, get: () => LEAPFROG_RATE });
 Object.defineProperty(__exports, "MIN_LEAPFROG_DIFF", { enumerable: true, get: () => MIN_LEAPFROG_DIFF });
 Object.defineProperty(__exports, "MIN_DAMAGE_SHARE", { enumerable: true, get: () => MIN_DAMAGE_SHARE });
 Object.defineProperty(__exports, "BREAKTHROUGH_BUFFER", { enumerable: true, get: () => BREAKTHROUGH_BUFFER });
@@ -105129,7 +105290,7 @@ __exports.default = [
         `  當前 cap：L${info.cap}｜next：L${info.next}（${info.nextRealm || info.nextName || '下一大境界'}）`,
         `  breakthroughBonus：+${bonus}%（上限 35%）｜越級跳級已認領：${parts.length ? parts.join('；') : '（尚無）'}`,
         `  破境提示：達 L${info.cap} 後輸入 breakthrough；${cond}。`,
-        '  越級：單挑高出 ≥10 級且傷害占比 ≥30% 可跳級（ΔL=min(floor((Lm-Lp)/2×k),60)）；觸及 cap 鎖頂，溢出轉 breakthroughBonus。',
+        '  越級：單挑高出 ≥10 級且傷害占比 ≥30% 可跳級（跳升等級差的三成×傷害占比，單次最多 9 級）；觸及 cap 鎖頂，溢出轉 breakthroughBonus。',
         '  查看靈氣界：realm aura｜完整玩法：guide realm／guide aura｜進度指令：leveling。',
       ];
       return me.tell(lines.join('\n') + '\n');

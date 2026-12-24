@@ -161,8 +161,11 @@ test('43 個新門派各 4 件物品：兵器／防具／秘笈／信物，類�
     for (const fullId of [weapon[0], armor[0]]) {
       const it = w.clone(fullId);
       const need = w.d.items.reqRealm(it);
-      assert.equal(need, w.d.items.tier(it) - 1, `${fullId} 的需求境界要等於裝備強度分級（${w.d.items.tier(it) - 1}）`);
-      assert.ok(need >= 1, `${fullId} 至少需要練氣境界`);
+      // 需求境界改由需求等級換算（築基 = 230 級），不超過強度分級，但至少練氣，且另有等級需求。
+      assert.ok(need <= w.d.items.tier(it) - 1, `${fullId} 的需求境界不超過強度分級（${w.d.items.tier(it) - 1}）`);
+      const lv = w.d.items.reqLevel(it);
+      assert.ok(lv > 5, `${fullId} 有等級需求（${lv}），新角色不能直接穿`);
+      if (lv >= 28) assert.ok(need >= 1, `${fullId} 至少需要練氣境界`);
     }
   }
 

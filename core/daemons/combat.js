@@ -1,6 +1,7 @@
 // COMBAT_D：先閃避、後招架、皆失敗才命中（判定順序依北大俠客行），昏迷、死亡、屍體、獎勵。
 
 import { Npc, Player, Item } from '../entity.js';
+import { makeRng } from '../rng.js';
 import { fill, pronoun, span, markMoves, resolveSpans, WEAPON_COLOR } from '../text.js';
 import {
   FANREN_LEVEL_CAP, fanrenRealmOf, fanrenStageOf, fanrenRealmGap, fanrenLevelGap,
@@ -8,6 +9,9 @@ import {
 
 // 閃避與招架判定的權重（0.5 讓命中率約五到六成，戰鬥節奏較快）
 const DEFENSE = 0.5;
+// 勝算曲線的斜率：雙方「打倒對方所需回合」的比值取對數後乘上它（用模擬對戰校正，見 tests/v107）
+const WIN_SLOPE = 6;
+const WIN_CENTER = -0.2;
 // 輕功、招架同時激發多門時成功率加總，但每一層有上限：對上同等級的對手 85%，
 // 對手每高我 1 級上限少 3%、每低我 1 級多 3%（最低 5%、最高 95%，免得完全躲不掉或完全打不中）
 const MAX_DEFENSE = 0.85;
@@ -258,20 +262,93 @@ export default {
 
   // ---------- 勝算、再戰限制、不可挑戰 ----------
   // 敗給某個對手後，REMATCH_ROUNDS 回合內不能再挑戰對方，對方也不會主動找你；
-  // 如果對方等級高出 20 以上、或估計勝算不到三成，在你變強之前都標示「不可挑戰」。
+  // 如果對方等級高出 20 以上、或等級比值太低，在你變強之前都標示「不可挑戰」。
   REMATCH_ROUNDS: 30,
 
-  // 估計 me 對上 t 的勝算（0～1）：等級比加上首領／菁英的加成，用首領模擬校正過
+  // 估計每回合的期望傷害：命中率（輕功、招架）× 平均單擊傷害，再加上追擊、拳腳補招與絕招。
+  // 和 attack() 用同一組函式（attackPower、defenseChance、baseDamage、mitigate），所以兵器、護甲、
+  // 門派武功、境界都算進去；用自己的亂數，不會動到世界亂數。
+  expectedDamage(a, t) {
+    const w = this.world;
+    const S = w.d.skills;
+    const I = w.d.items;
+    const rng = (this._estRng ||= makeRng(1));
+    return w.withRng(rng, () => {
+      const lv = damageFactor(a, t);
+      const one = (cat, bare = false, sp = S.list(a, cat)[0] || null) => {
+        const boost = S.forceBoost(a, sp);
+        const ap = this.attackPower(a, cat);
+        const hit = (1 - this.defenseChance(a, t, 'dodge', ap, boost).total) * (1 - this.defenseChance(a, t, 'parry', ap, boost).total);
+        const crit = Math.min(0.9, (I?.bonus(a, 'crit') || 0) / 100 + (a.isPlayer ? w.d.jobtree?.critChance?.(a) || 0 : 0));
+        let d = this.mitigate(this.baseDamage(a, cat, bare) * (1 + crit), t, I?.bonus(a, 'pierce') || 0) * lv;
+        d *= 1 - Math.min(40, I?.bonus(t, 'ward') || 0) / 100;
+        return hit * Math.max(1, d);
+      };
+      const cat = S.attackCat(a);
+      const base = one(cat);
+      const extra = Math.max(0, Math.min(1, (attrOf(a, 'dex') - attrOf(t, 'dex')) / 100 + (I?.bonus(a, 'extra') || 0) / 100));
+      let total = base * (1 + extra);
+      if (a.weapon?.()) {
+        const u = S.eff(a, 'unarmed');
+        if (u >= 10) total += Math.min(0.3, u / 400) * 0.6 * one('unarmed', true);
+      }
+      // 絕招：玩家算練成、付得起內力的；一回合頂多出一招，冷卻三回合，手動施展打八折
+      if (a.isPlayer) {
+        const ready = S.performStatus(a).filter((x) => a.neili >= x.cost);
+        const best = S.performsOf(a).filter((x) => ready.some((r) => r.id === x.id) && x.kind !== 'busy')
+          .map((x) => one(x.cat, x.cat === 'unarmed' && !!a.weapon?.(), x.skill) * (x.mult || 1) * (x.hits || 1))
+          .sort((x, y) => y - x).slice(0, 3);
+        total += (best.reduce((x, y) => x + y, 0) / 3) * 0.8;
+      } else {
+        for (const ab of a.proto?.abilities || a.abilities || []) {
+          const ch = ab.chance ?? 0.15;
+          if (ab.kind === 'damage' || ab.kind === 'aoe') total += ch * base * ((ab.mult || 1.5) - 1);
+          else if (ab.kind === 'busy') total += ch * base * 0.5;
+          else if (ab.kind === 'enrage') total *= 1.15;
+          else if (ab.kind === 'summon') total *= 1.2;
+        }
+      }
+      return Math.max(0.01, total);
+    });
+  },
+
+  // 估計 me 對上 t 的勝算（0～1）：比較「我打倒他要幾回合」與「他打倒我要幾回合」。
   winChance(me, t) {
+    return this.winEstimate(me, t).chance;
+  },
+
+  // count：同時面對幾隻（要打 count 倍久，平均同時挨 (count+1)/2 隻的打）
+  winEstimate(me, t, count = 1) {
+    const mine = (Math.max(1, t.maxHp) / this.expectedDamage(me, t)) * count;
+    const theirs = Math.max(1, me.maxHp) / (this.expectedDamage(t, me) * ((count + 1) / 2));
+    const chance = 1 / (1 + Math.exp(-WIN_SLOPE * (Math.log(theirs / mine) - WIN_CENTER)));
+    return { chance, mine, theirs };
+  },
+
+  // 五級勝算；處於劣勢時附上最值得先補的一件事
+  winGrade(p) {
+    return p >= 0.9 ? '必勝' : p >= 0.65 ? '有利' : p >= 0.35 ? '相當' : p >= 0.1 ? '危險' : '必敗';
+  },
+
+  winAdvice(me, t) {
+    if (!me?.isPlayer) return '';
     const S = this.world.d.skills;
-    const x = (S.power(me) + 10) / (S.power(t) + 10);
-    const c = t.rank === 'boss' ? 0.93 : t.rank === 'elite' ? 0.85 : 0.75;
-    return 1 / (1 + Math.exp(-9 * (x - c)));
+    if (S.power(t) - S.power(me) >= 20) return '等級差距太大';
+    if (!me.weapon?.() && S.attackCat(me) !== 'unarmed') return '手上沒有兵器';
+    if (!me.weapon?.() && !S.list(me, 'unarmed').length) return '還沒拿兵器';
+    const L = S.power(me);
+    if ((me.ac || 0) < Math.min(45, 6 + L * 0.35)) return '護甲偏低';
+    if (['force', 'dodge', 'parry', S.attackCat(me)].some((c) => !S.list(me, c).length)) return '還有武功沒激發（enable）';
+    if (!S.performStatus(me).length) return '還沒有能用的絕招';
+    return '對方實力在你之上';
   },
 
   tooStrong(me, t) {
     const S = this.world.d.skills;
-    return S.power(t) - S.power(me) >= 20 || this.winChance(me, t) < 0.3;
+    // 只看等級，不看裝備：「不可挑戰」是防止硬撞的保護，不該因為剛好沒穿裝備就把人擋在外面
+    const x = (S.power(me) + 10) / (S.power(t) + 10);
+    const c = t.rank === 'boss' ? 0.836 : t.rank === 'elite' ? 0.756 : 0.656;
+    return S.power(t) - S.power(me) >= 20 || x < c;
   },
 
   // 玩家現在能不能挑戰這個 NPC；不能的話回傳原因
@@ -286,12 +363,13 @@ export default {
   blockText(p, t, block) {
     const S = this.world.d.skills;
     if (block.kind === 'rematch') return `你剛敗在${t.name}手下，還要 ${block.rounds} 回合才能再挑戰${t.pro}。`;
-    return `{HIR}${t.name}不可挑戰{NOR}：你曾敗在${t.pro}手下，${t.pro}的等級 ${S.power(t)} 遠高於你的 ${S.power(p)}，勝算不到三成。等實力接近了再來。`;
+    return `{HIR}${t.name}不可挑戰{NOR}：你曾敗在${t.pro}手下，${t.pro}的等級 ${S.power(t)} 遠高於你的 ${S.power(p)}。等實力接近了再來。`;
   },
 
   winText(p, t) {
-    const r = Math.round(this.winChance(p, t) * 10);
-    return r >= 10 ? '十拿九穩' : r <= 0 ? '幾乎沒有勝算' : `約 ${r} 成`;
+    const c = this.winChance(p, t);
+    const why = c < 0.65 ? this.winAdvice(p, t) : '';
+    return `${this.winGrade(c)}（約 ${Math.round(Math.max(0, Math.min(0.99, c)) * 100)}%${why ? `，${why}` : ''}）`;
   },
 
   startFight(a, t, mode = 'fight') {
@@ -1040,13 +1118,13 @@ export default {
   // 難度顏色：給房間清單與 consider 用
   diffColor(me, t) {
     const S = this.world.d.skills;
+    // 玩家看 NPC：和 consider、hunt 用同一個勝算；其他情況只比等級
+    if (me.isPlayer && t instanceof Npc && !t.mech && !me.mech) {
+      const c = this.winChance(me, t);
+      return c >= 0.97 ? '{HIG}' : c >= 0.8 ? '{GRN}' : c >= 0.5 ? '{HIY}' : c >= 0.25 ? '{YEL}' : c >= 0.05 ? '{HIR}' : '{MAG}';
+    }
     const r = S.power(t) / Math.max(1, S.power(me));
-    if (r < 0.6) return '{HIG}';
-    if (r < 0.9) return '{GRN}';
-    if (r < 1.15) return '{HIY}';
-    if (r < 1.6) return '{YEL}';
-    if (r < 2.5) return '{HIR}';
-    return '{MAG}';
+    return r < 0.6 ? '{HIG}' : r < 0.9 ? '{GRN}' : r < 1.15 ? '{HIY}' : r < 1.6 ? '{YEL}' : r < 2.5 ? '{HIR}' : '{MAG}';
   },
 
   // 逃跑：指令與自動逃跑（wimpy）共用

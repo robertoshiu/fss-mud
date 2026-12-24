@@ -580,7 +580,7 @@ export default [
     name: 'kill', aliases: ['k', '殺'], usage: 'kill [對象]', help: '和對方以命相搏，直到一方倒下。不指定對象時，自動挑正在打你的、主動攻擊的或附近的一般怪物。',
     fn(me, arg, w) {
       const t = arg ? findLiving(me, arg) : w.d.combat.autoTarget(me);
-      if (!t) return me.tell('這裡沒有這個人。\n');
+      if (!t) return me.tell(arg ? '這裡沒有這個人。\n' : '這裡沒有可以打的對手。（hunt 找練功地點，hunt go 直接過去開打）\n');
       const err = w.d.combat.canAttack(me, t, 'kill');
       if (err) return me.tell(err + '\n');
       w.d.combat.msg(me.room(), '{HIR}$N對著$n喝道：「納命來！」{NOR}', me, t);
@@ -591,7 +591,7 @@ export default [
     name: 'hit', aliases: ['偷襲'], usage: 'hit [對象]', help: '趁對方不備搶先出手，然後以命相搏。',
     fn(me, arg, w) {
       const t = arg ? findLiving(me, arg) : w.d.combat.autoTarget(me);
-      if (!t) return me.tell('這裡沒有這個人。\n');
+      if (!t) return me.tell(arg ? '這裡沒有這個人。\n' : '這裡沒有可以打的對手。（hunt 找練功地點，hunt go 直接過去開打）\n');
       const err = w.d.combat.canAttack(me, t, 'kill');
       if (err) return me.tell(err + '\n');
       w.d.combat.startFight(me, t, 'kill');

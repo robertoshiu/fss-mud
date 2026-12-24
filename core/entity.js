@@ -651,8 +651,8 @@ export class Player extends Living {
       if (!item) continue;
       if (!world.d.items && it.u !== undefined) item.uses = it.u;
       item.moveTo(p);
-      // 改版前穿上的裝備如果境界不夠，就先放回背包
-      if (it.eq && world.d.items?.canEquip(p, item)) (p.unequipped ||= []).push(item.name);
+      // 改版前穿上的裝備如果境界不夠，就先放回背包（等級需求只管新穿上的，已經穿著的不卸下）
+      if (it.eq && (world.d.items?.reqRealm(item) || 0) > (p.realm || 0)) (p.unequipped ||= []).push(item.name);
       else if (it.eq) {
         item.equipped = it.eq;
         p.equip[it.eq] = item;
