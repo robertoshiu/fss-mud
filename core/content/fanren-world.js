@@ -4,6 +4,7 @@
 import { installFanrenArts, FANREN_ARTS, FANREN_BOOKS } from './fanren-arts.js';
 import { applyFanrenStories } from './fanren-stories.js';
 import { FANREN_CORE_ITEMS } from './fanren-items.js';
+import { installFanrenLairs } from './fanren-lairs.js';
 import { MASTER_GEAR } from './sect-items.js';
 import { FANREN_MASTER_GEAR, FANREN_SECT_FAMILIES, FANREN_SECT_MASTERS } from './fanren-sects.js';
 import { FAMILY_DESC, SECT_LORE } from './sect-lore.js';
@@ -676,6 +677,7 @@ function addTrainingMonsters(zone) {
   }
 }
 addTrainingMonsters(zoneData);
+installFanrenLairs(zoneData);
 
 installFanrenArts(zoneData);
 // 補足故事／系統可能用到的藥草別名與數量型物品（item spawn 同 id 會自動疊加）。

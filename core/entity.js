@@ -402,7 +402,7 @@ export class Player extends Living {
     this.sworn = data.sworn || [];
     this.nation = data.nation || null;
     this.wiz = data.wiz || 0;
-    this.recall = data.recall || 'village/temple';
+    this.recall = data.recall || world.ed?.recallRoom || 'village/temple';
     this.created = data.created || Date.now();
     this.playTime = data.playTime || 0;
     this.betrayals = data.betrayals || 0;
@@ -651,8 +651,8 @@ export class Player extends Living {
       if (!item) continue;
       if (!world.d.items && it.u !== undefined) item.uses = it.u;
       item.moveTo(p);
-      // 改版前穿上的裝備如果境界不夠，就先放回背包
-      if (it.eq && world.d.items?.canEquip(p, item)) (p.unequipped ||= []).push(item.name);
+      // 改版前穿上的裝備如果境界不夠，就先放回背包（等級需求只管新穿上的，已經穿著的不卸下）
+      if (it.eq && (world.d.items?.reqRealm(item) || 0) > (p.realm || 0)) (p.unequipped ||= []).push(item.name);
       else if (it.eq) {
         item.equipped = it.eq;
         p.equip[it.eq] = item;

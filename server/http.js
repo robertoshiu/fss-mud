@@ -1,5 +1,6 @@
 // HTTP 外殼：提供網頁客戶端靜態檔，並在 /ws 升級成 WebSocket。
 
+import { brand } from '../web/brand.js';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -13,8 +14,14 @@ const FILES = {
   '/client.html': ['client.html', 'text/html; charset=utf-8'],
   '/client.css': ['client.css', 'text/css; charset=utf-8'],
   '/client.js': ['client.js', 'text/javascript; charset=utf-8'],
+  '/scene.js': ['scene.js', 'text/javascript; charset=utf-8'],
+  '/isomap.js': ['isomap.js', 'text/javascript; charset=utf-8'],
+  '/piece.js': ['piece.js', 'text/javascript; charset=utf-8'],
+  '/compass.js': ['compass.js', 'text/javascript; charset=utf-8'],
+  '/diorama.js': ['diorama.js', 'text/javascript; charset=utf-8'],
   '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
+  '/fonts/wuxia-kai.woff2': ['fonts/wuxia-kai.woff2', 'font/woff2'],
 };
 
 export function startHttp(world, { port, host }, log = console.log) {
@@ -33,7 +40,8 @@ export function startHttp(world, { port, host }, log = console.log) {
       return res.end('找不到頁面');
     }
     try {
-      const body = await fs.readFile(path.join(WEB, f[0]));
+      let body = await fs.readFile(path.join(WEB, f[0]));
+      if (world.ed.id !== 'full' && !f[0].endsWith('.woff2')) body = brand(world.ed, f[0], body.toString('utf8'));
       res.writeHead(200, { 'Content-Type': f[1], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
       res.end(body);
     } catch {
@@ -91,6 +99,7 @@ export function startHttp(world, { port, host }, log = console.log) {
       },
     });
     const conn = {
+      ip,
       cols: 80,
       panels: true,
       send: (text) => ws.send(JSON.stringify({ t: 'out', text })),

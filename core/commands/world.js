@@ -235,7 +235,13 @@ export default [
     // 網頁客戶端要求重送面板資料；不產生文字輸出
     name: 'ui', free: true, hidden: true, help: '（網頁客戶端內部使用）',
     fn(me, arg, w) {
-      const panel = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'].includes(arg) ? arg : null;
+      // 畫面上有房間卡的客戶端會送 ui card on：走路時文字紀錄只留一行，描述與人物看卡片
+      const card = /^card (on|off)$/.exec(arg);
+      if (card) {
+        if (me.session) me.session.card = card[1] === 'on';
+        return;
+      }
+      const panel = ['inv', 'skills', 'quest', 'sects', 'shop', 'map', 'here'].includes(arg) ? arg : null;
       w.d.ui.push(me, panel, true);
     },
   },
@@ -280,8 +286,9 @@ export default [
     },
   },
   {
-    name: 'hunt', aliases: ['練功', '打怪', '練級'], free: true, help: '列出附近適合你等級練功的怪物：等級、會不會主動攻擊、一次幾隻、估計勝算與怎麼走過去。travel 練功 直接走到最適合的地方。',
+    name: 'hunt', aliases: ['練功', '打怪', '練級'], free: true, usage: 'hunt [go]', help: '列出附近適合你等級練功的怪物：等級、會不會主動攻擊、一次幾隻、估計勝算與怎麼走過去。travel 練功 走到最近還有怪的地方；hunt go 走過去並直接開打（連續練功用）。',
     fn(me, arg, w) {
+      if (/^(go|開打|走)$/i.test(arg)) return w.d.service.huntGo(me);
       w.d.service.hunt(me);
     },
   },

@@ -137,3 +137,62 @@ actions 與對應指令（客戶端照這張表組指令）：
 
 - `room` 資料多了 `id`（原本就有）。
 - 玩家設定 `screenreader`（`set screenreader on`）開啟時，伺服器會送 `{ t: 'mode', d: { screenreader: true } }`。客戶端應該把裝飾性的元素加上 `aria-hidden`，並讓新的輸出逐段朗讀。
+
+## 情境按鈕用的欄位（2026-12）
+
+- `room.can`：這個房間能做的事，`rest`／`work`／`fill`／`portal` 的陣列。
+- `vitals.ghost`：玩家是不是魂魄狀態。
+- 手機主快捷列固定五顆：面板、任務、打怪（`hunt go`）、情境鈕、更多。情境鈕依序看：魂魄（復生）→ 有商人（商店）→ 受傷且可休息（休息）→ 看。
+
+## here：所在（房間卡）
+
+走路、有人進出、時辰天氣改變時推送；`ui here` 可要求重送。由 `core/daemons/here.js` 產生。
+
+```js
+{
+  id: 'liuxi/square', name: '老柳樹下', zone: '柳溪鎮', desc: '……',
+  outdoor: true, hour: 9, weather: '晴朗', when: '酉時，晴朗',   // hour 0–11，子時起算
+  scene: { terrain: '城街', prop: '柳', style: 'east' }, // 房景：九種地貌、擺設、建築風格（east | west | star）
+  tags: ['安全'],
+  exits: [{ dir: 'north', name: '石板街', danger: null, level: 0 }], // danger：null | risky | deadly
+  people: [{
+    key: '@543', name: '柳里正', title: '柳溪鎮里正', glyph: '柳',   // glyph：代表字，資料可用 proto.glyph 指定
+    kind: 'folk',                 // folk | foe | beast | boss | sim | player
+    count: 1, level: 0, diff: 'HIG', // diff：勝算顏色，沒有就空字串
+    mark: '?', state: '',         // ! 有事相求　? 任務要找他
+    quest: { label: '問「劫鏢」', cmd: 'ask @543 about 劫鏢', title: '劫後餘生' } | null,
+    can: ['talk', 'shop', 'bai', 'skills', 'learn', 'fight', 'consider', 'kill'],
+  }],
+  things: [{ key: '@545', name: '布告', quality: 'common', count: 1, kind: 'item', fixed: true }],
+  can: ['rest', 'work', 'fill', 'portal'], restCost: 0,
+}
+```
+
+客戶端送出隱藏指令 `ui card on` 之後，走路時文字紀錄只印「▸ 房名」與危險警告；`look` 仍印完整內容。報讀模式會送 `ui card off`。沒送過的客戶端（telnet、Mudlet）行為不變。
+
+`inv` 的每樣東西多一個 `icon`：sword、blade、whip、staff、unarmed、armor、boots、pill、food、water、book、token、bag。
+
+## map：等角地圖用的欄位
+
+`map.rooms[]` 每間房另外帶 `terrain`、`prop`、`style`（與 `here.scene` 相同）和 `alt`（高度，0 是平地，最高 1.6，水邊略低於 0）。客戶端不認得時可以忽略，仍可用 `x`、`y`、`z`、`exits` 畫平面地圖。
+
+## battle：戰況（網頁客戶端的對戰場）
+
+戰鬥中每個脈衝（0.25 秒）整理一次，有變才送；下指令後也會馬上送一次。
+
+```
+{ me, foes: [單位], allies: [單位], more, fx: [出招] }
+{ over: true, fx: [出招] }                       戰鬥結束，只送一次
+```
+
+- 單位：`key`（`@編號`，可直接當指令對象）、`name`、`glyph`、`kind`（`me` `player` `sim` `folk` `foe` `beast` `boss`）、`rank`、`hp`、`maxHp`、`guard`、`busy`、`down`、`charging`。`foes[0]` 是目前主要對手；一邊最多 8 個，其餘人數在 `more`。
+- `charging`：`{ name, id, left, total }`。`left` 是送出當下距離出手的毫秒數，`total` 是整段蓄力的長度；同一次蓄力 `id` 不變。被定住時 `id` 與 `left` 會更新；昏迷中說不準何時出手，`left` 是 `null`。
+- 出招：`{ kind, from, to, dmg?, crit?, guard?, special? }`，`kind` 是 `hit` `dodge` `parry` `heal` `down`。`dmg` 是實際扣掉的氣血；`special` 表示特殊招式（包括蓄力後的那一擊）。
+
+## moment：值得停一下的時刻
+
+`{ kind, glyph, name, tier? }`，只送網頁客戶端，報讀模式不送。`kind` 是 `realm`（突破成功，`tier` 是新的階數）或 `token`（主線步驟的 `moment` 欄位指定，武俠版的令牌合一）。文字紀錄照常送出，客戶端不認得可以忽略。
+
+## worlds：選世界的羅盤
+
+在驛站（星門）輸入 `portal` 不加代號時，除了文字清單，另外送 `{ warn, level, list: [{ key, name, levels, fit }] }`。`fit` 是 `ok` `hard` `easy` `danger`。選了太危險的世界時，伺服器只警告、不放行，並再送一次清單，`warn` 是那個世界的 `key`；一分鐘內再送一次 `portal 〈key〉` 才會出發。

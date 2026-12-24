@@ -81,6 +81,7 @@ export default {
         if (!n || !['國王', '大臣'].includes(rank)) return p.tell('只有國王和大臣可以邀請人入國。\n');
         const t = w.findPlayer(val);
         if (!t || t.room() !== p.room()) return p.tell('邀請的人必須在你身邊。\n');
+        if (w.d.security?.ignores(t, p)) return p.tell(`${t.name}不想理會你的邀請。\n`);
         if (t.nation) return p.tell(`${t.name}已經是別國的人了。\n`);
         t.nationInvite = n.id;
         t.tell(`{HIY}${p.name}邀請你加入「${n.name}」。同意請輸入 nation join。{NOR}\n`);

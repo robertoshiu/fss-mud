@@ -9,7 +9,6 @@ import { Npc } from '../entity.js';
 import { makeRng } from '../rng.js';
 import { pad } from '../text.js';
 import { REALMS } from '../realms.js';
-import { SIM_SECTS } from '../content/sims.js';
 
 export default {
   RESPAWN_SEC: 540, // 陣亡後 9 分鐘才重生
@@ -24,11 +23,11 @@ export default {
   },
 
   sects() {
-    return SIM_SECTS;
+    return this.world.ed.simSects;
   },
 
   sect(id) {
-    return SIM_SECTS.find((s) => s.id === id) || null;
+    return this.world.ed.simSects.find((s) => s.id === id) || null;
   },
 
   // 門派活動的區域：zones（幾個區域，例如王國本土）或 zone 一個
@@ -69,7 +68,7 @@ export default {
 
   // 生成缺的模擬玩家（每個門派補到最多 2 名；剛死的要等冷卻）
   spawnAll() {
-    for (const s of SIM_SECTS) {
+    for (const s of this.world.ed.simSects) {
       // 在門派的大本營（zone）出生，之後才慢慢走遍整個活動範圍
       const all = this.region(s);
       const home = all.filter((r) => r.zone === s.zone);
@@ -214,7 +213,9 @@ export default {
     const sect = this.sect(npc.sim?.sect);
     const by = killer && killer !== npc ? `被${killer.name}${killer.isPlayer ? '' : killer.sim ? '（模擬玩家）' : ''}殺死了` : '倒下了';
     const side = npc.ally ? `（與${npc.ally.leader.name}結盟討伐${npc.ally.target.name}時）` : '';
-    this.world.d.channel?.news(`${sect?.name || ''}的${npc.name}（模擬玩家，${npc.level} 級）${side}在「${room?.name || '某處'}」${by}。`, '{HIR}');
+    this.world.d.channel?.news(`${sect?.name || ''}的${npc.name}（模擬玩家，${npc.level} 級）${side}在「${room?.name || '某處'}」${by}。`, '{YEL}', {
+      minor: true, room, involved: [npc.ally?.leader, killer?.isPlayer ? killer : null].filter(Boolean),
+    });
     if (npc.ally) this.leave(npc, '陣亡');
     this.respawnAt.set(npc.protoId, this.world.pulses + this.RESPAWN_SEC * 4);
   },

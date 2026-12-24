@@ -268,5 +268,5 @@ test('score 顯示有效屬性與境界加成說明', async () => {
   p.realm = 0;
   t = await c.cmd('score');
   assert.match(t, /膂力：20/);
-  assert.match(t, /境界加成：無（凡人）/);
+  assert.match(t, /境界加成：無（尚未突破/);
 });

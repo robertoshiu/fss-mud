@@ -276,6 +276,12 @@ test('v100 aura 跨界橫幅：w-xiake→w-xiuzhen→w-pili→w-fanren-human，�
   const xkRooms = w.zones.get('w-xiake').rooms;
   const xzRooms = w.zones.get('w-xiuzhen').rooms;
   const plRooms = w.zones.get('w-pili').rooms;
+  // 新手看不到靈氣橫幅（60 級以後、有修仙物件或進凡人界才顯示）
+  c.clear();
+  goto(w, p, xkRooms[2].id);
+  assert.ok(!strip(c.text()).includes('【此界靈氣微弱】'), '新手不顯示');
+  p.lastAura = null;
+  p.level = 100;
   c.clear();
   goto(w, p, xkRooms[0].id);
   let out = strip(c.text());
@@ -344,9 +350,9 @@ test('v100 瓶頸鎖頂防呆：越級與百分比推進訊息含【大境界瓶
   assert.equal(r.leaped, true);
   assert.equal(r.capped, true, '越級鎖頂');
   assert.equal(p.level, 458, '鎖在結丹前 cap 458');
-  assert.equal(p.breakthroughBonus, 35, '溢出轉 breakthroughBonus 上限 35');
+  assert.equal(p.breakthroughBonus, 2, '溢出 1 級轉 2% 契機');
   assert.ok(out.includes('【大境界瓶頸鎖頂】'), '越級鎖頂標題');
-  assert.ok(out.includes('L458') && out.includes('+35%'), '含 cap 與 bonus');
+  assert.ok(out.includes('L458') && out.includes('+2%'), '含 cap 與 bonus');
   assert.ok(out.includes('realm') && out.includes('breakthrough'), '提示 realm／breakthrough');
   p.level = 650;
   p.breakthroughBonus = 0;
@@ -394,10 +400,10 @@ test('v100 取得法寶／傀儡／靈獸提示一次性；guide.checkHints 可�
   assert.deepEqual(again, [], '已提示過不再重複');
 });
 
-test('v100 world.validate()==[] 且新功能不破壞既有世界資料（823 房／124 story／93 duel／222 sims）', async () => {
+test('v100 world.validate()==[] 且新功能不破壞既有世界資料（898 房／124 story／93 duel／222 sims）', async () => {
   const { w } = await setup();
   assert.deepEqual(w.validate(), []);
-  assert.equal(w.rooms.size, 823);
+  assert.equal(w.rooms.size, 898);
   assert.equal(w.d.story.lines.size, 124);
   assert.equal(w.d.sim.all().length, 222);
   const duels = [...w.d.story.lines.values()].flatMap((l) => l.steps).filter((s) => s.goal?.type === 'duel').length;

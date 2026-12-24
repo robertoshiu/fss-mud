@@ -1,7 +1,7 @@
 // 使用者指令：狀態、說話、名單、說明、別名、設定、存檔、離開。
 
 import { Player } from '../entity.js';
-import { REALMS, ORIGINS } from '../realms.js';
+import { REALMS } from '../realms.js';
 import { fanrenStageOf } from '../fanren-realms.js';
 import { bar, pad, fmtNum } from '../text.js';
 import { WIZ_NAMES } from '../daemons/rank.js';
@@ -16,7 +16,7 @@ export default [
       const R = w.d.rank;
       const t = REALMS[me.realm];
       const curLevel = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
-      const unifiedRealm = fanrenStageOf(curLevel);
+      const unifiedRealm = w.ed.cultivation ? fanrenStageOf(curLevel) : w.ed.realmNames[me.realm || 0];
       const realmCap = w.d.leveling?.getCurrentRealmCap?.(curLevel) ?? 458;
       const L = (s) => `  ${s}\n`;
       const sects = me.sectList?.() || (me.family ? [{ family: me.family, master: me.master, contrib: me.contrib, region: '星團' }] : []);
@@ -25,7 +25,7 @@ export default [
       const contribText = sects.length <= 1 ? (sects[0]?.contrib || 0) : sects.map((s) => `${R.familyName(s.family)} ${s.contrib}`).join('、');
       let o = `${R.title(me)} ${me.short()}\n`;
       o += ' ─────────────────────────────────────────\n';
-      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${unifiedRealm}{NOR}（破境第 ${me.realm} 階）　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
+      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${w.ed.origins[me.origin]?.name || '？'}　境界：{HIY}${unifiedRealm}{NOR}（破境第 ${me.realm} 階）　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
       o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
       const sectSummary = w.d.quest?.sectSummary?.(me);
       if (sectSummary) o += L(`身負師門：${sectSummary}`);
@@ -36,7 +36,7 @@ export default [
       if (titleCount.total) o += L(`區域稱號：${regionHere} 共 ${titleCount.total} 個（師門 ${titleCount.sect}＋其他 ${titleCount.story}）→ 複數型主動怪高出你 ${titleCount.total * 10} 級以內不主動出手`);
       // 顯示有效屬性（已含境界加成）；基礎值仍存在 me.attrs
       o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attr(k)}{NOR}`).join('　'));
-      o += L(`境界加成：${t.attrBonus ? `所有屬性 +${Math.round(t.attrBonus * 100)}%、基本功夫 +${Math.round(t.basicBonus * 100)}%（含氣血、精神、內力、食物、飲水）` : '無（凡人）'}`);
+      o += L(`境界加成：${t.attrBonus ? `所有屬性 +${Math.round(t.attrBonus * 100)}%、基本功夫 +${Math.round(t.basicBonus * 100)}%（含氣血、精神、內力、食物、飲水）` : '無（尚未突破；經驗 1,000、內力上限 100 後 breakthrough 突破練氣）'}`);
       o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
       o += L(`等級：{HIY}${curLevel}{NOR}（當前境界上限 L${realmCap}；輸入 realm 查看破境進度）`);
       o += L(`經驗：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
@@ -45,9 +45,9 @@ export default [
       o += L(`食物：${bar(me.food, me.maxFood)} ${pc(me.food, me.maxFood)}　飲水：${bar(me.water, me.maxWater)} ${pc(me.water, me.maxWater)}`);
       o += L(`殺敵：${me.kills}　死亡：${me.deaths}　通緝：${me.wanted > 0 ? `{HIR}懸賞 ${me.wanted}{NOR}` : '無'}${me.deviation > 0 ? '　{HIR}走火入魔中{NOR}' : ''}`);
       const f = me.fatima;
-      o += L(`法提瑪：${f ? `{HIM}${f.name}{NOR}（好感 ${f.affinity}）` : '無'}　MH：${me.mhOwned.length ? me.mhOwned.map((m) => w.d.mecha.modelName(m)).join('、') : '無'}${me.mech ? '　{HIW}搭乘中{NOR}' : ''}`);
+      if (!w.ed.disabledCommands.includes('fatima')) o += L(`法提瑪：${f ? `{HIM}${f.name}{NOR}（好感 ${f.affinity}）` : '無'}　MH：${me.mhOwned.length ? me.mhOwned.map((m) => w.d.mecha.modelName(m)).join('、') : '無'}${me.mech ? '　{HIW}搭乘中{NOR}' : ''}`);
       const nation = me.nation ? w.state.nations[me.nation] : null;
-      o += L(`國家：${nation ? `${nation.name}（${nation.members[me.id]}）` : '無'}　配偶：${me.spouse?.name || '無'}　結拜：${me.sworn.length ? me.sworn.map((s) => s.name).join('、') : '無'}`);
+      o += L(`${w.ed.disabledCommands.includes('nation') ? '' : `國家：${nation ? `${nation.name}（${nation.members[me.id]}）` : '無'}　`}配偶：${me.spouse?.name || '無'}　結拜：${me.sworn.length ? me.sworn.map((s) => s.name).join('、') : '無'}`);
       if (me.titles.length) o += L(`稱號：${me.titles.join('、')}`);
       o += ' ─────────────────────────────────────────\n';
       me.tell(o);
@@ -82,6 +82,10 @@ export default [
       if (!m) return me.tell('用法：tell 〈玩家〉 〈話〉\n');
       const t = w.findPlayer(m[1]);
       if (!t || !t.session) return me.tell('目前沒有這位玩家在線上。\n');
+      const muted = w.d.security?.muteText(me);
+      if (muted) return me.tell(muted);
+      if (w.d.security?.ignores(t, me)) return me.tell(`${t.name}不想收到你的訊息。\n`);
+      if (t !== me && !w.d.channel.allowSpeak(me, `${t.id} ${m[2]}`)) return;
       t.tell(`{HIG}${me.name}(${me.id})告訴你：${m[2]}{NOR}\n`);
       me.tell(`{HIG}你告訴${t.name}：${m[2]}{NOR}\n`);
       t.lastTell = me.id;
@@ -114,7 +118,7 @@ export default [
     name: 'who', aliases: ['名單'], free: true, help: '列出線上的玩家。',
     fn(me, arg, w) {
       const list = w.onlinePlayers().sort((a, b) => (b.wiz - a.wiz) || (b.exp - a.exp));
-      let o = `{HIC}◎ 究加太陽星團・線上人物 ◎{NOR}\n`;
+      let o = `{HIC}◎ ${w.ed.whoTitle}・線上人物 ◎{NOR}\n`;
       for (const p of list) o += `  ${w.d.rank.title(p)} ${p.short()}${p.ghost ? ' {CYN}（魂魄）{NOR}' : ''}\n`;
       o += `共有 ${list.length} 位玩家在線上。\n`;
       me.tell(o);
@@ -133,7 +137,7 @@ export default [
         : w.d.rank.familyName(data.family);
       me.tell(`${data.name}(${data.id})　${fams}　境界：${REALMS[data.realm || 0].name}
   ${p?.session ? '{HIG}目前在線上{NOR}' : '目前不在線上'}　遊戲時間：${Math.floor((data.playTime || 0) / 60)} 小時
-  配偶：${data.spouse?.name || '無'}　法提瑪：${data.fatima?.name || '無'}　名聲：${data.fame || 0}\n`);
+  配偶：${data.spouse?.name || '無'}${w.ed.disabledCommands.includes('fatima') ? '' : `　法提瑪：${data.fatima?.name || '無'}`}　名聲：${data.fame || 0}\n`);
     },
   },
   {
@@ -165,6 +169,7 @@ export default [
           }
           let extra = '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';
           for (const [id, desc] of Object.entries(EXTRA_FAMILY_DESC)) {
+            if (!w.ed.families[id]) continue;
             extra += `{HIY}${w.d.rank.familyName(id)}{NOR}\n${desc}\n`;
           }
           extra += '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';
@@ -224,6 +229,7 @@ export default [
   wimpy 〈0-80〉      氣血低於這個百分比時自動逃跑，0 是關閉
   autoloot on|off   打倒怪物時自動拿走屍體上的東西
   hints on|off      新手提示
+  news important|all|off  江湖動態：預設只看要事；all 連模擬玩家的勝負都顯示；off 不顯示（輸入 news 看最近紀錄）
   screenreader on|off  螢幕閱讀器模式（省略圖形符號，地圖改文字）`,
     fn(me, arg, w) {
       const [k, v] = arg.split(/\s+/);
@@ -247,6 +253,10 @@ export default [
           S.wimpy = n;
           return me.tell(n ? `氣血低於 ${n}% 時你會自動逃跑。\n` : '自動逃跑已關閉。\n');
         }
+        case 'news':
+          if (!['important', 'all', 'off'].includes(v)) return me.tell('用法：set news important|all|off\n');
+          S.news = v;
+          break;
         case 'autoloot':
           S.autoloot = on;
           break;
@@ -267,7 +277,7 @@ export default [
           const hp = S.hpline ?? me.session?.conn?.kind === 'telnet';
           return me.tell(`目前設定：
   brief ${yn(S.brief)}　combat ${S.combat || 'full'}　numbers ${yn(S.numbers !== false)}　hpline ${yn(hp)}
-  wimpy ${S.wimpy || 0}%　autoloot ${yn(S.autoloot)}　hints ${yn(S.hints !== false)}　screenreader ${yn(S.screenreader)}
+  wimpy ${S.wimpy || 0}%　autoloot ${yn(S.autoloot)}　hints ${yn(S.hints !== false)}　news ${S.news || 'important'}　screenreader ${yn(S.screenreader)}
 （輸入 help set 看說明）\n`);
         }
         default:
@@ -297,6 +307,25 @@ export default [
     async fn(me, arg, w) {
       if (me.isFighting()) return me.tell('你正在戰鬥中，不能離開！\n');
       await w.d.login.quit(me);
+    },
+  },
+  {
+    name: 'respec', aliases: ['重配天賦'], free: true, usage: 'respec 〈膂力〉 〈悟性〉 〈根骨〉 〈身法〉', help: '20 級以前可以免費重新分配先天天賦一次（每項 10–30，總和 80）。',
+    fn(me, arg, w) {
+      if (me.settings.respecUsed) return me.tell('你已經重配過天賦了，只有一次機會。\n');
+      const lv = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
+      if (lv > 20) return me.tell(`重配天賦只限 20 級以前，你已經 ${lv} 級了。\n`);
+      if (me.isFighting()) return me.tell('戰鬥中沒辦法靜下心來。\n');
+      const v = arg.split(/[\s,，]+/).map(Number);
+      if (v.length !== 4 || v.some((x) => !Number.isInteger(x) || x < 10 || x > 30) || v.reduce((a, b) => a + b, 0) !== 80) {
+        return me.tell('用法：respec 〈膂力〉 〈悟性〉 〈根骨〉 〈身法〉，每項 10–30、總和 80，例如 respec 20 20 20 20。只有一次機會。\n');
+      }
+      [me.attrs.str, me.attrs.int, me.attrs.con, me.attrs.dex] = v;
+      me.settings.respecUsed = true;
+      me.hp = Math.min(me.hp, me.maxHp);
+      me.jing = Math.min(me.jing, me.maxJing);
+      me.tell(`你靜坐調息，筋骨與心性都重新沉澱了一遍：膂力 ${v[0]}、悟性 ${v[1]}、根骨 ${v[2]}、身法 ${v[3]}。\n`);
+      w.d.login.sendVitals(me);
     },
   },
   {

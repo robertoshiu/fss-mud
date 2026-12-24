@@ -41,7 +41,7 @@ const ROOTS = {
   'fr-xiaoji': ['冰', '水'], 'fr-dayan': ['不限'], 'fr-tianmo': ['暗', '火'],
 };
 
-test('凡人世界：zone 欄位、30 房、三板塊、aura/portal/entry、全部互逆可達、details≥2、spawns≥1、safe 房', () => {
+test('凡人世界：zone 欄位、49 房（主線 30＋靈獸棲地 19）、三板塊、aura/portal/entry、全部互逆可達、details≥2、spawns≥1、safe 房', () => {
   const w = makeWorld();
   assert.equal(fanrenWorld.id, 'w-fanren-human');
   assert.equal(fanrenWorld.name, '凡人修仙・人界篇');
@@ -53,7 +53,8 @@ test('凡人世界：zone 欄位、30 房、三板塊、aura/portal/entry、全�
   assert.equal(fanrenWorld.world.entry, 'w-fanren-human/qixuan-back');
   const z = w.zones.get('w-fanren-human');
   assert.ok(z, 'zone 已載入');
-  assert.equal([...w.rooms.values()].filter((r) => r.zone === 'w-fanren-human').length, 30);
+  assert.equal([...w.rooms.values()].filter((r) => r.zone === 'w-fanren-human').length, 49);
+  for (const r of w.zones.get('w-fanren-human').rooms) assert.ok(r.has('mortal_thin'), `${r.id} 靈氣旗標`);
   const entry = w.room('w-fanren-human/qixuan-back');
   assert.ok(entry.has('portal') && entry.has('safe'), '入口 portal+safe');
   assert.ok(entry.has('mortal_thin'), '入口有 mortal_thin flag');
@@ -68,19 +69,19 @@ test('凡人世界：zone 欄位、30 房、三板塊、aura/portal/entry、全�
     for (const [dir, to] of Object.entries(r.exits)) {
       const t = w.room(to);
       assert.ok(t, `${key}.${dir} → ${to} 存在`);
-      const opp = { north: 'south', south: 'north', east: 'west', west: 'east' }[dir];
+      const opp = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up' }[dir];
       assert.equal(t.exits[opp], r.id, `${key} ↔ ${to} 互逆`);
     }
   }
   for (const key of safeIds) assert.ok(w.room(`w-fanren-human/${key}`).has('safe'), `${key} safe`);
-  // 由入口 BFS 可達全部 30 房
+  // 由入口 BFS 可達全部房間
   const seen = new Set(['w-fanren-human/qixuan-back']);
   const q = ['w-fanren-human/qixuan-back'];
   while (q.length) {
     const cur = w.room(q.shift());
     for (const to of Object.values(cur.exits)) if (to.startsWith('w-fanren-human/') && !seen.has(to)) { seen.add(to); q.push(to); }
   }
-  assert.equal(seen.size, 30, '30 房全部由入口可達');
+  assert.equal(seen.size, 49, '49 房全部由入口可達');
   // 地圖與區域表
   for (const key of ROOMS) assert.ok(LANDMARKS.some(([, id]) => id === `w-fanren-human/${key}`), `${key} 有地標`);
   assert.ok(AREAS.some((a) => a.zone === 'w-fanren-human' && a.levels === '180–1110'), 'AREAS 有凡人世界');
@@ -297,10 +298,12 @@ test('世界練功帶：180–1110 每 5 級都有不主動攻擊的普通練功
     'outer-sea': '亂星海', 'fengxi-cave': '亂星海', 'xutian-mist': '亂星海', 'xutian-treasure': '亂星海',
     'zhuimo-woods': '大晉', 'zhuimo-array': '大晉', 'yinluo-altar': '大晉', 'kunwu-forge': '大晉', 'kunwu-tower': '大晉',
   };
+  // 靈獸棲地（fanren-lairs.js）依前綴歸板塊
+  const lairRegion = { hf: '天南', blood: '天南', sea: '亂星海', demon: '大晉', yin: '大晉' };
   for (const [id, r] of wildRooms) {
     const p = w.protos.get(id);
     const key = r.id.slice('w-fanren-human/'.length);
-    assert.equal(roomRegion[key], regionOf(p.level), `${p.name} 應在對應板塊房間（實際 ${key}）`);
+    assert.equal(roomRegion[key] || lairRegion[key.split('-')[0]], regionOf(p.level), `${p.name} 應在對應板塊房間（實際 ${key}）`);
   }
   assert.ok(w.room('w-fanren-human/shenshou-valley').spawns.some((s) => s.id === 'w-fanren-human/wild-180'), '天南起點棲息 L180 妖獸');
   assert.ok(w.room('w-fanren-human/kunwu-tower').spawns.some((s) => s.id === 'w-fanren-human/wild-1110'), '大晉深處棲息 L1110 妖獸');
@@ -328,7 +331,7 @@ test('凡人主線 4 條（虛天鼎／元磁神光／天南三大修士／飛�
   const dup = [...targets.entries()].filter(([, ls]) => ls.length > 1);
   assert.deepEqual(dup, [], '全故事擊殺／檢定目標 0 重複');
   assert.deepEqual(w.validate(), [], 'world.validate() 乾淨');
-  assert.equal([...w.rooms.values()].filter((r) => r.zone === 'w-fanren-human').length, 30, '30 房');
+  assert.equal([...w.rooms.values()].filter((r) => r.zone === 'w-fanren-human').length, 49, '49 房（主線 30＋靈獸棲地 19）');
   assert.ok(lines.every((l) => l.steps.every((s) => s.goal?.type !== 'duel' || w.protos.get(s.goal.target))), 'duel 目標存在');
 });
 
@@ -337,6 +340,8 @@ test('萬界星門 portal fanren 可直達七玄門後山；portal home 可回�
   const c = await newChar(w);
   const p = c.player;
   goto(w, p, 'gate/hall');
+  assert.match(strip(await c.cmd('portal fanren')), /⚠.*建議 180–1110 級/, '低等角色第一次只提醒');
+  assert.equal(p.room().id, 'gate/hall');
   const out = strip(await c.cmd('portal fanren'));
   assert.equal(p.room().id, 'w-fanren-human/qixuan-back', `portal fanren 到七玄門後山（${out.slice(0, 80)}）`);
   assert.ok(p.room().has('portal') && p.room().has('safe'));

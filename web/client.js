@@ -22,7 +22,7 @@
   let passwordMode = false;
 
   // 伺服器推來的面板資料；ready 表示已經登入（收到 vitals／room 之後才送隱藏請求）
-  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, shop: null, sr: false };
+  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, shop: null, here: null, sr: false };
   // 收到資料但分頁沒在畫面上：先記著，切過去時再畫（戰鬥中每回合都有新資料，平板上重建隱藏分頁很浪費）
   const dirty = new Set();
 
@@ -230,6 +230,7 @@
     const oldGold = S.vitals?.gold;
     const oldPower = S.vitals?.power;
     S.vitals = d;
+    document.body.classList.toggle('fighting', !!d.fighting);
     // 實力變了，地圖上的危險框也要重畫
     if (oldPower !== undefined && d.power !== oldPower && M.data) paint('map');
     setText($('#who-name'), d.name || '—');
@@ -259,7 +260,9 @@
     setText($('#gold'), String(d.gold ?? 0));
     // 進出戰鬥會改變絕招能不能按；錢變了要重算商店買不買得起
     if (!!d.fighting !== wasFighting && S.skills) paint('skills');
+    if (!!d.fighting !== wasFighting) renderScene();
     if (d.gold !== oldGold && S.shop) paint('shop');
+    updateCtxChip();
   }
 
   // 戰鬥中：顯示敵人血條，快捷列換成戰鬥指令與可用的絕招。
@@ -375,22 +378,506 @@
     updateChipsFade(el);
   }
 
-  function onRoom(d) {
-    $('#room-name').textContent = d.name || '—';
-    $('#room-zone').textContent = d.zone || '';
-    const exits = new Set(d.exits || []);
-    const danger = d.danger || {};
-    document.querySelectorAll('[data-dir]').forEach((b) => {
-      b.disabled = !exits.has(b.dataset.dir);
-      // 出口通往危險區域：紅＝遠比你強、會主動追殺；橘＝比你強一些
-      const lv = exits.has(b.dataset.dir) ? danger[b.dataset.dir] : null;
-      b.classList.toggle('deadly', lv === 'deadly');
-      b.classList.toggle('risky', lv === 'risky');
-      b.title = lv === 'deadly' ? '危險：那裡的敵人遠比你強，會主動追殺' : lv === 'risky' ? '小心：那裡的敵人比你強一些' : '';
+  // ---------- 圖示 ----------
+  // 48 格線、2px 圓頭線條，顏色繼承文字。key 對應背包的 icon 與房間動作
+  const ICONS = {
+    sword: 'M38 6L18 28M38 6l-2 9-15 16M13 25l11 11M17 31L8 40', blade: 'M40 8Q34 26 20 32l-5-5Q22 14 40 8ZM12 24l12 12M16 32l-8 8',
+    whip: 'M8 40l9-9M14 28l6 6M19 29Q34 22 24 14T38 8', staff: 'M8 40L32 16M30 10l12-4-4 12-7 1ZM27 15l6 6M25 21q-4 0-6 4',
+    unarmed: 'M12 22v-6q0-4 4-4t4 4v4-8q0-4 4-4t4 4v8-6q0-4 4-4t4 4v14q0 10-11 10T12 32ZM12 24h10', armor: 'M17 8l7 5 7-5 9 7-5 8-4-2v19H17V21l-4 2-5-8ZM24 13v27',
+    boots: 'M16 8h13v18q0 4 6 5t6 5v4H14q0-10 2-14ZM14 34h27M16 14h13', pill: 'M19 10h10v6q8 4 8 13T24 41 11 38 11 29 19 16ZM17 10h14M18 28h12',
+    food: 'M7 22h34q0 15-12 18H19Q7 37 7 22ZM16 15q-3-4 0-8M24 15q-3-4 0-8M32 15q-3-4 0-8',
+    book: 'M12 8h22q3 0 3 3v29H15q-4 0-4-4V9ZM11 35q0-3 4-3h22M18 14v12', token: 'M16 7h16l4 6v22l-12 7-12-7V13ZM24 7V3M19 18h10M24 18v14M19 26h10',
+    bag: 'M17 15q-9 9-9 17 0 9 9 9h14q9 0 9-9 0-8-9-17ZM17 15l-3-8h20l-3 8ZM15 15h18', water: 'M24 6Q11 22 11 30a13 12 0 0 0 26 0Q37 22 24 6ZM18 31q0 5 6 6',
+    rest: 'M31 8A17 17 0 1 0 41 30 14 14 0 0 1 31 8Z', work: 'M10 40L30 18M22 10q12-4 18 10l-5 2q-4-8-13-12Z',
+    portal: 'M6 14h22v16H6ZM28 20h7l6 6v4H28M6 30h36M14 36a4 4 0 1 0 .1 0ZM34 36a4 4 0 1 0 .1 0Z', shop: 'M8 18l4-10h24l4 10v2a5 5 0 0 1-10.6 2 5 5 0 0 1-10.8 0A5 5 0 0 1 8 20ZM11 25v15h26V25M20 40V31h8v9',
+  };
+  const ico = (k) => (ICONS[k] ? sv('svg', { class: 'ico', viewBox: '0 0 48 48', 'aria-hidden': 'true' }, sv('path', { d: ICONS[k] })) : null);
+
+  // 這個版本的造型：star 星盤、luopan 羅盤（棋子、方向鍵中心、立體羅盤、沙盤共用；由 brand.js 替換）
+  const ART = 'star';
+
+  // ---------- 羅盤方向鍵 ----------
+  // 側欄與手機底部各一個；格子只建一次，之後只改狀態，焦點才不會在走路時跳掉
+  const PAD_DIRS = [['north', '北'], ['northeast', '東北'], ['east', '東'], ['southeast', '東南'], ['south', '南'], ['southwest', '西南'], ['west', '西'], ['northwest', '西北']];
+  const EXTRA_DIRS = [['up', '上'], ['down', '下'], ['enter', '進'], ['out', '出']];
+  const DIR_LABEL = Object.fromEntries([...PAD_DIRS, ...EXTRA_DIRS]);
+  const padKeys = []; // { dir, el, wedge }
+  function goDir(dir) {
+    send(dir);
+    if (isPhone()) setPanel(false);
+  }
+  function createPad(host, extraHost) {
+    const at = (r, a) => `${(130 + r * Math.sin(a * Math.PI / 180)).toFixed(1)} ${(130 - r * Math.cos(a * Math.PI / 180)).toFixed(1)}`;
+    const svg = sv('svg', { class: 'pad', viewBox: '0 0 260 260', role: 'group', 'aria-label': '方向羅盤，可用方向鍵移動' },
+      sv('circle', { class: 'pad-rim', cx: 130, cy: 130, r: 129 }));
+    PAD_DIRS.forEach(([dir, label], i) => {
+      const a = i * 45;
+      const g = sv('g', { class: `pad-key${i % 2 ? ' dia' : ''}`, 'data-dir': dir, role: 'button', tabindex: -1, 'aria-disabled': 'true', onclick: () => g.classList.contains('on') && goDir(dir) },
+        sv('title'),
+        sv('path', { d: `M${at(121, a - 21.4)}A121 121 0 0 1 ${at(121, a + 21.4)}L${at(53, a + 21)}A53 53 0 0 0 ${at(53, a - 21)}Z` }),
+        sv('text', { x: at(87, a).split(' ')[0], y: at(87, a).split(' ')[1] }, label));
+      svg.append(g);
+      padKeys.push({ dir, el: g, wedge: true });
     });
+    svg.append(sv('g', { class: 'pad-look', role: 'button', tabindex: 0, 'aria-label': '看看四周', onclick: () => send('look') },
+      sv('circle', { cx: 130, cy: 130, r: 46 }), ART === 'star'
+        ? [sv('ellipse', { class: 'pad-orbit', cx: 130, cy: 130, rx: 37, ry: 14, transform: 'rotate(-24 130 130)' }), sv('path', { class: 'pad-star', d: 'M130 98l8 24 24 8-24 8-8 24-8-24-24-8 24-8Z' })]
+        : [sv('path', { class: 'needle-n', d: 'M130 94l8 36h-16Z' }), sv('path', { class: 'needle-s', d: 'M130 166l8-36h-16Z' })]));
+    svg.addEventListener('keydown', (e) => {
+      const g = e.target.closest('[role="button"]');
+      if (g && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        g.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        return;
+      }
+      const dir = { ArrowUp: 'north', ArrowDown: 'south', ArrowLeft: 'west', ArrowRight: 'east' }[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      if (S.room && arr(S.room.exits).includes(dir)) goDir(dir);
+    });
+    host.append(svg);
+    for (const [dir, label] of EXTRA_DIRS) {
+      const b = h('button', { type: 'button', class: 'extra-dir', 'data-dir': dir, hidden: true, onclick: () => goDir(dir) }, label);
+      extraHost.append(b);
+      padKeys.push({ dir, el: b, wedge: false });
+    }
+  }
+  function updatePads() {
+    const exits = new Set(arr(S.room?.exits));
+    const danger = S.room?.danger || {};
+    const to = Object.fromEntries(arr(S.here?.id === S.room?.id ? S.here?.exits : []).map((x) => [x.dir, x.name]));
+    let lost = null;
+    for (const { dir, el, wedge } of padKeys) {
+      const on = exits.has(dir);
+      // 出口通往危險區域：紅＝遠比你強、會主動追殺；橘＝比你強一些
+      const lv = on ? danger[dir] : null;
+      const tip = `往${DIR_LABEL[dir]}${to[dir] ? `：${to[dir]}` : ''}${lv === 'deadly' ? '（危險：那裡的敵人遠比你強，會主動追殺）' : lv === 'risky' ? '（小心：那裡的敵人比你強一些）' : ''}`;
+      el.classList.toggle('on', on);
+      el.classList.toggle('deadly', lv === 'deadly');
+      el.classList.toggle('risky', lv === 'risky');
+      el.setAttribute('aria-label', on ? tip : `往${DIR_LABEL[dir]}沒有路`);
+      if (wedge) {
+        if (!on && document.activeElement === el) lost = el.ownerSVGElement;
+        el.setAttribute('aria-disabled', String(!on));
+        el.setAttribute('tabindex', on ? '0' : '-1');
+        setText(el.querySelector('title'), on ? tip : '');
+      } else {
+        el.hidden = !on;
+        el.title = tip;
+      }
+    }
+    // 剛走的方向在新房間沒有路：焦點移到羅盤中央，方向鍵還能繼續用
+    lost?.querySelector('.pad-look')?.focus({ preventScroll: true });
+  }
+
+  // ---------- 房間卡 ----------
+  const HERE_ACTS = {
+    rest: ['休息', 'rest', 'rest'], work: ['打工', 'work', 'work'], fill: ['裝水', 'fill', 'water'],
+    portal: ['星門', null, 'portal'],
+  };
+  const KIND_SR = { boss: '首領', beast: '野獸', foe: '敵人', folk: '', sim: '模擬玩家', player: '玩家' };
+  let descOpen = store.get('desc') === '1';
+  let hereRoom = null;
+
+  function personMenu(anchor, p) {
+    const k = p.key;
+    if (p.kind === 'player' || p.kind === 'sim') return openPop(anchor, p.name, ACTIONS[p.kind](k), p.title);
+    const can = new Set(arr(p.can));
+    const hostile = p.kind === 'foe' || p.kind === 'beast' || p.kind === 'boss';
+    const acts = [
+      p.quest && [p.quest.label, p.quest.cmd],
+      hostile && can.has('kill') && ['動手', `kill ${k}`],
+      can.has('shop') && ['買賣', 'shop', 'tab'],
+      can.has('talk') && ['打聽…', `ask ${k} about `, true],
+      ['看', `look ${k}`],
+      can.has('consider') && ['估量', `consider ${k}`],
+      can.has('bai') && ['拜師', `bai ${k}`],
+      can.has('learn') && ['學武功', 'skills', 'tab'],
+      can.has('skills') && ['會什麼武功', `skills ${k}`],
+      can.has('fight') && ['切磋', `fight ${k}`],
+      !hostile && can.has('kill') && ['動手', `kill ${k}`, 'confirm'],
+    ].filter(Boolean);
+    openPop(anchor, p.count > 1 ? `${p.name} ×${p.count}` : p.name, acts, [p.title, p.level ? `${p.level} 級` : '', p.state].filter(Boolean).join('・'));
+  }
+
+  // 棋子的畫法在 piece.js
+  function piece(glyph, kind) {
+    const box = h('span', { class: 'glyph', 'aria-hidden': 'true' });
+    box.innerHTML = window.FSS_PIECE ? window.FSS_PIECE.draw(glyph, kind, ART) : esc(glyph);
+    return box;
+  }
+
+  function personChip(p) {
+    return h('button', { type: 'button', class: `who-chip k-${p.kind}`, 'data-fk': `p:${p.key}`, 'aria-haspopup': 'menu', onclick: (e) => personMenu(e.currentTarget, p) },
+      piece(p.glyph, p.kind),
+      h('span', { class: 'who-text' },
+        h('span', { class: `who-n${p.diff ? ` c-${p.diff}` : ''}` }, p.name, p.count > 1 ? ` ×${p.count}` : ''),
+        h('small', null, KIND_SR[p.kind] ? h('span', { class: 'sr-only' }, KIND_SR[p.kind]) : null, [p.level ? `${p.level} 級` : '', p.state].filter(Boolean).join('・') || p.title || '\u00a0')),
+      p.mark ? h('b', { class: 'mark', 'aria-label': p.mark.includes('?') ? '任務要找這個人' : '有事相求' }, p.mark.includes('?') ? '?' : '!') : null);
+  }
+
+  // ---------- 戰況 ----------
+  // 戰鬥中房間卡換成對戰場：我方在左、敵方在右。棋子的元素一直沿用，動畫才不會被重畫打斷
+  const arena = $('#arena');
+  const units = new Map(); // key → { el, … }
+  const LUNGE = 260;
+  let arenaOff = 0;
+  const big = (n) => (n >= 1e8 ? `${(n / 1e8).toFixed(1)} 億` : n >= 1e5 ? `${(n / 1e4).toFixed(1)} 萬` : String(n));
+
+  function unitEl(u, side) {
+    const R = sv('svg', { class: 'ch-ring', viewBox: '0 0 120 120', 'aria-hidden': 'true' }, sv('circle', { class: 'ch-bg', cx: 60, cy: 60, r: 54, pathLength: 100 }), sv('circle', { class: 'ch-on', cx: 60, cy: 60, r: 54, pathLength: 100 }));
+    const body = h('span', { class: 'u-body' }, piece(u.glyph, u.kind), h('span', { class: 'u-guard', 'aria-hidden': 'true' }, '守'));
+    const fill = h('i', { class: 'fill' });
+    const el = h('button', { type: 'button', class: `unit s-${side} k-${u.kind}`, onclick: () => {
+      const p = arr(S.here?.people).find((x) => x.key === u.key);
+      if (p) personMenu(el, p);
+      else if (u.kind === 'me') openPop(el, u.name, [['狀態', 'score']]);
+    } }, h('span', { class: 'u-stand' }, body), h('span', { class: 'u-plate', 'aria-hidden': 'true' }, h('b', { class: 'u-name' }), h('span', { class: 'u-bar' }, fill), h('small', { class: 'u-note' })));
+    return { el, body, fill, ring: R, stand: el.firstChild, side, ringId: '' };
+  }
+
+  function drawUnit(x, u, lead) {
+    const pc = u.hp <= 0 ? 0 : Math.max(1, Math.round((u.hp / Math.max(1, u.maxHp)) * 100));
+    const c = u.charging;
+    x.el.classList.toggle('lead', lead);
+    x.el.classList.toggle('guard', !!u.guard);
+    x.el.classList.toggle('down', !!u.down);
+    x.el.classList.toggle('charging', !!c);
+    const rank = u.rank === 'boss' ? '《首領》' : u.rank === 'elite' ? '《菁英》' : '';
+    setText(x.el.querySelector('.u-name'), u.kind === 'me' ? '你' : u.name);
+    setFill(x.fill, pc, 100);
+    const note = c ? `蓄力：${c.name}` : u.down ? '昏迷' : u.busy ? '動彈不得' : u.guard ? '防禦中' : `${pc}%`;
+    setText(x.el.querySelector('.u-note'), note);
+    x.el.setAttribute('aria-label', `${rank}${u.kind === 'me' ? '你' : u.name}，氣血 ${pc}%${note.endsWith('%') ? '' : `，${note}`}`);
+    // 蓄力環：走完就是出手。伺服器給剩餘毫秒，已走的部分用負延遲補上；同一次蓄力不重來
+    const id = c ? c.id : '';
+    if (id !== x.ringId) {
+      x.ringId = id;
+      x.ring.remove();
+      if (c) {
+        const held = c.left === null;
+        x.ring.classList.toggle('held', held);
+        x.ring.dataset.k = `${u.key}:${id}`;
+        x.ring.dataset.left = held ? '' : c.left;
+        x.ring.style.setProperty('--ring', `${held ? 2000 : c.total}ms`);
+        x.ring.style.setProperty('--ring-skip', `${held ? -1000 : c.left - c.total}ms`);
+        x.stand.append(x.ring);
+      }
+    }
+  }
+
+  const go = (el, frames, duration) => (CALM.matches || !el.animate ? null : el.animate(frames, { duration, easing: 'ease-out' }));
+  function playFx(f) {
+    const a = units.get(f.from);
+    const t = units.get(f.to);
+    if (!t) return;
+    const dir = t.side === 'foe' ? 1 : -1; // 往外退的方向
+    if (a && a !== t && f.kind !== 'down') go(a.body, [{ transform: 'none' }, { transform: `translate(${dir * 34}%,-14%) rotate(${dir * 8}deg)`, offset: 0.4 }, { transform: 'none' }], LUNGE);
+    if (f.kind === 'down') {
+      t.dying = true;
+      t.el.classList.add('out');
+      return;
+    }
+    if (f.kind === 'hit') go(t.body, [{ transform: 'none' }, { transform: `translateX(${dir * (f.guard ? 5 : 16)}%) rotate(${dir * (f.guard ? 1 : 7)}deg)`, offset: 0.35 }, { transform: `translateX(${dir * -5}%)`, offset: 0.7 }, { transform: 'none' }], 340);
+    if (f.kind === 'dodge') go(t.body, [{ transform: 'none' }, { transform: `translate(${dir * 24}%,10%)`, offset: 0.4 }, { transform: 'none' }], 340);
+    const word = f.kind === 'dodge' ? '閃' : f.kind === 'parry' ? '架' : f.kind === 'heal' ? `+${big(f.dmg)}` : `${f.guard ? '擋 ' : ''}${big(f.dmg)}`;
+    const n = h('b', { class: `u-dmg ${f.kind}${f.crit ? ' crit' : ''}${f.guard ? ' guarded' : ''}`, 'aria-hidden': 'true' }, word);
+    // 同一個人連續挨打：數字左右錯開
+    n.style.setProperty('--hit-x', `${((t.nth = ((t.nth || 0) + 1) % 3) - 1) * 34}%`);
+    t.stand.append(n);
+    go(n, [{ opacity: 0, transform: 'translateY(30%) scale(.7)' }, { opacity: 1, transform: 'translateY(0) scale(1.1)', offset: 0.12 }, { opacity: 1, transform: 'translateY(-30%)', offset: 0.6 }, { opacity: 0, transform: 'translateY(-80%)' }], 950);
+    setTimeout(() => n.remove(), 930);
+  }
+
+  function setArena(on) {
+    if (arena.hidden !== on) return;
+    const stick = nearBottom();
+    arena.hidden = !on;
+    document.body.classList.toggle('duel', on);
+    if (!on) {
+      for (const x of units.values()) x.el.remove();
+      units.clear();
+    }
+    renderScene();
+    if (stick) toBottom();
+  }
+
+  function onBattle(d) {
+    clearTimeout(arenaOff);
+    if (S.sr || !d) return setArena(false);
+    if (!d.over) {
+      setArena(true);
+      // 窄畫面或人多時：主將照常，其他人縮成小棋格（點了看名字）；放不下的只報人數
+      const narrow = arena.clientWidth < 700;
+      const pals = arr(d.allies).slice(0, narrow ? 2 : 6);
+      const foes = arr(d.foes).slice(0, !narrow ? 8 : arena.clientWidth <= 520 && pals.length ? 5 : 7);
+      arena.classList.toggle('crowd', narrow || foes.length + pals.length > 5);
+      const rows = [[d.me, 'ally', true], ...pals.map((u) => [u, 'ally', false]), ...foes.map((u, i) => [u, 'foe', i === 0])];
+      const live = new Set(rows.map(([u]) => u.key));
+      for (const [u, side, lead] of rows) {
+        let x = units.get(u.key);
+        if (!x || x.side !== side) {
+          x?.el.remove();
+          x = unitEl(u, side);
+          units.set(u.key, x);
+        }
+        drawUnit(x, u, lead);
+      }
+      // 倒下的先演完再收走；走掉的直接收走。順序有變才搬動元素
+      for (const [k, x] of units) {
+        if (live.has(k)) continue;
+        x.gone = true;
+        setTimeout(() => { if (units.get(k) === x && x.gone) { units.delete(k); x.el.remove(); } }, arr(d.fx).some((f) => f.kind === 'down' && f.to === k) ? 800 : 0);
+      }
+      for (const u of live) units.get(u).gone = false;
+      for (const side of ['ally', 'foe']) {
+        const camp = $(`#camp-${side}`);
+        const order = rows.filter((r) => r[1] === side).map(([u]) => units.get(u.key).el);
+        let at = camp.firstChild;
+        for (const el of order) {
+          while (at && !order.includes(at)) at = at.nextSibling;
+          if (at === el) at = at.nextSibling;
+          else camp.insertBefore(el, at);
+        }
+      }
+      const rest = d.more + arr(d.foes).length - foes.length;
+      arena.dataset.more = rest ? `還有 ${rest} 個敵人` : '';
+      const threat = arr(d.foes).some((u) => u.charging);
+      $('#btn-defend').classList.toggle('urge', threat && !d.me.guard);
+    } else {
+      $('#btn-defend').classList.remove('urge');
+      for (const x of units.values()) { x.ring.remove(); x.ringId = ''; }
+      // 留一點時間看清楚最後一擊
+      arenaOff = setTimeout(() => setArena(false), units.size ? 1300 : 0);
+    }
+    // 蓄力的那一擊最先演，和環走完的時刻對齊；其他依序錯開，全部在 1 秒內演完
+    const fx = arr(d.fx).filter((f) => units.has(f.to)).sort((a, b) => (b.special ? 1 : 0) - (a.special ? 1 : 0));
+    const gap = Math.min(150, 900 / Math.max(1, fx.length));
+    fx.forEach((f, i) => (i ? setTimeout(() => playFx(f), i * gap) : playFx(f)));
+    return undefined;
+  }
+
+  // ---------- 時刻 ----------
+  // 登入、突破、令牌合一：最多 1.6 秒，點一下或按任何鍵就跳過；圖在 compass.js
+  const COMP = window.FSS_COMPASS || null;
+  const cssVar = (k) => getComputedStyle(document.documentElement).getPropertyValue(`--${k}`).trim();
+  const moBox = $('#moment');
+  const moQueue = [];
+  let moTimer = 0;
+  let moOn = false;
+  function moment(m) {
+    if (!COMP || S.sr || document.hidden) return;
+    moQueue.push(m);
+    if (!moOn) nextMoment();
+  }
+  function nextMoment() {
+    clearTimeout(moTimer);
+    const m = moQueue.shift();
+    moOn = !!m;
+    moBox.hidden = !m;
+    moBox.replaceChildren(); // 收起時連元素一起移除，不留動畫
+    if (!m) return;
+    const ms = m.ms || 1600;
+    const art = h('div', { class: 'mo-art' });
+    moBox.className = `moment ${m.kind}`;
+    moBox.style.setProperty('--mo', `${ms}ms`);
+    moBox.append(art, h('p', { class: 'mo-t' }, m.title), m.sub ? h('p', { class: 'mo-s' }, m.sub) : null);
+    if (m.kind === 'login') {
+      const c = COMP.build(art, { art: ART, get: cssVar });
+      c.needle(-140);
+      // 先平放，下一個畫格才立起來，過場才會動；減少動態時直接是立好的樣子
+      const up = () => {
+        c.tilt(54, -26);
+        c.needle(0);
+      };
+      if (CALM.matches) up();
+      else requestAnimationFrame(() => requestAnimationFrame(up));
+    } else if (m.kind === 'realm') art.innerHTML = COMP.realm(window.FSS_PIECE ? window.FSS_PIECE.draw(m.glyph, 'me', ART).replace(/<\/?svg[^>]*>/g, '') : '', m.tier, cssVar, ART);
+    else art.innerHTML = COMP.token(cssVar, ART);
+    moTimer = setTimeout(nextMoment, ms);
+  }
+  moBox.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    nextMoment();
+  });
+  window.addEventListener('keydown', () => moOn && nextMoment(), true); // 不攔截按鍵，照樣打進輸入框
+  function onMoment(d) {
+    if (d.kind === 'realm') moment({ kind: 'realm', title: d.name, sub: '突破境界', tier: d.tier, glyph: d.glyph });
+    else if (d.kind === 'token') moment({ kind: 'token', title: d.name, sub: '兩半合一' });
+  }
+
+  // ---------- 選世界的羅盤 ----------
+  const FIT_TEXT = { ok: '適合你', hard: '偏難', easy: '已超過', danger: '危險' };
+  const wBox = $('#worlds');
+  const W = { list: [], i: 0, warn: null, dial: null, level: 0 };
+  function pickWorld(i) {
+    W.i = i;
+    W.dial?.to(i);
+    [...$('#worlds-list').children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    const x = W.list[i];
+    const warned = W.warn === x.key;
+    $('#worlds-say').className = `worlds-say ${x.fit}`;
+    setText($('#worlds-say'), warned ? `${x.name}建議 ${x.levels} 級，你 ${W.level} 級，裡面隨便一個敵人都能要你的命。確定要去嗎？` : `${x.name}：建議 ${x.levels} 級，你 ${W.level} 級，${FIT_TEXT[x.fit]}。`);
+    setText($('#worlds-ok'), warned ? '還是要去' : '前往');
+  }
+  function onWorlds(d) {
+    const open = wBox.open;
+    // 打指令前往時的警告寫在文字紀錄裡；對話框沒開就不要跳出來
+    if (S.sr || !wBox.showModal || !arr(d.list).length || (d.warn && !open)) return;
+    W.list = d.list;
+    W.warn = d.warn;
+    W.level = d.level;
+    if (open) return pickWorld(Math.max(0, W.list.findIndex((x) => x.key === d.warn)));
+    $('#worlds-list').replaceChildren(...W.list.map((x, i) => h('button', { type: 'button', class: x.fit, 'aria-pressed': 'false', onclick: () => pickWorld(i) }, h('b', null, x.name), h('small', null, `${x.levels} 級・${FIT_TEXT[x.fit]}`))));
+    closePop();
+    wBox.showModal();
+    const box = $('#worlds-dial');
+    box.replaceChildren();
+    W.dial = COMP ? COMP.build(box, { art: ART, worlds: W.list.map((x) => x.name), get: cssVar }) : null;
+    W.dial?.tilt(42, 0);
+    const best = ['ok', 'hard', 'easy', 'danger'].map((f) => W.list.findIndex((x) => x.fit === f)).find((i) => i >= 0);
+    pickWorld(best ?? 0);
+    $('#worlds-list').children[W.i]?.focus({ preventScroll: true });
+    return undefined;
+  }
+  $('#worlds-ok').addEventListener('click', () => send(`portal ${W.list[W.i].key}`));
+  $('#worlds-close').addEventListener('click', () => wBox.close());
+  wBox.addEventListener('click', (e) => e.target === wBox && wBox.close()); // 點外面
+  wBox.addEventListener('close', () => {
+    $('#worlds-dial').replaceChildren();
+    W.dial = null;
+  });
+
+  // ---------- 房景 ----------
+  // 畫法在 scene.js；這裡管什麼時候畫、畫多細。等級：2 分層視差、1 精簡、0 關閉
+  const HOVER = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const CALM = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let sceneSet = store.get('scene') || 'auto'; // auto | lite | off
+  let sceneLite = !!navigator.connection?.saveData;
+  let sceneKey = '';
+  let slow = 0;
+  const sceneOff = () => !window.FSS_SCENE || sceneSet === 'off' || S.sr;
+  function renderScene() {
+    const box = $('#here-scene');
+    const d = S.here;
+    const off = sceneOff() || !d?.scene;
+    box.hidden = off;
+    $('#here').classList.toggle('pic', !off);
+    if (off) {
+      sceneKey = '';
+      box.replaceChildren();
+      return;
+    }
+    // 沒有顯示（鍵盤升起、手機戰鬥中）就先不畫，顯示時再補
+    const w = box.clientWidth;
+    const ht = box.clientHeight;
+    if (!w || !ht) return;
+    const lite = sceneSet === 'lite' || sceneLite;
+    const wide = w / ht > 2.7;
+    const deep = !lite && HOVER.matches && !CALM.matches;
+    const spec = { ...d.scene, hour: d.hour, weather: d.weather, seed: d.id, lite };
+    const key = JSON.stringify([spec, wide, deep]);
+    if (key === sceneKey) return;
+    sceneKey = key;
+    const el = h('div', { class: 'sc' });
+    el.innerHTML = window.FSS_SCENE[deep ? 'deep' : 'flat'](spec, wide);
+    const old = [...box.children];
+    box.append(el);
+    // 新景淡入蓋住舊景，再移除舊的
+    if (old.length && !CALM.matches) {
+      el.classList.add('in');
+      setTimeout(() => old.forEach((x) => x.remove()), 240);
+    } else old.forEach((x) => x.remove());
+    if (sceneSet === 'auto') watchFrames();
+  }
+  // 換景後量 0.4 秒的畫格；連續三次平均低於 30 格就自動換精簡，還是慢就關掉
+  function watchFrames() {
+    const t0 = performance.now();
+    let n = 0;
+    const tick = (t) => {
+      n++;
+      if (t - t0 < 400) return requestAnimationFrame(tick);
+      if (document.hidden) return undefined;
+      slow = (t - t0) / n > 33.4 ? slow + 1 : 0;
+      if (slow < 3) return undefined;
+      slow = 0;
+      if (!sceneLite) sceneLite = true;
+      else setScene('off');
+      sceneKey = '';
+      return renderScene();
+    };
+    requestAnimationFrame(tick);
+  }
+  function setScene(v) {
+    sceneSet = v;
+    store.set('scene', v);
+    sceneKey = '';
+    renderScene();
+  }
+  $('#here').addEventListener('pointermove', (e) => {
+    if (!HOVER.matches || CALM.matches) return;
+    const r = $('#here').getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    for (const l of document.querySelectorAll('#here-scene .sl')) l.style.transform = `translate3d(${(-x * l.dataset.d * 22).toFixed(1)}px,0,0)`;
+  });
+  if (window.ResizeObserver) new ResizeObserver(() => renderScene()).observe($('#here-scene'));
+
+  function renderHere() {
+    const d = S.here;
+    $('#here').hidden = !d;
+    if (!d) return;
+    renderScene();
+    const box = $('#here-body');
+    if (d.id !== hereRoom) {
+      hereRoom = d.id;
+      box.scrollTop = 0;
+    }
+    const acts = arr(d.can).map((c) => {
+      const def = HERE_ACTS[c];
+      if (!def) return null;
+      const cmd = c === 'portal' ? (S.room?.area === 'gate' ? 'portal' : 'portal home') : def[1];
+      const cost = c === 'rest' ? (d.restCost ? `（${d.restCost}）` : '') : '';
+      return h('button', { type: 'button', class: 'act', 'data-fk': `h:${c}`, onclick: () => send(cmd) }, ico(def[2]), `${def[0]}${cost}`);
+    });
+    if (S.shop) acts.push(h('button', { type: 'button', class: 'act', 'data-fk': 'h:shop', onclick: () => openTab('shop') }, ico('shop'), '買賣'));
+    const things = arr(d.things).map((t) => h('button', {
+      type: 'button', class: `thing q-${qual(t.quality)}`, 'data-fk': `t:${t.key}`, 'aria-haspopup': 'menu',
+      onclick: (e) => openPop(e.currentTarget, t.name, t.fixed ? [['看', `look ${t.key}`]] : ACTIONS[t.kind](t.key)),
+    }, h('span', { class: 'name' }, t.name, t.count > 1 ? ` ×${t.count}` : '')));
+    const exits = arr(d.exits).map((x) => h('button', {
+      type: 'button', class: `exit${x.danger ? ` ${x.danger}` : ''}`, 'data-fk': `x:${x.dir}`, onclick: () => goDir(x.dir),
+      'aria-label': `往${DIR_LABEL[x.dir] || x.dir}到${x.name}${x.danger ? `，危險，約 ${x.level} 級` : ''}`,
+    }, h('b', null, DIR_LABEL[x.dir] || x.dir), ` ${x.name}`, x.danger ? h('small', null, ` ${x.level} 級`) : null));
+    rerender(box, [
+      h('div', { class: 'here-head' },
+        h('h2', { class: 'here-name' }, d.name),
+        h('p', { class: 'here-meta' }, [d.zone, d.when, ...arr(d.tags)].filter(Boolean).join('・')),
+        h('button', { type: 'button', class: 'here-more', 'data-fk': 'more', 'aria-label': descOpen ? '收起描述' : '看完整描述', 'aria-expanded': String(descOpen), onclick: () => { descOpen = !descOpen; store.set('desc', descOpen ? '1' : '0'); renderHere(); } }, descOpen ? '收起' : '全文')),
+      h('p', { class: `here-desc${descOpen ? ' open' : ''}` }, d.desc),
+      h('div', { class: 'here-row' }, arr(d.people).map(personChip), acts, things),
+      h('div', { class: 'here-exits', role: 'group', 'aria-label': '出口' }, exits.length ? exits : h('span', { class: 'note' }, '這裡沒有明顯的出路。')),
+    ]);
+    const p = box.querySelector('.here-desc');
+    box.querySelector('.here-more').hidden = !descOpen && p.scrollHeight <= p.clientHeight + 2;
+  }
+
+  function onHere(d) {
+    const stick = nearBottom();
+    S.here = d;
+    renderHere();
+    if (iso() && M.data && tabShown('map') && isNight() !== isoNight) mapView(); // 天黑、天亮
+    updatePads();
+    if (stick) toBottom();
+  }
+
+  function onRoom(d) {
+    S.room = d;
+    updateCtxChip();
+    updatePads();
     const id = d.id != null ? String(d.id) : null;
     if (id !== S.roomId) {
       S.roomId = id;
+      if (wBox.open) wBox.close(); // 出發了
       mapOnMove();
     }
   }
@@ -400,7 +887,11 @@
     if (S.ready) return;
     S.ready = true;
     if (DATA_TABS.has(curTab) && panelVisible()) requestData(curTab);
+    cardMode();
+    sendQuiet('ui here');
   }
+  // 畫面上有房間卡，走路時文字紀錄就不必重印整段描述；報讀模式要靠文字紀錄朗讀，維持完整
+  const cardMode = () => sendQuiet(`ui card ${S.sr ? 'off' : 'on'}`);
 
   function onData(t, d) {
     if (t === 'vitals') {
@@ -430,6 +921,16 @@
     else if (t === 'map') {
       markReady();
       setMap(d || null);
+    } else if (t === 'here') {
+      markReady();
+      onHere(d || null);
+    } else if (t === 'battle') {
+      markReady();
+      onBattle(d || null);
+    } else if (t === 'moment') onMoment(d || {});
+    else if (t === 'worlds') {
+      markReady();
+      onWorlds(d || {});
     } else if (t === 'mode') onMode(d || {});
   }
 
@@ -664,6 +1165,43 @@
     e.preventDefault();
     selectTab(vis[i], true);
   });
+  // ---------- 主快捷列：情境按鈕與「更多」 ----------
+  // 情境優先序：魂魄 → 商店 → 受傷又能休息 → 一般（看）
+  function updateCtxChip() {
+    const b = $('#chip-ctx');
+    if (!b) return;
+    const v = S.vitals || {};
+    const room = S.room || {};
+    const can = arr(room.can);
+    const exits = arr(room.exits);
+    const hurt = v.maxHp && v.hp < v.maxHp * 0.7;
+    const [text, cmd, tab] = v.ghost ? ['復生', exits.includes('north') ? 'north' : 'out']
+      : S.shop ? ['商店', '', 'shop']
+        : hurt && can.includes('rest') ? ['休息', 'rest']
+          : ['看', 'look'];
+    setText(b, text);
+    b.dataset.cmd = cmd;
+    b.dataset.ctxTab = tab || '';
+  }
+
+  const MORE = [
+    ['下一步', 'next'], ['攻略', 'guide'], ['練功清單', 'hunt'], ['補給', 'supply'],
+    ['背包', 'inv', 'tab'], ['武功', 'skills', 'tab'], ['任務清單', 'quest', 'tab'], ['師門', 'sects', 'tab'], ['地圖', 'map', 'tab'],
+    ['狀態', 'score'], ['撿全部', 'get all'], ['地標導航', 'travel'], ['回城', 'recall'],
+    ['打坐…', 'dazuo ', true], ['說…', 'say ', true], ['閒聊…', 'chat ', true], ['系統', 'features'], ['說明', 'help'],
+  ];
+  $('#chip-more')?.addEventListener('click', (e) => {
+    if (!pop.hidden) return closePop();
+    const can = arr(S.room?.can);
+    const here = [can.includes('rest') && ['休息', 'rest'], can.includes('work') && ['打工', 'work'], can.includes('fill') && ['裝水', 'fill'], can.includes('portal') && ['星門', S.room?.area === 'gate' ? 'portal' : 'portal home']].filter(Boolean);
+    const pic = window.FSS_SCENE ? [sceneSet === 'off' ? ['房景：開', () => setScene('auto')] : sceneSet === 'lite' ? ['房景：關', () => setScene('off')] : ['房景：精簡', () => setScene('lite')]] : [];
+    openPop(e.currentTarget, '更多指令', [...here, ...MORE, ...pic]);
+  });
+  $('#chip-ctx')?.addEventListener('click', () => {
+    const b = $('#chip-ctx');
+    if (b.dataset.ctxTab) openTab(b.dataset.ctxTab);
+    else send(b.dataset.cmd);
+  });
   document.querySelectorAll('.chips [data-tab]').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
 
   // 重畫分頁內容；焦點原本在裡面的話，畫完放回同一個按鈕（伺服器在每個動作後都會推新資料）
@@ -675,6 +1213,8 @@
     if (!had) return;
     const el = fk ? [...box.querySelectorAll('[data-fk]')].find((x) => x.getAttribute('data-fk') === fk) : null;
     if (el && !el.disabled) el.focus({ preventScroll: true });
+    // 從房間卡走到下一間房：焦點留在卡片的第一個出口
+    else if (box.id === 'here-body') box.querySelector('.exit')?.focus({ preventScroll: true });
     else if (box.id && box.id.startsWith('tp-')) tabBtn(box.id.slice(3))?.focus({ preventScroll: true });
   }
 
@@ -723,6 +1263,11 @@
     if (mode === 'confirm') return openPop(anchor, `確定要${label}「${title}」嗎？`, [[label, cmd], ['取消', null, 'cancel']]);
     if (mode !== true && anchor?.isConnected) anchor.focus?.({ preventScroll: true });
     if (mode === 'cancel' || cmd == null) return;
+    if (typeof cmd === 'function') {
+      cmd();
+      return;
+    }
+    if (mode === 'tab') return openTab(cmd);
     if (mode === true) {
       input.value = cmd;
       if (isPhone()) setPanel(false);
@@ -736,6 +1281,9 @@
     const cmd = a.dataset.cmd;
     const kind = a.dataset.kind;
     if (kind === 'dir' || !ACTIONS[kind]) return send(cmd);
+    // 人還在眼前：用房間卡那份選單（有任務話題、會標出危險的動作）
+    const who = kind === 'npc' && arr(S.here?.people).find((p) => p.name === a.textContent.replace(/\(.*$/, ''));
+    if (who) return personMenu(a, who);
     const key = cmd.replace(/^look\s+/, '');
     openPop(a, a.textContent, ACTIONS[kind](key));
   }
@@ -756,7 +1304,7 @@
     }
   });
   document.addEventListener('pointerdown', (e) => {
-    if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('a.cmd')) closePop();
+    if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('a.cmd, #chip-more')) closePop();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -824,9 +1372,10 @@
       ? h('span', { class: 'tag slot' }, SLOT_NAMES[it.slot] || '裝備')
       : TYPE_NAMES[it.type] ? h('span', { class: 'tag' }, TYPE_NAMES[it.type]) : null;
     return h('li', null, h('button', {
-      type: 'button', class: `row q-${qual(it.quality)}${bad ? ' bad' : ''}`, 'aria-haspopup': 'menu', 'data-fk': `it:${it.key}`,
+      type: 'button', class: `row item q-${qual(it.quality)}${bad ? ' bad' : ''}`, 'aria-haspopup': 'menu', 'data-fk': `it:${it.key}`,
       onclick: (e) => itemMenu(e.currentTarget, it),
     },
+    h('span', { class: 'it-ico' }, ico(it.icon) || ico('bag')),
     h('span', { class: 'row-main' },
       typeTag,
       h('span', { class: 'name' }, it.name),
@@ -1188,6 +1737,8 @@
     if (!S.shop) tabBtn('shop').classList.remove('ping');
     paint('shop');
     applyTabs();
+    updateCtxChip();
+    if (S.here) renderHere();
   }
 
   function renderShop() {
@@ -1224,6 +1775,31 @@
   const DIR_CN = { north: '北', south: '南', east: '東', west: '西', northeast: '東北', northwest: '西北', southeast: '東南', southwest: '西南', up: '上', down: '下', enter: '進', out: '出' };
   const DIR_ORDER = Object.keys(DIR_CN);
   const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1' };
+  // 等角（預設）或平面；沒有 canvas 引擎時一律平面
+  const ISO = window.FSS_ISO || null;
+  let mapMode = ['flat', 'solid'].includes(store.get('mapmode')) ? store.get('mapmode') : 'iso';
+  const iso = () => !!ISO && mapMode !== 'flat';
+  // 立體（沙盤）：和等角共用資料，只換畫法。沒有 WebGL 或太慢就退回等角
+  const glCv = $('#map-gl');
+  let dio = null;
+  let noSolid = !window.FSS_DIORAMA;
+  const solid = () => {
+    if (mapMode !== 'solid') return false;
+    if (dio) return true;
+    if (!noSolid) {
+      try {
+        dio = new window.FSS_DIORAMA.Diorama(glCv);
+        return true;
+      } catch (err) {
+        console.warn('[fss-mud] 沙盤無法使用', err);
+        noSolid = true;
+      }
+    }
+    mapMode = 'iso';
+    return false;
+  };
+  const LIFT = 1.9; // 等角時上下樓層錯開的高度
+  const mapCv = $('#map-cv');
   const zOf = (r) => Number(r?.z) || 0;
   const floorName = (z) => (z === 0 ? '地面' : z > 0 ? `上 ${z} 層` : `地下 ${-z} 層`);
   const shortName = (s) => {
@@ -1247,7 +1823,19 @@
     M.zone = zone;
     M.data = rooms.length ? d : null;
     M.byId = new Map(rooms.map((r) => [String(r.id), r]));
+    layoutMap();
+    M.floors = rooms.length ? [...new Set(rooms.map(zOf))].sort((a, b) => a - b) : [0];
+    const cur = M.byId.get(S.roomId);
+    M.viewZ = cur ? zOf(cur) : M.floors.includes(0) ? 0 : M.floors[0];
+    M.asked = null;
+    paint('map');
+  }
+
+  // 房間在畫面上的位置：平面是方格，等角是投影後的地塊中心
+  function layoutMap() {
+    const rooms = [...M.byId.values()];
     M.pos = new Map();
+    M.grid = new Map();
     // 同一格有好幾間房：沿對角線錯開
     const groups = new Map();
     for (const r of rooms) {
@@ -1257,15 +1845,17 @@
     }
     for (const g of groups.values()) {
       g.forEach((r, i) => {
+        if (iso()) {
+          // 橫著錯開、縮小一點，兩塊都點得到
+          const d = (i - (g.length - 1) / 2) * 0.46;
+          const at = { gx: (Number(r.x) || 0) + d, gy: (Number(r.y) || 0) - d, alt: Number(r.alt) || 0, k: g.length > 1 ? 0.66 : 1 };
+          M.grid.set(String(r.id), at);
+          return M.pos.set(String(r.id), [...ISO.project(at.gx, at.gy, at.alt), g.length]);
+        }
         const off = (i - (g.length - 1) / 2) * 0.36 * CELL;
-        M.pos.set(String(r.id), [(Number(r.x) || 0) * CELL + off, (Number(r.y) || 0) * CELL + off, g.length]);
+        return M.pos.set(String(r.id), [(Number(r.x) || 0) * CELL + off, (Number(r.y) || 0) * CELL + off, g.length]);
       });
     }
-    M.floors = rooms.length ? [...new Set(rooms.map(zOf))].sort((a, b) => a - b) : [0];
-    const cur = M.byId.get(S.roomId);
-    M.viewZ = cur ? zOf(cur) : M.floors.includes(0) ? 0 : M.floors[0];
-    M.asked = null;
-    paint('map');
   }
 
   function mapBounds(z) {
@@ -1285,7 +1875,7 @@
   }
 
   function mapMeasure() {
-    const r = svg.getBoundingClientRect();
+    const r = $('#map-wrap').getBoundingClientRect();
     if (r.width > 0 && r.height > 0) {
       M.w = r.width;
       M.h = r.height;
@@ -1294,32 +1884,279 @@
     return false;
   }
 
+  // 畫布比看得到的範圍大：每邊多三成。拖曳時只平移整層，快露出邊緣或放手時才重畫
+  const OVER = 0.3;
+  const stage = $('#map-stage');
+  let drawn = null;
   let lastScale = 0;
   let viewQueued = false;
-  function mapView() {
-    const vw = M.w / M.scale;
-    const vh = M.h / M.scale;
+  function mapView(panning = false) {
+    if (solid()) return drawSolid();
+    if (panning && drawn && drawn.scale === M.scale) {
+      const tx = (drawn.cx - M.cx) * M.scale;
+      const ty = (drawn.cy - M.cy) * M.scale;
+      if (Math.abs(tx) < M.w * OVER && Math.abs(ty) < M.h * OVER) {
+        stage.style.transform = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0)`;
+        return;
+      }
+    }
+    stage.style.transform = '';
+    drawn = { cx: M.cx, cy: M.cy, scale: M.scale };
+    const vw = M.w * (1 + OVER * 2) / M.scale;
+    const vh = M.h * (1 + OVER * 2) / M.scale;
     const vb = `${(M.cx - vw / 2).toFixed(1)} ${(M.cy - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`;
     if (svg.getAttribute('viewBox') !== vb) svg.setAttribute('viewBox', vb);
-    // 放大到看得清楚時才顯示每個地點的名字；字的大小維持在約 11px（縮放倍率沒變就不動樣式）
+    // 放大到看得清楚時才顯示每個地點的名字；字的大小維持在 13px（縮放倍率沒變就不動樣式）
     if (M.scale !== lastScale) {
       lastScale = M.scale;
-      svg.classList.toggle('zoomed', M.scale >= 1.35);
-      svg.style.setProperty('--lf', `${(11 / M.scale).toFixed(2)}px`);
+      svg.classList.toggle('zoomed', iso() || M.scale >= 1.35);
+      svg.style.setProperty('--lf', `${(13 / M.scale).toFixed(2)}px`);
+      if (iso()) cullLabels();
+    }
+    if (iso()) drawIso();
+  }
+  const isNight = () => {
+    const h = S.here?.hour;
+    return h != null && (h <= 2 || h >= 10);
+  };
+  let isoNight = false;
+  function drawIso() {
+    isoNight = isNight();
+    ISO.draw(mapCv, M.data ? M.iso : null, { cx: M.cx, cy: M.cy, scale: M.scale, w: M.w * (1 + OVER * 2), h: M.h * (1 + OVER * 2), night: isoNight });
+  }
+  // 等角時房名比較擠：重要的先放，會互相蓋住的先藏起來，放大就會出現
+  function cullLabels() {
+    const lf = 13 / M.scale;
+    const taken = [];
+    const boxOf = (l) => [l.x - l.wide * lf / 2 - 2, l.y, l.x + l.wide * lf / 2 + 2, l.y + l.rows * lf * 1.08];
+    // 目前位置的房名永遠優先，再放圓牌（它們說的是「能做什麼」），最後是其他房名
+    const me = (M.labels || []).find((l) => l.rank === 0);
+    if (me) {
+      me.el.classList.remove('cull');
+      taken.push(boxOf(me));
+    }
+    const r = lf * 0.72;
+    for (const b of M.badges || []) {
+      const box = [b.x - r, b.y - r, b.x + r, b.y + r];
+      const hit = (b.rank > 2 && M.scale < 1) || taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]);
+      b.el.classList.toggle('cull', hit);
+      if (!hit) taken.push(box);
+    }
+    // 縮得比較小的時候，只標目前位置、相鄰的房間和有標記的地方
+    const all = M.scale >= 1.3;
+    for (const l of M.labels || []) {
+      if (l === me) continue;
+      if (!all && l.rank > 3) {
+        l.el.classList.add('cull');
+        continue;
+      }
+      const box = boxOf(l);
+      const hit = taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]);
+      l.el.classList.toggle('cull', hit);
+      if (!hit) taken.push(box);
     }
   }
+  // ---------- 沙盤 ----------
+  let glide = 0;
+  const roomAt = (id) => {
+    const g = M.grid.get(id);
+    return [g.gx, g.gy, dio.height(g)];
+  };
+  function drawSolid() {
+    if (!M.data || !dio.m) return;
+    isoNight = isNight();
+    dio.draw(isoNight);
+    // 房名：重要的先放，會互相蓋住的先藏起來
+    const m = dio.matrix();
+    const taken = [];
+    const max = dio.dist < 7 ? 30 : 16;
+    for (const t of M.tags || []) {
+      const at = dio.project([...roomAt(t.id).slice(0, 2), roomAt(t.id)[2] + 0.5], m);
+      const [x, y] = at || [-99, -99];
+      const box = [x - t.wide / 2, y - 24, x + t.wide / 2, y];
+      const hit = !at || x < 0 || x > M.w || y < 20 || y > M.h || (t.rank && (taken.length >= max || taken.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])));
+      t.el.hidden = hit;
+      if (hit) continue;
+      taken.push(box);
+      t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+    }
+    const n = Math.atan2(-Math.sin(dio.yaw), Math.cos(dio.yaw) * Math.sin(dio.pitch)) * 180 / Math.PI;
+    $('#map-north').style.setProperty('--north', `${n.toFixed(1)}deg`);
+  }
+  // 鏡頭滑到指定的房間
+  function lookAt(to) {
+    cancelAnimationFrame(glide);
+    const from = [...dio.at];
+    if (CALM.matches || M.fitPending || Math.hypot(to[0] - from[0], to[1] - from[1]) > 12) {
+      dio.at = to;
+      return drawSolid();
+    }
+    const t0 = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / 320);
+      const e = 1 - (1 - k) ** 3;
+      dio.at = from.map((v, i) => v + (to[i] - v) * e);
+      drawSolid();
+      if (k < 1 && !glCv.hidden) glide = requestAnimationFrame(step);
+    };
+    glide = requestAnimationFrame(step);
+    return undefined;
+  }
+  function solidLoad() {
+    const col = { ' deadly': cssVar('bad'), ' risky': cssVar('warn') };
+    const rooms = M.iso.filter((r) => !r.faint).map((r) => {
+      const room = M.byId.get(r.id);
+      return { ...r, edge: room.questTarget ? cssVar('gold') : col[dangerClass(room)] || '' };
+    });
+    if (!rooms.length) return;
+    const board = ART === 'star' ? { rim: ISO.mix(cssVar('rite'), cssVar('act'), 0.3), felt: ISO.mix(cssVar('sink'), cssVar('panel'), 0.75), grid: ISO.mix(cssVar('panel'), cssVar('act'), 0.45) }
+      : { rim: ISO.mix(cssVar('rite'), cssVar('bad'), 0.12), felt: ISO.mix(cssVar('panel'), cssVar('good'), 0.18) };
+    dio.load(rooms, board, `${M.zone}|${M.viewZ}|${rooms.map((r) => r.id + r.edge).join()}`);
+    const near = new Set(Object.values(M.byId.get(S.roomId)?.exits || {}).map(String));
+    M.tags = rooms.map((r) => {
+      const room = M.byId.get(r.id);
+      const flag = roomFlags(room)[0];
+      const name = shortName(String(room.name ?? '').split('・').pop());
+      const me = r.id === S.roomId;
+      const f = flag && flag[0] !== '安' ? flag[0] : '';
+      return { id: r.id, rank: me ? 0 : room.questTarget ? 1 : near.has(r.id) || room.portal ? 2 : f ? 3 : 5, wide: [...name].length * 14 + (f ? 24 : 0) + 10, el: h('span', { class: `tag3${me ? ' me' : ''}` }, f && !me ? h('b', null, f) : null, name) };
+    }).sort((a, b) => a.rank - b.rank);
+    $('#map-tags').replaceChildren(...M.tags.map((t) => t.el));
+  }
+  // 拖曳時平均超過 33 毫秒一格（連續 60 格）：退回等角，並記住
+  let slowFrames = [];
+  let lastFrame = 0;
+  function solidFrame() {
+    const t = performance.now();
+    if (t - lastFrame < 250) slowFrames.push(t - lastFrame);
+    lastFrame = t;
+    if (slowFrames.length < 60) return;
+    const avg = slowFrames.reduce((a, b) => a + b, 0) / slowFrames.length;
+    slowFrames = [];
+    if (avg > 33.4) {
+      setMapMode('iso');
+      setText($('#map-how'), '立體地圖在這台裝置上比較吃力，已經改回等角。拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。');
+    }
+  }
+  // 單指（左鍵）轉動，雙指（右鍵）移動，捏合與滾輪縮放；沒移動就是點選
+  const fingers = new Map();
+  let turn = null;
+  let solidQueued = false;
+  function queueSolid() {
+    if (solidQueued) return;
+    solidQueued = true;
+    requestAnimationFrame(() => {
+      solidQueued = false;
+      if (!solid()) return;
+      drawSolid();
+      if (turn?.moved) solidFrame();
+    });
+  }
+  function solidPan(dx, dy) {
+    const k = 2 * Math.tan(0.34) * (dio.far || dio.dist) / Math.max(1, M.h);
+    const c = Math.cos(dio.yaw);
+    const n = Math.sin(dio.yaw);
+    const u = dy * k / Math.sin(dio.pitch);
+    const b = dio.m.bounds;
+    dio.at = [clamp(dio.at[0] - c * dx * k + n * u, b.x0 - 1, b.x1 + 1), clamp(dio.at[1] - n * dx * k - c * u, b.y0 - 1, b.y1 + 1), dio.at[2]];
+  }
+  const mid = () => {
+    const p = [...fingers.values()];
+    return p.length < 2 ? [p[0][0], p[0][1], 0] : [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2, Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) || 1];
+  };
+  glCv.addEventListener('contextmenu', (e) => e.preventDefault());
+  glCv.addEventListener('pointerdown', (e) => {
+    cancelAnimationFrame(glide);
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    try {
+      glCv.setPointerCapture(e.pointerId);
+    } catch {}
+    lastFrame = 0;
+    turn = { ...turn, moved: fingers.size > 1, pan: e.button === 2 || e.shiftKey, x: e.clientX, y: e.clientY, last: mid() };
+  });
+  glCv.addEventListener('pointermove', (e) => {
+    if (!fingers.has(e.pointerId) || !turn || !dio?.m) return;
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (!turn.moved && Math.hypot(e.clientX - turn.x, e.clientY - turn.y) < 6) return;
+    const [x, y, gap] = mid();
+    const [px, py, pgap] = turn.last;
+    turn.moved = true;
+    turn.last = [x, y, gap];
+    if (gap && pgap) dio.dist = clamp(dio.dist * pgap / gap, 3.2, 26);
+    if (gap || turn.pan) solidPan(x - px, y - py);
+    else {
+      dio.yaw += (x - px) * 0.008;
+      dio.pitch = clamp(dio.pitch + (y - py) * 0.006, 0.32, 1.4);
+    }
+    queueSolid();
+  });
+  const liftFinger = (e) => {
+    if (!fingers.delete(e.pointerId)) return;
+    if (fingers.size) {
+      turn.last = mid();
+      return;
+    }
+    const t = turn;
+    turn = null;
+    if (!t || t.moved || e.type !== 'pointerup' || e.button === 2) return;
+    // 點到的是離指尖最近的房間
+    const r = glCv.getBoundingClientRect();
+    const m = dio.matrix();
+    let best = null;
+    for (const { id } of M.tags || []) {
+      const at = roomAt(id);
+      const p = dio.project([at[0], at[1], at[2] + 0.12], m);
+      if (!p) continue;
+      const d = Math.hypot(p[0] - (e.clientX - r.left), p[1] - (e.clientY - r.top));
+      const reach = clamp(0.5 * M.h / (2 * Math.tan(0.34) * p[2]), 24, 60);
+      if (d < reach && (!best || d < best.d)) best = { d, id, p };
+    }
+    if (!best) return;
+    const pick = $('#map-pick');
+    pick.style.transform = `translate(${best.p[0].toFixed(0)}px,${best.p[1].toFixed(0)}px)`;
+    pick.setAttribute('data-id', best.id);
+    mapTap(pick);
+  };
+  glCv.addEventListener('pointerup', liftFinger);
+  glCv.addEventListener('pointercancel', liftFinger);
+  glCv.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    mapZoom(e.deltaY < 0 ? 1.12 : 1 / 1.12);
+  }, { passive: false });
+  glCv.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    dio = null;
+    noSolid = true;
+    if (mapMode === 'solid') setMapMode('iso');
+  });
+
   // 拖曳與雙指縮放時每個畫格最多更新一次（Safari 每改一次 viewBox 就重畫整張 SVG）
   function queueView() {
     if (viewQueued) return;
     viewQueued = true;
     requestAnimationFrame(() => {
       viewQueued = false;
-      mapView();
+      mapView(!!gesture?.moved);
     });
   }
 
   // 置中在目前位置；不在地圖上就置中在這一層的中間
-  function mapCenter() {
+  function mapCenter(toMe = false) {
+    if (solid()) {
+      const me = M.byId.get(S.roomId);
+      const b = dio.m?.bounds;
+      if (!b) return;
+      // 小區域整塊放得下：看著正中間，不必跟著人跑
+      const small = !toMe && Math.max(b.x1 - b.x0, b.y1 - b.y0) <= 8 && dio.dist > 7;
+      return lookAt(me && zOf(me) === M.viewZ && !small ? roomAt(S.roomId) : [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0]);
+    }
+    // 等角而且整區放得下：置中整張圖，不必跟著人跑
+    const all = iso() && !toMe ? mapBounds(M.viewZ) : null;
+    if (all && (all.x1 - all.x0 + 70) * M.scale <= M.w && (all.y1 - all.y0 + 70) * M.scale <= M.h) {
+      M.cx = (all.x0 + all.x1) / 2;
+      M.cy = (all.y0 + all.y1) / 2 - 6;
+      return;
+    }
     const p = M.pos.get(S.roomId);
     const cur = M.byId.get(S.roomId);
     if (p && zOf(cur) === M.viewZ) {
@@ -1336,12 +2173,19 @@
 
   function mapFit() {
     const measured = mapMeasure();
+    if (measured && solid() && dio.m) {
+      const b = dio.m.bounds;
+      if (M.fitPending) dio.dist = clamp(Math.hypot(b.x1 - b.x0, b.y1 - b.y0) * 1.25 + 2.5, 5, 11.5);
+      mapCenter();
+      M.fitPending = false;
+      return;
+    }
     if (M.fitPending && measured && M.data) {
       // 第一次看到這個區域：縮放到整層大致放得下（太大的區域就維持可讀的大小，靠拖曳）
       const b = mapBounds(M.viewZ);
       if (b) {
-        const s = Math.min(M.w / (b.x1 - b.x0 + CELL * 1.6), M.h / (b.y1 - b.y0 + CELL * 1.6));
-        M.scale = clamp(s, 0.75, 1.6);
+        const s = iso() ? Math.min(M.w / (b.x1 - b.x0 + 80), M.h / (b.y1 - b.y0 + 120)) : Math.min(M.w / (b.x1 - b.x0 + CELL * 1.6), M.h / (b.y1 - b.y0 + CELL * 1.6));
+        M.scale = iso() ? clamp(s, 0.72, 1.5) : clamp(s, 0.75, 1.6);
       }
       M.fitPending = false;
     }
@@ -1357,36 +2201,49 @@
     return d >= p + 15 ? ' deadly' : d >= p + 5 ? ' risky' : '';
   }
 
-  function roomNode(r, x, y, n, faint) {
-    const id = String(r.id);
-    const cur = id === S.roomId;
-    const hit = n > 1 ? RS + 4 : CELL - 6;
-    const dc = dangerClass(r);
+  // 房間的標記，重要的在前：地圖方格只放得下一個字，其餘在提示文字與清單裡
+  function roomFlags(r) {
     const flags = [];
+    if (r.questTarget) flags.push(['任', '目前任務目標']);
     if (r.portal) flags.push(['門', '傳送星門']);
     if (r.hasMaster) {
       const mList = arr(r.masterNames);
       flags.push(['師', mList.length ? `師父：${mList.join('、')}` : '有師父可拜師／學藝']);
     }
     if (r.hasShop) flags.push(['店', '有商店']);
-    if (r.questTarget) flags.push(['任', '目前任務目標']);
-    else if (r.hasQuest) flags.push(['任', '有任務可接']);
-    if (r.safe) flags.push(['安', '安全區']);
     if (r.inn) flags.push(['宿', '可休息']);
-    const badges = faint ? null : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
-      sv('text', { x: x - RS / 2 + 3 + (i % 2) * 7, y: y - RS / 2 + 6 + Math.floor(i / 2) * 6 }, ch)));
+    if (!r.questTarget && r.hasQuest) flags.push(['任', '有任務可接']);
+    if (r.safe) flags.push(['安', '安全區']);
+    return flags;
+  }
+
+  function roomNode(r, x, y, n, faint) {
+    const id = String(r.id);
+    const cur = id === S.roomId;
+    const hit = n > 1 ? RS + 4 : CELL - 6;
+    const dc = dangerClass(r);
+    const flags = roomFlags(r);
     const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${flags.length ? `　${flags.map(([, t]) => t).join('、')}` : ''}`;
+    const flat = !iso();
+    const k = flat ? 1 : M.grid.get(id).k;
+    // 等角圖上「安全」太常見，只留在提示與清單
+    if (!flat && flags[0]?.[0] === '安') flags.length = 0;
+    const badges = faint || !flags.length ? null : sv('g', { class: 'm-badges' }, flat ? null : sv('circle', { cx: x, cy: y - 34 * k, r: 10 }), sv('text', { x, y: flat ? y : y - 34 * k }, flags[0][0]));
     return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.portal ? ' portal' : ''}${r.questTarget ? ' quest-target' : ''}`, 'data-id': id },
       sv('title', null, tip),
-      sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
+      flat ? null : [sv('polygon', { class: 'hit', points: pts([...ISO.diamond(x, y, k * 1.15).slice(1), [x - 16 * k, y - 34 * k], [x + 16 * k, y - 34 * k]]) }),
+        // 外框只畫靠前的兩邊，不會切過房子
+        sv('polyline', { class: 'box', points: pts(ISO.diamond(x, y + 1, k * 1.04).slice(1)) }),
+        cur ? sv('path', { class: 'm-pin', d: `M${x} ${y - 12}l8 -15a10 10 0 1 0 -16 0Z` }) : badges],
+      !flat ? null : [sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
       cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
       sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }),
-      badges);
+      badges]);
   }
 
   function stairMark(x, y, up) {
-    const cx = x + RS / 2 + 5;
-    const cy = up ? y - RS / 2 + 2 : y + RS / 2 - 2;
+    const cx = iso() ? x - 27 : x + RS / 2 + 5;
+    const cy = iso() ? y + (up ? -7 : 7) : up ? y - RS / 2 + 2 : y + RS / 2 - 2;
     const a = 4;
     return sv('polygon', { class: 'm-stair', points: pts(up
       ? [[cx, cy - a], [cx - a, cy + a * 0.8], [cx + a, cy + a * 0.8]]
@@ -1394,14 +2251,16 @@
   }
 
   // 跨區出口：往外的短箭頭
-  function arrowMark(x, y, v) {
+  function arrowMark(x, y, v0) {
+    const v = iso() ? ISO.project(v0[0], v0[1]) : v0;
     const len = Math.hypot(v[0], v[1]);
     const ux = v[0] / len;
     const uy = v[1] / len;
-    const ex = x + ux * (RS / 2 + 12);
-    const ey = y + uy * (RS / 2 + 12);
+    const r0 = iso() ? len * 0.36 - 3 : RS / 2;
+    const ex = x + ux * (r0 + 12);
+    const ey = y + uy * (r0 + 12);
     return sv('g', { class: 'm-arrow' },
-      sv('line', { x1: x + ux * (RS / 2 + 3), y1: y + uy * (RS / 2 + 3), x2: ex, y2: ey }),
+      sv('line', { x1: x + ux * (r0 + 3), y1: y + uy * (r0 + 3), x2: ex, y2: ey }),
       sv('polygon', { points: pts([[ex + ux * 5, ey + uy * 5], [ex - uy * 3.5, ey + ux * 3.5], [ex + uy * 3.5, ey - ux * 3.5]]) }));
   }
 
@@ -1444,8 +2303,24 @@
     $('#map-zdown').hidden = !multi;
     $('#map-zup').disabled = zi < 0 || zi >= M.floors.length - 1;
     $('#map-zdown').disabled = zi <= 0;
+    const im = iso();
+    const three = im && solid();
+    mapCv.hidden = !im || !d;
+    $('#map-stage').hidden = three;
+    glCv.hidden = !three || !d;
+    $('#map-tags').hidden = !three || !d;
+    $('#map-north').classList.toggle('turn', three);
+    setText($('#map-how'), three ? '拖曳轉動，雙指移動與縮放（滑鼠：右鍵拖曳移動、滾輪縮放），點地點可以自動走過去。' : '拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。');
+    $('#map-north').hidden = !im || !d;
+    svg.classList.toggle('iso', im);
+    const mb = $('#map-mode');
+    mb.hidden = !ISO;
+    const nm = nextMode();
+    mb.textContent = MODE_CN[nm];
+    mb.setAttribute('aria-label', `改用${MODE_CN[nm]}地圖`);
     if (!d) {
       svg.replaceChildren();
+      if (im) drawIso();
       svg.setAttribute('aria-label', '尚未取得地圖');
       mapListRender();
       return;
@@ -1456,12 +2331,20 @@
     const gRooms = sv('g', { class: 'm-rooms' });
     const gMarks = sv('g', { class: 'm-marks' });
     const gLabels = sv('g', { class: 'm-labels' });
+    const near = new Set(Object.values(M.byId.get(S.roomId)?.exits || {}).map(String));
+    const isoRooms = [];
+    const isoLinks = [];
+    M.labels = [];
+    M.badges = [];
     const seen = new Set();
     let curNode = null;
     let curLabel = null;
     for (const r of M.byId.values()) {
       const id = String(r.id);
-      const [x, y, n] = M.pos.get(id);
+      const [x, y0, n] = M.pos.get(id);
+      const lift = im ? (zOf(r) - z) * LIFT : 0;
+      const y = y0 - lift * (im ? ISO.H : 0);
+      if (im) isoRooms.push({ id, ...M.grid.get(id), terrain: r.terrain || '原野', prop: r.prop || '', style: r.style || 'east', faint: zOf(r) !== z, lift });
       // 其他樓層淡淡地畫，不畫連線
       if (zOf(r) !== z) {
         gOther.append(roomNode(r, x, y, n, true));
@@ -1477,7 +2360,8 @@
           if (seen.has(key)) continue;
           seen.add(key);
           const [x2, y2] = M.pos.get(to);
-          gLinks.append(sv('line', { class: v ? 'm-link' : 'm-link dash', x1: x, y1: y, x2, y2 }));
+          if (im) isoLinks.push({ a: id, b: to, dash: !v });
+          else gLinks.append(sv('line', { class: v ? 'm-link' : 'm-link dash', x1: x, y1: y, x2, y2 }));
         } else if (dir === 'up' || dir === 'down' || t) {
           // 上下樓：小三角
           const up = dir === 'up' || (dir !== 'down' && zOf(t) > z);
@@ -1491,7 +2375,15 @@
         }
       }
       const node = roomNode(r, x, y, n, false);
-      const label = sv('text', { class: id === S.roomId ? 'cur' : null, x, y: y + RS / 2 + 3 }, shortName(r.name));
+      // 超過四個字就折成兩行，相鄰的房名才不會互相蓋住
+      // 等角圖上「風雲城・南城門」只寫「南城門」：同一張圖都是同一座城
+      const nm = String(shortName(im ? String(r.name ?? '').split('・').pop() : r.name));
+      const cut = nm.length > 4 ? Math.ceil(nm.length / 2) : nm.length;
+      const bd = im && node.querySelector('.m-badges');
+      if (bd) M.badges.push({ el: bd, x, y: y - 34 * M.grid.get(id).k, rank: { 任: r.questTarget ? 0 : 4, 門: 1, 師: 2, 店: 3, 宿: 3 }[bd.textContent] ?? 5 });
+      const label = sv('text', { class: id === S.roomId ? 'cur' : null, x, y: y + (im ? 16 : RS / 2 + 3) },
+        sv('tspan', { x }, nm.slice(0, cut)), cut < nm.length ? sv('tspan', { x, dy: '1.05em' }, nm.slice(cut)) : null);
+      if (im) M.labels.push({ el: label, x, y: y + 16, wide: cut, rows: cut < nm.length ? 2 : 1, rank: id === S.roomId ? 0 : r.questTarget ? 1 : near.has(id) || r.portal ? 2 : r.hasMaster ? 3 : r.hasShop || r.inn ? 4 : 5 });
       if (id === S.roomId) {
         curNode = node;
         curLabel = label;
@@ -1504,6 +2396,16 @@
     if (curNode) gRooms.append(curNode);
     if (curLabel) gLabels.append(curLabel);
     svg.replaceChildren(gOther, gLinks, gRooms, gMarks, gLabels);
+    if (im) {
+      M.iso = ISO.prepare(isoRooms, isoLinks);
+      M.labels.sort((a, b) => a.rank - b.rank);
+      M.badges.sort((a, b) => a.rank - b.rank);
+      if (three) {
+        solidLoad();
+        glCv.setAttribute('aria-label', mapSummary());
+      } else cullLabels();
+      mapView();
+    }
     svg.setAttribute('aria-label', mapSummary());
     mapListRender();
   }
@@ -1528,8 +2430,7 @@
             ? h('span', { class: 'map-here' }, `${r.name}（你在這裡）`)
             : h('button', { type: 'button', 'data-fk': `map:${id}`, 'aria-label': `走到${r.name}`, onclick: () => act(`travel ${id}`, true) }, r.name),
           multi ? h('span', { class: 'tag' }, floorName(zOf(r))) : null,
-          r.portal ? h('span', { class: 'tag on' }, '傳送星門') : null,
-          r.questTarget ? h('span', { class: 'tag on' }, '目前任務目標') : null,
+          roomFlags(r).map(([, t], i) => h('span', { class: i === 0 && (r.questTarget || r.portal) ? 'tag on' : 'tag' }, t)),
           h('span', { class: 'exits' }, ex ? `出口：${ex}` : '沒有出口'));
       })),
     ]);
@@ -1565,6 +2466,10 @@
   }
 
   function mapZoom(f) {
+    if (solid()) {
+      dio.dist = clamp(dio.dist / f, 3.2, 26);
+      return queueSolid();
+    }
     M.scale = clamp(M.scale * f, 0.4, 3);
     mapView();
   }
@@ -1587,9 +2492,25 @@
       M.viewZ = zOf(cur);
       mapRender();
     }
-    mapCenter();
+    mapCenter(true);
     mapView();
   });
+  // 等角 → 立體 → 平面 → 等角；按鈕寫的是下一種
+  const MODE_CN = { iso: '等角', solid: '立體', flat: '平面' };
+  function nextMode() {
+    return mapMode === 'iso' ? (noSolid ? 'flat' : 'solid') : mapMode === 'solid' ? 'flat' : 'iso';
+  }
+  function setMapMode(m) {
+    mapMode = m;
+    solid(); // 開不起來會自己退回等角
+    store.set('mapmode', mapMode);
+    layoutMap();
+    lastScale = 0;
+    M.fitPending = true;
+    mapRender();
+    mapFit();
+  }
+  $('#map-mode').addEventListener('click', () => setMapMode(nextMode()));
   $('#map-listbtn').addEventListener('click', () => {
     M.listOn = !M.listOn;
     store.set('maplist', M.listOn ? '1' : '0');
@@ -1635,6 +2556,7 @@
     if (ptrs.size === 0) {
       const g = gesture;
       gesture = null;
+      if (g?.moved) mapView();
       if (g && !g.moved && g.target && e.type === 'pointerup') mapTap(g.target);
     } else if (gesture) {
       const [p] = ptrs.values();
@@ -1655,7 +2577,7 @@
       if (!mapMeasure()) return;
       if (M.fitPending) mapFit();
       else mapView();
-    }).observe(svg);
+    }).observe($('#map-wrap'));
   }
 
   // ---------- 螢幕閱讀器模式 ----------
@@ -1669,6 +2591,9 @@
       out.setAttribute('aria-relevant', 'additions');
       M.listOn = true;
     }
+    if (S.ready) cardMode();
+    if (S.sr) onBattle(null);
+    renderScene();
     mapListRender();
   }
 
@@ -1701,12 +2626,8 @@
     }
   });
 
-  // 按鈕：data-dir 走路、data-cmd 直接送出、data-fill 填進輸入框（data-tab 見上面的分頁）
-  document.querySelectorAll('[data-dir]').forEach((b) => b.addEventListener('click', () => {
-    send(b.dataset.dir);
-    if (isPhone()) setPanel(false);
-  }));
-  document.querySelectorAll('[data-cmd]').forEach((b) => b.addEventListener('click', () => {
+  // 按鈕：data-cmd 直接送出、data-fill 填進輸入框（data-tab 見上面的分頁）
+  document.querySelectorAll('[data-cmd]:not(#chip-ctx)').forEach((b) => b.addEventListener('click', () => {
     send(b.dataset.cmd);
     if (isPhone()) setPanel(false);
   }));
@@ -1717,13 +2638,14 @@
 
   // ---------- 字體大小 ----------
   let fs = Number(store.get('fs')) || 0;
+  if (fs && fs < 13) fs = 13; // 舊偏好可能存過更小的字級
   function applyFont() {
     if (fs) document.documentElement.style.setProperty('--fs', `${fs}px`);
     reportCols();
   }
   function bumpFont(d) {
     const cur = fs || parseFloat(getComputedStyle(out).fontSize) || 15;
-    fs = Math.max(11, Math.min(22, cur + d));
+    fs = Math.max(13, Math.min(22, cur + d));
     store.set('fs', String(fs));
     applyFont();
   }
@@ -1783,6 +2705,8 @@
     const stick = nearBottom();
     appH = h;
     document.body.style.setProperty('--app-h', h);
+    // 鍵盤升起或螢幕很矮：收起描述與底部羅盤，把高度讓給文字紀錄
+    document.body.classList.toggle('tight', !!vv && vv.height < 620);
     if (stick) toBottom();
   }
   let vvQueued = false;
@@ -1809,6 +2733,8 @@
   });
   input.addEventListener('focus', () => setTimeout(toBottom, 300));
 
+  createPad($('#side-pad'), $('#side-extra'));
+  createPad($('#dock-pad'), $('#chips'));
   onRoom({ exits: [] });
   applyTabs();
   mapRender();
@@ -1816,4 +2742,7 @@
   fitViewport();
   connect();
   if (!isPhone()) input.focus();
+  // 開場：第一次 1.6 秒，之後 0.6 秒
+  moment({ kind: 'login', title: $('.brand h1').textContent, sub: $('.brand .sub').textContent, ms: store.get('seen') ? 600 : 1600 });
+  store.set('seen', '1');
 })();

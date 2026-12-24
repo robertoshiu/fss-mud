@@ -4,6 +4,7 @@ export default leveling;
 export const REALM_CAPS = leveling.REALM_CAPS;
 export const REALM_BRACKETS = leveling.REALM_BRACKETS || leveling.REALM_CAPS;
 export const MAX_LEAPFROG = leveling.MAX_LEAPFROG;
+export const LEAPFROG_RATE = leveling.LEAPFROG_RATE;
 export const MIN_LEAPFROG_DIFF = leveling.MIN_LEAPFROG_DIFF;
 export const MIN_DAMAGE_SHARE = leveling.MIN_DAMAGE_SHARE;
 export const BREAKTHROUGH_BUFFER = leveling.BREAKTHROUGH_BUFFER;

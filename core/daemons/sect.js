@@ -1,9 +1,8 @@
 // SECT_D：師門索引與查詢層（供 sect 指令、help family、nav 尋路、UI 師門面板共用）。
 // 所有資料由 FAMILIES、w.protos、w.rooms、w.content.skills、LODGES 動態組裝並快取。
 
-import { FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, sectLimit } from '../realms.js';
+import { FAMILIES, sectLimit } from '../realms.js';
 import { EXTRA_FAMILY_DESC } from '../content/extra-sects.js';
-import { SECT_ITEMS } from '../content/sect-items.js';
 import LODGES from '../content/lodges.js';
 
 export const SECT_CONTRIB_COSTS = Object.freeze({ rank2: 20, manual: 12, token: 8, comet: 6, title: 30 });
@@ -94,7 +93,7 @@ export default {
       if (!itemsByFamily.has(fid)) itemsByFamily.set(fid, new Map());
       itemsByFamily.get(fid).set(proto.id, proto);
     };
-    const famEntries = Object.entries(FAMILIES);
+    const famEntries = Object.entries(this.world.ed.families);
     for (const proto of w.protos.values()) {
       if (proto.kind !== 'item') continue;
       const pid = String(proto.id);
@@ -388,7 +387,7 @@ export default {
     const joined = me?.sectList?.() || [];
     return `{HIY}◎ 師門拜師與進階規則摘要 ◎{NOR}
   ・拜師入門：找各派入門師父（rank 1）輸入 {HIW}bai 〈師父〉{NOR}，即可拜入（不限經驗；可 ask 師父 about 拜師）。
-  ・名額上限：星團與多數異界每區可拜 1 門；{HIY}${EXTRA_SECT_WORLDS.join('、')}{NOR} 門派較大，各可多拜 1 門（每區最多 2 門）；全服最多同時保有 {HIY}${SECT_TOTAL_SLOTS} 門{NOR}師門（你目前已拜 ${joined.length}/${SECT_TOTAL_SLOTS} 門）。
+  ・名額上限：星團與多數異界每區可拜 1 門；{HIY}${this.world.ed.extraSectWorlds.join('、')}{NOR} 門派較大，各可多拜 1 門（每區最多 2 門）；全服最多同時保有 {HIY}${this.world.ed.totalSlots} 門{NOR}師門（你目前已拜 ${joined.length}/${this.world.ed.totalSlots} 門）。
   ・二階掌門：本門師門貢獻達 {HIY}${SECT_CONTRIB_COSTS.rank2} 點{NOR}、經驗達標（通常 5000+）後再 {HIW}bai 〈掌門〉{NOR}，成為親傳弟子並解鎖高階武學。
   ・師門貢獻：接師門任務（ask 師父 about 任務，可多派同時進行）累積；在師父面前 {HIW}contribute exchange{NOR} 可換秘笈（${SECT_CONTRIB_COSTS.manual}）、信物（${SECT_CONTRIB_COSTS.token}）、彗星碎晶（${SECT_CONTRIB_COSTS.comet}）、專屬稱號（${SECT_CONTRIB_COSTS.title}）。
   ・區域威懾：每多 1 個該區稱號，該區複數型主動怪高出你 10 級以內不主動出手（score 可查當前威懾級距）。
@@ -399,14 +398,14 @@ export default {
   ・{HIW}sect 〈世界名〉{NOR}           只列該世界所有師門與師父位置（如：sect 苦境武林）
   ・{HIW}sect 〈門派或師父名〉{NOR}     單一師門詳情卡（簡介、師父、房間、武功絕招、裝備、travel 連結）
   ・{HIW}travel 〈門派或師父名〉{NOR}   直接自動導航前往該門派師父所在地
-  ・{LINK=sect all|cmd}sect all{/LINK}（或 {HIW}help family all{/LINK}）顯示全 78 派完整文字名單\n`;
+  ・{LINK=sect all|cmd}sect all{/LINK}（或 {HIW}help family all{/LINK}）顯示全 ${this.all().length} 派完整文字名單\n`;
   },
 
   // 給 sect <世界> / sect / sect <門派> 格式化文字輸出
   formatOverview(me) {
     const worlds = this.worlds();
     const joinedSet = new Set((me?.sectList?.() || []).map((s) => s.family));
-    let o = `{HIY}◎ 星團與九大異界師門總覽（共 ${this.all().length} 派，已拜 ${joinedSet.size}/${SECT_TOTAL_SLOTS} 門）◎{NOR}\n`;
+    let o = `{HIY}◎ ${this.world.ed.sectTitle}（共 ${this.all().length} 派，已拜 ${joinedSet.size}/${this.world.ed.totalSlots} 門）◎{NOR}\n`;
     for (const wg of worlds) {
       const usedInWorld = (me?.sectsInRegion?.(wg.world) || []).length;
       const quotaTag = wg.limit > 1 ? `可拜 ${wg.limit} 門` : '可拜 1 門';

@@ -492,10 +492,10 @@ export default [
       if (m.rank === 2) return npc.say(`本座不收來歷不明的人。先拜入${fam.name}，跟著師兄們打好根基吧。`);
       me.setSect(region, m.family, npc.protoId, 0);
       me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭，拜入${fam.name}。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
-      const extraText = EXTRA_SECT_WORLDS.includes(region)
+      const extraText = w.ed.extraSectWorlds.includes(region)
         ? (mine.length + 1 < limit ? `你在${region}可拜 ${limit} 個師門，還可以再拜一位；` : `你在${region}已拜滿 ${limit} 位師門；`)
         : '每個區域一位；';
-      npc.say(`好，從今以後你就是${fam.name}的弟子了。${extraText}不同區域可以同時拜師，最多同時保有 ${SECT_TOTAL_SLOTS} 門師門；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
+      npc.say(`好，從今以後你就是${fam.name}的弟子了。${extraText}不同區域可以同時拜師，最多同時保有 ${w.ed.totalSlots} 門師門；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
       w.d.channel.system(`{HIC}【江湖】${me.name}拜入了${fam.name}。{NOR}`);
       w.d.quest?.onJoin(me);
       w.d.guide?.hint(me, 'family');
@@ -564,6 +564,7 @@ export default [
       }
       const err = w.d.combat.canAttack(me, t, 'fight');
       if (err) return me.tell(err + '\n');
+      if (t instanceof Player && w.d.security?.ignores(t, me)) return me.tell(`${t.name}不想理會你。\n`);
       if (t instanceof Player && t.fightRequest !== me) {
         me.fightRequest = t;
         me.tell(`你向${t.name}提出切磋的邀請。\n`);
@@ -580,7 +581,7 @@ export default [
     name: 'kill', aliases: ['k', '殺'], usage: 'kill [對象]', help: '和對方以命相搏，直到一方倒下。不指定對象時，自動挑正在打你的、主動攻擊的或附近的一般怪物。',
     fn(me, arg, w) {
       const t = arg ? findLiving(me, arg) : w.d.combat.autoTarget(me);
-      if (!t) return me.tell('這裡沒有這個人。\n');
+      if (!t) return me.tell(arg ? '這裡沒有這個人。\n' : '這裡沒有可以打的對手。（hunt 找練功地點，hunt go 直接過去開打）\n');
       const err = w.d.combat.canAttack(me, t, 'kill');
       if (err) return me.tell(err + '\n');
       w.d.combat.msg(me.room(), '{HIR}$N對著$n喝道：「納命來！」{NOR}', me, t);
@@ -591,7 +592,7 @@ export default [
     name: 'hit', aliases: ['偷襲'], usage: 'hit [對象]', help: '趁對方不備搶先出手，然後以命相搏。',
     fn(me, arg, w) {
       const t = arg ? findLiving(me, arg) : w.d.combat.autoTarget(me);
-      if (!t) return me.tell('這裡沒有這個人。\n');
+      if (!t) return me.tell(arg ? '這裡沒有這個人。\n' : '這裡沒有可以打的對手。（hunt 找練功地點，hunt go 直接過去開打）\n');
       const err = w.d.combat.canAttack(me, t, 'kill');
       if (err) return me.tell(err + '\n');
       w.d.combat.startFight(me, t, 'kill');

@@ -115,12 +115,12 @@ test('onEnemyDefeated 跳級：氣血／精神／內力上限隨新等級成長�
 
   const r = L.onEnemyDefeated(p, { name: '強敵', protoId: 'lvfenemy', level: 120 }, 1);
   assert.equal(r.leaped, true);
-  assert.equal(p.level, 110);
+  assert.equal(p.level, 106);
   assert.ok(p.maxHp > before.hp, `maxHp 應隨等級成長（${before.hp} → ${p.maxHp}）`);
   assert.ok(p.maxJing > before.jing, `maxJing 應隨等級成長（${before.jing} → ${p.maxJing}）`);
   assert.equal(p.hp, p.maxHp, '氣血補滿到新上限');
   assert.equal(p.jing, p.maxJing, '精神補滿到新上限');
-  assert.equal(p.maxNeiliBase, 1100, '丹田基礎上限保底 level*10');
+  assert.equal(p.maxNeiliBase, 1060, '丹田基礎上限保底 level*10');
   assert.equal(p.neili, p.maxNeili, '內力補滿到新上限');
 });
 

@@ -9,10 +9,13 @@
 // }
 // entries 的值維持 localStorage 原本的字串內容，因此可以完整還原；checksum 對 payload 的穩定序列化計算。
 
+import { EDITION } from './edition.js';
+import { savePrefixOf } from './brand.js';
+
 export const SAVE_APP = 'fss-mud';
 export const SAVE_KIND = 'single-player-save';
 export const SAVE_VERSION = 1;
-export const SAVE_PREFIX = 'fss-mud:';
+export const SAVE_PREFIX = savePrefixOf(EDITION);
 
 // localStorage 中屬於「存檔」的鍵：角色、世界狀態、上次登入角色。
 // fss-mud:ui:*（字級／面板等偏好）與 fss-mud:probe 不匯出，也不在匯入時被清掉。
@@ -150,7 +153,7 @@ export function validateSavePackage(input) {
     if (pkg.kind !== SAVE_KIND) throw new Error('這不是單機版 JSON 存檔（kind 不符）。');
     if (pkg.version !== SAVE_VERSION) throw new Error(`不支援的存檔版本：${pkg.version}（目前支援 ${SAVE_VERSION}）。`);
     if (!pkg.payload || typeof pkg.payload !== 'object' || Array.isArray(pkg.payload)) throw new Error('存檔缺少 payload。');
-    if (pkg.payload.prefix !== SAVE_PREFIX) throw new Error('存檔前綴不符，拒絕匯入。');
+    if (pkg.payload.prefix !== SAVE_PREFIX) throw new Error('存檔前綴不符（這是另一個版本的存檔），拒絕匯入。');
     if (typeof pkg.checksum !== 'string' || !/^[0-9a-f]{8}$/.test(pkg.checksum)) throw new Error('存檔缺少有效的 checksum。');
     if (pkg.checksum !== checksumOf(pkg.payload)) throw new Error('存檔校驗碼不符，資料可能已損壞或被修改。');
     const meta = validateRawEntries(pkg.payload.entries, SAVE_PREFIX);

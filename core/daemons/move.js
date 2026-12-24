@@ -39,14 +39,14 @@ export default {
     if (!opts.silent) target.broadcast(l.mech ? `大地一陣震動，${who}走了過來。\n` : `${who}走了過來。\n`, l);
     if (l instanceof Player) {
       if (target.has('recall')) l.recall = target.id;
-      this.look(l);
+      this.arrive(l);
       this.poems(l, target);
       w.d.login.sendRoom(l);
       w.d.quest?.onEnter(l, target);
       w.d.guide?.onEnterRoom?.(l, target);
       if (from?.zone !== target.zone) w.d.sim?.onEnter(l, target);
       if (target.zone === 'capital') w.d.guide?.hint(l, 'capital');
-      if (target.id === 'gate/hall') w.d.guide?.hint(l, 'gate');
+      if (target.id === w.ed.gateRoom) w.d.guide?.hint(l, 'gate');
     }
     for (const f of [...l.followers]) {
       if (f.room() === from && !f.isFighting() && f.unconscious <= 0) {
@@ -66,7 +66,7 @@ export default {
     if (msgIn) target.broadcast(msgIn, l);
     if (l instanceof Player) {
       if (target.has('recall')) l.recall = target.id;
-      this.look(l);
+      this.arrive(l);
       this.poems(l, target);
       this.world.d.login.sendRoom(l);
       this.world.d.quest?.onEnter(l, target);
@@ -94,6 +94,14 @@ export default {
     return `{HIY}　　${l.proto.poem.join('\n　　')}{NOR}\n{HIW}　　——${l.name}{NOR}\n`;
   },
 
+  // 走進房間：一般客戶端照樣印出整段；有房間卡的客戶端只印一行，加上危險警告
+  arrive(me) {
+    const room = me.room();
+    if (!room || !me.session?.card || me.settings?.screenreader) return this.look(me);
+    this.world.d.guide?.tick(me);
+    me.tell(`{HIC}▸ ${room.name}{NOR}\n${this.world.d.service?.dangerNote(me, room) || ''}`);
+  },
+
   look(me) {
     const w = this.world;
     const room = me.room();
@@ -117,9 +125,10 @@ export default {
       if (S.jobAt(room)) can.push(`${link('work', 'work', 'dir')} 打工`);
       if (room.has('water')) can.push(`${link('fill', 'fill', 'dir')} 裝水`);
       if (room.has('portal')) {
-        const isGate = room.id === 'gate/hall';
+        const isGate = room.id === w.ed.gateRoom;
         can.push(isGate ? `${link('portal', 'portal', 'dir')} 開啟傳送星門` : `${link('portal home', 'portal home', 'dir')} 經傳送星門返回萬界星門`);
       }
+      if (room.has('training')) out += '    {CYN}這裡是練功地，怪物兩分鐘就會重新聚集。{NOR}\n';
       if (can.length) out += `    {CYN}這裡可以：${can.join('、')}{NOR}\n`;
       out += S.dangerNote(me, room);
     }
@@ -244,8 +253,8 @@ export default {
       let out = `${I ? I.colorName(target) : target.short()}${target.quality && target.quality !== 'common' ? `　{CYN}［${({ fine: '精良', rare: '稀有', legend: '傳說' })[target.quality]}］{NOR}` : ''}\n${target.desc || '一件普通的東西。'}\n`;
       if (I && (target.weapon || target.armor)) {
         out += `（${target.weapon ? '武器' : `防具，穿在${SLOT_NAMES[target.armor.slot]}`}：${I.stats(target)}）\n`;
-        const need = I.reqRealm(target);
-        if (need) out += `${(me.realm || 0) >= need ? '{GRN}' : '{HIR}'}需要${REALMS[need].name}境界才能使用。{NOR}\n`;
+        const need = I.reqText(target);
+        if (need) out += `${I.canEquip(me, target) ? '{HIR}' : '{GRN}'}需要${need}才能使用。{NOR}\n`;
         if (target.plus) out += `{HIC}強化 +${target.plus}：${I.plusText(target)}（每級武器傷害 +6%、防具護甲 +1，最多 +10）{NOR}\n`;
         if (target.env === me && I.smithIn(me.room()) && (target.plus || 0) < 10) {
           const c = I.enhanceCost(target);
@@ -290,6 +299,7 @@ export default {
     const seen = new Set([start.id]);
     const queue = [[start, 0, 0]];
     grid.set('0,0', start);
+    const omitted = [];
     while (queue.length) {
       const [room, x, y] = queue.shift();
       for (const [dir, to] of Object.entries(room.exits)) {
@@ -299,9 +309,13 @@ export default {
         const ny = y + v[1];
         if (Math.abs(nx) > R || Math.abs(ny) > R) continue;
         const key = `${nx},${ny}`;
-        if (grid.has(key)) continue;
         const r = w.room(to);
         if (!r || r.zone !== start.zone) continue;
+        // 兩個房間攤平後落在同一格：畫不下的那間改用文字列在下面
+        if (grid.has(key)) {
+          if (!seen.has(to) && omitted.length < 3) omitted.push(`${room === start ? '這裡' : room.name}往${DIR_NAMES[dir] || dir}是${r.name}`);
+          continue;
+        }
         seen.add(to);
         grid.set(key, r);
         queue.push([r, nx, ny]);
@@ -325,7 +339,7 @@ export default {
       if (y < R) lines.push(link.trimEnd());
     }
     const other = Object.entries(start.exits).filter(([d]) => !DIR_VEC[d]).map(([d, to]) => `${DIR_NAMES[d]}(${d})：${w.room(to)?.name || '?'}`);
-    me.tell(`{HIC}${w.zones.get(start.zone)?.name}・附近地圖{NOR}\n${lines.filter((l) => width(l) > 0).join('\n')}\n${other.length ? '其他出口：' + other.join('、') + '\n' : ''}`);
+    me.tell(`{HIC}${w.zones.get(start.zone)?.name}・附近地圖{NOR}\n${lines.filter((l) => width(l) > 0).join('\n')}\n${omitted.length ? `地圖畫不下：${omitted.join('、')}\n` : ''}${other.length ? '其他出口：' + other.join('、') + '\n' : ''}`);
   },
 
   exits(me) {

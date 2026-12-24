@@ -107,7 +107,9 @@ function nearestBand(list, band, has) {
 }
 
 // 依敵人等級分配掉落；可重複呼叫（NPC 以 _levelLoot 標記，不重複追加）。
-export function installLevelLoot(zones) {
+// allow(id)：只分配通過的裝備（版本裁切用，預設全部）。
+export function installLevelLoot(zones, { allow = () => true } = {}) {
+  const NEW_GEAR = Object.fromEntries(Object.entries(SECT_GEAR).filter(([id]) => allow(id)));
   if (!zones || typeof zones !== 'object') throw new Error('installLevelLoot: 需要 zones 物件');
   const killables = [];
   const existingGear = [];
@@ -135,7 +137,7 @@ export function installLevelLoot(zones) {
 
   // 新防具（325 件手套／靴子／配飾）與既有裝備依建議等級分帶。
   const newByBand = Array.from({ length: BAND_COUNT }, () => []);
-  for (const [id, it] of Object.entries(SECT_GEAR)) newByBand[bandOf(gearLevel(it))].push({ id, it });
+  for (const [id, it] of Object.entries(NEW_GEAR)) newByBand[bandOf(gearLevel(it))].push({ id, it });
   const existingByBand = Array.from({ length: BAND_COUNT }, () => []);
   for (const e of existingGear) existingByBand[e.band].push(e);
   for (const list of [...newByBand, ...existingByBand]) list.sort((a, b) => a.id.localeCompare(b.id));
@@ -197,7 +199,7 @@ export function installLevelLoot(zones) {
       added.add(it.id);
     }
   };
-  assignEvery(Object.entries(SECT_GEAR).map(([id, it]) => ({ id, it })), addedNew, NEW_GEAR_CHANCE);
+  assignEvery(Object.entries(NEW_GEAR).map(([id, it]) => ({ id, it })), addedNew, NEW_GEAR_CHANCE);
   assignEvery(existingGear.map((e) => ({ id: e.id, it: e.it })), addedExisting, EXISTING_GEAR_CHANCE);
 
   for (const n of killables) n.p._levelLoot = true;

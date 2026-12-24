@@ -1,6 +1,6 @@
 // QUEST_D：主線「星墜之子」、師門任務、懸賞榜；各種事件鉤子。
 
-import { MAIN, SECT_TARGETS, BOUNTIES, SECT_ERRANDS, SECT_CONTACTS } from '../content/quests.js';
+import { MAIN, SECT_CONTACTS } from '../content/quests.js';
 import { FAMILIES } from '../realms.js';
 import { installMainExpansion } from '../content/main-expansion.js';
 
@@ -20,7 +20,8 @@ export default {
       const origLoad = world.load.bind(world);
       world.load = (content) => {
         const out = origLoad(content);
-        try { installMainExpansion(world); } catch (e) { world.log?.(`main-expansion 安裝失敗：${e?.message || e}`); }
+        // 終盤 Boss 都在費摩爾；沒有那一區的版本不裝
+        if (!world.ed.zones || world.ed.zones.includes('fillmore')) try { installMainExpansion(world); } catch (e) { world.log?.(`main-expansion 安裝失敗：${e?.message || e}`); }
         return out;
       };
     }
@@ -83,7 +84,7 @@ export default {
     // 第三章的自訂條件（章節／境界／宗師）與即時完成：任何讀取當前主線的地方都會先檢查一次。
     // _checkingMain 防止 complete() 內再次呼叫 current() 造成遞迴。
     if (p?.quests?.main && !this._checkingMain) this.checkMain(p);
-    return MAIN[p.quests.main.step] || null;
+    return this.world.ed.main[p.quests.main.step] || null;
   },
 
   onLogin(p, isNew) {
@@ -100,13 +101,13 @@ export default {
     let o = '{HIC}◎ 任務日誌 ◎{NOR}\n';
     const q = this.current(p);
     if (q) {
-      o += `{HIY}【主線・星墜之子 ${p.quests.main.step + 1}/${MAIN.length}】${q.title}{NOR}\n  ${q.desc}\n`;
+      o += `{HIY}【主線・${w.ed.mainTitle} ${p.quests.main.step + 1}/${this.world.ed.main.length}】${q.title}{NOR}\n  ${q.desc}\n`;
       if (q.goal.type === 'lines' && q.goal.onlyWorlds) {
         const sp = this.storyProgress(p, q.goal);
         o += `  進度：${sp.lines}/${q.goal.count} 條異界劇情、${sp.worlds}/${q.goal.worlds || 1} 個世界\n`;
       } else if (q.goal.count > 1) o += `  進度：${this.progress(p, q)}/${q.goal.count}\n`;
       o += w.d.require.text(w.d.require.goalHints(p, q.goal));
-    } else o += '{HIG}【主線】星墜之子 已完成。{NOR}\n';
+    } else o += `{HIG}【主線】${w.ed.mainTitle} 已完成。{NOR}\n`;
     const sectList = this.sectList(p);
     if (sectList.length) {
       o += `{HIY}【師門任務（共 ${sectList.length} 件）】{NOR}\n`;
@@ -127,7 +128,7 @@ export default {
     o += w.d.story?.logText(p) || '';
     o += w.d.story?.availableText(p) || '';
     if (p.wanted > 0) o += `{HIR}【通緝】你被星團法通緝中，懸賞 ${p.wanted} 星團幣。可以到王都酒館繳交罰金（ask 酒館老闆 about 罰金）。{NOR}\n`;
-    o += `已完成的主線：${MAIN.slice(0, p.quests.main.step).map((x) => x.title).join('、') || '無'}\n`;
+    o += `已完成的主線：${this.world.ed.main.slice(0, p.quests.main.step).map((x) => x.title).join('、') || '無'}\n`;
     w && p.tell(o);
   },
 
@@ -135,9 +136,10 @@ export default {
     const w = this.world;
     // 直接取目前步驟，不經過 current() 的自動檢查：避免在「已完成條件」的章節上手動呼叫
     // complete() 時先被 current() 自動完成一次、又重複完成下一步。
-    const q = MAIN[p.quests.main.step] || null;
+    const q = this.world.ed.main[p.quests.main.step] || null;
     if (!q) return;
     p.tell(`\n{HIY}◆ 主線任務「${q.title}」完成！{NOR}\n${q.done}\n`);
+    if (q.moment) w.d.ui?.moment(p, q.moment, { name: q.momentName || q.title });
     const r = q.reward || {};
     if (r.exp) p.exp += r.exp;
     if (r.pot) p.pot = Math.min(w.d.combat.potCap(p), p.pot + r.pot);
@@ -153,7 +155,7 @@ export default {
     p.quests.main.progress = {};
     const next = this.current(p);
     if (next) p.tell(`\n{HIY}【主線】${next.title}{NOR}：${next.desc}\n`);
-    else p.tell('\n{HIW}史坦德彗星漸漸遠去，萬界星門的九重光環卻依然亮著。主線「星墜之子」全部完成——往後的路，由你自己決定。{NOR}\n');
+    else p.tell(`\n{HIW}${w.ed.mainDone}{NOR}\n`);
     // 完成後立即檢查下一步是否已滿足（join／fatima／lines／world，以及第三章的章節／境界／宗師條件）。
     this.checkMain(p);
     w.d.login.save(p);
@@ -254,8 +256,8 @@ export default {
     this._checkingMain = true;
     let changed = false;
     try {
-      for (let guard = 0; guard < MAIN.length + 2; guard++) {
-        const q = MAIN[p.quests.main.step];
+      for (let guard = 0; guard < this.world.ed.main.length + 2; guard++) {
+        const q = this.world.ed.main[p.quests.main.step];
         if (!q || !this.isCheckGoal(q.goal) || !this.goalMet(p, q.goal)) break;
         this.complete(p);
         changed = true;
@@ -282,7 +284,7 @@ export default {
     if (!p?.quests?.main) return false;
     const protoId = String(npc?.protoId || npc?.id || '');
     const fillmore = protoId.startsWith('fillmore/') || p.room()?.zone === 'fillmore';
-    const q = MAIN[p.quests.main.step];
+    const q = this.world.ed.main[p.quests.main.step];
     if (fillmore || q?.id === 'fillmore-restart') {
       const pr = p.quests.main.progress;
       pr.duel = (Number(pr.duel) || 0) + 1;
@@ -477,7 +479,7 @@ export default {
   deliverContact(p, family, power, giverId) {
     const w = this.world;
     const ids = [];
-    if (SECT_CONTACTS[family]) ids.push(SECT_CONTACTS[family]);
+    if (this.world.ed.sectContacts[family]) ids.push(this.world.ed.sectContacts[family]);
     for (const proto of w.protos.values()) {
       if (proto.kind === 'npc' && proto.master && proto.master.family === family) ids.push(proto.id);
     }
@@ -501,7 +503,7 @@ export default {
   errandPool(p, family, power, giverId) {
     const w = this.world;
     const out = [];
-    for (const e of SECT_ERRANDS) {
+    for (const e of this.world.ed.sectErrands) {
       if (power < e.min || power > e.max) continue;
       if (!w.protos.has(e.item)) continue;
       if (e.kind === 'deliver') {
@@ -610,7 +612,7 @@ export default {
     if (errands.length && w.rng.chance(ERRAND_CHANCE)) return this.startSectErrand(p, npc, family, w.rng.pick(errands));
     // 擊殺型：排除玩家自己門派的師父（含 rank 2），免得被派去殺自己師父／同門長輩。
     const ownFamilies = this.ownSectFamilies(p);
-    const all = SECT_TARGETS.filter((t) => {
+    const all = this.world.ed.sectTargets.filter((t) => {
       const proto = w.protos.get(t.target);
       return proto && !(proto.master && ownFamilies.has(proto.master.family));
     });
@@ -703,7 +705,7 @@ export default {
     const ownFamilies = this.ownSectFamilies(p);
     // 目前進行中劇情線的目標（kill／duel／survive）一律不抽，避免懸賞與劇情互相卡住。
     const activeTargets = this.activeStoryTargets(p);
-    const all = BOUNTIES.filter((b) => {
+    const all = this.world.ed.bounties.filter((b) => {
       const proto = w.protos.get(b.target);
       return proto && !activeTargets.has(b.target) && !(proto.master && ownFamilies.has(proto.master.family));
     });

@@ -40,11 +40,15 @@ test('裝備需求：強力兵器要有足夠境界，NPC 不受限制', async (
   const I = w.d.items;
   const sword = give(w, p, 'w-pili/yinfeng-blade');
   const need = I.reqRealm(sword);
-  assert.ok(need >= 2, `需求境界 ${need}`);
+  const lv = I.reqLevel(sword);
+  assert.ok(need >= 1 && lv > 50 && lv < 230, `需求境界 ${need}、等級 ${lv}`);
   assert.match(await c.cmd(`wield @${sword.uid}`), /修為還不足/);
   assert.ok(!sword.equipped);
-  assert.match(await c.cmd(`look @${sword.uid}`), /需要.+境界才能使用/);
+  assert.match(await c.cmd(`look @${sword.uid}`), /需要.+境界、\d+ 級才能使用/);
   p.realm = need;
+  assert.match(await c.cmd(`wield @${sword.uid}`), /等級還不足/);
+  assert.ok(!sword.equipped);
+  p.level = lv;
   await c.cmd(`wield @${sword.uid}`);
   assert.equal(sword.equipped, 'weapon');
   // 便宜的兵器沒有需求
@@ -139,7 +143,7 @@ test('負重與倉庫：太重拿不動；錢莊存取，存檔後還在', async
 
 test('好友名單：加好友、上下線通知', async () => {
   const w = makeWorld();
-  const a = await newChar(w, 'alice', '艾莉絲');
+  const a = await newChar(w, 'alice', '阿麗絲');
   const b = await newChar(w, 'bobby', '鮑比');
   await a.cmd('friend add bobby');
   assert.deepEqual(a.player.friends, ['bobby']);

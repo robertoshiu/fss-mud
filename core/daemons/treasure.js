@@ -155,7 +155,7 @@ export default {
     }
     // 商店上架（只 append；不覆蓋原有貨品）
     // 只放進已經接受雜項的當鋪／雜貨鋪，避免改變鐵匠、防具店、藥鋪原本的收購分類（v17）。
-    for (const sid of ['capital/pawnbroker', 'village/shopkeeper', 'wilds/scavenger', 'eastwood/hunter']) {
+    for (const sid of ['capital/pawnbroker', 'village/shopkeeper', 'wilds/scavenger', 'eastwood/hunter', 'liuxi/shopkeeper']) {
       const npc = w.protos.get(sid);
       if (!npc) continue;
       // 王都當鋪原本只做典當（pawn flag）沒有 shop；補一個只賣開鎖工具的小櫃台。
@@ -175,6 +175,7 @@ export default {
     }
     for (const def of CHESTS) {
       const room = w.room(def.room);
+      if (!room && !w.zones.has(def.room.split('/')[0])) continue; // 這個版本沒有那一區
       if (!room) { w.log?.(`[treasure] 找不到寶箱房間 ${def.room}`); continue; }
       const protoId = `${CHEST_PREFIX}${def.id}`;
       if (!w.protos.has(protoId)) {

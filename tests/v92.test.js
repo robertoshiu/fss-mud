@@ -124,8 +124,8 @@ test('6 間新房間：存在、互逆、可達、details≥2、spawn 齊全；�
   assert.equal(w.room('w-fengyun/tianmen').exits.north, 'w-fengyun/ice-palace');
   assert.equal(w.room('w-fengyun/summit').exits.down, 'w-fengyun/wind-eye');
   assert.equal(w.room('w-fengyun/train-78').exits.north, 'w-fengyun/train-83');
-  assert.equal([...w.rooms.values()].filter((r) => r.zone === 'w-fengyun').length, 58);
-  assert.equal(w.rooms.size, 823);
+  assert.equal([...w.rooms.values()].filter((r) => r.zone === 'w-fengyun').length, 70);
+  assert.equal(w.rooms.size, 898);
   assert.deepEqual(w.validate(), []);
 });
 

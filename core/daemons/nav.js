@@ -1,11 +1,11 @@
 // NAV_D：尋路（path）、自動旅行（travel）、回城（recall）、區域表（areas）、星港航線（fly）。
 
-import { LANDMARKS, AREAS, ROUTES, PLANET_OF_ZONE, PLANET_NAMES, PORT_OF_PLANET } from '../content/atlas.js';
+import { ROUTES, PLANET_OF_ZONE, PLANET_NAMES, PORT_OF_PLANET } from '../content/atlas.js';
 import { DIR_NAMES, pad, cnum } from '../text.js';
-import { MAIN } from '../content/quests.js';
 
 const RECALL_COOLDOWN = 600; // 秒
 const STEP_SECONDS = 1;
+const HUNT_WORD = /^(練功|打怪|練級|hunt|train)$/i;
 
 export default {
   init(world) {
@@ -28,6 +28,41 @@ export default {
       .sort((a, b) => lo(a) - lo(b));
   },
 
+  // 異界的等級分布：main 是劇情建議區間（區域檔的 levels），high 是超過上限、可以挑戰的高階人物。
+  // 由實際生怪算出來，內容改了標示就跟著變。
+  worldBands(zoneId) {
+    this._bands ||= new Map();
+    if (this._bands.has(zoneId)) return this._bands.get(zoneId);
+    const w = this.world;
+    const z = w.zones.get(zoneId);
+    const [lo, hi] = (String(z?.world?.levels || '').match(/\d+/g) || []).map(Number);
+    const high = [];
+    for (const room of z?.rooms || []) {
+      for (const s of room.spawns || []) {
+        const p = s.kind === 'npc' && w.protos.get(s.id);
+        if (p?.level > hi && !w.d.combat.isProtected(p)) high.push(p.level);
+      }
+    }
+    high.sort((a, b) => a - b);
+    const out = { lo, hi, high: high.length ? { min: high[0], max: high.at(-1), count: high.length } : null };
+    this._bands.set(zoneId, out);
+    return out;
+  },
+
+  bandText(zoneId) {
+    const b = this.worldBands(zoneId);
+    if (!b.lo) return '?';
+    return `主線 ${b.lo}–${b.hi}${b.high ? `，高階 ${b.high.min}–${b.high.max}（${b.high.count} 位）` : ''}`;
+  },
+
+  // 這個異界對玩家合不合適：danger 要再確認一次才能進
+  worldFit(p, zoneId) {
+    const { lo, hi } = this.worldBands(zoneId);
+    const L = this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p);
+    if (!lo) return 'ok';
+    return L < lo - 10 ? 'danger' : L < lo - 3 ? 'hard' : L <= hi ? 'ok' : 'easy';
+  },
+
   // 跨行星或異界時，先要去的出入口
   portOf(planet) {
     if (planet.startsWith('world:')) {
@@ -39,7 +74,7 @@ export default {
 
   planetName(planet) {
     if (planet.startsWith('world:')) return this.world.zones.get(planet.slice(6))?.world?.name || '異界';
-    return PLANET_NAMES[planet];
+    return planet === 'delta' ? this.world.ed.homePlanet : PLANET_NAMES[planet];
   },
 
   canEnter(me, room) {
@@ -96,17 +131,17 @@ export default {
 
   questRoom(me) {
     const storyRoom = this.world.d.story?.goalRoom(me);
-    const q = MAIN[me.quests.main.step];
+    const q = this.world.ed.main[me.quests.main.step];
     if (storyRoom && (!q || this.planet(me.room().id) !== 'delta')) return storyRoom;
     if (q) {
       const g = q.goal;
       if (g.type === 'ask' || g.type === 'give') return this.spawnRoomOf(g.npc);
       if (g.type === 'kill' || g.type === 'mhkill') return g.type === 'mhkill' && !me.mech ? 'capital/hangar' : this.spawnRoomOf(g.target);
-      if (g.type === 'join') return 'capital/training-yard';
+      if (g.type === 'join') return this.world.ed.startZone === 'village' ? 'capital/training-yard' : storyRoom || this.world.ed.gateRoom;
       if (g.type === 'fatima') return 'capital/fatima-workshop';
       if (g.type === 'enter') return g.room;
       // 異界篇：還沒進過異界就帶去星門；要累積劇情線時，有進行中的劇情就去那裡，否則回星門挑一個
-      if (g.type === 'world' || g.type === 'lines') return storyRoom || 'gate/hall';
+      if (g.type === 'world' || g.type === 'lines') return storyRoom || this.world.ed.gateRoom;
     }
     const sectQuests = this.world.d.quest?.sectList?.(me) || (me.quests.sect ? [me.quests.sect] : []);
     if (sectQuests.length) {
@@ -141,12 +176,12 @@ export default {
         : /^(水源|水|喝水|water)$/i.test(word) ? 'water'
           : /^(打工|工作|work|job)$/i.test(word) ? 'work' : null;
     if (kind && S) return S.nearest(me, kind)?.room.id || null;
-    if (/^(練功|打怪|練級|hunt|train)$/i.test(word) && S) return S.nearestHunt(me);
+    if (HUNT_WORD.test(word) && S) return S.nearestHunt(me);
     if (/^(機庫|hangar|MH)$/i.test(word) && S) return S.nearest(me, 'hangar')?.room.id || null;
     if (/^(錢莊|銀行|bank)$/i.test(word) && S) return S.nearest(me, 'bank')?.room.id || null;
     if (/^(星門|傳送星門|傳送門|萬界星門|portal|stargate)$/i.test(word)) {
       const info = this.portalInfo(me.room()?.zone);
-      return info?.roomId || 'gate/hall';
+      return info?.roomId || this.world.ed.gateRoom;
     }
     // 網頁地圖點房間時送房間 id（例如 village/store）
     if (/^[a-z0-9-]+\/[a-z0-9-]+$/.test(word)) {
@@ -157,7 +192,7 @@ export default {
     // 不會被再戰江湖的同名房間搶走）；再看是否同一個區域。
     const here = me.room();
     const herePlanet = here ? this.planet(here.id) : null;
-    const lm = [...LANDMARKS].sort((a, b) => Number(this.planet(b[1]) === herePlanet) - Number(this.planet(a[1]) === herePlanet));
+    const lm = [...this.world.ed.landmarks].sort((a, b) => Number(this.planet(b[1]) === herePlanet) - Number(this.planet(a[1]) === herePlanet));
     const exact = lm.find(([n]) => n === word);
     if (exact) return exact[1];
     const rooms = [...w.rooms.values()].filter((r) => r.zone !== 'ghost' && !r.floor);
@@ -190,6 +225,7 @@ export default {
   plan(me, word) {
     const w = this.world;
     const dest = this.resolve(me, word);
+    if (!dest && HUNT_WORD.test(String(word).trim()) && w.d.service) return { error: w.d.service.huntEmptyText(me) };
     if (!dest || !w.room(dest)) return { error: `找不到「${word}」這個地方。輸入 travel 看地標清單。` };
     const here = me.room();
     let target = dest;
@@ -201,7 +237,7 @@ export default {
         target = this.portOf(pFrom);
         note = `你在異界「${this.planetName(pFrom)}」，要先回到入口用 portal home 返回萬界星門。`;
       } else if (pTo.startsWith('world:')) {
-        target = pFrom === 'delta' ? 'gate/hall' : this.portOf(pFrom);
+        target = pFrom === 'delta' ? this.world.ed.gateRoom : this.portOf(pFrom);
         const key = this.worlds().find((x) => `world:${x.zone}` === pTo)?.key;
         note = pFrom === 'delta'
           ? `${w.room(dest).name}在異界「${this.planetName(pTo)}」，到萬界星門輸入 portal ${key}。`
@@ -240,7 +276,8 @@ export default {
     me.tell(`往{HIC}${room.name}{NOR}的路（${r.dirs.length} 步）：{HIY}${this.compress(r.dirs)}{NOR}\n${r.note ? r.note + '\n' : ''}輸入 travel ${word} 可以自動走過去。\n`);
   },
 
-  travel(me, word) {
+  // onArrive：抵達後（或本來就在那裡）接著做的事，中途被打斷就不做
+  travel(me, word, onArrive = null) {
     const w = this.world;
     if (!word) return this.listLandmarks(me);
     if (me.isFighting()) return me.tell('戰鬥中沒辦法趕路。\n');
@@ -248,7 +285,7 @@ export default {
     const r = this.plan(me, word);
     if (r.error) return me.tell(r.error + '\n');
     const room = w.room(r.target);
-    if (!r.dirs.length) return me.tell(`你已經在${room.name}了。${r.note || ''}\n`);
+    if (!r.dirs.length) return onArrive && !r.note ? onArrive() : me.tell(`你已經在${room.name}了。${r.note || ''}\n`);
     // 非經過危險區域不可：先提醒，一分鐘內再輸入一次才出發
     if (r.danger?.length) {
       const ack = me.travelAck;
@@ -282,6 +319,7 @@ export default {
       if (i >= r.dirs.length) {
         me.travelling = null;
         me.tell(`{HIG}你抵達了${me.room().name}。{NOR}\n`);
+        if (onArrive && !r.note) onArrive();
         return;
       }
       w.callOut(step, STEP_SECONDS);
@@ -298,7 +336,7 @@ export default {
   listLandmarks(me) {
     const w = this.world;
     const here = this.planet(me.room().id);
-    const names = LANDMARKS.filter(([n, id, opt]) => !opt?.alias && w.room(id) && this.planet(id) === here).map(([n]) => n);
+    const names = this.world.ed.landmarks.filter(([n, id, opt]) => !opt?.alias && w.room(id) && this.planet(id) === here).map(([n]) => n);
     let o = `{HIC}${this.planetName(here)}的地標{NOR}（travel 〈地標〉 自動前往，path 〈地標〉 只看路線）：\n`;
     for (let i = 0; i < names.length; i += 6) o += '  ' + names.slice(i, i + 6).map((n) => pad(n, 12)).join('') + '\n';
     o += '也可以輸入房間的名字，或 travel quest 前往目前任務的地點。\n';
@@ -308,7 +346,7 @@ export default {
   areas(me) {
     const w = this.world;
     let o = '{HIC}◎ 區域一覽 ◎{NOR}（建議等級大約是你主要武功的等級）\n';
-    for (const a of AREAS) {
+    for (const a of this.world.ed.areas) {
       const z = w.zones.get(a.zone);
       if (!z) continue;
       o += `  ${pad(z.name, 18)}${pad(a.levels, 10)}${pad(`${z.rooms.length} 間`, 8)}${a.how}\n`;
@@ -316,7 +354,7 @@ export default {
     const worlds = this.worlds();
     if (worlds.length) {
       o += '{HIM}◎ 異界（王都中央廣場往下的萬界星門，portal 〈代號〉）◎{NOR}\n';
-      for (const x of worlds) o += `  ${pad(x.name, 18)}${pad(x.levels || '?', 10)}${pad(`portal ${x.key}`, 18)}${x.homage ? `致敬《${x.homage}》` : ''}\n`;
+      for (const x of worlds) o += `  ${pad(x.name, 20)}${pad(`portal ${x.key}`, 18)}${this.bandText(x.zone)}　${x.homage ? `致敬《${x.homage}》` : ''}\n`;
     }
     const pi = this.portalInfo(me.room()?.zone);
     if (pi) o += `{HIC}★ ${pi.hint}{NOR}\n`;
@@ -331,7 +369,7 @@ export default {
     if (this.planet(me.room().id) !== this.planet(me.recall)) return me.tell(this.planet(me.room().id).startsWith('world:') ? '異界的時空和星團不同，星符在這裡不管用。回到入口用 portal home 吧。\n' : '你的復活點在另一顆行星上，得搭星港航線回去。\n');
     const wait = Math.ceil(((me.lastRecall ?? -Infinity) + RECALL_COOLDOWN * 4 - w.pulses) / 4);
     if (wait > 0) return me.tell(`回城的星符還在冷卻，還要 ${Math.ceil(wait / 60)} 分鐘。\n`);
-    const room = w.room(me.recall) || w.room('village/temple');
+    const room = w.room(me.recall) || w.room(w.ed.recallRoom);
     me.lastRecall = w.pulses;
     me.travelling = null;
     me.tell('{HIC}你捏碎一枚星符，周圍的景物化作流光……{NOR}\n');
@@ -345,10 +383,10 @@ export default {
     const zoneId = raw.includes('/') ? raw.split('/')[0] : raw;
     const z = w.zones.get(zoneId);
     if (!z) return null;
-    if (zoneId === 'gate') {
-      const r = w.room('gate/hall');
+    if (zoneId === 'gate' || raw === w.ed.gateRoom) {
+      const r = w.room(this.world.ed.gateRoom);
       return {
-        zone: zoneId, roomId: 'gate/hall', roomName: r?.name || '萬界星門', inZone: true, cmd: 'portal',
+        zone: zoneId, roomId: this.world.ed.gateRoom, roomName: r?.name || '萬界星門', inZone: true, cmd: 'portal',
         hint: `本區即為傳送星門「${r?.name || '萬界星門'}」（輸入 portal 〈異界代號〉 前往各異界）`,
       };
     }
@@ -361,9 +399,9 @@ export default {
         hint: `本區傳送星門：${name}（輸入 travel 星門前往，到門前輸入 portal home 返回萬界星門）`,
       };
     }
-    if (zoneId === 'ghost') {
+    if (zoneId === 'ghost' && !w.ed.gateHint) {
       return {
-        zone: zoneId, roomId: 'ghost/gate', roomName: '復活之門', inZone: true, cmd: null,
+        zone: zoneId, roomId: 'ghost/gate', roomName: '復生之門', inZone: true, cmd: null,
         hint: '請先沿虛數迴廊復活，再到格利斯王都中央廣場往下的「萬界星門」',
       };
     }
@@ -374,43 +412,69 @@ export default {
       const portRoom = portId ? w.room(portId) : null;
       const portName = portRoom?.name || '當地星港';
       return {
-        zone: zoneId, roomId: portId || 'gate/hall', roomName: portName, inZone: !!portRoom && portRoom.zone === zoneId, cmd: 'travel 星門',
+        zone: zoneId, roomId: portId || this.world.ed.gateRoom, roomName: portName, inZone: !!portRoom && portRoom.zone === zoneId, cmd: 'travel 星門',
         hint: `本星無直接星門：請先往「${portName}」搭航線（fly）回格利斯王都，再由中央廣場往下即達萬界星門`,
       };
     }
-    const gate = w.room('gate/hall');
+    const gate = w.room(this.world.ed.gateRoom);
+    if (w.ed.gateHint) return { zone: zoneId, roomId: w.ed.gateRoom, roomName: gate?.name || '', inZone: zoneId === gate?.zone, cmd: w.ed.gateTravel, hint: w.ed.gateHint };
     return {
-      zone: zoneId, roomId: 'gate/hall', roomName: gate?.name || '萬界星門', inZone: false, cmd: 'travel 星門',
+      zone: zoneId, roomId: this.world.ed.gateRoom, roomName: gate?.name || '萬界星門', inZone: false, cmd: 'travel 星門',
       hint: `傳送星門：${gate?.name || '萬界星門'}（格利斯王都・中央廣場往下，輸入 travel 星門可自動帶路）`,
     };
   },
 
   // ---------- 萬界星門 ----------
+  // 網頁客戶端的選世界羅盤：各世界與適合程度。warn＝剛被警告太危險的那一個（再選一次才會進去）
+  sendWorlds(me, warn = null) {
+    if (!me.session?.conn.panels || me.settings?.screenreader) return;
+    me.session.data('worlds', {
+      warn,
+      level: this.world.d.leveling?.levelOf?.(me) ?? this.world.d.skills.power(me),
+      list: this.worlds().map((x) => ({ key: x.key, name: x.name, levels: x.levels, fit: this.worldFit(me, x.zone) })),
+    });
+  },
+
   portal(me, arg) {
     const w = this.world;
     const room = me.room();
     const worlds = this.worlds();
     const inWorld = this.planet(room.id).startsWith('world:');
-    if (me.isFighting()) return me.tell('戰鬥中無法穩住心神穿越星門！\n');
+    if (me.isFighting()) return me.tell(`${w.ed.portal.fighting}\n`);
     if (me.mech) return me.tell('MH 太巨大了，穿不過星門。先下機吧。\n');
     if (inWorld) {
-      if (!room.has('portal')) { const info = this.portalInfo(room.zone); return me.tell(`這裡感覺不到星門的波動。${info ? info.hint : '得回到你來時的入口。'}\n`); }
+      if (!room.has('portal')) { const info = this.portalInfo(room.zone); return me.tell(`${w.ed.portal.noWave}${info ? info.hint : '得回到你來時的入口。'}\n`); }
       if (arg && arg !== 'home' && arg !== '回去') return me.tell('在異界只能 portal home 回到萬界星門。\n');
       me.travelling = null;
-      return w.d.move.teleport(me, w.room('gate/hall'), `${me.name}踏入光門，身影漸漸淡去。\n`, `星門泛起漣漪，${me.name}從光中走了出來。\n`);
+      return w.d.move.teleport(me, w.room(this.world.ed.gateRoom), `${w.ed.portal.backLeave(me)}\n`, `${w.ed.portal.backArrive(me)}\n`);
     }
-    if (room.id !== 'gate/hall') { const info = this.portalInfo(room.zone); return me.tell(`只有在萬界星門才能開啟通往異界的門。${info ? info.hint : '（王都中央廣場往下）'}\n`); }
+    if (room.id !== this.world.ed.gateRoom) { const info = this.portalInfo(room.zone); return me.tell(`${w.ed.portal.wrongRoom}${info ? info.hint : '（王都中央廣場往下）'}\n`); }
     if (!arg) {
-      const lines = worlds.map((x) => `  ${pad(x.key, 10)}${pad(x.name, 22)}建議 ${pad(x.levels || '?', 9)}${x.homage ? `（向${x.homage}致敬）` : ''}`);
-      return me.tell(`{HIM}萬界星門映出 ${worlds.length} 個異界的光影{NOR}（portal 〈代號〉 前往，在異界入口 portal home 回來）：\n${lines.join('\n')}\n輸入 stories 看各異界的劇情線。\n`);
+      const FIT = { ok: ['{HIG}適合{NOR}', 0], hard: ['{HIY}偏難{NOR}', 1], easy: ['{GRN}已超過{NOR}', 2], danger: ['{HIR}危險{NOR}', 3] };
+      const rows = worlds.map((x) => ({ x, fit: FIT[this.worldFit(me, x.zone)] })).sort((a, b) => a.fit[1] - b.fit[1]);
+      const lines = rows.map(({ x, fit }) => `  ${fit[0]}  ${pad(x.key, 10)}${pad(x.name, 20)}${this.bandText(x.zone)}${x.homage ? `（向${x.homage}致敬）` : ''}`);
+      this.sendWorlds(me);
+      return me.tell(`${w.ed.portal.list(worlds.length)}（portal 〈代號〉 前往，在異界入口 portal home 回來）：\n${lines.join('\n')}\n輸入 stories 看各異界的劇情線。\n`);
     }
     const dest = worlds.find((x) => x.key === arg || x.name.includes(arg) || x.homage === arg);
-    if (!dest) return me.tell('星門裡沒有這個異界。輸入 portal 看清單。\n');
+    if (!dest) return me.tell(`${w.ed.portal.unknown}\n`);
     const target = w.room(dest.entry);
     if (!target) return me.tell('那個異界的入口似乎崩塌了。\n');
+    // 實力差太多：先說清楚，一分鐘內再輸入一次才進去
+    if (this.worldFit(me, dest.zone) === 'danger') {
+      const ack = me.portalAck;
+      if (!(ack && ack.zone === dest.zone && ack.until > w.pulses)) {
+        me.portalAck = { zone: dest.zone, until: w.pulses + 240 };
+        this.sendWorlds(me, dest.key);
+        const fit = worlds.filter((x) => ['ok', 'hard'].includes(this.worldFit(me, x.zone))).map((x) => `${x.name}（portal ${x.key}）`).slice(0, 3);
+        const L = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
+        return me.tell(`{HIR}⚠ 「${dest.name}」建議 ${dest.levels} 級，你才 ${L} 級，裡面隨便一個敵人都能要你的命。{NOR}\n${fit.length ? `比較適合你的：${fit.join('、')}。\n` : '先在星團把等級練起來吧（hunt 看練功地點）。\n'}還是想去的話，一分鐘內再輸入一次 portal ${dest.key}。（到了那邊，在入口輸入 portal home 可以回來）\n`);
+      }
+      me.portalAck = null;
+    }
     me.travelling = null;
-    me.tell(`{HIM}你踏進星門，四周的景物化作流動的光，耳邊響起另一個世界的風聲……{NOR}\n`);
-    w.d.move.teleport(me, target, `${me.name}踏入星門，消失在光芒裡。\n`, `空間裂開一道光門，${me.name}從另一個世界走了進來。\n`);
+    me.tell(`${w.ed.portal.go}\n`);
+    w.d.move.teleport(me, target, `${w.ed.portal.leave(me)}\n`, `${w.ed.portal.arrive(me)}\n`);
   },
 
   // ---------- 星港航線 ----------

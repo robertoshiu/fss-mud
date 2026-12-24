@@ -229,6 +229,7 @@ export default {
       me.food = me.maxFood;
       me.water = me.maxWater;
       me.tell(`{HIY}一聲輕響在體內迴盪，桎梏應聲而破！你突破到了「${next.name}」境界！{NOR}\n`);
+      w.d.ui?.moment(me, 'realm', { name: next.name, tier: me.realm });
       w.d.channel.system(`{HIY}【天象】${me.name}突破至${next.name}境界，天邊隱隱傳來一聲清鳴。{NOR}`);
       w.d.login.save(me);
     } else {

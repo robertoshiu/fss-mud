@@ -471,9 +471,16 @@ export default {
     return line.levels || this.world.zones.get(line.zone)?.world?.levels || '?';
   },
 
-  availableText(p, limit = 8) {
-    const list = this.available(p);
-    const elsewhere = this.available(p, true).length - list.length;
+  availableText(p, limit = 3) {
+    // 日誌只列適合目前等級（上下 15 級）的前幾條，免得新手被一長串高階支線淹沒；stories 看全部
+    const power = this.world.d.skills.power(p);
+    const all = this.available(p);
+    const near = all.filter(({ line }) => {
+      const [lo, hi] = (String(this.levelsOf(line)).match(/\d+/g) || []).map(Number);
+      return lo === undefined || (lo <= power + 15 && (hi ?? lo) >= power - 15);
+    });
+    const list = near.length ? near : all;
+    const elsewhere = this.available(p, true).length - all.length;
     const more = elsewhere > 0 ? `{CYN}  其他世界還有 ${elsewhere} 條可接的劇情與支線（stories 看全部；網頁版任務分頁依世界列出）。{NOR}\n` : '';
     if (!list.length) return more;
     let o = '{HIC}【可接的劇情・支線（這個世界）】{NOR}\n';
@@ -481,7 +488,7 @@ export default {
       o += `  ${line.title}（${this.levelsOf(line)}）：${this.startHint(line)}${gear.length ? `，可得 ${gear.map((g) => g.name).join('、')}` : ''}\n`;
       if (locked) o += this.world.d.require.text(this.world.d.require.storyLock(p, line), '    ');
     }
-    if (list.length > limit) o += `  ……還有 ${list.length - limit} 條，輸入 stories 看全部。\n`;
+    if (all.length > Math.min(limit, list.length)) o += `  ……這個世界還有 ${all.length - Math.min(limit, list.length)} 條，輸入 stories 看全部。\n`;
     return o + more;
   },
 

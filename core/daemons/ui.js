@@ -3,10 +3,9 @@
 
 import { Item, Npc } from '../entity.js';
 import { DIR_VEC } from '../text.js';
-import { REALMS, SECT_TOTAL_SLOTS } from '../realms.js';
-import { MAIN } from '../content/quests.js';
+import { altitudes } from '../content/terrain.js';
 
-const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'];
+const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map', 'here'];
 
 function canLearnFrom(me, npc) {
   const m = npc.master;
@@ -15,6 +14,18 @@ function canLearnFrom(me, npc) {
   const sect = me.sectForFamily?.(m.family);
   if (!sect) return false;
   return m.rank === 1 || sect.master === npc.protoId || me.master === npc.protoId;
+}
+
+// 背包圖示的代號（客戶端 ICONS 的鍵）
+function iconOf(it) {
+  if (it.has('quest')) return 'token';
+  if (it.weapon) return ['sword', 'blade', 'whip', 'staff', 'unarmed'].includes(it.weapon.skill) ? it.weapon.skill : 'staff';
+  if (it.armor) return it.armor.slot === 'feet' ? 'boots' : it.armor.slot === 'accessory' ? 'token' : it.armor.slot === 'hands' ? 'unarmed' : 'armor';
+  if (it.book) return 'book';
+  if (it.pill) return 'pill';
+  if (it.drink) return 'water';
+  if (it.food) return 'food';
+  return 'bag';
 }
 
 export default {
@@ -58,7 +69,6 @@ export default {
       if (canStore && !it.equipped) actions.push('store');
       if (!it.equipped) actions.push('give');
       if (smith && I.isGear(it) && (it.plus || 0) < 10) actions.push('enhance');
-      const need = I ? I.reqRealm(it) : 0;
       return {
         key: `@${it.uid}`,
         name: it.name,
@@ -70,9 +80,10 @@ export default {
         value: it.value || 0,
         weight: it.weight || 0,
         quest,
-        req: need ? REALMS[need].name : null,
-        reqOk: !need || (p.realm || 0) >= need,
+        req: I ? I.reqText(it) : null,
+        reqOk: !I || !I.canEquip(p, it),
         stats: I ? I.stats(it) : '',
+        icon: iconOf(it),
         actions,
       };
     });
@@ -147,7 +158,7 @@ export default {
   // 任務屬於哪個世界：異界用世界名，星團本土統稱「星團」
   worldOf(zoneId) {
     const z = this.world.zones.get(zoneId);
-    return z?.world?.name || '星團';
+    return z?.world?.name || this.world.ed.homeName;
   },
 
   // 有劇情的世界一覽（任務分類頁籤用）：就算某個世界目前沒有進行中或可接的任務，
@@ -156,7 +167,7 @@ export default {
     const w = this.world;
     const out = [];
     const add = (x) => { if (x && !out.includes(x)) out.push(x); };
-    add('星團');
+    add(this.world.ed.homeName);
     add(this.worldOf(p.room()?.zone));
     for (const x of w.d.nav?.worlds?.() || []) add(x.name);
     for (const z of w.zones.values()) add(z.world?.name);
@@ -167,10 +178,10 @@ export default {
     const w = this.world;
     const R = w.d.require;
     const entries = [];
-    const main = MAIN[p.quests.main.step];
+    const main = this.world.ed.main[p.quests.main.step];
     if (main) {
       entries.push({
-        kind: 'main', world: '星團', title: main.title, step: p.quests.main.step + 1, total: MAIN.length, desc: [main.desc, ...w.d.require.goalHints(p, main.goal)].join('　▸ '),
+        kind: 'main', world: this.world.ed.homeName, title: main.title, step: p.quests.main.step + 1, total: this.world.ed.main.length, desc: [main.desc, ...w.d.require.goalHints(p, main.goal)].join('　▸ '),
         progress: main.goal.count > 1 ? `${w.d.quest.progress(p, main)}/${main.goal.count}` : null,
         guide: R?.questGuide?.(p, main.goal, { kind: 'main', step: main, title: main.title }),
       });
@@ -236,7 +247,7 @@ export default {
     }
     // 已完成：主線各步與完成的劇情線
     const done = [
-      ...MAIN.slice(0, p.quests.main.step).map((q) => ({ kind: 'done', world: '星團', title: `主線：${q.title}`, desc: q.desc })),
+      ...this.world.ed.main.slice(0, p.quests.main.step).map((q) => ({ kind: 'done', world: this.world.ed.homeName, title: `主線：${q.title}`, desc: q.desc })),
       ...(p.quests.linesDone || []).map((id) => w.d.story?.lines.get(id)).filter(Boolean)
         .map((line) => ({ kind: 'done', world: this.worldOf(line.zone), title: line.title, desc: line.finale || line.thanks || '' })),
     ];
@@ -270,7 +281,7 @@ export default {
       const step = w.d.story.current(line, st);
       if (step?.goal && ['ask', 'give'].includes(step.goal.type) && step.goal.npc && w.d.nav.spawnRoomOf(step.goal.npc) === here) add(step.goal.npc, 'ask');
     }
-    const main = MAIN[p.quests.main.step];
+    const main = this.world.ed.main[p.quests.main.step];
     if (main?.goal && ['ask', 'give'].includes(main.goal.type) && main.goal.npc && w.d.nav.spawnRoomOf(main.goal.npc) === here) add(main.goal.npc, 'ask');
     for (const s of w.d.quest?.sectList?.(p) || (p.quests.sect ? [p.quests.sect] : [])) {
       if (s.n >= s.count) {
@@ -287,7 +298,7 @@ export default {
     const w = this.world;
     const S = w.d.sect;
     const here = this.worldOf(p.room()?.zone);
-    if (!S) return { worlds: [], here, joinedCount: 0, totalSlots: SECT_TOTAL_SLOTS, sects: [] };
+    if (!S) return { worlds: [], here, joinedCount: 0, totalSlots: this.world.ed.totalSlots, sects: [] };
     const joinedMap = new Map((p.sectList?.() || []).map((x) => [x.family, x]));
     const worlds = S.worlds().map((wg) => ({
       name: wg.world,
@@ -329,7 +340,7 @@ export default {
         title: s.title,
       };
     });
-    return { worlds, here, joinedCount: joinedMap.size, totalSlots: SECT_TOTAL_SLOTS, sects };
+    return { worlds, here, joinedCount: joinedMap.size, totalSlots: this.world.ed.totalSlots, sects };
   },
 
   // ---------- 商店 ----------
@@ -344,10 +355,9 @@ export default {
         const proto = w.protos.get(id);
         if (!proto) return null;
         const it = I ? w.clone(id) : null;
-        const need = it && I ? I.reqRealm(it) : 0;
         return {
           ref: proto.ids?.[0] || proto.name, name: proto.name, price: proto.value,
-          stats: it && I ? I.stats(it) : '', req: need ? REALMS[need].name : null,
+          stats: it && I ? I.stats(it) : '', req: it && I ? I.reqText(it) : null, reqOk: !it || !I || !I.canEquip(p, it),
         };
       })
       .filter(Boolean);
@@ -410,6 +420,8 @@ export default {
         }
       }
     }
+    const scenes = new Map(ids.map((id) => [id, w.d.here.scene(w.room(id))]));
+    const alt = altitudes(ids.map((id) => w.room(id)), scenes);
     const data = {
       zone: zoneId, name: z?.name || zoneId, portalInfo: w.d.nav?.portalInfo?.(zoneId) || null,
       rooms: ids.map((id) => {
@@ -429,7 +441,7 @@ export default {
           || Object.keys(n.ask || {}).some((k) => /任務|劇情|懸賞|委託|quest|打聽/i.test(k)));
         // danger：會主動攻擊的敵人最高等級（客戶端拿去和玩家實力比，畫紅框或橘框）
         return {
-          id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits },
+          id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits }, ...scenes.get(id), alt: alt.get(id),
           danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r),
           safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, portal: r.has?.('portal') ?? r.flags?.has?.('portal') ?? false, hasMaster, masterNames, hasShop, hasQuest, quest: hasQuest, questTarget: false,
         };
@@ -468,7 +480,13 @@ export default {
     if (panel === 'sects') return this.sects(p);
     if (panel === 'shop') return this.shop(p);
     if (panel === 'map') return this.map(p);
+    if (panel === 'here') return this.world.d.here.build(p);
     return null;
+  },
+
+  // 值得停一下的時刻：畫面上演一小段（突破、令牌合一）。文字照常送出，這只是配圖
+  moment(p, kind, data = {}) {
+    if (p?.session?.conn.panels && !p.settings?.screenreader) p.session.data('moment', { kind, glyph: this.world.d.here.glyphOf(p, 'me'), ...data });
   },
 
   // 只送網頁客戶端（conn.panels 為真）；force 時不管有沒有變都送

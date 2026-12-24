@@ -13,6 +13,7 @@ const WEATHERS = [
 export default {
   init(world) {
     this.world = world;
+    this.weathers = WEATHERS.map((x, i) => ({ ...x, ...(world.ed.weathers?.[i] || {}) }));
     this.minutes = 0;
     this.weather = 0;
   },
@@ -36,12 +37,12 @@ export default {
 
   timeText() {
     const t = this.now();
-    return `星團曆 ${t.year} 年 ${t.month} 月 ${t.day} 日，${SHICHEN[t.shichen]}時`;
+    return `${this.world.ed.calendar(t.year)} ${t.month} 月 ${t.day} 日，${SHICHEN[t.shichen]}時`;
   },
 
   describe(room) {
     const t = this.now();
-    const wth = WEATHERS[this.weather];
+    const wth = this.weathers[this.weather];
     let s = `    {CYN}【${SHICHEN[t.shichen]}時・${wth.name}】${this.isNight() ? wth.night : wth.day}{NOR}`;
     if (this.world.state.comet?.active) s += `\n    {HIY}夜空中，史坦德彗星拖著長長的光尾橫越天際，碎片如流星雨般墜落。{NOR}`;
     return s;

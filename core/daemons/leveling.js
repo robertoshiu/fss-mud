@@ -1,4 +1,4 @@
-// 等級進度 daemon（v99）：越級平均數跳級＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
+// 等級進度 daemon（v99）：越級跳級（等級差三成、單次最多 9 級）＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
 // 只有玩家明確設了 p.level（測試／修真進度）時才啟用；預設玩家 p.level 為 null，舊武俠行為完全不變。
 
 import { REALMS } from '../realms.js';
@@ -14,7 +14,8 @@ export const REALM_CAPS = Object.freeze([
 ]);
 export const REALM_BRACKETS = REALM_CAPS;
 
-export const MAX_LEAPFROG = 60;
+export const MAX_LEAPFROG = 9;
+export const LEAPFROG_RATE = 0.3; // 跳級量 = 等級差 × 三成 × 傷害占比
 export const MIN_LEAPFROG_DIFF = 10;
 export const MIN_DAMAGE_SHARE = 0.30;
 export const BREAKTHROUGH_BUFFER = 5;
@@ -76,6 +77,7 @@ export default {
   REALM_CAPS,
   REALM_BRACKETS,
   MAX_LEAPFROG,
+  LEAPFROG_RATE,
   MIN_LEAPFROG_DIFF,
   MIN_DAMAGE_SHARE,
   BREAKTHROUGH_BUFFER,
@@ -301,7 +303,7 @@ export default {
     return p.breakthroughBonus;
   },
 
-  // 戰鬥／直接擊殺後結算：小幅越級經驗（非 combat 時）＋越級平均數跳級（diff>=10、傷害占比>=0.30）。
+  // 戰鬥／直接擊殺後結算：小幅越級經驗（非 combat 時）＋越級跳級（diff>=10、傷害占比>=0.30；等級差三成、最多 9 級）。
   onEnemyDefeated(player, enemy, damageShare = 1, opts = {}) {
     const p = player;
     if (!p) return { leaped: false, rawJump: 0, regularExp: 0, multiplier: 1 };
@@ -346,7 +348,7 @@ export default {
     if (diff >= 1 && diff < MIN_LEAPFROG_DIFF) {
       const multText = multiplier > 1
         ? `，觸發小幅越級歷練加成（經驗 ×${Number(multiplier.toFixed(2))}）`
-        : '（10 級內小幅越級，不觸發平均數跳級）';
+        : '（10 級內小幅越級，不觸發越級跳級）';
       this._tell(p, `{HIC}【越級成功】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級）${multText}！{NOR}`);
       return { ...resultBase, overleveled: true };
     }
@@ -357,7 +359,7 @@ export default {
     // 情況 A-1：越級但傷害占比不足 30% → 明確告知原因（僅結算常規經驗）。
     if (share < MIN_DAMAGE_SHARE) {
       const pct = Math.round(share * 100);
-      this._tell(p, `【未觸發越級頓悟】你對 ${enemy?.name || '強敵'} 的傷害佔比為 ${pct}%（須達 30% 以上方可觸發等級差距平均數跳級），本次僅結算常規戰鬥經驗。`);
+      this._tell(p, `【未觸發越級頓悟】你對 ${enemy?.name || '強敵'} 的傷害佔比為 ${pct}%（須達 30% 以上方可觸發越級跳級），本次僅結算常規戰鬥經驗。`);
       try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
       return { ...resultBase, reason: 'low_share', pct };
     }
@@ -367,8 +369,8 @@ export default {
       return { ...resultBase, reason: 'already_claimed' };
     }
 
-    const rawJump = Math.min(Math.floor((diff / 2) * share), MAX_LEAPFROG);
-    if (rawJump <= 0) return { ...resultBase, rawJump };
+    // 達到門檻就至少跳 1 級；加 1e-9 避免浮點誤差把 3 級算成 2 級
+    const rawJump = Math.min(MAX_LEAPFROG, Math.max(1, Math.floor(diff * LEAPFROG_RATE * share + 1e-9)));
 
     const cap = getCurrentRealmCap(curLevel);
     const targetRaw = playerLevel + rawJump;
@@ -538,7 +540,7 @@ export default {
     } else {
       o += '  已認領越級跳級：尚無\n';
     }
-    o += '  門檻：越級差 ≥10、傷害占比 ≥30%、單次最多 +60 級；大境界瓶頸鎖頂，溢出轉破境契機（上限 35）。\n';
+    o += `  門檻：越級差 ≥10、傷害占比 ≥30%；跳級量為等級差的三成、單次最多 +${MAX_LEAPFROG} 級；大境界瓶頸鎖頂，溢出轉破境契機（上限 35）。\n`;
     return o;
   },
 };

@@ -18,7 +18,7 @@
 <body>
 <header class="bar">
   <div class="brand">
-    <span class="mark" aria-hidden="true">★</span>
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 48 48"><ellipse cx="24" cy="25" rx="22" ry="8" transform="rotate(-20 24 25)" fill="none" stroke="var(--act)" stroke-width="2.2"/><path d="M24 7l4.6 11.6L41 19.4l-9.6 7.9 3.2 12.1L24 32.6l-10.6 6.8 3.2-12.1L7 19.4l12.4-.8Z" fill="currentColor"/></svg></span>
     <h1>星團群俠錄</h1>
     <span class="sub">究加太陽星團・星團曆 2988</span>
   </div>
@@ -44,12 +44,18 @@
       <div class="foe-bar"><i class="fill foe-fill" id="foe-fill"></i></div>
       <span class="foe-pct" id="foe-pct"></span>
     </div>
+    <!-- 房間卡：這裡是哪裡、有誰、能做什麼。內容由 client.js 的 renderHere 畫 -->
+    <section class="here" id="here" aria-label="所在地點" hidden>
+      <div class="here-scene" id="here-scene" aria-hidden="true" hidden></div>
+      <div class="arena" id="arena" role="group" aria-label="戰況" hidden><div class="camp" id="camp-ally"></div><div class="camp foes" id="camp-foe"></div></div>
+      <div class="here-body" id="here-body"></div>
+    </section>
     <div id="out" class="out" aria-live="polite" role="log"></div>
     <nav class="chips combat" id="combat-chips" aria-label="戰鬥指令" hidden>
       <div class="combat-ctrl">
         <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side" aria-label="面板">☰</button>
         <button type="button" data-cmd="flee" class="warn">逃跑</button>
-        <button type="button" data-cmd="defend">防禦</button>
+        <button type="button" data-cmd="defend" id="btn-defend">防禦</button>
         <button type="button" data-cmd="exert recover">運功療傷</button>
         <button type="button" data-cmd="eat best">療傷藥</button>
         <button type="button" data-cmd="hp">氣血</button>
@@ -57,28 +63,17 @@
       </div>
       <div id="perform-chips" class="perform-chips"></div>
     </nav>
-    <nav class="chips" id="chips" aria-label="快捷指令">
-      <button type="button" data-cmd="guide">攻略</button><button type="button" data-cmd="features">系統</button><button type="button" data-cmd="help guide">攻略總覽</button><button type="button" data-cmd="supply">補給</button><button type="button" data-cmd="hunt">練功</button>
+    <!-- 五顆主按鈕：手機最窄 360px 也要全部看得到；中間那顆依情境換（商店／休息／復生／看），其餘收進「更多」 -->
+    <div class="dock" id="dock">
+    <nav class="chips main" id="chips" aria-label="快捷指令">
       <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side">☰ 面板</button>
-      <button type="button" data-cmd="look">看</button>
-      <button type="button" data-tab="map">地圖</button>
-      <button type="button" data-tab="inv">背包</button>
-      <button type="button" data-tab="skills">武功</button>
-      <button type="button" data-tab="quest">任務</button>
-      <button type="button" data-tab="sects">師門</button>
-      <button type="button" data-cmd="hp">氣血</button>
-      <button type="button" data-cmd="score">狀態</button>
-      <button type="button" data-cmd="get all">撿全部</button>
-      <button type="button" data-cmd="kill">打怪</button>
-      <button type="button" data-cmd="travel quest">任務導航</button>
-      <button type="button" data-cmd="travel">導航…</button>
-      <button type="button" data-cmd="recall">回城</button>
-      <button type="button" data-fill="kill ">殺…</button>
-      <button type="button" data-fill="say ">說…</button>
-      <button type="button" data-fill="chat ">閒聊…</button>
-      <button type="button" data-fill="dazuo ">打坐…</button>
-      <button type="button" data-cmd="help">說明</button>
+      <button type="button" data-cmd="travel quest">任務</button>
+      <button type="button" data-cmd="hunt go">打怪</button>
+      <button type="button" id="chip-ctx" data-cmd="look">看</button>
+      <button type="button" id="chip-more" aria-haspopup="menu">更多</button>
     </nav>
+    <div class="pad-host" id="dock-pad"></div>
+    </div>
     <form id="form" class="prompt" autocomplete="off">
       <span class="caret" aria-hidden="true">›</span>
       <input id="cmd" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" placeholder="輸入指令，或點選畫面上的出口與人物" aria-label="指令">
@@ -104,14 +99,8 @@
         <div class="meta"><span>等級 <b id="lv">0</b></span><span>經驗 <b id="exp">0</b></span><span>潛能 <b id="pot">0</b></span><span>星團幣 <b id="gold">0</b></span></div>
       </div>
       <div class="panel room">
-        <div id="room-zone" class="room-zone"></div>
-        <div id="room-name" class="room-name">—</div>
-        <div class="compass" id="compass">
-          <button type="button" data-dir="northwest">西北</button><button type="button" data-dir="north">北</button><button type="button" data-dir="northeast">東北</button>
-          <button type="button" data-dir="west">西</button><button type="button" data-cmd="look" class="center">看</button><button type="button" data-dir="east">東</button>
-          <button type="button" data-dir="southwest">西南</button><button type="button" data-dir="south">南</button><button type="button" data-dir="southeast">東南</button>
-        </div>
-        <div class="compass2"><button type="button" data-dir="up">上</button><button type="button" data-dir="down">下</button><button type="button" data-dir="enter">進</button><button type="button" data-dir="out">出</button></div>
+        <div class="pad-host" id="side-pad"></div>
+        <div class="pad-extra" id="side-extra"></div>
       </div>
       <div class="quick">
         <button type="button" data-cmd="score">狀態</button><button type="button" data-cmd="who">名單</button><button type="button" data-cmd="fatima">法提瑪</button><button type="button" data-cmd="help">說明</button>
@@ -146,20 +135,43 @@
           <button type="button" id="map-out" aria-label="縮小地圖">−</button>
           <button type="button" id="map-in" aria-label="放大地圖">＋</button>
           <button type="button" id="map-center" aria-label="回到目前位置"><span aria-hidden="true">◎</span></button>
+          <button type="button" id="map-mode" aria-pressed="false">平面</button>
           <button type="button" id="map-listbtn" aria-pressed="false" aria-controls="map-list">清單</button>
         </div>
       </div>
       <div class="map-portal" id="map-portal" hidden></div>
       <div class="map-wrap" id="map-wrap">
+        <div class="map-stage" id="map-stage">
+        <canvas id="map-cv" class="map-cv" aria-hidden="true" hidden></canvas>
         <svg id="map-svg" class="map-svg" role="img" aria-label="尚未取得地圖" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <canvas id="map-gl" class="map-gl" role="img" hidden></canvas>
+        <div class="map-tags" id="map-tags" aria-hidden="true" hidden></div>
+        <i class="map-pick" id="map-pick" aria-hidden="true"></i>
+        <span class="map-north" id="map-north" aria-hidden="true" hidden>北</span>
         <p class="map-empty" id="map-empty">尚未取得地圖。</p>
       </div>
-      <p class="note map-hint" id="map-hint">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。<br>圖示：門 傳送星門／師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。</p>
+      <p class="note map-hint" id="map-hint"><span id="map-how">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。</span><br>圖示：門 傳送星門／師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。紅邊危險、橘邊小心。</p>
       <div class="map-list" id="map-list" hidden></div>
     </section>
   </aside>
 </main>
 <div class="pop" id="pop" role="menu" hidden></div>
+<!-- 時刻：登入、突破、令牌合一。文字紀錄已經寫了同一件事，所以報讀器略過 -->
+<div class="moment" id="moment" aria-hidden="true" hidden></div>
+<!-- 選世界的羅盤：在能換世界的地方輸入 portal 打開 -->
+<dialog class="worlds" id="worlds" aria-labelledby="worlds-t">
+  <h2 id="worlds-t">選擇去處</h2>
+  <div class="worlds-dial" id="worlds-dial" aria-hidden="true"></div>
+  <p class="worlds-say" id="worlds-say" aria-live="polite"></p>
+  <div class="worlds-list" id="worlds-list" role="group" aria-label="各世界"></div>
+  <div class="worlds-go"><button type="button" id="worlds-close">先不去</button><button type="button" id="worlds-ok" class="pri">前往</button></div>
+</dialog>
+<script src="scene.js"></script>
+<script src="isomap.js"></script>
+<script src="piece.js"></script>
+<script src="compass.js"></script>
+<script src="diorama.js"></script>
 <script src="client.js"></script>
 </body>
 </html>

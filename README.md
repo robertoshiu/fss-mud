@@ -30,7 +30,12 @@ node server/main.js
 node tools/bundle.mjs
 ```
 
-會產生 `dist/fss-mud.html`（單一檔案，直接用瀏覽器開啟即可）與 `dist/site/`（部署到 Pages 用的網站目錄）。
+會產生 `dist/fss-mud.html`（單一檔案，直接用瀏覽器開啟即可）與 `dist/site/`（部署到 Pages 用的網站目錄），以及武俠版的 `dist/wuxia.html` 與 `dist/site/wuxia/`。
+
+**武俠版《壬申羅盤令》**：同一套引擎，留下六個武俠世界（東方故事、再戰江湖、俠客古道、風雲城、金庸修真錄、霹靂的苦境武林），加上自己的新手鎮與主線。
+
+- 單機：用瀏覽器開 `dist/wuxia.html`；部署後網址是 Pages 網址後面加 `wuxia/`。存檔前綴是 `fss-mud-wuxia:`，和原版互不覆蓋，也不能互相匯入。
+- 伺服器：設環境變數 `FSS_EDITION=wuxia`（或在 `config.json` 加 `"edition": "wuxia"`），存檔預設放 `data-wuxia/`。
 
 **測試**：
 
@@ -223,6 +228,46 @@ node --test tests/*.test.js
   - 打錯指令時會提示最接近的指令。
 - **組隊**：`team invite/join/leave`，隊員自動跟隨隊長，同房間的隊友分享擊殺經驗；`tsay` 是隊伍頻道。
 - **試煉塔**：每層擊敗守關者才能上樓。首次通關給獎勵，每五層另有寶物，登頂得到稱號「登塔者」；`top tower` 看排行。
+
+## 2026-12 體檢修正與練功區
+
+- **越級跳級**：打倒高 10 級以上的敵人，跳升等級差的三成（× 傷害占比），單次最多 9 級。
+- **練功**：`hunt go` 走到最近還有怪的地方並直接開打；打光了會說多久重生。勝算把裝備、武功、絕招都算進去。
+- **裝備需求**：依威力換算等級；築基以上的境界需求只出現在 230 級以後的裝備。
+- **練功區**：14 個環狀練功區（56 房，L100–459），接在七個世界原有的死路後面，兩分鐘重生。資料在 `core/content/training-grounds.js`。
+- **凡人界靈獸棲地**：19 間（`core/content/fanren-lairs.js`），主線房間不再擠滿靈獸。
+- **新手**：建角有四個天賦預設；20 級前可用 `respec` 免費重配一次；在星墜村有新手護持。
+- **公告**：`set news important|all|off`，預設不顯示模擬玩家的勝負；輸入 `news` 看紀錄。
+- **管理**：玩家 `ignore`、`report`；巫師 `mute`、`kick`、`ban`、`reports`、`audit`。角色不能與其他玩家或 NPC 同名。
+- **手機**：快捷列固定五顆，中間一顆依情境變成商店、休息或復生。
+
+體檢全文見 [docs/specs/2026-12-24-fss-mud-health-check.md](docs/specs/2026-12-24-fss-mud-health-check.md)，武俠內容切割評估見 [docs/specs/2026-12-24-wuxia-split-evaluation.md](docs/specs/2026-12-24-wuxia-split-evaluation.md)。
+
+## 兩個版本（原版與武俠版）
+
+版本設定都在 `core/editions.js`：區域、起始房間、主線、停用的指令、用語、標題。daemon 透過 `world.ed` 讀取，不直接引用全域清單。
+
+- **內容組裝**：`core/content/build.js` 的 `getContent('full'|'wuxia')`。原版裝在原始區域物件上；武俠版從乾淨複本組裝，掉落只在自己的區域內分配。
+- **武俠版專屬內容**：`core/content/wuxia/`——`liuxi.js`（柳溪鎮，1–20 級，19 房）、`main.js`（主線「鐵牌記」10 步）、`help.js`、`terms.js`（用語替換、攻略階段、指令說明、個別房間改寫）。
+- **改名稱或貨幣**：名稱改 `core/editions.js` 的 `title`；貨幣改 `terms.js` 最前面的貨幣規則與 `client.money`。
+- **網頁**：`web/brand.js` 替換標題與按鈕文字；`web/edition.js` 決定單機版跑哪個版本，由打包器換掉。
+- **檢查**：`node tools/check-world.mjs --edition=wuxia`；`tests/v109.test.js` 會掃描全部指令與內容，出現星團用語就失敗。新增內容時若冒出原版用語，在 `terms.js` 補規則。
+
+## 介面視覺規格
+
+2D／2.5D／3D 介面升級的圖形化規格書：[docs/specs/2026-12-24-ui-visual-spec.html](docs/specs/2026-12-24-ui-visual-spec.html)（單一檔案，用瀏覽器開啟；羅盤、房景、地圖、戰鬥都能操作）。
+
+| 步驟 | 狀態 |
+| --- | --- |
+| 1 收斂樣式 | 完成。顏色只寫在色票（14 個介面色＋8 個文字色）：原版在 `web/client.css` 開頭，武俠版在 `web/themes.js`。最小字級 13 px，觸控與窄螢幕按鈕 44 px，文字對比高於 4.5。`tests/v110.test.js` 會檢查 |
+| 2 2D 資訊層 | 完成。房間卡（`core/daemons/here.js` 的 `here` 面板）、羅盤方向鍵、圖示、物品品質框、武俠版楷體標題（`web/fonts/`，559 KB 子集）。大量新增房名或人名後要重跑 `python3 tools/font.py`。`tests/v111.test.js` 會檢查 |
+| 3 2.5D 房景 | 完成。`web/scene.js` 由地貌、擺設、風格、時辰、天氣與房間代號即時畫出 SVG；地貌由 `core/content/terrain.js` 依房名判定，判錯的寫進同檔的 `PINNED`。玩家可在「更多」切換精簡或關閉，畫格太低會自動精簡。`tests/v112.test.js` 會檢查 |
+| 4 等角地圖 | 完成。`web/isomap.js` 把每間房畫成有地貌與高度的地塊；高度由 `terrain.js` 的 `altitudes` 依離平地多遠推算。地圖右上可切回平面。拖曳、縮放、點房間自動前往都沿用原本的程式。`tests/v113.test.js` 會檢查 |
+| 5 棋子與戰鬥 | 完成。人物改用棋子（`web/piece.js`）；戰鬥時房間卡變成對戰場，有蓄力環、傷害數字與受擊動作。資料來自 `core/daemons/duel.js`，它只旁聽戰鬥，不改規則與亂數。`tests/v114.test.js` 會檢查 |
+| 6 3D 時刻與沙盤 | 完成。`web/compass.js` 畫立體羅盤、突破與令牌合一（只用 CSS 與 SVG）；驛站（星門）改用羅盤選世界。`web/diorama.js` 用 WebGL 把地圖畫成可轉動的沙盤，沒有 WebGL、太慢或顯示卡中斷就退回等角。`tests/v115.test.js` 會檢查 |
+| 7 星團換膚 | 完成。夜藍為底，冷光（`--act`）是可以按的，恆星金（`--gold`、`--place`）是地點、焦點與金錢；棋子、羅盤、沙盤底座與標誌依版本選造型。武俠版的樣子不變。`tests/v116.test.js` 會檢查 |
+
+改顏色只動色票；新規則一律用 `var(--…)`，不要寫死色碼。
 
 ## 目錄
 
@@ -628,11 +673,11 @@ tests/     node:test 測試
 ### 三、苦境辟邪神雷 +40%
 - `combat.bixieMultiplier(a,t)`：玩家已學／啟用 `bixie-shenlei`（或 `dageng-jianzhen`／本命法寶解鎖辟邪）時，對 `w-pili/qitiandi-true`（棄天帝本體 L900）、`w-pili/qitiandi`、flags `demon`／`yidu`／`moyu`、名稱含棄天帝／異度魔界等目標 → **1.4x**；普通目標 1；`attack` 最終傷害套用；`fanren.isBixieTarget`／`bixieBonus` 同步。
 
-### 四、越級平均數跳級與大境界瓶頸（`core/daemons/leveling.js`＋`core/leveling.js` 相容入口）
+### 四、越級跳級與大境界瓶頸（`core/daemons/leveling.js`＋`core/leveling.js` 相容入口）
 - **境界 cap 表**（`REALM_CAPS`／`getCurrentRealmCap`）：煉氣～築基 1–458→459；結丹 459–665→666；元嬰 666–986→987；化神 987–1110→1111；煉虛 1111–1368→1369；合體 1369–1687→1688；大乘 1688–4599→4600。
 - **越級跳級 `onEnemyDefeated(player, enemy, damageShare=1, opts)`**：
   - 條件：`diff = enemy.level - player.level >= 10`、`damageShare >= 0.30`、同境界同 `protoId` 未認領。
-  - `rawJump = min(floor((diff/2) * damageShare), 60)`；`target = player.level + rawJump`。
+  - `rawJump = min(9, max(1, floor(diff * 0.3 * damageShare)))`；`target = player.level + rawJump`。
   - **瓶頸鎖頂**：若 target ≥ 當前境界 cap → `player.level = cap`、`overflow = targetRaw - cap`、`player.breakthroughBonus = min(35, +overflow*2)`；不跨大境界；否則直接 `player.level = target`。
   - `player.leapfrogClaimed[realmKey]` 記錄 `protoId`（同具名同境界只跳 1 次；換境界可再）；回傳 `{leaped, rawJump, target, capped, overflow, realmKey, share, diff, ...}`；訊息含「越級斬殺…連升 N 級」／「修為直抵當前境界大圓滿…溢出底蘊轉為破境契機」。
   - `player.level` 預設 `null`（舊玩家不受影響）；`leveling.ensure`／`setLevel` 可啟用；`combat.die` 僅對 `isActive`（已明設 `p.level`）的玩家自動觸發，並以 `t.damageBy[player.id] / t.damageTotal` 計傷害占比（玩家 0 傷害→1；<0.30 不跳）。
@@ -674,7 +719,7 @@ tests/     node:test 測試
 ### 四、防呆錯誤導引（原因＋下一步）
 - **純武俠界祭法寶／放傀儡**：`此界（{zoneName}）天地元氣稀薄，無法驅動法寶輪盤與高階傀儡；請前往「金庸修真錄」「苦境武林」或「凡人人界」施展（輸入 guide aura 查看各界權限）。`（`systemGuard`；覆蓋 fabao／deploy／linggen／bottle 等）。
 - **3 槽重複部署**：`【槽位衝突】槽位 {slot} 已部署「{unitName}」。化身與傀儡 3 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。`
-- **越級擊殺傷害占比 <30%**：`【未觸發越級頓悟】你對 {enemyName} 的傷害佔比為 {pct}%（須達 30% 以上方可觸發等級差距平均數跳級），本次僅結算常規戰鬥經驗。`（`reason:'low_share'`，不跳級）。
+- **越級擊殺傷害占比 <30%**：`【未觸發越級頓悟】你對 {enemyName} 的傷害佔比為 {pct}%（須達 30% 以上方可觸發越級跳級），本次僅結算常規戰鬥經驗。`（`reason:'low_share'`，不跳級）。
 - **大境界瓶頸鎖頂**：越級與 `advanceRealmPercent` 鎖頂訊息含 `【大境界瓶頸鎖頂】你已達當前境界大圓滿（L{cap}），溢出的越級頓悟已轉存為破境底蘊（+{bonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`
 - **未達 L987 嘗試 ascend export**：`【飛昇資格未滿】空間風暴極為狂暴，須達化神初期（L987+）並完成《小極宮空間裂隙》方能偷渡靈界。輸入 ascend check 查看目前缺漏條件。`
 - **人界嘗試驚蟄十二變**：`【靈氣不足】人界元氣稀薄，無法支撐完整《驚蟄十二變》真靈法相；你目前收集的真靈古羽／精血已安全保存，待飛昇獨立靈界續作後將自動解鎖變身。`（`fanren.tryJingzhe`／`jingzhe`；僅 `spirit_rich` 可啟動）。

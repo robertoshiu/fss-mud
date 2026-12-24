@@ -2,8 +2,9 @@
 
 import LODGES from '../content/lodges.js';
 import { REALMS } from '../realms.js';
-import { MAIN } from '../content/quests.js';
 import JOBS from '../content/jobs.js';
+import { makeRng } from '../rng.js';
+import { groundsFor } from '../content/training-grounds.js';
 
 const DEADLY = 15; // 主動攻擊的怪物比你強這麼多級：危險，走進去前要再確認
 const RISKY = 5; // 比你強這麼多級：小心
@@ -103,6 +104,11 @@ export default {
     return room.has('inn') || room.has('recall') || room.has('portal') || !!LODGES[room.id];
   },
 
+  // 這個房間能做的事，給網頁客戶端的情境按鈕用
+  actionsAt(room) {
+    return [this.canRestHere(room) && 'rest', this.jobAt(room) && 'work', room.has('water') && 'fill', room.has('portal') && 'portal'].filter(Boolean);
+  },
+
   restCost(p) {
     const power = this.world.d.skills.power(p);
     return power < 20 ? 0 : Math.round(5 + power * 1.5);
@@ -151,7 +157,7 @@ export default {
 
   // ---------- 打工 ----------
   jobAt(room) {
-    return JOBS[room.id] || null;
+    return this.world.ed.jobs[room.id] || JOBS[room.id] || null;
   },
 
   work(p) {
@@ -207,10 +213,39 @@ export default {
     bank: { name: '錢莊', test(_s, room) { return room.has('bank') || room.livings().some((l) => l.has?.('banker')); } },
   },
 
-  // travel 練功：走到 hunt 清單第一名的地方
+  // travel 練功：走到 hunt 清單裡第一個「現在有活怪」的地方；全部打光了回傳 null（huntEmptyText 說明多久重生）
   nearestHunt(p) {
-    const best = this.huntSpots(p, 1)[0];
-    return best ? best.room.id : null;
+    return this.huntSpots(p, 1, true)[0]?.room.id || null;
+  },
+
+  respawnText(room) {
+    const sec = this.world.respawnIn(room);
+    return sec >= 90 ? `約 ${Math.round(sec / 60)} 分鐘後重生` : `約 ${Math.max(1, sec)} 秒後重生`;
+  },
+
+  // hunt go：走到最近還有怪的地方，到了就對那隻怪動手
+  huntGo(p, tries = 0) {
+    const w = this.world;
+    if (p.ghost) return p.tell('你現在只是一縷魂魄，先沿著迴廊走到復生之門吧。\n');
+    if (p.isFighting()) return p.tell('先把眼前這一架打完吧。\n');
+    if (p.busy > 0) return p.tell('你現在正忙著，等一下再說。\n');
+    const spot = this.huntSpots(p, 1, true)[0];
+    if (!spot) return p.tell(this.huntEmptyText(p) + '\n');
+    w.d.nav.travel(p, spot.room.id, () => {
+      const t = p.room().livings().find((l) => l.protoId === spot.proto.id && l.unconscious <= 0 && !l.isFighting());
+      if (!t) {
+        // 會走動的怪可能剛離開：直接改找下一隻，最多追三次
+        if (tries < 3 && !p.isFighting()) return this.huntGo(p, tries + 1);
+        return p.tell(`${spot.proto.name}已經不在這裡了。（再輸入一次 hunt go 找下一隻）\n`);
+      }
+      w.cmds.get('kill').fn(p, `@${t.uid}`, w);
+    });
+  },
+
+  huntEmptyText(p) {
+    const x = this.huntSpots(p, 1)[0];
+    if (!x) return `這一帶沒有適合你（等級 ${this.world.d.skills.power(p)}）練功的對手。（hunt 看適合的異界）`;
+    return `附近適合你的對手都被打光了，最近的一批在${x.room.name}（${x.proto.name}，${this.respawnText(x.room)}）。先休息（rest）、學武，或向師父接師門任務吧。`;
   },
 
   // 同一顆行星（或同一個異界）裡最近的地點
@@ -239,12 +274,16 @@ export default {
   },
 
   // ---------- 練功：附近適合你等級的怪物 ----------
-  // 估計勝算：等級比加上菁英的加成（和 combat.winChance 同一套公式，只是用原型算）
-  protoWin(p, proto) {
-    const power = this.world.d.skills.power(p);
-    const f = proto.flags || [];
-    const c = f.includes('boss') ? 0.93 : f.includes('elite') ? 0.85 : 0.75;
-    return 1 / (1 + Math.exp(-9 * ((power + 10) / (proto.level + 10) - c)));
+  // 還沒重生的怪沒有實體可以估，用原型做一個替身（不放進世界）；同一種怪共用
+  huntDummy(proto) {
+    const w = this.world;
+    this._dummies ||= new Map();
+    if (!this._dummies.has(proto.id)) {
+      const d = w.withRng((this._dummyRng ||= makeRng(1)), () => w.clone(proto.id));
+      w.livings.delete(d);
+      this._dummies.set(proto.id, d);
+    }
+    return this._dummies.get(proto.id);
   },
 
   // 能拿來練功的怪：會死、不是首領、不是師父商人衛兵、不是試煉塔
@@ -260,7 +299,8 @@ export default {
     return true;
   },
 
-  huntSpots(p, limit = 6) {
+  // 只看得到活怪的排前面；alive 為 true 時只列現在有活怪的地點
+  huntSpots(p, limit = 6, alive = false) {
     const w = this.world;
     const nav = w.d.nav;
     const start = p.room();
@@ -268,20 +308,37 @@ export default {
     const power = w.d.skills.power(p);
     const planet = nav.planet(start.id);
     const spots = [];
+    const wins = new Map();
+    const win = (living, proto, n) => {
+      const key = `${proto.id}*${n}`;
+      if (!wins.has(key)) wins.set(key, w.d.combat.winEstimate(p, living || this.huntDummy(proto), n).chance);
+      return wins.get(key);
+    };
     const seen = new Map([[start.id, 0]]);
     const queue = [start.id];
     while (queue.length && seen.size < 4000) {
       const id = queue.shift();
       const room = w.room(id);
       if (!room.has('city')) {
-        for (const s of room.spawns || []) {
-          const proto = w.protos.get(s.id);
-          if (!this.trainable(proto)) continue;
+        const live = new Map();
+        for (const l of room.livings()) {
+          if (!l.protoId || l.isPlayer || l.sim || l.summoned || l.isFighting() || l.unconscious > 0) continue;
+          if (!live.has(l.protoId)) live.set(l.protoId, []);
+          live.get(l.protoId).push(l);
+        }
+        for (const pid of new Set([...live.keys(), ...(room.spawns || []).filter((s) => s.kind === 'npc').map((s) => s.id)])) {
+          const proto = w.protos.get(pid);
+          if (!this.trainable(proto) || proto.level < power - 12 || proto.level > power + 15) continue;
+          const here = live.get(pid) || [];
+          if (alive && !here.length) continue;
           const agg = (proto.flags || []).includes('aggressive');
-          const n = s.max + (agg ? 0 : w.extraSpawn(s.id, w.zones.get(room.zone)));
-          const win = this.protoWin(p, proto) - (agg ? 0.12 * (n - 1) : 0);
-          if (win < 0.55 || proto.level < power - 12) continue;
-          spots.push({ room, dist: seen.get(id), proto, n, agg, win, elite: (proto.flags || []).includes('elite') });
+          const max = (room.spawns || []).find((s) => s.id === pid)?.max || 1;
+          const n = here.length || max + (agg ? 0 : w.extraSpawn(pid, w.zones.get(room.zone)));
+          // 剛敗給他、還在冷卻或不可挑戰的不推薦
+          if (here.length && w.d.combat.challengeBlock(p, here[0])) continue;
+          const chance = win(here[0], proto, agg ? n : 1);
+          if (chance < 0.7) continue;
+          spots.push({ room, dist: seen.get(id), proto, n, alive: here.length > 0, agg, win: chance, elite: (proto.flags || []).includes('elite') });
         }
       }
       for (const to of Object.values(room.exits || {})) {
@@ -292,8 +349,8 @@ export default {
         queue.push(to);
       }
     }
-    // 不主動攻擊的優先，再挑等級最貼近、最近的；同一種怪只列最近的一處
-    const score = (x) => (x.agg ? 40 : 0) + (x.elite ? 20 : 0) + Math.abs(x.proto.level - (power - 2)) * 2 + x.dist * 0.5;
+    // 現在有活怪的優先，再來是不主動攻擊、等級最貼近、最近的；同一種怪只列一處
+    const score = (x) => (x.alive ? 0 : 200) + (x.agg ? 40 : 0) + (x.elite ? 20 : 0) + (1 - x.win) * 120 + Math.abs(x.proto.level - (power - 2)) * 2 + x.dist * 0.5;
     spots.sort((a, b) => score(a) - score(b));
     const out = [];
     const used = new Set();
@@ -320,8 +377,17 @@ export default {
     const power = w.d.skills.power(p);
     const inWorld = w.d.nav.planet(p.room().id).startsWith('world:');
     const fit = this.worldsFor(power);
+    // 140 級以後各世界的主線區間都打完了，直接指出等級相當的練功區
+    const grounds = groundsFor(power).map((x) => ({ ...x, room: w.room(x.room) })).filter((x) => x.room);
+    const here = w.d.nav.planet(p.room().id);
+    const gtext = grounds.map(({ g, to, room }) => {
+      const same = here === `world:${g.zone}`;
+      const x = w.d.nav.worlds().find((y) => y.zone === g.zone);
+      return `${g.title}（${g.from}–${to} 級，${same ? '就在這個世界' : `portal ${x?.key}`}，travel ${room.name}）`;
+    }).join('、');
     const names = fit.map((x) => `${x.name}（${x.levels}，portal ${x.key}）`).join('、');
     let o = fit.length ? `適合你等級的異界：${names}。\n` : '';
+    if (gtext) o += `適合你等級的練功區：${gtext}。\n`;
     o += inWorld
       ? '換世界：回到這個異界的入口輸入 portal home 回萬界星門，再 portal 〈代號〉 到別的異界（portal 不加代號會列出全部）。\n'
       : '怎麼去異界：travel 萬界星門（王都中央廣場往下），在那裡輸入 portal 〈代號〉；要回來時到異界入口輸入 portal home。\n';
@@ -338,9 +404,9 @@ export default {
     const rows = list.map((x) => {
       const where = x.dist ? `${x.dist} 步` : '就在這裡';
       const tag = x.agg ? `{YEL}主動攻擊${x.n > 1 ? `、一次 ${x.n} 隻` : ''}{NOR}` : `不主動攻擊${x.n > 1 ? `、${x.n} 隻` : ''}`;
-      return `  Lv${String(x.proto.level).padEnd(4)}${x.proto.name}${x.elite ? '（菁英）' : ''}　${tag}　勝算約 ${Math.round(Math.min(0.99, x.win) * 10)} 成\n        ${x.room.name}（${where}${x.dist ? `，travel ${x.room.id}` : ''}）`;
+      return `  Lv${String(x.proto.level).padEnd(4)}${x.proto.name}${x.elite ? '（菁英）' : ''}　${tag}　勝算${w.d.combat.winGrade(x.win)}${x.alive ? '' : `　{CYN}（${this.respawnText(x.room)}）{NOR}`}\n        ${x.room.name}（${where}${x.dist ? `，travel ${x.room.id}` : ''}）`;
     });
-    p.tell(`{HIC}◎ 附近適合練功的對手（你的等級 ${power}）◎{NOR}\n${rows.join('\n')}\n輸入 travel 練功 直接走到最適合的地方；比你低 12 級以上的經驗太少，不列。\n{CYN}${this.worldHint(p)}{NOR}`);
+    p.tell(`{HIC}◎ 附近適合練功的對手（你的等級 ${power}）◎{NOR}\n${rows.join('\n')}\n輸入 travel 練功 直接走到最近還有怪的地方，hunt go 走過去並直接開打；比你低 12 級以上的經驗太少，不列。\n{CYN}${this.worldHint(p)}{NOR}`);
   },
 
   // ---------- 情報：這個世界哪裡拿得到武器、防具、武功秘笈 ----------
@@ -508,11 +574,12 @@ export default {
   guide(p) {
     const w = this.world;
     const power = w.d.skills.power(p);
-    const stage = this.STAGES.find((s) => power <= s.max) || this.STAGES[this.STAGES.length - 1];
-    const idx = this.STAGES.indexOf(stage);
-    const q = MAIN[p.quests.main.step];
+    const stages = this.world.ed.stages || this.STAGES;
+    const stage = stages.find((s) => power <= s.max) || stages[stages.length - 1];
+    const idx = stages.indexOf(stage);
+    const q = this.world.ed.main[p.quests.main.step];
     const realm = REALMS[p.realm]?.name || '';
-    let out = `{HIC}◎ 攻略 ◎{NOR}　你的實力約 ${power}（${realm}），目前在「${stage.title}」階段（${idx + 1}/${this.STAGES.length}）。\n`;
+    let out = `{HIC}◎ 攻略 ◎{NOR}　你的實力約 ${power}（${realm}），目前在「${stage.title}」階段（${idx + 1}/${stages.length}）。\n`;
     out += stage.lines.map((l) => `  ・${l}`).join('\n') + '\n';
     if (q) out += `{HIY}主線：${q.title}{NOR}——${q.desc}\n`;
     const tips = w.d.guide.next(p).filter((t) => !/^主線「/.test(t));
@@ -523,7 +590,7 @@ export default {
     const spot = this.huntSpots(p, 1)[0];
     out += `{CYN}練功：{NOR}${spot ? `Lv${spot.proto.level} ${spot.proto.name}，${spot.room.name}（${spot.dist} 步）` : '附近沒有適合的對手'}　（hunt 看完整清單，travel 練功 直接過去）\n`;
     if (power >= 12) out += this.worldHint(p);
-    const next = this.STAGES[idx + 1];
+    const next = stages[idx + 1];
     if (next) out += `下一階段：${next.title}（實力約 ${stage.max} 以上）。\n`;
     out += '危險的地方會用紅色標出；自動導航會繞開，非經過不可時會先提醒你。\n';
     p.tell(out);

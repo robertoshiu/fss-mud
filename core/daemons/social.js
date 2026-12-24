@@ -10,6 +10,7 @@ export default {
   swear(p, t) {
     const w = this.world;
     if (!t || t === p || !t.isPlayer) return p.tell('你要和誰結拜？對方必須在你身邊。\n');
+    if (w.d.security?.ignores(t, p)) return p.tell(`${t.name}不想理會你。\n`);
     if (p.sworn.some((s) => s.id === t.id)) return p.tell(`你和${t.name}早已是結拜兄弟姊妹了。\n`);
     if (p.sworn.length >= MAX_SWORN || t.sworn.length >= MAX_SWORN) return p.tell(`結拜最多 ${MAX_SWORN} 人。\n`);
     if (t.swearReq === p && w.pulses - (t.swearAt || 0) < 240) {
@@ -31,6 +32,7 @@ export default {
     const room = p.room();
     if (!room.inv.some((o) => o.has?.('priest'))) return p.tell('求婚要在星辰神殿，由神官見證。\n');
     if (!t || t === p || !t.isPlayer) return p.tell('你要向誰求婚？對方必須在你身邊。\n');
+    if (w.d.security?.ignores(t, p)) return p.tell(`${t.name}不想理會你。\n`);
     if (p.spouse) return p.tell('你已經成親了。\n');
     if (t.spouse) return p.tell(`${t.name}已經成親了。\n`);
     p.proposal = t;

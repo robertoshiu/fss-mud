@@ -69,9 +69,11 @@ test('情報寫明支線從誰、在哪裡開始；任務日誌與網頁任務�
   const p = c.player;
   goto(w, p, 'w-eastern/entry');
   assert.match(strip(await c.cmd('intel 守誓')), /向莊思啞（在「[^」]+」）打聽「防具情報」開始/);
+  for (const k of ['unarmed', 'dodge', 'parry', 'force']) p.skills[k] = 60; // 實力 25：日誌只列上下 15 級的支線
   const log = strip(await c.cmd('quest'));
   assert.match(log, /可接的劇情・支線/);
-  assert.match(log, /深淵取盔（25–40）：向莊思啞/);
+  assert.match(log, /（\d+–\d+）：向.+打聽/);
+  assert.match(strip(await c.cmd('stories')), /深淵取盔/, 'stories 看得到全部');
   assert.doesNotMatch(log, /（\?）/, '主線也有等級');
   const ui = w.d.ui.quest(p);
   assert.ok(ui.entries.some((e) => e.kind === 'side' && /莊思啞/.test(e.desc)));
