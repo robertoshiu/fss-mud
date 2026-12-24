@@ -21,6 +21,7 @@ export function fontChars(edition) {
   for (const l of w.d.story.lines.values()) { add(l.title); for (const s of l.steps) add(s.title); }
   add(w.ed.title);
   add('北東南西看上下進出狀態背包武功任務師門商店地圖');
+  add('子癸丑艮寅甲卯乙辰巽巳丙午丁未坤申庚酉辛戌乾亥壬坎離震兌境界突破合一搭車前往去處'); // 羅盤與時刻
   return [...set].sort().join('');
 }
 

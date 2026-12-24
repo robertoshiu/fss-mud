@@ -39,6 +39,7 @@ export function brand(ed, file, text) {
     rep("pi.roomId === 'gate/hall'", `pi.roomId === '${ed.gateRoom}'`);
     rep('回萬界星門', c.gateBack);
     rep('開星門', c.gateOpen);
+    rep("const ART = 'star'", `const ART = '${c.art}'`);
     rep('傳送星門', c.gate);
     rep('前往星門', `前往${c.gate}`);
     rep("'星門'", `'${c.gate}'`);

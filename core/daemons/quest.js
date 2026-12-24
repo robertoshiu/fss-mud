@@ -139,6 +139,7 @@ export default {
     const q = this.world.ed.main[p.quests.main.step] || null;
     if (!q) return;
     p.tell(`\n{HIY}◆ 主線任務「${q.title}」完成！{NOR}\n${q.done}\n`);
+    if (q.moment) w.d.ui?.moment(p, q.moment, { name: q.momentName || q.title });
     const r = q.reward || {};
     if (r.exp) p.exp += r.exp;
     if (r.pot) p.pot = Math.min(w.d.combat.potCap(p), p.pot + r.pot);

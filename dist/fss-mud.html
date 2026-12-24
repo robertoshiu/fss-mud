@@ -447,6 +447,17 @@ button.wide { width: 100%; padding: 9px 10px; }
 /* 等角時北在右上：羅盤與地圖方向不同，角落標出來 */
 .map-north { position: absolute; top: 8px; right: 10px; font: 700 15px/1 var(--title); color: var(--gold); pointer-events: none; }
 .map-north::before { content: ""; position: absolute; right: 100%; top: 100%; width: 20px; height: 2px; margin: 1px -2px 0 0; background: var(--gold); transform-origin: right; transform: rotate(-30deg); }
+/* 立體（沙盤）：WebGL 畫布加上跟著轉的房名 */
+.map-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; background: linear-gradient(to bottom, var(--sink), var(--bg)); }
+.map-gl:active { cursor: grabbing; }
+.map-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.tag3 { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 4px; padding: 1px 5px; font-size: 14px; line-height: 1.4; white-space: nowrap; color: var(--ink); background: var(--sink); border-radius: 5px; opacity: 0.92; }
+.tag3 b { width: 19px; height: 19px; margin-left: -2px; display: grid; place-items: center; border-radius: 50%; font-size: 13px; background: var(--gold); color: var(--sink); }
+.tag3.me { color: var(--sink); background: var(--gold); font-weight: 700; opacity: 1; }
+.tag3.me::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--gold); border-bottom: 0; }
+.map-pick { position: absolute; left: 0; top: 0; width: 1px; height: 1px; pointer-events: none; }
+.map-north.turn { z-index: 2; width: 30px; padding-bottom: 5px; background: var(--sink); border-radius: 8px; text-align: center; padding-top: 26px; }
+.map-north.turn::before { content: "▲"; right: auto; top: 0; left: 0; width: 30px; height: 24px; margin: 0; font-size: 20px; line-height: 24px; color: var(--bad); background: none; transform-origin: center; transform: rotate(var(--north, 0deg)); }
 .m-link { stroke: var(--line); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .m-link.dash { stroke-dasharray: 4 3; }
 .m-room { cursor: pointer; }
@@ -637,6 +648,75 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
 .map-portal button { flex: none; padding: 3px 8px; font-size: 13px; border-color: var(--pink); color: var(--pink); }
 .m-room.portal .box { stroke: var(--pink); stroke-width: 1.8; }
 
+/* 立體羅盤（compass.js）：只用 CSS 分層 */
+.mo-art, .worlds-dial { position: relative; aspect-ratio: 1; perspective: 1300px; }
+.lp-obj, .lp-spin, .lp-ly { position: absolute; inset: 0; }
+.lp-obj { inset: 9%; transform-style: preserve-3d; transform: rotateX(var(--lp-rx, 0deg)) rotateZ(var(--lp-rz, 0deg)); transition: transform calc(var(--mo, 1600ms) * 0.55) cubic-bezier(0.2, 0.8, 0.2, 1); }
+.lp-spin { transform-style: preserve-3d; transform: rotateZ(var(--lp-a, 0deg)); transition: transform 0.9s cubic-bezier(0.3, 1.35, 0.5, 1); }
+.lp-ly { transform: translateZ(calc(var(--lp-z) * var(--lp-u, 1) * 1px)); }
+.lp-ly svg { width: 100%; height: 100%; display: block; font-family: var(--title); }
+.lp-needle { transform: translateZ(calc(var(--lp-z) * var(--lp-u, 1) * 1px)) rotateZ(var(--lp-a, 0deg)); transition: transform calc(var(--mo, 1600ms) * 0.62) cubic-bezier(0.3, 1.7, 0.5, 1); }
+.lp-disc { position: absolute; inset: 1.4%; border-radius: 50%; transform: translateZ(calc(var(--lp-z) * var(--lp-u, 1) * 1px)); }
+.lp-shadow { position: absolute; inset: -5%; opacity: 0.8; transform: translateZ(calc(-27px * var(--lp-u, 1))); }
+.lp-wall { position: absolute; --lp-t: calc(26px * var(--lp-u, 1)); }
+.lp-wall.n, .lp-wall.s { left: 1%; right: 1%; height: var(--lp-t); }
+.lp-wall.e, .lp-wall.w { top: 1%; bottom: 1%; width: var(--lp-t); }
+.lp-wall.s { top: 99%; transform-origin: top; transform: rotateX(-90deg); }
+.lp-wall.n { bottom: 99%; transform-origin: bottom; transform: rotateX(90deg); }
+.lp-wall.e { left: 99%; transform-origin: left; transform: rotateY(90deg); }
+.lp-wall.w { right: 99%; transform-origin: right; transform: rotateY(-90deg); }
+
+/* 時刻：登入、突破、令牌合一 */
+.moment { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 20px; text-align: center; cursor: pointer; background: radial-gradient(circle at 50% 42%, var(--panel), var(--bg) 70%); animation: mo-bg var(--mo) both; }
+.mo-art { width: min(74vw, 46vh, 420px); }
+.moment.realm .mo-art, .moment.token .mo-art { width: min(86vw, 54vh, 480px); aspect-ratio: auto; }
+.mo-art > svg { width: 100%; height: auto; display: block; overflow: visible; font-family: var(--title); }
+.mo-t { margin: 0; font: 700 clamp(34px, 9vw, 58px)/1.2 var(--title); color: var(--gold); }
+.mo-s { margin: 0; font-size: 17px; color: var(--ink); }
+.worlds { width: min(560px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); padding: 14px 16px 16px; border: 1px solid var(--gold2); border-radius: 14px; background: var(--bg2); color: var(--ink); overflow-y: auto; }
+.worlds::backdrop { background: var(--bg); opacity: 0.78; }
+.worlds h2 { margin: 0; font: 700 24px/1.3 var(--title); color: var(--accent); text-align: center; }
+.worlds-dial { width: min(78vw, 42vh, 340px); margin: -2% auto -5%; }
+.worlds-say { margin: 0 0 10px; min-height: 3em; text-align: center; font-size: 16px; line-height: 1.5; }
+.worlds-say.danger { color: var(--bad); }
+.worlds-say.hard { color: var(--warn); }
+.worlds-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.worlds-list button { min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.3; }
+.worlds-list b { font: 700 17px/1.3 var(--title); }
+.worlds-list small { font-size: 13px; color: var(--dim); }
+.worlds-list .ok small { color: var(--good); }
+.worlds-list .hard small { color: var(--warn); }
+.worlds-list .danger small { color: var(--bad); }
+.worlds-list [aria-pressed="true"] { border-color: var(--gold); background: var(--sink); box-shadow: inset 0 -3px 0 var(--gold); }
+.worlds-go { display: flex; gap: 8px; margin-top: 12px; }
+.worlds-go button { flex: 1; min-height: 48px; font-size: 16px; }
+.worlds-go .pri, .worlds-go .pri:hover, .worlds-go .pri:active { flex: 2; background: var(--gold); border-color: var(--gold); color: var(--sink); font-weight: 700; }
+@media (max-height: 700px) { .worlds-dial { width: min(60vw, 32vh); } .worlds-list { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } }
+@keyframes mo-bg { 0% { opacity: 0; } 10%, 86% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .mo-t { animation: mo-up calc(var(--mo) * 0.4) calc(var(--mo) * 0.3) both; }
+  .mo-s { animation: mo-up calc(var(--mo) * 0.4) calc(var(--mo) * 0.38) both; }
+  .mo-drop { animation: mo-drop calc(var(--mo) * 0.42) cubic-bezier(0.3, 0, 0.7, 1) both; }
+  .mo-ride { animation: mo-ride calc(var(--mo) * 0.5) calc(var(--mo) * 0.12) ease-out both; }
+  .mo-wave { opacity: 0; transform-box: fill-box; transform-origin: center; animation: mo-wave calc(var(--mo) * 0.42) calc(var(--mo) * 0.4) ease-out; }
+  .mo-half { animation: mo-half calc(var(--mo) * 0.4) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
+  .mo-half.l { --lp-a: -150px; --lp-rz: -16deg; }
+  .mo-half.r { --lp-a: 150px; --lp-rz: 16deg; }
+  .mo-flash { opacity: 0; animation: mo-flash calc(var(--mo) * 0.34) calc(var(--mo) * 0.38) ease-out; }
+  .mo-face { animation: mo-face calc(var(--mo) * 0.3) calc(var(--mo) * 0.42) ease-out both; }
+  @keyframes mo-up { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes mo-drop { 0% { opacity: 0; transform: translateY(-150px); } 40% { opacity: 1; } 88% { transform: translateY(4px); } 100% { transform: none; } }
+  @keyframes mo-ride { 0% { transform: translateY(26px); } 45% { transform: translateY(-40px); } 100% { transform: none; } }
+  @keyframes mo-wave { from { opacity: 0.9; } to { opacity: 0; transform: scale(1.7); } }
+  @keyframes mo-half { from { opacity: 0; transform: translateX(var(--lp-a)) rotate(var(--lp-rz)); } 60% { opacity: 1; } }
+  @keyframes mo-flash { from { opacity: 0.85; transform: scale(0.4); } to { opacity: 0; transform: scale(1.5); } }
+  @keyframes mo-face { from { opacity: 0; transform: scale(0.7) rotate(-40deg); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-obj, .lp-spin, .lp-needle, .moment { transition: none; animation: none; }
+  .mo-wave, .mo-flash { display: none; }
+}
+
 </style>
 </head>
 <body>
@@ -769,15 +849,28 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
         <canvas id="map-cv" class="map-cv" aria-hidden="true" hidden></canvas>
         <svg id="map-svg" class="map-svg" role="img" aria-label="尚未取得地圖" xmlns="http://www.w3.org/2000/svg"></svg>
         </div>
+        <canvas id="map-gl" class="map-gl" role="img" hidden></canvas>
+        <div class="map-tags" id="map-tags" aria-hidden="true" hidden></div>
+        <i class="map-pick" id="map-pick" aria-hidden="true"></i>
         <span class="map-north" id="map-north" aria-hidden="true" hidden>北</span>
         <p class="map-empty" id="map-empty">尚未取得地圖。</p>
       </div>
-      <p class="note map-hint" id="map-hint">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。<br>圖示：門 傳送星門／師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。紅邊危險、橘邊小心。</p>
+      <p class="note map-hint" id="map-hint"><span id="map-how">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。</span><br>圖示：門 傳送星門／師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。紅邊危險、橘邊小心。</p>
       <div class="map-list" id="map-list" hidden></div>
     </section>
   </aside>
 </main>
 <div class="pop" id="pop" role="menu" hidden></div>
+<!-- 時刻：登入、突破、令牌合一。文字紀錄已經寫了同一件事，所以報讀器略過 -->
+<div class="moment" id="moment" aria-hidden="true" hidden></div>
+<!-- 選世界的羅盤：在能換世界的地方輸入 portal 打開 -->
+<dialog class="worlds" id="worlds" aria-labelledby="worlds-t">
+  <h2 id="worlds-t">選擇去處</h2>
+  <div class="worlds-dial" id="worlds-dial" aria-hidden="true"></div>
+  <p class="worlds-say" id="worlds-say" aria-live="polite"></p>
+  <div class="worlds-list" id="worlds-list" role="group" aria-label="各世界"></div>
+  <div class="worlds-go"><button type="button" id="worlds-close">先不去</button><button type="button" id="worlds-ok" class="pri">前往</button></div>
+</dialog>
 <script>
 // 房景：由「地貌、擺設、風格、時辰、天氣、房間代號」算出分層的 SVG，不需要任何圖檔。
 // 代號當亂數種子，所以同一間房每次都一樣。獨立的傳統 script，掛在 window.FSS_SCENE；
@@ -1258,6 +1351,9 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
       if (lid) face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], col);
       face([[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]], side);
       face([[x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x1, y0, z0]], side);
+      // 背面兩側：等角時會自動略過，轉得動的沙盤（diorama.js）才看得到
+      face([[x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y0, z0]], side);
+      face([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], side);
     };
     const hip = (x0, y0, x1, y1, z, h, col, o = 0.06) => {
       const my = (y0 + y1) / 2;
@@ -1267,11 +1363,14 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
       face([d, p, q, c], col);
       face([c, q, b], col);
       face([b, q, p, a], col);
+      face([a, p, d], col);
     };
     const gable = (x0, y0, x1, y1, z, h, col, wall) => {
       const mx = (x0 + x1) / 2;
       face([[x1 + 0.04, y1 + 0.04, z - 0.02], [mx, y1 + 0.04, z + h], [mx, y0 - 0.04, z + h], [x1 + 0.04, y0 - 0.04, z - 0.02]], col);
       face([[x0, y1, z], [mx, y1, z + h], [x1, y1, z]], wall);
+      face([[x0 - 0.04, y0 - 0.04, z - 0.02], [mx, y0 - 0.04, z + h], [mx, y1 + 0.04, z + h], [x0 - 0.04, y1 + 0.04, z - 0.02]], col);
+      face([[x1, y0, z], [mx, y0, z + h], [x0, y0, z]], wall);
     };
     const cone = (x, y, z, r, h, col, n = 6, off = 0.3) => {
       const p = [...Array(n)].map((_, i) => [x + r * Math.cos(off + i * 2 * Math.PI / n), y + r * Math.sin(off + i * 2 * Math.PI / n), z]);
@@ -1517,7 +1616,7 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
 
   // 地塊上緣的菱形（給 SVG 的點選範圍與外框用）
   const diamond = (x, y, k = 1) => [[x, y - U * B * k], [x + U * A * k, y], [x, y + U * B * k], [x - U * A * k, y]];
-  window.FSS_ISO = { A, B, H, project, prepare, draw, diamond, terrains: Object.keys(TOP) };
+  window.FSS_ISO = { A, B, H, T, project, prepare, draw, diamond, geometry, normal, topOf, mix, rgb, terrains: Object.keys(TOP) };
 })();
 
 </script>
@@ -1547,6 +1646,352 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
       + `<text x="60" y="58" font-size="${boss ? 46 : 52}" font-weight="700" fill="${ink}" text-anchor="middle" dominant-baseline="central">${esc(glyph)}</text></svg>`;
   }
   window.FSS_PIECE = { draw, kinds: Object.keys(KIND) };
+})();
+
+</script>
+<script>
+// 立體羅盤與三個時刻（登入、突破、令牌合一）的圖。獨立的傳統 script，掛在 window.FSS_COMPASS。
+// 立體只用 CSS 分層（樣式在 client.css 的 .lp-*），不需要顯示卡；顏色取自介面的色票，兩個版本自動不同。
+// 這裡只負責畫；什麼時候演、怎麼跳過都在 client.js。
+(() => {
+  'use strict';
+  const f1 = (n) => +n.toFixed(1);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => {
+    const B = rgb(b);
+    return `#${rgb(a).map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+  };
+  let uid = 0; // 漸層 id 不能重複：同一頁可能有兩個羅盤
+
+  // 由色票算出一套漆色：底盤（漆）、盤面（金屬）、天池（面板色）、紅線
+  function palette(get) {
+    const v = (k, d) => (/^#[0-9a-f]{6}$/i.test(get(k) || '') ? get(k) : d);
+    const metal = v('gold', '#e0b86e');
+    const lac = v('rite', '#5d190f');
+    return {
+      metal, metalHi: mix(metal, '#ffffff', 0.42), metalLo: mix(metal, '#2a1205', 0.36), edge: mix(metal, '#2a1205', 0.5), etch: mix(metal, '#120a02', 0.8),
+      lac, lacHi: mix(lac, '#ffffff', 0.16), lacLo: mix(lac, '#000000', 0.35), pool: v('panel', '#17383b'), ink: v('ink', '#e6f1eb'), sink: v('sink', '#071214'),
+      red: mix(v('bad', '#ff8a6b'), '#b01800', 0.55), stone: '#7d908d', stoneLo: '#5f7270',
+    };
+  }
+
+  const pol = (r, deg) => [f1(300 + r * Math.sin(deg * Math.PI / 180)), f1(300 - r * Math.cos(deg * Math.PI / 180))];
+  const MARKS = {
+    luopan: { ring: '子癸丑艮寅甲卯乙辰巽巳丙午丁未坤申庚酉辛戌乾亥壬', on: '壬申' }, // 二十四山
+    star: { ring: '子丑寅卯辰巳午未申酉戌亥', on: '' }, // 十二時辰
+  };
+  const GUA = ['010', '001', '100', '011', '101', '000', '110', '111'];
+
+  const short = (s) => {
+    const a = [...String(s).split('・')[0]];
+    return a.length > 6 ? a.slice(0, 5).join('') : a.join('');
+  };
+  function dial(C, art, worlds, id) {
+    const m = MARKS[art] || MARKS.luopan;
+    const n = [...m.ring].length;
+    const step = 360 / n;
+    let s = `<defs><linearGradient id="lpm${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C.metalHi}"/><stop offset=".5" stop-color="${C.metal}"/><stop offset="1" stop-color="${C.metalLo}"/></linearGradient></defs><circle cx="300" cy="300" r="292" fill="url(#lpm${id})"/>`;
+    let ticks = '';
+    let major = '';
+    for (let i = 0; i < 360; i += 3) {
+      const seg = `M${pol(290, i)}L${pol(i % 15 ? 281 : 272, i)}`;
+      if (i % 15) ticks += seg;
+      else major += seg;
+    }
+    s += `<path d="${ticks}" stroke="${C.etch}" stroke-width="1.2"/><path d="${major}" stroke="${C.etch}" stroke-width="2.4"/>`;
+    for (const r of [268, 218, 158]) s += `<circle cx="300" cy="300" r="${r}" fill="none" stroke="${C.etch}" stroke-width="2"/>`;
+    [...m.ring].forEach((c, i) => {
+      const deg = i * step;
+      const [x, y] = pol(188, deg);
+      const on = m.on.includes(c);
+      if (on) s += `<path d="M${pol(217, deg - step / 2)}A217 217 0 0 1 ${pol(217, deg + step / 2)}L${pol(159, deg + step / 2)}A159 159 0 0 0 ${pol(159, deg - step / 2)}Z" fill="${C.red}"/>`;
+      s += `<path d="M${pol(218, deg + step / 2)}L${pol(158, deg + step / 2)}" stroke="${C.etch}" stroke-width="1.4"/><text x="${x}" y="${y}" transform="rotate(${f1(deg)} ${x} ${y})" font-size="${n > 12 ? 32 : 40}" font-weight="700" fill="${on ? '#ffffff' : C.etch}" text-anchor="middle" dominant-baseline="central">${c}</text>`;
+    });
+    worlds.forEach((name, i) => {
+      const deg = i * 360 / worlds.length;
+      const [x, y] = pol(243, deg);
+      const t = short(name);
+      const w = Math.min(2 * Math.PI * 243 / worlds.length - 8, [...t].length * 25 + 26);
+      s += `<g class="lp-w" data-i="${i}" transform="rotate(${f1(deg)} ${x} ${y})"><rect x="${f1(x - w / 2)}" y="${f1(y - 19)}" width="${f1(w)}" height="38" rx="19" fill="${C.pool}"/><text x="${x}" y="${y + 1}" font-size="25" font-weight="700" fill="${C.ink}" text-anchor="middle" dominant-baseline="central">${esc(t)}</text></g>`;
+    });
+    return s;
+  }
+  function pool(C, art) {
+    let s = `<circle cx="300" cy="300" r="156" fill="${C.pool}"/><circle cx="300" cy="300" r="154" fill="none" stroke="${C.metalHi}" stroke-width="3"/>`;
+    if (art === 'star') {
+      for (const [rx, a] of [[140, 20], [118, -40], [96, 80]]) s += `<ellipse cx="300" cy="300" rx="${rx}" ry="${f1(rx * 0.42)}" transform="rotate(${a} 300 300)" fill="none" stroke="${C.metal}" stroke-width="3" opacity=".7"/>`;
+      return `${s}<circle cx="300" cy="300" r="46" fill="${C.sink}" stroke="${C.metalHi}" stroke-width="4"/>`;
+    }
+    GUA.forEach((bits, i) => {
+      let g = '';
+      [...bits].forEach((b, k) => {
+        const y = 204 - k * 15;
+        g += b === '1' ? `M272 ${y}h56v8h-56Z` : `M272 ${y}h24v8h-24ZM304 ${y}h24v8h-24Z`;
+      });
+      s += `<path d="${g}" transform="rotate(${i * 45} 300 300)" fill="${C.metalHi}"/>`;
+    });
+    return `${s}<circle cx="300" cy="300" r="74" fill="${mix(C.ink, C.metal, 0.12)}" stroke="${C.metalHi}" stroke-width="5"/>`;
+  }
+  const S6 = (inner) => `<svg viewBox="0 0 600 600" aria-hidden="true">${inner}</svg>`;
+
+  // 把羅盤裝進 el（正方形的盒子）。回傳 { tilt(rx, rz), to(i), needle(deg) }
+  function build(el, { art = 'luopan', worlds = [], get = () => '' } = {}) {
+    const C = palette(get);
+    const id = ++uid;
+    const studs = [[52, 52], [548, 52], [52, 548], [548, 548]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="${C.metal}"/><circle cx="${x}" cy="${y}" r="8" fill="${C.lacLo}"/>`).join('');
+    const ly = (z, inner, cls = '') => `<div class="lp-ly ${cls}" style="--lp-z:${z}">${S6(inner)}</div>`;
+    const wall = (n, col) => `<i class="lp-wall ${n}" style="background:${col}"></i>`;
+    el.innerHTML = `<div class="lp-obj"><i class="lp-shadow" style="background:radial-gradient(closest-side, ${C.sink} 55%, transparent)"></i>`
+      + ly(0, `<defs><linearGradient id="lpl${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C.lacHi}"/><stop offset="1" stop-color="${C.lac}"/></linearGradient></defs><rect x="4" y="4" width="592" height="592" rx="22" fill="url(#lpl${id})"/><rect x="18" y="18" width="564" height="564" rx="14" fill="none" stroke="${C.metal}" stroke-width="3"/>${studs}`)
+      + wall('n', C.lacLo) + wall('s', C.lac) + wall('e', C.lacLo) + wall('w', C.lacHi)
+      + `<div class="lp-spin">${[4, 7, 10, 13, 16].map((z) => `<i class="lp-disc" style="--lp-z:${z};background:${C.edge}"></i>`).join('')}${ly(19, dial(C, art, worlds, id))}${ly(30, pool(C, art))}</div>`
+      + ly(38, `<path d="M300 236L310 300L290 300Z" fill="${C.red}"/><path d="M300 364L310 300L290 300Z" fill="${art === 'star' ? C.ink : C.pool}"/><circle cx="300" cy="300" r="8" fill="${C.metalHi}"/>`, 'lp-needle')
+      + ly(46, `<path d="M300 6V594M6 300H594" stroke="${C.red}" stroke-width="2.4"/>`) + '</div>';
+    const obj = el.querySelector('.lp-obj');
+    const spin = el.querySelector('.lp-spin');
+    let a = 0;
+    const api = {
+      tilt(rx, rz) {
+        obj.style.setProperty('--lp-rx', `${rx}deg`);
+        obj.style.setProperty('--lp-rz', `${rz}deg`);
+      },
+      // 轉盤到第 i 個世界：對準北方紅線，走近的那一邊
+      to(i) {
+        const want = -i * 360 / Math.max(1, worlds.length);
+        let d = (want - a) % 360;
+        if (d > 180) d -= 360;
+        if (d < -180) d += 360;
+        a += d;
+        spin.style.setProperty('--lp-a', `${a}deg`);
+        for (const g of el.querySelectorAll('.lp-w')) {
+          const on = Number(g.dataset.i) === i;
+          g.classList.toggle('on', on);
+          g.firstChild.setAttribute('fill', on ? C.red : C.pool);
+        }
+      },
+      needle: (deg) => el.querySelector('.lp-needle').style.setProperty('--lp-a', `${deg}deg`),
+      size: () => el.style.setProperty('--lp-u', (el.clientWidth / 460).toFixed(3)), // 厚度跟著大小
+    };
+    api.size();
+    api.tilt(0, 0);
+    return api;
+  }
+
+  // 突破：每一階疊一層盤，棋子站在最上層。tier＝新的階數（1 起算），最後一層由上落下
+  function realm(piece, tier, get) {
+    const C = palette(get);
+    const n = Math.max(1, Math.min(8, tier));
+    const gap = n > 5 ? 20 : 26;
+    let s = `<ellipse cx="200" cy="322" rx="172" ry="42" fill="${C.sink}" opacity=".6"/>`;
+    for (let i = 0; i < n; i++) {
+      const y = 296 - i * gap;
+      const r = 150 - i * 12;
+      const last = i === n - 1;
+      const top = last ? C.metal : mix(C.metal, C.metalLo, 0.75);
+      const side = last ? C.edge : mix(C.edge, '#000000', 0.25);
+      const ry = f1(r * 0.3);
+      s += `<g class="${last ? 'mo-drop' : ''}"><path d="M${200 - r} ${y}v16a${r} ${ry} 0 0 0 ${r * 2} 0v-16Z" fill="${side}"/><ellipse cx="200" cy="${y}" rx="${r}" ry="${ry}" fill="${top}"/><ellipse cx="200" cy="${y}" rx="${f1(r * 0.82)}" ry="${f1(r * 0.246)}" fill="none" stroke="${C.etch}" stroke-width="1.6"/><ellipse cx="200" cy="${y}" rx="${f1(r * 0.6)}" ry="${f1(r * 0.18)}" fill="${C.pool}"/></g>`;
+    }
+    const y = 296 - (n - 1) * gap;
+    s += `<ellipse class="mo-wave" cx="200" cy="${y}" rx="${150 - (n - 1) * 12}" ry="${f1((150 - (n - 1) * 12) * 0.3)}" fill="none" stroke="${C.metalHi}" stroke-width="4"/>`;
+    s += `<g class="mo-ride"><g transform="translate(${200 - 42} ${y - 88}) scale(.7)">${piece}</g></g>`;
+    return `<svg viewBox="0 0 400 370" aria-hidden="true">${s}</svg>`;
+  }
+
+  // 令牌合一：兩半鐵牌由左右靠近、咬合，正面浮出羅盤刻度
+  function token(get) {
+    const C = palette(get);
+    const half = (right) => `<g class="mo-half ${right ? 'r' : 'l'}"><path d="${right ? 'M0-138H78L108-102V66L0 138 18 90-18 48 18 6-18-42 18-90Z' : 'M0-138H-78L-108-102V66L0 138 18 90-18 48 18 6-18-42 18-90Z'}" fill="${right ? C.stone : C.stoneLo}" stroke="${C.metal}" stroke-width="5" stroke-linejoin="round"/><path d="${right ? 'M30-116H70L90-92V54L30 96' : 'M-30-116H-70L-90-92V54L-30 96'}" fill="none" stroke="${C.sink}" stroke-opacity=".45" stroke-width="3"/></g>`;
+    let ticks = '';
+    for (let i = 0; i < 24; i++) {
+      const p = i * Math.PI / 12;
+      ticks += `M${f1(78 * Math.sin(p))} ${f1(-78 * Math.cos(p))}L${f1((i % 3 ? 86 : 92) * Math.sin(p))} ${f1(-(i % 3 ? 86 : 92) * Math.cos(p))}`;
+    }
+    return `<svg viewBox="-220 -170 440 340" aria-hidden="true"><ellipse cx="0" cy="152" rx="120" ry="14" fill="${C.sink}" opacity=".6"/>${half(false)}${half(true)}`
+      + `<circle class="mo-flash" r="120" fill="${C.metalHi}"/>`
+      + `<g class="mo-face"><circle r="70" fill="${C.lac}" stroke="${C.metalHi}" stroke-width="5"/><path d="${ticks}" stroke="${C.metalHi}" stroke-width="4"/><text font-size="78" font-weight="700" fill="${C.metalHi}" text-anchor="middle" dominant-baseline="central" y="3">令</text></g></svg>`;
+  }
+
+  window.FSS_COMPASS = { build, realm, token, arts: Object.keys(MARKS) };
+})();
+
+</script>
+<script>
+// 沙盤：同一份地塊幾何（isomap.js）用 WebGL 畫成可以轉動的立體地圖。獨立的傳統 script，掛在 window.FSS_DIORAMA。
+// 只在有變化時畫一次，沒有常駐的動畫迴圈。位置、手勢、點選、標籤都在 client.js。
+(() => {
+  'use strict';
+  const ISO = window.FSS_ISO;
+  const ALT = 0.64; // 高度 1 等於幾格
+  const RISE = 0.6; // 擺設的高度比例（和等角的觀感一致）
+  const VS = 'attribute vec3 p,n,c;attribute float e;uniform mat4 m;uniform vec3 L;uniform float S,N,F;varying vec3 v;varying float d;'
+    + 'void main(){vec3 q=p;if(S>.5){q=p-L*((p.z-F)/L.z);q.z=F+.004;}gl_Position=m*vec4(q,1.);d=gl_Position.w;float k=max(dot(n,L),0.);'
+    + 'vec3 day=c*(vec3(.5,.55,.58)+vec3(.72,.63,.48)*k);vec3 ngt=c*(vec3(.13,.19,.26)+vec3(.2,.3,.4)*k);v=mix(day,ngt,N);'
+    + 'if(e>.5)v=mix(c,vec3(1.,.74,.36)*1.2,e>1.5?0.:N);}';
+  const FS = 'precision highp float;varying vec3 v;varying float d;uniform float S,R;uniform vec3 G;'
+    + 'void main(){if(S>.5){gl_FragColor=vec4(.01,.04,.05,.42);return;}gl_FragColor=vec4(mix(v,G,clamp((d-R)/(R*1.6),0.,.55)),1.);}';
+
+  // 房間、道路、底座 → 三角形。每個頂點 10 個數：位置、法線、顏色、發光（1 夜裡亮燈、2 一直亮）
+  function mesh(rooms, board) {
+    const D = [];
+    const put = (pts, col, em = 0, n = ISO.normal(pts)) => {
+      if (pts.every((q) => Math.abs(q[2] - pts[0][2]) < 1e-6)) n = [0, 0, 1];
+      const c = ISO.rgb(col).map((x) => x / 255);
+      for (let i = 1; i < pts.length - 1; i++) for (const q of [pts[0], pts[i], pts[i + 1]]) D.push(q[0], q[1], q[2], n[0], n[1], n[2], c[0], c[1], c[2], em);
+    };
+    const slab = (x0, y0, z0, x1, y1, z1, top, side) => {
+      put([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], top);
+      put([[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]], side);
+      put([[x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x1, y0, z0]], side);
+      put([[x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y0, z0]], side);
+      put([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], side);
+    };
+    const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    for (const r of rooms) {
+      b.x0 = Math.min(b.x0, r.gx); b.x1 = Math.max(b.x1, r.gx);
+      b.y0 = Math.min(b.y0, r.gy); b.y1 = Math.max(b.y1, r.gy);
+    }
+    const FLOOR = -0.24;
+    const o = 0.75;
+    slab(b.x0 - o - 0.12, b.y0 - o - 0.12, FLOOR - 0.3, b.x1 + o + 0.12, b.y1 + o + 0.12, FLOOR - 0.08, board.rim, ISO.mix(board.rim, '#000000', 0.3));
+    slab(b.x0 - o, b.y0 - o, FLOOR - 0.08, b.x1 + o, b.y1 + o, FLOOR, board.felt, ISO.mix(board.felt, '#000000', 0.3));
+    const base = D.length / 10;
+    const zOf = (r) => Math.max(-0.1, r.alt) * ALT;
+    for (const r of rooms) {
+      const h = ISO.T * r.k;
+      const z = zOf(r);
+      const top = ISO.topOf(r.terrain, r.prop);
+      if (r.edge) slab(r.gx - h - 0.045, r.gy - h - 0.045, FLOOR, r.gx + h + 0.045, r.gy + h + 0.045, z - 0.035, r.edge, r.edge);
+      slab(r.gx - h, r.gy - h, FLOOR, r.gx + h, r.gy + h, z, top, ISO.mix(top, '#1a2020', 0.3));
+      const u = 2 * h;
+      for (const f of ISO.geometry(r.terrain, r.prop, r.style, r.v)) put(f.pts.map(([x, y, q]) => [r.gx + x * u, r.gy + y * u, z + Math.max(q, -0.05) * u * RISE / ISO.T / 2 + 0.002]), f.col, f.lit ? 1 : 0);
+      for (const l of r.front) {
+        const a = l.from;
+        const len = Math.hypot(r.gx - a.gx, r.gy - a.gy);
+        if (len < 0.01) continue;
+        const ux = (r.gx - a.gx) / len;
+        const uy = (r.gy - a.gy) / len;
+        const e = ISO.T / Math.max(Math.abs(ux), Math.abs(uy)) * 0.97;
+        const w = l.dash ? 0.03 : 0.06;
+        const P = (q, s, side) => [q.gx + ux * e * q.k * s - uy * w * side, q.gy + uy * e * q.k * s + ux * w * side, zOf(q) - 0.02];
+        put([P(a, 1, 1), P(a, 1, -1), P(r, -1, -1), P(r, -1, 1)], '#d8cba4', 0, [0, 0, 1]);
+      }
+    }
+    return { data: new Float32Array(D), base, count: D.length / 10, floor: FLOOR, bounds: b, zOf };
+  }
+
+  class Diorama {
+    constructor(canvas) {
+      const gl = canvas.getContext('webgl', { antialias: true, stencil: true, alpha: true, powerPreference: 'low-power' });
+      if (!gl) throw new Error('沒有 WebGL');
+      this.gl = gl;
+      this.cv = canvas;
+      const prog = gl.createProgram();
+      for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        gl.attachShader(prog, s);
+      }
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(`沙盤程式無法使用：${gl.getProgramInfoLog(prog)}`);
+      gl.useProgram(prog);
+      this.u = Object.fromEntries(['m', 'L', 'S', 'N', 'F', 'R', 'G'].map((k) => [k, gl.getUniformLocation(prog, k)]));
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      [['p', 3, 0], ['n', 3, 12], ['c', 3, 24], ['e', 1, 36]].forEach(([k, size, at]) => {
+        const l = gl.getAttribLocation(prog, k);
+        gl.enableVertexAttribArray(l);
+        gl.vertexAttribPointer(l, size, gl.FLOAT, false, 40, at);
+      });
+      gl.enable(gl.DEPTH_TEST);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      this.yaw = -0.7; // 北在右上，和等角地圖一致
+      this.pitch = 0.78;
+      this.dist = 9;
+      this.at = [0, 0, 0];
+      this.key = '';
+    }
+
+    // rooms：isomap.js prepare() 的結果（只收目前樓層）；內容沒變就不重傳
+    load(rooms, board, key) {
+      if (key === this.key) return;
+      this.key = key;
+      this.m = mesh(rooms, board);
+      this.gl.bufferData(this.gl.ARRAY_BUFFER, this.m.data, this.gl.STATIC_DRAW);
+      this.m.data = null;
+    }
+
+    // 地面座標：x 東、y 南、z 上。回傳欄優先的 4×4 矩陣
+    matrix() {
+      const w = this.cv.clientWidth || 1;
+      const h = this.cv.clientHeight || 1;
+      const asp = w / h;
+      const f = 1 / Math.tan(0.34);
+      const D = this.dist * (asp < 1.1 ? 1.1 / asp : 1);
+      this.far = D;
+      const cy = Math.cos(this.yaw);
+      const sy = Math.sin(this.yaw);
+      const cp = Math.cos(this.pitch);
+      const sp = Math.sin(this.pitch);
+      const right = [cy, sy, 0];
+      const up = [sy * sp, -cy * sp, cp];
+      const back = [-sy * cp, cy * cp, sp];
+      const row = (v, d) => [...v, -(v[0] * this.at[0] + v[1] * this.at[1] + v[2] * this.at[2]) - d];
+      const V = [row(right, 0), row(up, 0), row(back, D)];
+      const n = 0.3;
+      const z = D * 3 + 60;
+      const out = [];
+      for (let c = 0; c < 4; c++) out.push(V[0][c] * f / asp, V[1][c] * f, V[2][c] * (z + n) / (n - z) + (c === 3 ? 2 * z * n / (n - z) : 0), -V[2][c]);
+      return out;
+    }
+
+    // 世界座標 → 畫面像素；在鏡頭後面回傳 null
+    project(p, m = this.matrix()) {
+      const o = [0, 1, 3].map((i) => m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i]);
+      if (o[2] <= 0.1) return null;
+      return [(o[0] / o[2] * 0.5 + 0.5) * this.cv.clientWidth, (0.5 - o[1] / o[2] * 0.5) * this.cv.clientHeight, o[2]];
+    }
+    height(r) { return this.m ? this.m.zOf(r) : 0; }
+
+    draw(night) {
+      const { gl, cv, u, m } = this;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.round(cv.clientWidth * dpr);
+      const h = Math.round(cv.clientHeight * dpr);
+      if (!w || !h || !m) return;
+      if (cv.width !== w || cv.height !== h) {
+        cv.width = w;
+        cv.height = h;
+      }
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+      const L = [-0.36, 0.5, 0.8];
+      const l = Math.hypot(...L);
+      gl.uniformMatrix4fv(u.m, false, this.matrix());
+      gl.uniform3fv(u.L, L.map((v) => v / l));
+      gl.uniform1f(u.N, night ? 1 : 0);
+      gl.uniform1f(u.F, m.floor);
+      gl.uniform1f(u.R, this.far * 1.25);
+      gl.uniform3fv(u.G, night ? [0.03, 0.08, 0.1] : [0.24, 0.36, 0.37]);
+      gl.uniform1f(u.S, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, m.count);
+      // 影子：同一批三角形壓平到底座上；模板讓重疊的影子不會越疊越黑
+      gl.enable(gl.BLEND);
+      gl.enable(gl.STENCIL_TEST);
+      gl.stencilFunc(gl.EQUAL, 0, 255);
+      gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+      gl.depthMask(false);
+      gl.uniform1f(u.S, 1);
+      gl.drawArrays(gl.TRIANGLES, m.base, m.count - m.base);
+      gl.depthMask(true);
+      gl.disable(gl.STENCIL_TEST);
+      gl.disable(gl.BLEND);
+    }
+  }
+
+  window.FSS_DIORAMA = ISO ? { Diorama, mesh } : null;
 })();
 
 </script>
@@ -22428,6 +22873,7 @@ const wuxia = {
   calendar: (y) => `靖安${y - 2987 === 1 ? '元' : y - 2987}年`,
   disabledHints: ['shikigami', 'jobtree', 'enchant', 'refit', 'resonance', 'alchemy', 'capital', 'comet', 'fatima', 'mh', 'planned', 'exam'],
   client: {
+    art: 'luopan', // 羅盤的樣式（web/compass.js）
     money: '銀兩', gate: '驛站', gateOpen: '看各地車馬', gateBack: '搭車回柳溪',
     description: '一枚斷成兩半的壬申羅盤令，五十五個門派，六個武俠世界的中文文字 MUD',
     search: '繁體中文武俠文字泥巴（MUD）遊戲。玩家輸入文字指令，或點選出口、人物與面板上的按鈕來探索、拜師學武、戰鬥、闖蕩江湖。深色終端機風格畫面，側欄（手機上是可拉起的面板）有背包、武功、任務、商店與圖形地圖分頁。',
@@ -23048,6 +23494,7 @@ const MAIN_WUXIA = [
     goal: { type: 'give', npc: 'liuxi/trainer', item: 'liuxi/token-half' },
     done: '兩半鐵牌一合，斷口竟嚴絲合縫地咬在一起，背面浮出一行小字：「持此令者，見天下不平，當管一管。」嚴館主把令牌推回你面前：「這是壬申羅盤令。發令的人三十年前就不見了，想知道他是誰，你得自己走進江湖。」',
     reward: { exp: 3000, pot: 1000, gold: 1000, items: ['liuxi/whole-token'], title: '持令人' },
+    moment: 'token', momentName: '壬申羅盤令', // 畫面上演兩半鐵牌合一（ui.js 的 moment）
   },
   {
     id: 'road', title: '走進江湖',
@@ -93837,6 +94284,7 @@ __exports.default = {
       me.food = me.maxFood;
       me.water = me.maxWater;
       me.tell(`{HIY}一聲輕響在體內迴盪，桎梏應聲而破！你突破到了「${next.name}」境界！{NOR}\n`);
+      w.d.ui?.moment(me, 'realm', { name: next.name, tier: me.realm });
       w.d.channel.system(`{HIY}【天象】${me.name}突破至${next.name}境界，天邊隱隱傳來一聲清鳴。{NOR}`);
       w.d.login.save(me);
     } else {
@@ -94005,6 +94453,7 @@ __exports.default = {
     const q = this.world.ed.main[p.quests.main.step] || null;
     if (!q) return;
     p.tell(`\n{HIY}◆ 主線任務「${q.title}」完成！{NOR}\n${q.done}\n`);
+    if (q.moment) w.d.ui?.moment(p, q.moment, { name: q.momentName || q.title });
     const r = q.reward || {};
     if (r.exp) p.exp += r.exp;
     if (r.pot) p.pot = Math.min(w.d.combat.potCap(p), p.pot + r.pot);
@@ -96211,6 +96660,16 @@ __exports.default = {
   },
 
   // ---------- 萬界星門 ----------
+  // 網頁客戶端的選世界羅盤：各世界與適合程度。warn＝剛被警告太危險的那一個（再選一次才會進去）
+  sendWorlds(me, warn = null) {
+    if (!me.session?.conn.panels || me.settings?.screenreader) return;
+    me.session.data('worlds', {
+      warn,
+      level: this.world.d.leveling?.levelOf?.(me) ?? this.world.d.skills.power(me),
+      list: this.worlds().map((x) => ({ key: x.key, name: x.name, levels: x.levels, fit: this.worldFit(me, x.zone) })),
+    });
+  },
+
   portal(me, arg) {
     const w = this.world;
     const room = me.room();
@@ -96229,6 +96688,7 @@ __exports.default = {
       const FIT = { ok: ['{HIG}適合{NOR}', 0], hard: ['{HIY}偏難{NOR}', 1], easy: ['{GRN}已超過{NOR}', 2], danger: ['{HIR}危險{NOR}', 3] };
       const rows = worlds.map((x) => ({ x, fit: FIT[this.worldFit(me, x.zone)] })).sort((a, b) => a.fit[1] - b.fit[1]);
       const lines = rows.map(({ x, fit }) => `  ${fit[0]}  ${pad(x.key, 10)}${pad(x.name, 20)}${this.bandText(x.zone)}${x.homage ? `（向${x.homage}致敬）` : ''}`);
+      this.sendWorlds(me);
       return me.tell(`${w.ed.portal.list(worlds.length)}（portal 〈代號〉 前往，在異界入口 portal home 回來）：\n${lines.join('\n')}\n輸入 stories 看各異界的劇情線。\n`);
     }
     const dest = worlds.find((x) => x.key === arg || x.name.includes(arg) || x.homage === arg);
@@ -96240,6 +96700,7 @@ __exports.default = {
       const ack = me.portalAck;
       if (!(ack && ack.zone === dest.zone && ack.until > w.pulses)) {
         me.portalAck = { zone: dest.zone, until: w.pulses + 240 };
+        this.sendWorlds(me, dest.key);
         const fit = worlds.filter((x) => ['ok', 'hard'].includes(this.worldFit(me, x.zone))).map((x) => `${x.name}（portal ${x.key}）`).slice(0, 3);
         const L = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
         return me.tell(`{HIR}⚠ 「${dest.name}」建議 ${dest.levels} 級，你才 ${L} 級，裡面隨便一個敵人都能要你的命。{NOR}\n${fit.length ? `比較適合你的：${fit.join('、')}。\n` : '先在星團把等級練起來吧（hunt 看練功地點）。\n'}還是想去的話，一分鐘內再輸入一次 portal ${dest.key}。（到了那邊，在入口輸入 portal home 可以回來）\n`);
@@ -97971,6 +98432,11 @@ __exports.default = {
     if (panel === 'map') return this.map(p);
     if (panel === 'here') return this.world.d.here.build(p);
     return null;
+  },
+
+  // 值得停一下的時刻：畫面上演一小段（突破、令牌合一）。文字照常送出，這只是配圖
+  moment(p, kind, data = {}) {
+    if (p?.session?.conn.panels && !p.settings?.screenreader) p.session.data('moment', { kind, glyph: this.world.d.here.glyphOf(p, 'me'), ...data });
   },
 
   // 只送網頁客戶端（conn.panels 為真）；force 時不管有沒有變都送
@@ -109454,6 +109920,7 @@ function brand(ed, file, text) {
     rep("pi.roomId === 'gate/hall'", `pi.roomId === '${ed.gateRoom}'`);
     rep('回萬界星門', c.gateBack);
     rep('開星門', c.gateOpen);
+    rep("const ART = 'star'", `const ART = '${c.art}'`);
     rep('傳送星門', c.gate);
     rep('前往星門', `前往${c.gate}`);
     rep("'星門'", `'${c.gate}'`);
@@ -110164,6 +110631,98 @@ __require("web/local.js");
     return undefined;
   }
 
+  // ---------- 時刻 ----------
+  // 登入、突破、令牌合一：最多 1.6 秒，點一下或按任何鍵就跳過；圖在 compass.js
+  const ART = 'star'; // brand.js 會換成該版本的羅盤樣式
+  const COMP = window.FSS_COMPASS || null;
+  const cssVar = (k) => getComputedStyle(document.documentElement).getPropertyValue(`--${k}`).trim();
+  const moBox = $('#moment');
+  const moQueue = [];
+  let moTimer = 0;
+  let moOn = false;
+  function moment(m) {
+    if (!COMP || S.sr || document.hidden) return;
+    moQueue.push(m);
+    if (!moOn) nextMoment();
+  }
+  function nextMoment() {
+    clearTimeout(moTimer);
+    const m = moQueue.shift();
+    moOn = !!m;
+    moBox.hidden = !m;
+    moBox.replaceChildren(); // 收起時連元素一起移除，不留動畫
+    if (!m) return;
+    const ms = m.ms || 1600;
+    const art = h('div', { class: 'mo-art' });
+    moBox.className = `moment ${m.kind}`;
+    moBox.style.setProperty('--mo', `${ms}ms`);
+    moBox.append(art, h('p', { class: 'mo-t' }, m.title), m.sub ? h('p', { class: 'mo-s' }, m.sub) : null);
+    if (m.kind === 'login') {
+      const c = COMP.build(art, { art: ART, get: cssVar });
+      c.needle(-140);
+      // 先平放，下一個畫格才立起來，過場才會動；減少動態時直接是立好的樣子
+      const up = () => {
+        c.tilt(54, -26);
+        c.needle(0);
+      };
+      if (CALM.matches) up();
+      else requestAnimationFrame(() => requestAnimationFrame(up));
+    } else if (m.kind === 'realm') art.innerHTML = COMP.realm(window.FSS_PIECE ? window.FSS_PIECE.draw(m.glyph, 'me').replace(/<\/?svg[^>]*>/g, '') : '', m.tier, cssVar);
+    else art.innerHTML = COMP.token(cssVar);
+    moTimer = setTimeout(nextMoment, ms);
+  }
+  moBox.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    nextMoment();
+  });
+  window.addEventListener('keydown', () => moOn && nextMoment(), true); // 不攔截按鍵，照樣打進輸入框
+  function onMoment(d) {
+    if (d.kind === 'realm') moment({ kind: 'realm', title: d.name, sub: '突破境界', tier: d.tier, glyph: d.glyph });
+    else if (d.kind === 'token') moment({ kind: 'token', title: d.name, sub: '兩半合一' });
+  }
+
+  // ---------- 選世界的羅盤 ----------
+  const FIT_TEXT = { ok: '適合你', hard: '偏難', easy: '已超過', danger: '危險' };
+  const wBox = $('#worlds');
+  const W = { list: [], i: 0, warn: null, dial: null, level: 0 };
+  function pickWorld(i) {
+    W.i = i;
+    W.dial?.to(i);
+    [...$('#worlds-list').children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    const x = W.list[i];
+    const warned = W.warn === x.key;
+    $('#worlds-say').className = `worlds-say ${x.fit}`;
+    setText($('#worlds-say'), warned ? `${x.name}建議 ${x.levels} 級，你 ${W.level} 級，裡面隨便一個敵人都能要你的命。確定要去嗎？` : `${x.name}：建議 ${x.levels} 級，你 ${W.level} 級，${FIT_TEXT[x.fit]}。`);
+    setText($('#worlds-ok'), warned ? '還是要去' : '前往');
+  }
+  function onWorlds(d) {
+    const open = wBox.open;
+    // 打指令前往時的警告寫在文字紀錄裡；對話框沒開就不要跳出來
+    if (S.sr || !wBox.showModal || !arr(d.list).length || (d.warn && !open)) return;
+    W.list = d.list;
+    W.warn = d.warn;
+    W.level = d.level;
+    if (open) return pickWorld(Math.max(0, W.list.findIndex((x) => x.key === d.warn)));
+    $('#worlds-list').replaceChildren(...W.list.map((x, i) => h('button', { type: 'button', class: x.fit, 'aria-pressed': 'false', onclick: () => pickWorld(i) }, h('b', null, x.name), h('small', null, `${x.levels} 級・${FIT_TEXT[x.fit]}`))));
+    closePop();
+    wBox.showModal();
+    const box = $('#worlds-dial');
+    box.replaceChildren();
+    W.dial = COMP ? COMP.build(box, { art: ART, worlds: W.list.map((x) => x.name), get: cssVar }) : null;
+    W.dial?.tilt(42, 0);
+    const best = ['ok', 'hard', 'easy', 'danger'].map((f) => W.list.findIndex((x) => x.fit === f)).find((i) => i >= 0);
+    pickWorld(best ?? 0);
+    $('#worlds-list').children[W.i]?.focus({ preventScroll: true });
+    return undefined;
+  }
+  $('#worlds-ok').addEventListener('click', () => send(`portal ${W.list[W.i].key}`));
+  $('#worlds-close').addEventListener('click', () => wBox.close());
+  wBox.addEventListener('click', (e) => e.target === wBox && wBox.close()); // 點外面
+  wBox.addEventListener('close', () => {
+    $('#worlds-dial').replaceChildren();
+    W.dial = null;
+  });
+
   // ---------- 房景 ----------
   // 畫法在 scene.js；這裡管什麼時候畫、畫多細。等級：2 分層視差、1 精簡、0 關閉
   const HOVER = window.matchMedia('(hover: hover) and (pointer: fine)');
@@ -110293,6 +110852,7 @@ __require("web/local.js");
     const id = d.id != null ? String(d.id) : null;
     if (id !== S.roomId) {
       S.roomId = id;
+      if (wBox.open) wBox.close(); // 出發了
       mapOnMove();
     }
   }
@@ -110342,6 +110902,10 @@ __require("web/local.js");
     } else if (t === 'battle') {
       markReady();
       onBattle(d || null);
+    } else if (t === 'moment') onMoment(d || {});
+    else if (t === 'worlds') {
+      markReady();
+      onWorlds(d || {});
     } else if (t === 'mode') onMode(d || {});
   }
 
@@ -111188,8 +111752,27 @@ __require("web/local.js");
   const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1' };
   // 等角（預設）或平面；沒有 canvas 引擎時一律平面
   const ISO = window.FSS_ISO || null;
-  let mapMode = store.get('mapmode') === 'flat' ? 'flat' : 'iso';
-  const iso = () => !!ISO && mapMode === 'iso';
+  let mapMode = ['flat', 'solid'].includes(store.get('mapmode')) ? store.get('mapmode') : 'iso';
+  const iso = () => !!ISO && mapMode !== 'flat';
+  // 立體（沙盤）：和等角共用資料，只換畫法。沒有 WebGL 或太慢就退回等角
+  const glCv = $('#map-gl');
+  let dio = null;
+  let noSolid = !window.FSS_DIORAMA;
+  const solid = () => {
+    if (mapMode !== 'solid') return false;
+    if (dio) return true;
+    if (!noSolid) {
+      try {
+        dio = new window.FSS_DIORAMA.Diorama(glCv);
+        return true;
+      } catch (err) {
+        console.warn('[fss-mud] 沙盤無法使用', err);
+        noSolid = true;
+      }
+    }
+    mapMode = 'iso';
+    return false;
+  };
   const LIFT = 1.9; // 等角時上下樓層錯開的高度
   const mapCv = $('#map-cv');
   const zOf = (r) => Number(r?.z) || 0;
@@ -111283,6 +111866,7 @@ __require("web/local.js");
   let lastScale = 0;
   let viewQueued = false;
   function mapView(panning = false) {
+    if (solid()) return drawSolid();
     if (panning && drawn && drawn.scale === M.scale) {
       const tx = (drawn.cx - M.cx) * M.scale;
       const ty = (drawn.cy - M.cy) * M.scale;
@@ -111347,6 +111931,178 @@ __require("web/local.js");
       if (!hit) taken.push(box);
     }
   }
+  // ---------- 沙盤 ----------
+  let glide = 0;
+  const roomAt = (id) => {
+    const g = M.grid.get(id);
+    return [g.gx, g.gy, dio.height(g)];
+  };
+  function drawSolid() {
+    if (!M.data || !dio.m) return;
+    isoNight = isNight();
+    dio.draw(isoNight);
+    // 房名：重要的先放，會互相蓋住的先藏起來
+    const m = dio.matrix();
+    const taken = [];
+    const max = dio.dist < 7 ? 30 : 16;
+    for (const t of M.tags || []) {
+      const at = dio.project([...roomAt(t.id).slice(0, 2), roomAt(t.id)[2] + 0.5], m);
+      const [x, y] = at || [-99, -99];
+      const box = [x - t.wide / 2, y - 24, x + t.wide / 2, y];
+      const hit = !at || x < 0 || x > M.w || y < 20 || y > M.h || (t.rank && (taken.length >= max || taken.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])));
+      t.el.hidden = hit;
+      if (hit) continue;
+      taken.push(box);
+      t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+    }
+    const n = Math.atan2(-Math.sin(dio.yaw), Math.cos(dio.yaw) * Math.sin(dio.pitch)) * 180 / Math.PI;
+    $('#map-north').style.setProperty('--north', `${n.toFixed(1)}deg`);
+  }
+  // 鏡頭滑到指定的房間
+  function lookAt(to) {
+    cancelAnimationFrame(glide);
+    const from = [...dio.at];
+    if (CALM.matches || M.fitPending || Math.hypot(to[0] - from[0], to[1] - from[1]) > 12) {
+      dio.at = to;
+      return drawSolid();
+    }
+    const t0 = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / 320);
+      const e = 1 - (1 - k) ** 3;
+      dio.at = from.map((v, i) => v + (to[i] - v) * e);
+      drawSolid();
+      if (k < 1 && !glCv.hidden) glide = requestAnimationFrame(step);
+    };
+    glide = requestAnimationFrame(step);
+    return undefined;
+  }
+  function solidLoad() {
+    const col = { ' deadly': cssVar('bad'), ' risky': cssVar('warn') };
+    const rooms = M.iso.filter((r) => !r.faint).map((r) => {
+      const room = M.byId.get(r.id);
+      return { ...r, edge: room.questTarget ? cssVar('gold') : col[dangerClass(room)] || '' };
+    });
+    if (!rooms.length) return;
+    dio.load(rooms, { rim: ISO.mix(cssVar('rite'), cssVar('bad'), 0.12), felt: ISO.mix(cssVar('panel'), cssVar('good'), 0.18) }, `${M.zone}|${M.viewZ}|${rooms.map((r) => r.id + r.edge).join()}`);
+    const near = new Set(Object.values(M.byId.get(S.roomId)?.exits || {}).map(String));
+    M.tags = rooms.map((r) => {
+      const room = M.byId.get(r.id);
+      const flag = roomFlags(room)[0];
+      const name = shortName(String(room.name ?? '').split('・').pop());
+      const me = r.id === S.roomId;
+      const f = flag && flag[0] !== '安' ? flag[0] : '';
+      return { id: r.id, rank: me ? 0 : room.questTarget ? 1 : near.has(r.id) || room.portal ? 2 : f ? 3 : 5, wide: [...name].length * 14 + (f ? 24 : 0) + 10, el: h('span', { class: `tag3${me ? ' me' : ''}` }, f && !me ? h('b', null, f) : null, name) };
+    }).sort((a, b) => a.rank - b.rank);
+    $('#map-tags').replaceChildren(...M.tags.map((t) => t.el));
+  }
+  // 拖曳時平均超過 33 毫秒一格（連續 60 格）：退回等角，並記住
+  let slowFrames = [];
+  let lastFrame = 0;
+  function solidFrame() {
+    const t = performance.now();
+    if (t - lastFrame < 250) slowFrames.push(t - lastFrame);
+    lastFrame = t;
+    if (slowFrames.length < 60) return;
+    const avg = slowFrames.reduce((a, b) => a + b, 0) / slowFrames.length;
+    slowFrames = [];
+    if (avg > 33.4) {
+      setMapMode('iso');
+      setText($('#map-how'), '立體地圖在這台裝置上比較吃力，已經改回等角。拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。');
+    }
+  }
+  // 單指（左鍵）轉動，雙指（右鍵）移動，捏合與滾輪縮放；沒移動就是點選
+  const fingers = new Map();
+  let turn = null;
+  let solidQueued = false;
+  function queueSolid() {
+    if (solidQueued) return;
+    solidQueued = true;
+    requestAnimationFrame(() => {
+      solidQueued = false;
+      if (!solid()) return;
+      drawSolid();
+      if (turn?.moved) solidFrame();
+    });
+  }
+  function solidPan(dx, dy) {
+    const k = 2 * Math.tan(0.34) * (dio.far || dio.dist) / Math.max(1, M.h);
+    const c = Math.cos(dio.yaw);
+    const n = Math.sin(dio.yaw);
+    const u = dy * k / Math.sin(dio.pitch);
+    const b = dio.m.bounds;
+    dio.at = [clamp(dio.at[0] - c * dx * k + n * u, b.x0 - 1, b.x1 + 1), clamp(dio.at[1] - n * dx * k - c * u, b.y0 - 1, b.y1 + 1), dio.at[2]];
+  }
+  const mid = () => {
+    const p = [...fingers.values()];
+    return p.length < 2 ? [p[0][0], p[0][1], 0] : [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2, Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) || 1];
+  };
+  glCv.addEventListener('contextmenu', (e) => e.preventDefault());
+  glCv.addEventListener('pointerdown', (e) => {
+    cancelAnimationFrame(glide);
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    try {
+      glCv.setPointerCapture(e.pointerId);
+    } catch {}
+    lastFrame = 0;
+    turn = { ...turn, moved: fingers.size > 1, pan: e.button === 2 || e.shiftKey, x: e.clientX, y: e.clientY, last: mid() };
+  });
+  glCv.addEventListener('pointermove', (e) => {
+    if (!fingers.has(e.pointerId) || !turn || !dio?.m) return;
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (!turn.moved && Math.hypot(e.clientX - turn.x, e.clientY - turn.y) < 6) return;
+    const [x, y, gap] = mid();
+    const [px, py, pgap] = turn.last;
+    turn.moved = true;
+    turn.last = [x, y, gap];
+    if (gap && pgap) dio.dist = clamp(dio.dist * pgap / gap, 3.2, 26);
+    if (gap || turn.pan) solidPan(x - px, y - py);
+    else {
+      dio.yaw += (x - px) * 0.008;
+      dio.pitch = clamp(dio.pitch + (y - py) * 0.006, 0.32, 1.4);
+    }
+    queueSolid();
+  });
+  const liftFinger = (e) => {
+    if (!fingers.delete(e.pointerId)) return;
+    if (fingers.size) {
+      turn.last = mid();
+      return;
+    }
+    const t = turn;
+    turn = null;
+    if (!t || t.moved || e.type !== 'pointerup' || e.button === 2) return;
+    // 點到的是離指尖最近的房間
+    const r = glCv.getBoundingClientRect();
+    const m = dio.matrix();
+    let best = null;
+    for (const { id } of M.tags || []) {
+      const at = roomAt(id);
+      const p = dio.project([at[0], at[1], at[2] + 0.12], m);
+      if (!p) continue;
+      const d = Math.hypot(p[0] - (e.clientX - r.left), p[1] - (e.clientY - r.top));
+      const reach = clamp(0.5 * M.h / (2 * Math.tan(0.34) * p[2]), 24, 60);
+      if (d < reach && (!best || d < best.d)) best = { d, id, p };
+    }
+    if (!best) return;
+    const pick = $('#map-pick');
+    pick.style.transform = `translate(${best.p[0].toFixed(0)}px,${best.p[1].toFixed(0)}px)`;
+    pick.setAttribute('data-id', best.id);
+    mapTap(pick);
+  };
+  glCv.addEventListener('pointerup', liftFinger);
+  glCv.addEventListener('pointercancel', liftFinger);
+  glCv.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    mapZoom(e.deltaY < 0 ? 1.12 : 1 / 1.12);
+  }, { passive: false });
+  glCv.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    dio = null;
+    noSolid = true;
+    if (mapMode === 'solid') setMapMode('iso');
+  });
+
   // 拖曳與雙指縮放時每個畫格最多更新一次（Safari 每改一次 viewBox 就重畫整張 SVG）
   function queueView() {
     if (viewQueued) return;
@@ -111359,6 +112115,14 @@ __require("web/local.js");
 
   // 置中在目前位置；不在地圖上就置中在這一層的中間
   function mapCenter(toMe = false) {
+    if (solid()) {
+      const me = M.byId.get(S.roomId);
+      const b = dio.m?.bounds;
+      if (!b) return;
+      // 小區域整塊放得下：看著正中間，不必跟著人跑
+      const small = !toMe && Math.max(b.x1 - b.x0, b.y1 - b.y0) <= 8 && dio.dist > 7;
+      return lookAt(me && zOf(me) === M.viewZ && !small ? roomAt(S.roomId) : [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0]);
+    }
     // 等角而且整區放得下：置中整張圖，不必跟著人跑
     const all = iso() && !toMe ? mapBounds(M.viewZ) : null;
     if (all && (all.x1 - all.x0 + 70) * M.scale <= M.w && (all.y1 - all.y0 + 70) * M.scale <= M.h) {
@@ -111382,6 +112146,13 @@ __require("web/local.js");
 
   function mapFit() {
     const measured = mapMeasure();
+    if (measured && solid() && dio.m) {
+      const b = dio.m.bounds;
+      if (M.fitPending) dio.dist = clamp(Math.hypot(b.x1 - b.x0, b.y1 - b.y0) * 1.25 + 2.5, 5, 11.5);
+      mapCenter();
+      M.fitPending = false;
+      return;
+    }
     if (M.fitPending && measured && M.data) {
       // 第一次看到這個區域：縮放到整層大致放得下（太大的區域就維持可讀的大小，靠拖曳）
       const b = mapBounds(M.viewZ);
@@ -111506,13 +112277,20 @@ __require("web/local.js");
     $('#map-zup').disabled = zi < 0 || zi >= M.floors.length - 1;
     $('#map-zdown').disabled = zi <= 0;
     const im = iso();
+    const three = im && solid();
     mapCv.hidden = !im || !d;
+    $('#map-stage').hidden = three;
+    glCv.hidden = !three || !d;
+    $('#map-tags').hidden = !three || !d;
+    $('#map-north').classList.toggle('turn', three);
+    setText($('#map-how'), three ? '拖曳轉動，雙指移動與縮放（滑鼠：右鍵拖曳移動、滾輪縮放），點地點可以自動走過去。' : '拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。');
     $('#map-north').hidden = !im || !d;
     svg.classList.toggle('iso', im);
     const mb = $('#map-mode');
     mb.hidden = !ISO;
-    mb.textContent = im ? '平面' : '等角';
-    mb.setAttribute('aria-label', im ? '改用平面地圖' : '改用等角地圖');
+    const nm = nextMode();
+    mb.textContent = MODE_CN[nm];
+    mb.setAttribute('aria-label', `改用${MODE_CN[nm]}地圖`);
     if (!d) {
       svg.replaceChildren();
       if (im) drawIso();
@@ -111595,7 +112373,10 @@ __require("web/local.js");
       M.iso = ISO.prepare(isoRooms, isoLinks);
       M.labels.sort((a, b) => a.rank - b.rank);
       M.badges.sort((a, b) => a.rank - b.rank);
-      cullLabels();
+      if (three) {
+        solidLoad();
+        glCv.setAttribute('aria-label', mapSummary());
+      } else cullLabels();
       mapView();
     }
     svg.setAttribute('aria-label', mapSummary());
@@ -111658,6 +112439,10 @@ __require("web/local.js");
   }
 
   function mapZoom(f) {
+    if (solid()) {
+      dio.dist = clamp(dio.dist / f, 3.2, 26);
+      return queueSolid();
+    }
     M.scale = clamp(M.scale * f, 0.4, 3);
     mapView();
   }
@@ -111683,15 +112468,22 @@ __require("web/local.js");
     mapCenter(true);
     mapView();
   });
-  $('#map-mode').addEventListener('click', () => {
-    mapMode = iso() ? 'flat' : 'iso';
+  // 等角 → 立體 → 平面 → 等角；按鈕寫的是下一種
+  const MODE_CN = { iso: '等角', solid: '立體', flat: '平面' };
+  function nextMode() {
+    return mapMode === 'iso' ? (noSolid ? 'flat' : 'solid') : mapMode === 'solid' ? 'flat' : 'iso';
+  }
+  function setMapMode(m) {
+    mapMode = m;
+    solid(); // 開不起來會自己退回等角
     store.set('mapmode', mapMode);
     layoutMap();
     lastScale = 0;
     M.fitPending = true;
     mapRender();
     mapFit();
-  });
+  }
+  $('#map-mode').addEventListener('click', () => setMapMode(nextMode()));
   $('#map-listbtn').addEventListener('click', () => {
     M.listOn = !M.listOn;
     store.set('maplist', M.listOn ? '1' : '0');
@@ -111923,6 +112715,9 @@ __require("web/local.js");
   fitViewport();
   connect();
   if (!isPhone()) input.focus();
+  // 開場：第一次 1.6 秒，之後 0.6 秒
+  moment({ kind: 'login', title: $('.brand h1').textContent, sub: $('.brand .sub').textContent, ms: store.get('seen') ? 600 : 1600 });
+  store.set('seen', '1');
 })();
 
 </script>

@@ -104,6 +104,7 @@ const wuxia = {
   calendar: (y) => `靖安${y - 2987 === 1 ? '元' : y - 2987}年`,
   disabledHints: ['shikigami', 'jobtree', 'enchant', 'refit', 'resonance', 'alchemy', 'capital', 'comet', 'fatima', 'mh', 'planned', 'exam'],
   client: {
+    art: 'luopan', // 羅盤的樣式（web/compass.js）
     money: '銀兩', gate: '驛站', gateOpen: '看各地車馬', gateBack: '搭車回柳溪',
     description: '一枚斷成兩半的壬申羅盤令，五十五個門派，六個武俠世界的中文文字 MUD',
     search: '繁體中文武俠文字泥巴（MUD）遊戲。玩家輸入文字指令，或點選出口、人物與面板上的按鈕來探索、拜師學武、戰鬥、闖蕩江湖。深色終端機風格畫面，側欄（手機上是可拉起的面板）有背包、武功、任務、商店與圖形地圖分頁。',

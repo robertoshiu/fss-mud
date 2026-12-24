@@ -34,6 +34,7 @@ export const MAIN_WUXIA = [
     goal: { type: 'give', npc: 'liuxi/trainer', item: 'liuxi/token-half' },
     done: '兩半鐵牌一合，斷口竟嚴絲合縫地咬在一起，背面浮出一行小字：「持此令者，見天下不平，當管一管。」嚴館主把令牌推回你面前：「這是壬申羅盤令。發令的人三十年前就不見了，想知道他是誰，你得自己走進江湖。」',
     reward: { exp: 3000, pot: 1000, gold: 1000, items: ['liuxi/whole-token'], title: '持令人' },
+    moment: 'token', momentName: '壬申羅盤令', // 畫面上演兩半鐵牌合一（ui.js 的 moment）
   },
   {
     id: 'road', title: '走進江湖',

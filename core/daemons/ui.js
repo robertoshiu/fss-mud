@@ -484,6 +484,11 @@ export default {
     return null;
   },
 
+  // 值得停一下的時刻：畫面上演一小段（突破、令牌合一）。文字照常送出，這只是配圖
+  moment(p, kind, data = {}) {
+    if (p?.session?.conn.panels && !p.settings?.screenreader) p.session.data('moment', { kind, glyph: this.world.d.here.glyphOf(p, 'me'), ...data });
+  },
+
   // 只送網頁客戶端（conn.panels 為真）；force 時不管有沒有變都送
   push(p, only = null, force = false) {
     const s = p?.session;

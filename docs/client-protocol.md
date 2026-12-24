@@ -188,3 +188,11 @@ actions 與對應指令（客戶端照這張表組指令）：
 - 單位：`key`（`@編號`，可直接當指令對象）、`name`、`glyph`、`kind`（`me` `player` `sim` `folk` `foe` `beast` `boss`）、`rank`、`hp`、`maxHp`、`guard`、`busy`、`down`、`charging`。`foes[0]` 是目前主要對手；一邊最多 8 個，其餘人數在 `more`。
 - `charging`：`{ name, id, left, total }`。`left` 是送出當下距離出手的毫秒數，`total` 是整段蓄力的長度；同一次蓄力 `id` 不變。被定住時 `id` 與 `left` 會更新；昏迷中說不準何時出手，`left` 是 `null`。
 - 出招：`{ kind, from, to, dmg?, crit?, guard?, special? }`，`kind` 是 `hit` `dodge` `parry` `heal` `down`。`dmg` 是實際扣掉的氣血；`special` 表示特殊招式（包括蓄力後的那一擊）。
+
+## moment：值得停一下的時刻
+
+`{ kind, glyph, name, tier? }`，只送網頁客戶端，報讀模式不送。`kind` 是 `realm`（突破成功，`tier` 是新的階數）或 `token`（主線步驟的 `moment` 欄位指定，武俠版的令牌合一）。文字紀錄照常送出，客戶端不認得可以忽略。
+
+## worlds：選世界的羅盤
+
+在驛站（星門）輸入 `portal` 不加代號時，除了文字清單，另外送 `{ warn, level, list: [{ key, name, levels, fit }] }`。`fit` 是 `ok` `hard` `easy` `danger`。選了太危險的世界時，伺服器只警告、不放行，並再送一次清單，`warn` 是那個世界的 `key`；一分鐘內再送一次 `portal 〈key〉` 才會出發。

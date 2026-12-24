@@ -652,6 +652,98 @@
     return undefined;
   }
 
+  // ---------- 時刻 ----------
+  // 登入、突破、令牌合一：最多 1.6 秒，點一下或按任何鍵就跳過；圖在 compass.js
+  const ART = 'star'; // brand.js 會換成該版本的羅盤樣式
+  const COMP = window.FSS_COMPASS || null;
+  const cssVar = (k) => getComputedStyle(document.documentElement).getPropertyValue(`--${k}`).trim();
+  const moBox = $('#moment');
+  const moQueue = [];
+  let moTimer = 0;
+  let moOn = false;
+  function moment(m) {
+    if (!COMP || S.sr || document.hidden) return;
+    moQueue.push(m);
+    if (!moOn) nextMoment();
+  }
+  function nextMoment() {
+    clearTimeout(moTimer);
+    const m = moQueue.shift();
+    moOn = !!m;
+    moBox.hidden = !m;
+    moBox.replaceChildren(); // 收起時連元素一起移除，不留動畫
+    if (!m) return;
+    const ms = m.ms || 1600;
+    const art = h('div', { class: 'mo-art' });
+    moBox.className = `moment ${m.kind}`;
+    moBox.style.setProperty('--mo', `${ms}ms`);
+    moBox.append(art, h('p', { class: 'mo-t' }, m.title), m.sub ? h('p', { class: 'mo-s' }, m.sub) : null);
+    if (m.kind === 'login') {
+      const c = COMP.build(art, { art: ART, get: cssVar });
+      c.needle(-140);
+      // 先平放，下一個畫格才立起來，過場才會動；減少動態時直接是立好的樣子
+      const up = () => {
+        c.tilt(54, -26);
+        c.needle(0);
+      };
+      if (CALM.matches) up();
+      else requestAnimationFrame(() => requestAnimationFrame(up));
+    } else if (m.kind === 'realm') art.innerHTML = COMP.realm(window.FSS_PIECE ? window.FSS_PIECE.draw(m.glyph, 'me').replace(/<\/?svg[^>]*>/g, '') : '', m.tier, cssVar);
+    else art.innerHTML = COMP.token(cssVar);
+    moTimer = setTimeout(nextMoment, ms);
+  }
+  moBox.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    nextMoment();
+  });
+  window.addEventListener('keydown', () => moOn && nextMoment(), true); // 不攔截按鍵，照樣打進輸入框
+  function onMoment(d) {
+    if (d.kind === 'realm') moment({ kind: 'realm', title: d.name, sub: '突破境界', tier: d.tier, glyph: d.glyph });
+    else if (d.kind === 'token') moment({ kind: 'token', title: d.name, sub: '兩半合一' });
+  }
+
+  // ---------- 選世界的羅盤 ----------
+  const FIT_TEXT = { ok: '適合你', hard: '偏難', easy: '已超過', danger: '危險' };
+  const wBox = $('#worlds');
+  const W = { list: [], i: 0, warn: null, dial: null, level: 0 };
+  function pickWorld(i) {
+    W.i = i;
+    W.dial?.to(i);
+    [...$('#worlds-list').children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    const x = W.list[i];
+    const warned = W.warn === x.key;
+    $('#worlds-say').className = `worlds-say ${x.fit}`;
+    setText($('#worlds-say'), warned ? `${x.name}建議 ${x.levels} 級，你 ${W.level} 級，裡面隨便一個敵人都能要你的命。確定要去嗎？` : `${x.name}：建議 ${x.levels} 級，你 ${W.level} 級，${FIT_TEXT[x.fit]}。`);
+    setText($('#worlds-ok'), warned ? '還是要去' : '前往');
+  }
+  function onWorlds(d) {
+    const open = wBox.open;
+    // 打指令前往時的警告寫在文字紀錄裡；對話框沒開就不要跳出來
+    if (S.sr || !wBox.showModal || !arr(d.list).length || (d.warn && !open)) return;
+    W.list = d.list;
+    W.warn = d.warn;
+    W.level = d.level;
+    if (open) return pickWorld(Math.max(0, W.list.findIndex((x) => x.key === d.warn)));
+    $('#worlds-list').replaceChildren(...W.list.map((x, i) => h('button', { type: 'button', class: x.fit, 'aria-pressed': 'false', onclick: () => pickWorld(i) }, h('b', null, x.name), h('small', null, `${x.levels} 級・${FIT_TEXT[x.fit]}`))));
+    closePop();
+    wBox.showModal();
+    const box = $('#worlds-dial');
+    box.replaceChildren();
+    W.dial = COMP ? COMP.build(box, { art: ART, worlds: W.list.map((x) => x.name), get: cssVar }) : null;
+    W.dial?.tilt(42, 0);
+    const best = ['ok', 'hard', 'easy', 'danger'].map((f) => W.list.findIndex((x) => x.fit === f)).find((i) => i >= 0);
+    pickWorld(best ?? 0);
+    $('#worlds-list').children[W.i]?.focus({ preventScroll: true });
+    return undefined;
+  }
+  $('#worlds-ok').addEventListener('click', () => send(`portal ${W.list[W.i].key}`));
+  $('#worlds-close').addEventListener('click', () => wBox.close());
+  wBox.addEventListener('click', (e) => e.target === wBox && wBox.close()); // 點外面
+  wBox.addEventListener('close', () => {
+    $('#worlds-dial').replaceChildren();
+    W.dial = null;
+  });
+
   // ---------- 房景 ----------
   // 畫法在 scene.js；這裡管什麼時候畫、畫多細。等級：2 分層視差、1 精簡、0 關閉
   const HOVER = window.matchMedia('(hover: hover) and (pointer: fine)');
@@ -781,6 +873,7 @@
     const id = d.id != null ? String(d.id) : null;
     if (id !== S.roomId) {
       S.roomId = id;
+      if (wBox.open) wBox.close(); // 出發了
       mapOnMove();
     }
   }
@@ -830,6 +923,10 @@
     } else if (t === 'battle') {
       markReady();
       onBattle(d || null);
+    } else if (t === 'moment') onMoment(d || {});
+    else if (t === 'worlds') {
+      markReady();
+      onWorlds(d || {});
     } else if (t === 'mode') onMode(d || {});
   }
 
@@ -1676,8 +1773,27 @@
   const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1' };
   // 等角（預設）或平面；沒有 canvas 引擎時一律平面
   const ISO = window.FSS_ISO || null;
-  let mapMode = store.get('mapmode') === 'flat' ? 'flat' : 'iso';
-  const iso = () => !!ISO && mapMode === 'iso';
+  let mapMode = ['flat', 'solid'].includes(store.get('mapmode')) ? store.get('mapmode') : 'iso';
+  const iso = () => !!ISO && mapMode !== 'flat';
+  // 立體（沙盤）：和等角共用資料，只換畫法。沒有 WebGL 或太慢就退回等角
+  const glCv = $('#map-gl');
+  let dio = null;
+  let noSolid = !window.FSS_DIORAMA;
+  const solid = () => {
+    if (mapMode !== 'solid') return false;
+    if (dio) return true;
+    if (!noSolid) {
+      try {
+        dio = new window.FSS_DIORAMA.Diorama(glCv);
+        return true;
+      } catch (err) {
+        console.warn('[fss-mud] 沙盤無法使用', err);
+        noSolid = true;
+      }
+    }
+    mapMode = 'iso';
+    return false;
+  };
   const LIFT = 1.9; // 等角時上下樓層錯開的高度
   const mapCv = $('#map-cv');
   const zOf = (r) => Number(r?.z) || 0;
@@ -1771,6 +1887,7 @@
   let lastScale = 0;
   let viewQueued = false;
   function mapView(panning = false) {
+    if (solid()) return drawSolid();
     if (panning && drawn && drawn.scale === M.scale) {
       const tx = (drawn.cx - M.cx) * M.scale;
       const ty = (drawn.cy - M.cy) * M.scale;
@@ -1835,6 +1952,178 @@
       if (!hit) taken.push(box);
     }
   }
+  // ---------- 沙盤 ----------
+  let glide = 0;
+  const roomAt = (id) => {
+    const g = M.grid.get(id);
+    return [g.gx, g.gy, dio.height(g)];
+  };
+  function drawSolid() {
+    if (!M.data || !dio.m) return;
+    isoNight = isNight();
+    dio.draw(isoNight);
+    // 房名：重要的先放，會互相蓋住的先藏起來
+    const m = dio.matrix();
+    const taken = [];
+    const max = dio.dist < 7 ? 30 : 16;
+    for (const t of M.tags || []) {
+      const at = dio.project([...roomAt(t.id).slice(0, 2), roomAt(t.id)[2] + 0.5], m);
+      const [x, y] = at || [-99, -99];
+      const box = [x - t.wide / 2, y - 24, x + t.wide / 2, y];
+      const hit = !at || x < 0 || x > M.w || y < 20 || y > M.h || (t.rank && (taken.length >= max || taken.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])));
+      t.el.hidden = hit;
+      if (hit) continue;
+      taken.push(box);
+      t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+    }
+    const n = Math.atan2(-Math.sin(dio.yaw), Math.cos(dio.yaw) * Math.sin(dio.pitch)) * 180 / Math.PI;
+    $('#map-north').style.setProperty('--north', `${n.toFixed(1)}deg`);
+  }
+  // 鏡頭滑到指定的房間
+  function lookAt(to) {
+    cancelAnimationFrame(glide);
+    const from = [...dio.at];
+    if (CALM.matches || M.fitPending || Math.hypot(to[0] - from[0], to[1] - from[1]) > 12) {
+      dio.at = to;
+      return drawSolid();
+    }
+    const t0 = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / 320);
+      const e = 1 - (1 - k) ** 3;
+      dio.at = from.map((v, i) => v + (to[i] - v) * e);
+      drawSolid();
+      if (k < 1 && !glCv.hidden) glide = requestAnimationFrame(step);
+    };
+    glide = requestAnimationFrame(step);
+    return undefined;
+  }
+  function solidLoad() {
+    const col = { ' deadly': cssVar('bad'), ' risky': cssVar('warn') };
+    const rooms = M.iso.filter((r) => !r.faint).map((r) => {
+      const room = M.byId.get(r.id);
+      return { ...r, edge: room.questTarget ? cssVar('gold') : col[dangerClass(room)] || '' };
+    });
+    if (!rooms.length) return;
+    dio.load(rooms, { rim: ISO.mix(cssVar('rite'), cssVar('bad'), 0.12), felt: ISO.mix(cssVar('panel'), cssVar('good'), 0.18) }, `${M.zone}|${M.viewZ}|${rooms.map((r) => r.id + r.edge).join()}`);
+    const near = new Set(Object.values(M.byId.get(S.roomId)?.exits || {}).map(String));
+    M.tags = rooms.map((r) => {
+      const room = M.byId.get(r.id);
+      const flag = roomFlags(room)[0];
+      const name = shortName(String(room.name ?? '').split('・').pop());
+      const me = r.id === S.roomId;
+      const f = flag && flag[0] !== '安' ? flag[0] : '';
+      return { id: r.id, rank: me ? 0 : room.questTarget ? 1 : near.has(r.id) || room.portal ? 2 : f ? 3 : 5, wide: [...name].length * 14 + (f ? 24 : 0) + 10, el: h('span', { class: `tag3${me ? ' me' : ''}` }, f && !me ? h('b', null, f) : null, name) };
+    }).sort((a, b) => a.rank - b.rank);
+    $('#map-tags').replaceChildren(...M.tags.map((t) => t.el));
+  }
+  // 拖曳時平均超過 33 毫秒一格（連續 60 格）：退回等角，並記住
+  let slowFrames = [];
+  let lastFrame = 0;
+  function solidFrame() {
+    const t = performance.now();
+    if (t - lastFrame < 250) slowFrames.push(t - lastFrame);
+    lastFrame = t;
+    if (slowFrames.length < 60) return;
+    const avg = slowFrames.reduce((a, b) => a + b, 0) / slowFrames.length;
+    slowFrames = [];
+    if (avg > 33.4) {
+      setMapMode('iso');
+      setText($('#map-how'), '立體地圖在這台裝置上比較吃力，已經改回等角。拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。');
+    }
+  }
+  // 單指（左鍵）轉動，雙指（右鍵）移動，捏合與滾輪縮放；沒移動就是點選
+  const fingers = new Map();
+  let turn = null;
+  let solidQueued = false;
+  function queueSolid() {
+    if (solidQueued) return;
+    solidQueued = true;
+    requestAnimationFrame(() => {
+      solidQueued = false;
+      if (!solid()) return;
+      drawSolid();
+      if (turn?.moved) solidFrame();
+    });
+  }
+  function solidPan(dx, dy) {
+    const k = 2 * Math.tan(0.34) * (dio.far || dio.dist) / Math.max(1, M.h);
+    const c = Math.cos(dio.yaw);
+    const n = Math.sin(dio.yaw);
+    const u = dy * k / Math.sin(dio.pitch);
+    const b = dio.m.bounds;
+    dio.at = [clamp(dio.at[0] - c * dx * k + n * u, b.x0 - 1, b.x1 + 1), clamp(dio.at[1] - n * dx * k - c * u, b.y0 - 1, b.y1 + 1), dio.at[2]];
+  }
+  const mid = () => {
+    const p = [...fingers.values()];
+    return p.length < 2 ? [p[0][0], p[0][1], 0] : [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2, Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) || 1];
+  };
+  glCv.addEventListener('contextmenu', (e) => e.preventDefault());
+  glCv.addEventListener('pointerdown', (e) => {
+    cancelAnimationFrame(glide);
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    try {
+      glCv.setPointerCapture(e.pointerId);
+    } catch {}
+    lastFrame = 0;
+    turn = { ...turn, moved: fingers.size > 1, pan: e.button === 2 || e.shiftKey, x: e.clientX, y: e.clientY, last: mid() };
+  });
+  glCv.addEventListener('pointermove', (e) => {
+    if (!fingers.has(e.pointerId) || !turn || !dio?.m) return;
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (!turn.moved && Math.hypot(e.clientX - turn.x, e.clientY - turn.y) < 6) return;
+    const [x, y, gap] = mid();
+    const [px, py, pgap] = turn.last;
+    turn.moved = true;
+    turn.last = [x, y, gap];
+    if (gap && pgap) dio.dist = clamp(dio.dist * pgap / gap, 3.2, 26);
+    if (gap || turn.pan) solidPan(x - px, y - py);
+    else {
+      dio.yaw += (x - px) * 0.008;
+      dio.pitch = clamp(dio.pitch + (y - py) * 0.006, 0.32, 1.4);
+    }
+    queueSolid();
+  });
+  const liftFinger = (e) => {
+    if (!fingers.delete(e.pointerId)) return;
+    if (fingers.size) {
+      turn.last = mid();
+      return;
+    }
+    const t = turn;
+    turn = null;
+    if (!t || t.moved || e.type !== 'pointerup' || e.button === 2) return;
+    // 點到的是離指尖最近的房間
+    const r = glCv.getBoundingClientRect();
+    const m = dio.matrix();
+    let best = null;
+    for (const { id } of M.tags || []) {
+      const at = roomAt(id);
+      const p = dio.project([at[0], at[1], at[2] + 0.12], m);
+      if (!p) continue;
+      const d = Math.hypot(p[0] - (e.clientX - r.left), p[1] - (e.clientY - r.top));
+      const reach = clamp(0.5 * M.h / (2 * Math.tan(0.34) * p[2]), 24, 60);
+      if (d < reach && (!best || d < best.d)) best = { d, id, p };
+    }
+    if (!best) return;
+    const pick = $('#map-pick');
+    pick.style.transform = `translate(${best.p[0].toFixed(0)}px,${best.p[1].toFixed(0)}px)`;
+    pick.setAttribute('data-id', best.id);
+    mapTap(pick);
+  };
+  glCv.addEventListener('pointerup', liftFinger);
+  glCv.addEventListener('pointercancel', liftFinger);
+  glCv.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    mapZoom(e.deltaY < 0 ? 1.12 : 1 / 1.12);
+  }, { passive: false });
+  glCv.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    dio = null;
+    noSolid = true;
+    if (mapMode === 'solid') setMapMode('iso');
+  });
+
   // 拖曳與雙指縮放時每個畫格最多更新一次（Safari 每改一次 viewBox 就重畫整張 SVG）
   function queueView() {
     if (viewQueued) return;
@@ -1847,6 +2136,14 @@
 
   // 置中在目前位置；不在地圖上就置中在這一層的中間
   function mapCenter(toMe = false) {
+    if (solid()) {
+      const me = M.byId.get(S.roomId);
+      const b = dio.m?.bounds;
+      if (!b) return;
+      // 小區域整塊放得下：看著正中間，不必跟著人跑
+      const small = !toMe && Math.max(b.x1 - b.x0, b.y1 - b.y0) <= 8 && dio.dist > 7;
+      return lookAt(me && zOf(me) === M.viewZ && !small ? roomAt(S.roomId) : [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0]);
+    }
     // 等角而且整區放得下：置中整張圖，不必跟著人跑
     const all = iso() && !toMe ? mapBounds(M.viewZ) : null;
     if (all && (all.x1 - all.x0 + 70) * M.scale <= M.w && (all.y1 - all.y0 + 70) * M.scale <= M.h) {
@@ -1870,6 +2167,13 @@
 
   function mapFit() {
     const measured = mapMeasure();
+    if (measured && solid() && dio.m) {
+      const b = dio.m.bounds;
+      if (M.fitPending) dio.dist = clamp(Math.hypot(b.x1 - b.x0, b.y1 - b.y0) * 1.25 + 2.5, 5, 11.5);
+      mapCenter();
+      M.fitPending = false;
+      return;
+    }
     if (M.fitPending && measured && M.data) {
       // 第一次看到這個區域：縮放到整層大致放得下（太大的區域就維持可讀的大小，靠拖曳）
       const b = mapBounds(M.viewZ);
@@ -1994,13 +2298,20 @@
     $('#map-zup').disabled = zi < 0 || zi >= M.floors.length - 1;
     $('#map-zdown').disabled = zi <= 0;
     const im = iso();
+    const three = im && solid();
     mapCv.hidden = !im || !d;
+    $('#map-stage').hidden = three;
+    glCv.hidden = !three || !d;
+    $('#map-tags').hidden = !three || !d;
+    $('#map-north').classList.toggle('turn', three);
+    setText($('#map-how'), three ? '拖曳轉動，雙指移動與縮放（滑鼠：右鍵拖曳移動、滾輪縮放），點地點可以自動走過去。' : '拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。');
     $('#map-north').hidden = !im || !d;
     svg.classList.toggle('iso', im);
     const mb = $('#map-mode');
     mb.hidden = !ISO;
-    mb.textContent = im ? '平面' : '等角';
-    mb.setAttribute('aria-label', im ? '改用平面地圖' : '改用等角地圖');
+    const nm = nextMode();
+    mb.textContent = MODE_CN[nm];
+    mb.setAttribute('aria-label', `改用${MODE_CN[nm]}地圖`);
     if (!d) {
       svg.replaceChildren();
       if (im) drawIso();
@@ -2083,7 +2394,10 @@
       M.iso = ISO.prepare(isoRooms, isoLinks);
       M.labels.sort((a, b) => a.rank - b.rank);
       M.badges.sort((a, b) => a.rank - b.rank);
-      cullLabels();
+      if (three) {
+        solidLoad();
+        glCv.setAttribute('aria-label', mapSummary());
+      } else cullLabels();
       mapView();
     }
     svg.setAttribute('aria-label', mapSummary());
@@ -2146,6 +2460,10 @@
   }
 
   function mapZoom(f) {
+    if (solid()) {
+      dio.dist = clamp(dio.dist / f, 3.2, 26);
+      return queueSolid();
+    }
     M.scale = clamp(M.scale * f, 0.4, 3);
     mapView();
   }
@@ -2171,15 +2489,22 @@
     mapCenter(true);
     mapView();
   });
-  $('#map-mode').addEventListener('click', () => {
-    mapMode = iso() ? 'flat' : 'iso';
+  // 等角 → 立體 → 平面 → 等角；按鈕寫的是下一種
+  const MODE_CN = { iso: '等角', solid: '立體', flat: '平面' };
+  function nextMode() {
+    return mapMode === 'iso' ? (noSolid ? 'flat' : 'solid') : mapMode === 'solid' ? 'flat' : 'iso';
+  }
+  function setMapMode(m) {
+    mapMode = m;
+    solid(); // 開不起來會自己退回等角
     store.set('mapmode', mapMode);
     layoutMap();
     lastScale = 0;
     M.fitPending = true;
     mapRender();
     mapFit();
-  });
+  }
+  $('#map-mode').addEventListener('click', () => setMapMode(nextMode()));
   $('#map-listbtn').addEventListener('click', () => {
     M.listOn = !M.listOn;
     store.set('maplist', M.listOn ? '1' : '0');
@@ -2411,4 +2736,7 @@
   fitViewport();
   connect();
   if (!isPhone()) input.focus();
+  // 開場：第一次 1.6 秒，之後 0.6 秒
+  moment({ kind: 'login', title: $('.brand h1').textContent, sub: $('.brand .sub').textContent, ms: store.get('seen') ? 600 : 1600 });
+  store.set('seen', '1');
 })();

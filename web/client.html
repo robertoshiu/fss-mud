@@ -145,18 +145,33 @@
         <canvas id="map-cv" class="map-cv" aria-hidden="true" hidden></canvas>
         <svg id="map-svg" class="map-svg" role="img" aria-label="尚未取得地圖" xmlns="http://www.w3.org/2000/svg"></svg>
         </div>
+        <canvas id="map-gl" class="map-gl" role="img" hidden></canvas>
+        <div class="map-tags" id="map-tags" aria-hidden="true" hidden></div>
+        <i class="map-pick" id="map-pick" aria-hidden="true"></i>
         <span class="map-north" id="map-north" aria-hidden="true" hidden>北</span>
         <p class="map-empty" id="map-empty">尚未取得地圖。</p>
       </div>
-      <p class="note map-hint" id="map-hint">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。<br>圖示：門 傳送星門／師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。紅邊危險、橘邊小心。</p>
+      <p class="note map-hint" id="map-hint"><span id="map-how">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。</span><br>圖示：門 傳送星門／師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。紅邊危險、橘邊小心。</p>
       <div class="map-list" id="map-list" hidden></div>
     </section>
   </aside>
 </main>
 <div class="pop" id="pop" role="menu" hidden></div>
+<!-- 時刻：登入、突破、令牌合一。文字紀錄已經寫了同一件事，所以報讀器略過 -->
+<div class="moment" id="moment" aria-hidden="true" hidden></div>
+<!-- 選世界的羅盤：在能換世界的地方輸入 portal 打開 -->
+<dialog class="worlds" id="worlds" aria-labelledby="worlds-t">
+  <h2 id="worlds-t">選擇去處</h2>
+  <div class="worlds-dial" id="worlds-dial" aria-hidden="true"></div>
+  <p class="worlds-say" id="worlds-say" aria-live="polite"></p>
+  <div class="worlds-list" id="worlds-list" role="group" aria-label="各世界"></div>
+  <div class="worlds-go"><button type="button" id="worlds-close">先不去</button><button type="button" id="worlds-ok" class="pri">前往</button></div>
+</dialog>
 <script src="scene.js"></script>
 <script src="isomap.js"></script>
 <script src="piece.js"></script>
+<script src="compass.js"></script>
+<script src="diorama.js"></script>
 <script src="client.js"></script>
 </body>
 </html>

@@ -91,8 +91,8 @@ test('v113：投影與菱形點選範圍', () => {
 });
 
 test('v113：可以切回平面，點房間自動前往沿用原本的流程；拖曳只平移；兩個版本都打包進去', async () => {
-  assert.match(js, /store\.get\('mapmode'\) === 'flat' \? 'flat' : 'iso'/);
-  assert.match(js, /改用平面地圖/);
+  assert.match(js, /\['flat', 'solid'\]\.includes\(store\.get\('mapmode'\)\) \? store\.get\('mapmode'\) : 'iso'/); // 預設等角
+  assert.match(js, /flat: '平面'/);
   assert.match(js, /act\(`travel \$\{id\}`, true\)/);
   assert.match(js, /translate3d\(\$\{tx/);
   for (const f of ['dist/fss-mud.html', 'dist/wuxia.html']) assert.ok(read(f).includes('window.FSS_ISO = {'), f);

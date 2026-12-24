@@ -39,6 +39,9 @@
       if (lid) face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], col);
       face([[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]], side);
       face([[x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x1, y0, z0]], side);
+      // 背面兩側：等角時會自動略過，轉得動的沙盤（diorama.js）才看得到
+      face([[x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y0, z0]], side);
+      face([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], side);
     };
     const hip = (x0, y0, x1, y1, z, h, col, o = 0.06) => {
       const my = (y0 + y1) / 2;
@@ -48,11 +51,14 @@
       face([d, p, q, c], col);
       face([c, q, b], col);
       face([b, q, p, a], col);
+      face([a, p, d], col);
     };
     const gable = (x0, y0, x1, y1, z, h, col, wall) => {
       const mx = (x0 + x1) / 2;
       face([[x1 + 0.04, y1 + 0.04, z - 0.02], [mx, y1 + 0.04, z + h], [mx, y0 - 0.04, z + h], [x1 + 0.04, y0 - 0.04, z - 0.02]], col);
       face([[x0, y1, z], [mx, y1, z + h], [x1, y1, z]], wall);
+      face([[x0 - 0.04, y0 - 0.04, z - 0.02], [mx, y0 - 0.04, z + h], [mx, y1 + 0.04, z + h], [x0 - 0.04, y1 + 0.04, z - 0.02]], col);
+      face([[x1, y0, z], [mx, y0, z + h], [x0, y0, z]], wall);
     };
     const cone = (x, y, z, r, h, col, n = 6, off = 0.3) => {
       const p = [...Array(n)].map((_, i) => [x + r * Math.cos(off + i * 2 * Math.PI / n), y + r * Math.sin(off + i * 2 * Math.PI / n), z]);
@@ -298,5 +304,5 @@
 
   // 地塊上緣的菱形（給 SVG 的點選範圍與外框用）
   const diamond = (x, y, k = 1) => [[x, y - U * B * k], [x + U * A * k, y], [x, y + U * B * k], [x - U * A * k, y]];
-  window.FSS_ISO = { A, B, H, project, prepare, draw, diamond, terrains: Object.keys(TOP) };
+  window.FSS_ISO = { A, B, H, T, project, prepare, draw, diamond, geometry, normal, topOf, mix, rgb, terrains: Object.keys(TOP) };
 })();

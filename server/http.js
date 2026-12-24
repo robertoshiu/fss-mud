@@ -17,6 +17,8 @@ const FILES = {
   '/scene.js': ['scene.js', 'text/javascript; charset=utf-8'],
   '/isomap.js': ['isomap.js', 'text/javascript; charset=utf-8'],
   '/piece.js': ['piece.js', 'text/javascript; charset=utf-8'],
+  '/compass.js': ['compass.js', 'text/javascript; charset=utf-8'],
+  '/diorama.js': ['diorama.js', 'text/javascript; charset=utf-8'],
   '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/fonts/wuxia-kai.woff2': ['fonts/wuxia-kai.woff2', 'font/woff2'],

@@ -425,6 +425,16 @@ export default {
   },
 
   // ---------- 萬界星門 ----------
+  // 網頁客戶端的選世界羅盤：各世界與適合程度。warn＝剛被警告太危險的那一個（再選一次才會進去）
+  sendWorlds(me, warn = null) {
+    if (!me.session?.conn.panels || me.settings?.screenreader) return;
+    me.session.data('worlds', {
+      warn,
+      level: this.world.d.leveling?.levelOf?.(me) ?? this.world.d.skills.power(me),
+      list: this.worlds().map((x) => ({ key: x.key, name: x.name, levels: x.levels, fit: this.worldFit(me, x.zone) })),
+    });
+  },
+
   portal(me, arg) {
     const w = this.world;
     const room = me.room();
@@ -443,6 +453,7 @@ export default {
       const FIT = { ok: ['{HIG}適合{NOR}', 0], hard: ['{HIY}偏難{NOR}', 1], easy: ['{GRN}已超過{NOR}', 2], danger: ['{HIR}危險{NOR}', 3] };
       const rows = worlds.map((x) => ({ x, fit: FIT[this.worldFit(me, x.zone)] })).sort((a, b) => a.fit[1] - b.fit[1]);
       const lines = rows.map(({ x, fit }) => `  ${fit[0]}  ${pad(x.key, 10)}${pad(x.name, 20)}${this.bandText(x.zone)}${x.homage ? `（向${x.homage}致敬）` : ''}`);
+      this.sendWorlds(me);
       return me.tell(`${w.ed.portal.list(worlds.length)}（portal 〈代號〉 前往，在異界入口 portal home 回來）：\n${lines.join('\n')}\n輸入 stories 看各異界的劇情線。\n`);
     }
     const dest = worlds.find((x) => x.key === arg || x.name.includes(arg) || x.homage === arg);
@@ -454,6 +465,7 @@ export default {
       const ack = me.portalAck;
       if (!(ack && ack.zone === dest.zone && ack.until > w.pulses)) {
         me.portalAck = { zone: dest.zone, until: w.pulses + 240 };
+        this.sendWorlds(me, dest.key);
         const fit = worlds.filter((x) => ['ok', 'hard'].includes(this.worldFit(me, x.zone))).map((x) => `${x.name}（portal ${x.key}）`).slice(0, 3);
         const L = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
         return me.tell(`{HIR}⚠ 「${dest.name}」建議 ${dest.levels} 級，你才 ${L} 級，裡面隨便一個敵人都能要你的命。{NOR}\n${fit.length ? `比較適合你的：${fit.join('、')}。\n` : '先在星團把等級練起來吧（hunt 看練功地點）。\n'}還是想去的話，一分鐘內再輸入一次 portal ${dest.key}。（到了那邊，在入口輸入 portal home 可以回來）\n`);
