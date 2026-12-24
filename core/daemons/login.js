@@ -179,6 +179,7 @@ ${w.ed.wakeText}
       can: this.world.d.service?.actionsAt(room) || [],
     });
     this.world.d.ui?.push(p, 'map');
+    this.world.d.ui?.push(p, 'here');
     this.world.d.ui?.push(p, 'shop');
   },
 

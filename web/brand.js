@@ -1,7 +1,7 @@
 // 把網頁客戶端（client.html／client.js／manifest）換成指定版本的名稱與用語。
 // 伺服器（server/http.js）與打包器（tools/bundle.mjs）共用；原版原封不動。
 
-import { THEMES, themeCss } from './themes.js';
+import { FONTS, THEMES, themeCss } from './themes.js';
 
 const must = (text, from, to, file) => {
   if (!text.includes(from)) throw new Error(`brand：${file} 找不到「${from.slice(0, 40)}」，客戶端改過了，請同步更新 web/brand.js`);
@@ -45,6 +45,11 @@ export function brand(ed, file, text) {
   } else if (file === 'client.css') {
     if (!THEME_RE.test(text)) throw new Error('brand：client.css 找不到色票區塊');
     text = text.replace(THEME_RE, (_, a, b) => `${a}${themeCss(THEMES[ed.id])}\n${b}`);
+    const font = FONTS[ed.id];
+    if (font) {
+      text = must(text, '--title: var(--sans);', `--title: "${font.family}", ${font.fallback};`, file);
+      text += `\n/* 標題字型：只收房名、人名、招式用得到的字（tools/font.py） */\n@font-face { font-family: "${font.family}"; font-weight: 700; font-display: swap; src: url("${font.file}") format("woff2"); }\n`;
+    }
   } else if (file === 'manifest.webmanifest') {
     const m = JSON.parse(text);
     const bg = THEMES[ed.id].bg;

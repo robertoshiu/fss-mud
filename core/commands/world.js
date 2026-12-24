@@ -235,7 +235,13 @@ export default [
     // 網頁客戶端要求重送面板資料；不產生文字輸出
     name: 'ui', free: true, hidden: true, help: '（網頁客戶端內部使用）',
     fn(me, arg, w) {
-      const panel = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'].includes(arg) ? arg : null;
+      // 畫面上有房間卡的客戶端會送 ui card on：走路時文字紀錄只留一行，描述與人物看卡片
+      const card = /^card (on|off)$/.exec(arg);
+      if (card) {
+        if (me.session) me.session.card = card[1] === 'on';
+        return;
+      }
+      const panel = ['inv', 'skills', 'quest', 'sects', 'shop', 'map', 'here'].includes(arg) ? arg : null;
       w.d.ui.push(me, panel, true);
     },
   },

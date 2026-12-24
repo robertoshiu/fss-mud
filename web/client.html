@@ -44,6 +44,8 @@
       <div class="foe-bar"><i class="fill foe-fill" id="foe-fill"></i></div>
       <span class="foe-pct" id="foe-pct"></span>
     </div>
+    <!-- 房間卡：這裡是哪裡、有誰、能做什麼。內容由 client.js 的 renderHere 畫 -->
+    <section class="here" id="here" aria-label="所在地點" hidden></section>
     <div id="out" class="out" aria-live="polite" role="log"></div>
     <nav class="chips combat" id="combat-chips" aria-label="戰鬥指令" hidden>
       <div class="combat-ctrl">
@@ -58,6 +60,7 @@
       <div id="perform-chips" class="perform-chips"></div>
     </nav>
     <!-- 五顆主按鈕：手機最窄 360px 也要全部看得到；中間那顆依情境換（商店／休息／復生／看），其餘收進「更多」 -->
+    <div class="dock" id="dock">
     <nav class="chips main" id="chips" aria-label="快捷指令">
       <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side">☰ 面板</button>
       <button type="button" data-cmd="travel quest">任務</button>
@@ -65,6 +68,8 @@
       <button type="button" id="chip-ctx" data-cmd="look">看</button>
       <button type="button" id="chip-more" aria-haspopup="menu">更多</button>
     </nav>
+    <div class="pad-host" id="dock-pad"></div>
+    </div>
     <form id="form" class="prompt" autocomplete="off">
       <span class="caret" aria-hidden="true">›</span>
       <input id="cmd" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" placeholder="輸入指令，或點選畫面上的出口與人物" aria-label="指令">
@@ -90,14 +95,8 @@
         <div class="meta"><span>等級 <b id="lv">0</b></span><span>經驗 <b id="exp">0</b></span><span>潛能 <b id="pot">0</b></span><span>星團幣 <b id="gold">0</b></span></div>
       </div>
       <div class="panel room">
-        <div id="room-zone" class="room-zone"></div>
-        <div id="room-name" class="room-name">—</div>
-        <div class="compass" id="compass">
-          <button type="button" data-dir="northwest">西北</button><button type="button" data-dir="north">北</button><button type="button" data-dir="northeast">東北</button>
-          <button type="button" data-dir="west">西</button><button type="button" data-cmd="look" class="center">看</button><button type="button" data-dir="east">東</button>
-          <button type="button" data-dir="southwest">西南</button><button type="button" data-dir="south">南</button><button type="button" data-dir="southeast">東南</button>
-        </div>
-        <div class="compass2"><button type="button" data-dir="up">上</button><button type="button" data-dir="down">下</button><button type="button" data-dir="enter">進</button><button type="button" data-dir="out">出</button></div>
+        <div class="pad-host" id="side-pad"></div>
+        <div class="pad-extra" id="side-extra"></div>
       </div>
       <div class="quick">
         <button type="button" data-cmd="score">狀態</button><button type="button" data-cmd="who">名單</button><button type="button" data-cmd="fatima">法提瑪</button><button type="button" data-cmd="help">說明</button>

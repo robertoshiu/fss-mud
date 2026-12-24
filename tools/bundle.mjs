@@ -96,7 +96,9 @@ async function build(ed, outFile, site) {
     read('web/client.html'), read('web/client.css'), read('web/client.js'), read('web/icon.svg'), read('web/manifest.webmanifest'),
   ]);
   const html = brand(ed, 'client.html', html0);
-  const css = brand(ed, 'client.css', css0);
+  let css = brand(ed, 'client.css', css0);
+  // 字型內嵌，單檔離線也看得到楷體
+  for (const [url, file] of [...css.matchAll(/url\("(fonts\/[\w.-]+\.woff2)"\)/g)]) css = css.replace(url, `url("data:font/woff2;base64,${(await fs.readFile(path.join(ROOT, 'web', file))).toString('base64')}")`);
   const client = brand(ed, 'client.js', client0);
   const manifest = brand(ed, 'manifest.webmanifest', manifest0);
   const safe = (s) => s.replace(/<\/script/gi, '<\\/script');

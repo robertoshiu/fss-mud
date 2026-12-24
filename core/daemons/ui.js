@@ -4,7 +4,7 @@
 import { Item, Npc } from '../entity.js';
 import { DIR_VEC } from '../text.js';
 
-const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'];
+const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map', 'here'];
 
 function canLearnFrom(me, npc) {
   const m = npc.master;
@@ -13,6 +13,18 @@ function canLearnFrom(me, npc) {
   const sect = me.sectForFamily?.(m.family);
   if (!sect) return false;
   return m.rank === 1 || sect.master === npc.protoId || me.master === npc.protoId;
+}
+
+// 背包圖示的代號（客戶端 ICONS 的鍵）
+function iconOf(it) {
+  if (it.has('quest')) return 'token';
+  if (it.weapon) return ['sword', 'blade', 'whip', 'staff', 'unarmed'].includes(it.weapon.skill) ? it.weapon.skill : 'staff';
+  if (it.armor) return it.armor.slot === 'feet' ? 'boots' : it.armor.slot === 'accessory' ? 'token' : it.armor.slot === 'hands' ? 'unarmed' : 'armor';
+  if (it.book) return 'book';
+  if (it.pill) return 'pill';
+  if (it.drink) return 'water';
+  if (it.food) return 'food';
+  return 'bag';
 }
 
 export default {
@@ -70,6 +82,7 @@ export default {
         req: I ? I.reqText(it) : null,
         reqOk: !I || !I.canEquip(p, it),
         stats: I ? I.stats(it) : '',
+        icon: iconOf(it),
         actions,
       };
     });
@@ -464,6 +477,7 @@ export default {
     if (panel === 'sects') return this.sects(p);
     if (panel === 'shop') return this.shop(p);
     if (panel === 'map') return this.map(p);
+    if (panel === 'here') return this.world.d.here.build(p);
     return null;
   },
 

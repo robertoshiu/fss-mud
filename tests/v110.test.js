@@ -21,7 +21,7 @@ test('v110：色票以外沒有寫死的顏色，也沒有用到不存在的變�
   const rules = css.slice(css.indexOf('* { box-sizing'));
   assert.deepEqual(rules.match(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\([^)]*\)/g) || [], []);
   assert.deepEqual(js.match(/['"`]#[0-9a-fA-F]{6}['"`]/g) || [], [], 'client.js 也不寫死顏色');
-  const known = new Set([...Object.keys(tokens(css)), 'fs', 'lift', 'mono', 'sans', 'lf', 'app-h']);
+  const known = new Set([...Object.keys(tokens(css)), 'fs', 'title', 'lift', 'mono', 'sans', 'lf', 'app-h']);
   for (const [, k] of rules.matchAll(/var\(--([\w-]+)/g)) assert.ok(known.has(k), `沒有定義 --${k}`);
 });
 
@@ -51,11 +51,12 @@ test('v110：最小字級 13 px，觸控與窄螢幕的按鈕至少 44 px', () =
   for (const [, n] of css.matchAll(/min-height: ?(\d+)px/g)) assert.ok(Number(n) >= 44, `有規則把高度壓到 ${n}`);
 });
 
-test('v110：武俠版只換色票，規則一字不差；網頁頂端顏色跟著換', () => {
+test('v110：武俠版只換色票與標題字型，其餘規則一字不差；網頁頂端顏色跟著換', () => {
   const ed = EDITIONS.wuxia;
   const out = brand(ed, 'client.css', css);
   assert.deepEqual(tokens(out), THEMES.wuxia);
-  const rest = (s) => s.slice(s.indexOf('}'));
+  // 除了色票，只准多出標題字型：變數一行、檔尾的 @font-face 一段
+  const rest = (s) => s.slice(s.indexOf('}')).replace(/\n\/\* 標題字型[\s\S]*$/, '').replace(/--title: [^;]+;/, '');
   assert.equal(rest(out), rest(css));
   assert.equal(brand(EDITIONS.full, 'client.css', css), css);
   assert.match(brand(ed, 'client.html', read('web/client.html')), new RegExp(`theme-color" content="${THEMES.wuxia.rite}"`));

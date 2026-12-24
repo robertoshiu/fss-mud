@@ -16,3 +16,8 @@ export const THEMES = {
 };
 
 export const themeCss = (t) => Object.entries(t).map(([k, v]) => `  --${k}: ${v};`).join('\n');
+
+// 標題字型。file 是相對於網頁的路徑：伺服器直接提供，打包時內嵌成 data URI。
+export const FONTS = {
+  wuxia: { family: 'Luopan Kai', file: 'fonts/wuxia-kai.woff2', fallback: '"LXGW WenKai TC", "BiauKai", "DFKai-SB", "KaiTi", var(--sans)' },
+};

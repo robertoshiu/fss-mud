@@ -42,6 +42,7 @@
 }
 :root {
   --fs: 15px;
+  --title: var(--sans); /* 標題字：武俠版換成楷體（web/brand.js） */
   --lift: 0 10px 34px rgba(0, 0, 0, 0.6);
   --mono: "Sarasa Mono TC", "Noto Sans Mono CJK TC", "Microsoft JhengHei Mono", "MingLiU", "Consolas", monospace;
   --sans: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
@@ -65,7 +66,7 @@ body {
   background: var(--rite);
 }
 .brand { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }
-.brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.3em; color: var(--gold); font-weight: 600; }
+.brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.3em; color: var(--gold); font-weight: 600; font-family: var(--title); }
 .brand .mark { color: var(--gold); }
 .brand .sub { color: var(--dim); font-size: 13px; letter-spacing: 0.1em; }
 .tools { display: flex; align-items: center; gap: 6px; }
@@ -177,7 +178,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .side { overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 12px; background: var(--bg2); }
 .grip { display: none; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
-.who-name { color: var(--gold); font-size: 16px; letter-spacing: 0.1em; }
+.who-name { color: var(--gold); font-size: 17px; letter-spacing: 0.1em; }
 .who-realm { color: var(--dim); font-size: 13px; margin-top: 2px; }
 .stat { display: grid; grid-template-columns: 34px minmax(0, 1fr) 78px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
 .stat label { color: var(--dim); }
@@ -196,13 +197,65 @@ button:disabled { opacity: 0.4; cursor: default; }
 .num { text-align: right; font-family: var(--mono); color: var(--ink); }
 .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; font-size: 13px; color: var(--dim); margin-top: 8px; }
 .meta b { color: var(--ink); font-weight: 500; }
-.room-zone { font-size: 13px; color: var(--dim); letter-spacing: 0.1em; }
-.room-name { color: var(--accent); font-size: 15px; margin: 2px 0 10px; }
-.compass { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.compass .center { color: var(--gold); }
-.compass2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+/* 羅盤方向鍵：亮的格子才有路 */
+.pad { display: block; width: 100%; max-width: 216px; margin: 0 auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.pad-rim { fill: var(--sink); stroke: var(--gold2); stroke-width: 2; }
+.pad-key path { fill: var(--rite); opacity: 0.55; }
+.pad-key text { font-family: var(--title); font-size: 30px; font-weight: 700; fill: var(--dim); opacity: 0.55; text-anchor: middle; dominant-baseline: central; }
+.pad-key.dia text { font-size: 20px; }
+.pad-key.on { cursor: pointer; }
+.pad-key.on path { fill: var(--gold); opacity: 1; }
+.pad-key.on text { fill: var(--sink); opacity: 1; }
+.pad-key.risky path { fill: var(--warn); stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 5; }
+.pad-key.deadly path { fill: var(--bad); stroke: var(--ink); stroke-width: 4; }
+.pad-look { cursor: pointer; }
+.pad-look circle { fill: var(--panel); stroke: var(--gold2); stroke-width: 3; }
+.needle-n { fill: var(--bad); }
+.needle-s { fill: var(--ink); }
+.pad [role="button"]:focus { outline: none; }
+.pad [role="button"]:focus-visible path, .pad [role="button"]:focus-visible circle { stroke: var(--ink); stroke-width: 6; }
+.pad-key.on:hover path { fill: var(--ink); }
+.pad-extra { display: flex; gap: 6px; margin-top: 8px; }
+.pad-extra button { flex: 1; }
+.extra-dir { color: var(--gold); border-color: var(--gold2); }
+.extra-dir.risky { color: var(--warn); border-color: var(--warn); }
+.extra-dir.deadly { color: var(--bad); border-color: var(--bad); }
+#dock-pad { display: none; }
+
+/* 房間卡 */
+.here { flex: none; max-height: 46%; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 12px; background: var(--bg2); border-bottom: 1px solid var(--line); }
+.here-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.here-name { margin: 0; font-family: var(--title); font-size: 30px; line-height: 1.25; font-weight: 700; color: var(--accent); }
+.here-meta { margin: 0; font-size: 14px; color: var(--dim); }
+.here-desc { margin: 6px 0 10px; max-width: 42em; font-size: 17px; line-height: 1.75; }
+.here-more { display: none; }
+.here-row, .here-exits { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+.here-exits { margin-top: 8px; }
+.ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.here .act { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); border-color: var(--gold2); font-size: 15px; }
+.here .thing { font-size: 15px; border-style: dashed; }
+.here .exit { font-size: 15px; }
+.here .exit b { font-family: var(--title); color: var(--gold); }
+.here .exit.risky { border-color: var(--warn); }
+.here .exit.risky b, .here .exit.risky small { color: var(--warn); }
+.here .exit.deadly { border-color: var(--bad); }
+.here .exit.deadly b, .here .exit.deadly small { color: var(--bad); }
+.who-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 5px; text-align: left; border-radius: 999px; }
+.who-text { display: flex; flex-direction: column; line-height: 1.25; }
+.who-n { font-family: var(--title); font-size: 17px; font-weight: 700; white-space: nowrap; }
+.who-text small { font-size: 13px; color: var(--dim); white-space: nowrap; }
+/* 一個字代表一個人：友善＝圓、野獸＝方、敵人＝危險色框、首領＝雙框 */
+.glyph { flex: none; width: 36px; height: 36px; display: grid; place-items: center; font: 700 21px/1 var(--title); border-radius: 50%; background: var(--sink); border: 2px solid var(--gold2); color: var(--gold); }
+.k-beast .glyph { border-radius: 4px; border-color: var(--line); color: var(--ink); }
+.k-foe .glyph { border-color: var(--bad); color: var(--bad); }
+.k-boss .glyph { border-color: var(--bad); color: var(--bad); box-shadow: 0 0 0 2px var(--sink), 0 0 0 4px var(--bad); }
+.k-player .glyph, .k-sim .glyph { border-color: var(--accent); color: var(--accent); }
+.who-chip .mark { width: 24px; height: 24px; margin-right: -6px; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: var(--sink); font-size: 16px; line-height: 1; }
+/* 戰鬥中只留房名與人物，把版面讓給戰況 */
+.fighting .here-desc, .fighting .here-more, .fighting .here-exits, .fighting .here .act, .fighting .here .thing { display: none; }
+
 .quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.quick button, .compass button, .compass2 button { padding-inline: 4px; white-space: nowrap; }
+.quick button { padding-inline: 4px; white-space: nowrap; }
 .scrim { display: none; }
 .side-status { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 
@@ -262,6 +315,22 @@ button.wide { width: 100%; padding: 9px 10px; }
 /* 背包列：整列是按鈕，點了跳出動作選單 */
 .row { display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 100%; padding: 8px 10px; text-align: left; border-radius: 8px; }
 .row.bad { border-color: var(--bad); }
+/* 物品卡：品質看框線結構，不只看顏色 */
+.row.item { display: grid; grid-template-columns: 42px minmax(0, 1fr); column-gap: 10px; border-radius: 4px; transition: transform 0.15s; }
+.row.item > :not(.it-ico) { grid-column: 2; }
+.it-ico { grid-row: 1 / span 3; align-self: center; width: 42px; height: 42px; display: grid; place-items: center; background: var(--sink); border-radius: 4px; color: var(--dim); }
+.it-ico .ico { width: 30px; height: 30px; stroke-width: 2.2; }
+.item.q-fine { border: 2px solid var(--good); }
+.item.q-rare { border: 1px solid var(--blue); outline: 1px solid var(--blue); outline-offset: -5px; }
+.item.q-legend { border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: -6px; }
+.item.q-fine .it-ico { color: var(--good); }
+.item.q-rare .it-ico { color: var(--blue); }
+.item.q-legend .it-ico { color: var(--gold); }
+.item.q-rare, .item.q-legend { padding: 11px 12px; }
+.item:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .row.item:hover { transform: perspective(500px) rotateX(3deg) rotateY(-3deg); }
+}
 .q-common .name { color: var(--ink); }
 .q-fine .name { color: var(--good); }
 .q-rare .name { color: var(--blue); }
@@ -405,6 +474,33 @@ button.wide { width: 100%; padding: 9px 10px; }
   .out { padding: 10px 12px; }
   .mini { display: flex; }
   .chips .panel-btn { display: inline-block; }
+  /* 房間卡：描述先露三行，人物與動作排成一列橫滑；出口看底部羅盤 */
+  .here { max-height: 52%; padding: 8px 12px; }
+  .here-name { font-size: 25px; }
+  .here-meta { font-size: 13px; }
+  .here-desc { margin: 2px 0 6px; font-size: 16px; line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .here-desc.open { display: block; }
+  .here-head { flex-wrap: nowrap; align-items: center; }
+  .here-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .here-meta { flex: 1; line-height: 1.35; }
+  .here-more { display: block; flex: none; margin: -4px -6px -4px 0; border: 0; background: none; color: var(--gold); }
+  .here-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 2px 12px; }
+  .here-row > * { flex: none; }
+  .here-exits { display: none; }
+  /* 底部：左邊快捷鍵兩欄，右邊羅盤在拇指範圍 */
+  .dock { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 8px; align-items: center; padding: 8px 10px 0 12px; background: var(--bg2); border-top: 1px solid var(--line); }
+  .dock .chips.main:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; border: 0; overflow: visible; }
+  .dock .chips.main button { border-radius: 8px; }
+  .dock #dock-pad { display: block; }
+  .panel.room { display: none; }
+  .tight .here-desc, .tight .here-more, .tight #dock-pad, .fighting #dock-pad { display: none; }
+  .fighting .dock { display: block; padding: 0; border: 0; }
+  .tight .here-exits { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 4px -12px 0; padding: 0 12px; }
+  .tight .here-exits > * { flex: none; }
+  .tight .dock { display: block; padding: 0; }
+  .tight .dock .chips.main:not([hidden]) { display: flex; padding: 8px 12px 0; }
+  .tight .dock .chips.main button { border-radius: 999px; }
+  .tight .extra-dir { display: none; }
   .prompt { padding: 8px 10px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   .prompt button { padding: 9px 12px; }
   .side {
@@ -429,10 +525,7 @@ button.wide { width: 100%; padding: 9px 10px; }
 
 /* 螢幕閱讀器模式：清單比圖形好用，提示文字不需要 */
 body.sr .map-hint { display: none; }
-
-/* 方向鍵：通往危險區域的出口 */
-[data-dir].deadly { border-color: var(--bad); color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
-[data-dir].risky { border-color: var(--warn); color: var(--warn); }
+body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
 
 /* 本區傳送星門指示列 */
 .map-portal {
@@ -475,6 +568,8 @@ body.sr .map-hint { display: none; }
       <div class="foe-bar"><i class="fill foe-fill" id="foe-fill"></i></div>
       <span class="foe-pct" id="foe-pct"></span>
     </div>
+    <!-- 房間卡：這裡是哪裡、有誰、能做什麼。內容由 client.js 的 renderHere 畫 -->
+    <section class="here" id="here" aria-label="所在地點" hidden></section>
     <div id="out" class="out" aria-live="polite" role="log"></div>
     <nav class="chips combat" id="combat-chips" aria-label="戰鬥指令" hidden>
       <div class="combat-ctrl">
@@ -489,6 +584,7 @@ body.sr .map-hint { display: none; }
       <div id="perform-chips" class="perform-chips"></div>
     </nav>
     <!-- 五顆主按鈕：手機最窄 360px 也要全部看得到；中間那顆依情境換（商店／休息／復生／看），其餘收進「更多」 -->
+    <div class="dock" id="dock">
     <nav class="chips main" id="chips" aria-label="快捷指令">
       <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side">☰ 面板</button>
       <button type="button" data-cmd="travel quest">任務</button>
@@ -496,6 +592,8 @@ body.sr .map-hint { display: none; }
       <button type="button" id="chip-ctx" data-cmd="look">看</button>
       <button type="button" id="chip-more" aria-haspopup="menu">更多</button>
     </nav>
+    <div class="pad-host" id="dock-pad"></div>
+    </div>
     <form id="form" class="prompt" autocomplete="off">
       <span class="caret" aria-hidden="true">›</span>
       <input id="cmd" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" placeholder="輸入指令，或點選畫面上的出口與人物" aria-label="指令">
@@ -521,14 +619,8 @@ body.sr .map-hint { display: none; }
         <div class="meta"><span>等級 <b id="lv">0</b></span><span>經驗 <b id="exp">0</b></span><span>潛能 <b id="pot">0</b></span><span>星團幣 <b id="gold">0</b></span></div>
       </div>
       <div class="panel room">
-        <div id="room-zone" class="room-zone"></div>
-        <div id="room-name" class="room-name">—</div>
-        <div class="compass" id="compass">
-          <button type="button" data-dir="northwest">西北</button><button type="button" data-dir="north">北</button><button type="button" data-dir="northeast">東北</button>
-          <button type="button" data-dir="west">西</button><button type="button" data-cmd="look" class="center">看</button><button type="button" data-dir="east">東</button>
-          <button type="button" data-dir="southwest">西南</button><button type="button" data-dir="south">南</button><button type="button" data-dir="southeast">東南</button>
-        </div>
-        <div class="compass2"><button type="button" data-dir="up">上</button><button type="button" data-dir="down">下</button><button type="button" data-dir="enter">進</button><button type="button" data-dir="out">出</button></div>
+        <div class="pad-host" id="side-pad"></div>
+        <div class="pad-extra" id="side-extra"></div>
       </div>
       <div class="quick">
         <button type="button" data-cmd="score">狀態</button><button type="button" data-cmd="who">名單</button><button type="button" data-cmd="fatima">法提瑪</button><button type="button" data-cmd="help">說明</button>
@@ -864,6 +956,7 @@ const story = __require("core/daemons/story.js").default;
 const items = __require("core/daemons/items.js").default;
 const guide = __require("core/daemons/guide.js").default;
 const ui = __require("core/daemons/ui.js").default;
+const here = __require("core/daemons/here.js").default;
 const service = __require("core/daemons/service.js").default;
 const require = __require("core/daemons/require.js").default;
 const sim = __require("core/daemons/sim.js").default;
@@ -901,7 +994,7 @@ const securityCmds = __require("core/commands/security.js").default;
 function createWorld(opts = {}) {
   const edition = opts.edition || opts.config?.edition || opts.content?.edition;
   const w = new World({ ...opts, config: { ...(opts.config || {}), edition } });
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, sect, security };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, here, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, sect, security };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds, sectCmds, securityCmds]) w.registerCommands(list.filter((c) => !w.ed.disabledCommands.includes(c.name)));
   w.load(opts.content || getContent(w.ed.id));
@@ -91700,7 +91793,7 @@ __exports.default = {
     if (!opts.silent) target.broadcast(l.mech ? `大地一陣震動，${who}走了過來。\n` : `${who}走了過來。\n`, l);
     if (l instanceof Player) {
       if (target.has('recall')) l.recall = target.id;
-      this.look(l);
+      this.arrive(l);
       this.poems(l, target);
       w.d.login.sendRoom(l);
       w.d.quest?.onEnter(l, target);
@@ -91727,7 +91820,7 @@ __exports.default = {
     if (msgIn) target.broadcast(msgIn, l);
     if (l instanceof Player) {
       if (target.has('recall')) l.recall = target.id;
-      this.look(l);
+      this.arrive(l);
       this.poems(l, target);
       this.world.d.login.sendRoom(l);
       this.world.d.quest?.onEnter(l, target);
@@ -91753,6 +91846,14 @@ __exports.default = {
 
   poemText(l) {
     return `{HIY}　　${l.proto.poem.join('\n　　')}{NOR}\n{HIW}　　——${l.name}{NOR}\n`;
+  },
+
+  // 走進房間：一般客戶端照樣印出整段；有房間卡的客戶端只印一行，加上危險警告
+  arrive(me) {
+    const room = me.room();
+    if (!room || !me.session?.card || me.settings?.screenreader) return this.look(me);
+    this.world.d.guide?.tick(me);
+    me.tell(`{HIC}▸ ${room.name}{NOR}\n${this.world.d.service?.dangerNote(me, room) || ''}`);
   },
 
   look(me) {
@@ -92190,6 +92291,7 @@ ${w.ed.wakeText}
       can: this.world.d.service?.actionsAt(room) || [],
     });
     this.world.d.ui?.push(p, 'map');
+    this.world.d.ui?.push(p, 'here');
     this.world.d.ui?.push(p, 'shop');
   },
 
@@ -96498,7 +96600,7 @@ __defs["core/daemons/ui.js"] = function (__exports, __require) {
 const { Item, Npc } = __require("core/entity.js");
 const { DIR_VEC } = __require("core/text.js");
 
-const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'];
+const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map', 'here'];
 
 function canLearnFrom(me, npc) {
   const m = npc.master;
@@ -96507,6 +96609,18 @@ function canLearnFrom(me, npc) {
   const sect = me.sectForFamily?.(m.family);
   if (!sect) return false;
   return m.rank === 1 || sect.master === npc.protoId || me.master === npc.protoId;
+}
+
+// 背包圖示的代號（客戶端 ICONS 的鍵）
+function iconOf(it) {
+  if (it.has('quest')) return 'token';
+  if (it.weapon) return ['sword', 'blade', 'whip', 'staff', 'unarmed'].includes(it.weapon.skill) ? it.weapon.skill : 'staff';
+  if (it.armor) return it.armor.slot === 'feet' ? 'boots' : it.armor.slot === 'accessory' ? 'token' : it.armor.slot === 'hands' ? 'unarmed' : 'armor';
+  if (it.book) return 'book';
+  if (it.pill) return 'pill';
+  if (it.drink) return 'water';
+  if (it.food) return 'food';
+  return 'bag';
 }
 
 __exports.default = {
@@ -96564,6 +96678,7 @@ __exports.default = {
         req: I ? I.reqText(it) : null,
         reqOk: !I || !I.canEquip(p, it),
         stats: I ? I.stats(it) : '',
+        icon: iconOf(it),
         actions,
       };
     });
@@ -96958,6 +97073,7 @@ __exports.default = {
     if (panel === 'sects') return this.sects(p);
     if (panel === 'shop') return this.shop(p);
     if (panel === 'map') return this.map(p);
+    if (panel === 'here') return this.world.d.here.build(p);
     return null;
   },
 
@@ -96980,6 +97096,170 @@ __exports.default = {
       s.panelSig[panel] = sig;
       s.data(panel, data);
     }
+  },
+};
+
+
+};
+__defs["core/daemons/here.js"] = function (__exports, __require) {
+// HERE_D：「所在」面板——網頁客戶端的房間卡。把 look 看得到的東西整理成結構化資料：
+// 房名、描述、時辰天氣、出口（含通往哪裡）、人物、地上的東西、能做的事。格式見 docs/client-protocol.md。
+// 由 ui.js 的 push 機制推送（內容有變才送）。
+
+const { Item, Npc, Player } = __require("core/entity.js");
+const { SHICHEN } = __require("core/daemons/nature.js");
+
+const first = (topic) => String(topic || '').split('|')[0];
+// 房名、人名裡不該有色碼；以防萬一還是去掉
+const plain = (s) => String(s ?? '').replace(/\{[A-Z]{3}\}/g, '');
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+  },
+
+  build(p) {
+    const w = this.world;
+    const room = p.room();
+    if (!room) return null;
+    const S = w.d.service;
+    const danger = S?.exitDangers(p, room) || {};
+    const now = w.d.nature.now();
+    const weather = w.d.nature.weathers[w.d.nature.weather]?.name || '';
+    return {
+      id: room.id,
+      name: plain(room.name),
+      zone: w.zones.get(room.zone)?.name || '',
+      desc: room.desc,
+      outdoor: !!room.outdoor,
+      hour: now.shichen, // 0–11，子時起算
+      weather,
+      when: room.outdoor ? `${SHICHEN[now.shichen]}時，${weather}` : `${SHICHEN[now.shichen]}時`,
+      tags: [room.has('safe') && '安全', room.has('training') && '練功地', room.has('dark') && '昏暗'].filter(Boolean),
+      exits: Object.entries(room.exits).map(([dir, to]) => {
+        const t = w.room(to);
+        return { dir, name: plain(t?.name || ''), danger: danger[dir] || null, level: danger[dir] ? S.dangerOf(to) : 0 };
+      }),
+      people: this.people(p, room),
+      things: this.things(room),
+      can: S?.actionsAt(room) || [],
+      restCost: S?.canRestHere(room) ? S.restCost(p) : 0,
+    };
+  },
+
+  // ---------- 人物 ----------
+  people(p, room) {
+    const w = this.world;
+    const marks = w.d.ui.npcMarks(p, room) || {};
+    const groups = new Map();
+    for (const l of room.livings()) {
+      if (l === p) continue;
+      const kind = this.kindOf(l);
+      // 同種又沒在打架的怪物疊成一張（後山野豬 ×3）
+      const k = (kind === 'foe' || kind === 'beast') && !l.isFighting() && l.unconscious <= 0 ? l.protoId : `u${l.uid}`;
+      const g = groups.get(k);
+      if (g) g.count++;
+      else groups.set(k, { l, kind, count: 1 });
+    }
+    const order = { boss: 1, foe: 2, beast: 2, folk: 1, sim: 3, player: 0 };
+    return [...groups.values()].map(({ l, kind, count }) => {
+      const mark = l.protoId ? marks[l.protoId]?.mark || '' : '';
+      const fightable = l instanceof Npc && !w.d.combat.isProtected(l) && !l.isFatima;
+      const block = fightable ? w.d.combat.challengeBlock(p, l) : null;
+      const title = l instanceof Player ? w.d.rank.title(l) : l.title;
+      return {
+        key: `@${l.uid}`,
+        name: plain(l.name),
+        title: plain(title || ''),
+        glyph: this.glyphOf(l, kind),
+        kind, count,
+        level: fightable && l.level ? l.level : 0,
+        diff: fightable ? w.d.combat.diffColor(p, l).slice(1, 4) : '',
+        mark,
+        state: l.unconscious > 0 ? '昏迷' : l.isFighting() ? '戰鬥中' : l.ghost ? '魂魄' : l.wanted > 0 ? '通緝犯' : block ? (block.kind === 'strong' ? '不可挑戰' : `${block.rounds} 回合後再戰`) : '',
+        quest: mark.includes('?') || mark.includes('!') ? this.questDo(p, l) : null,
+        can: this.canDo(p, l, kind, fightable),
+      };
+    }).sort((a, b) => (b.mark ? 1 : 0) - (a.mark ? 1 : 0) || order[a.kind] - order[b.kind]);
+  },
+
+  kindOf(l) {
+    if (l instanceof Player) return 'player';
+    if (l.sim) return 'sim';
+    if (l.rank === 'boss') return 'boss';
+    if (l.has?.('animal')) return 'beast';
+    if (this.world.d.combat.isProtected(l) || l.isFatima || l.master || l.shop || l.has?.('spar')) return 'folk';
+    // 有話可說的（不只預設回應）當作可以打交道的人
+    return Object.keys(l.proto?.ask || {}).some((k) => k !== 'default') ? 'folk' : 'foe';
+  },
+
+  // 一個字代表一個人：野獸取最後一字（灰狼→狼），人取第一個字（柳里正→柳）
+  glyphOf(l, kind) {
+    const s = [...plain(l.name).replace(/[^\p{Script=Han}A-Za-z]/gu, '')];
+    if (l.proto?.glyph) return l.proto.glyph;
+    if (kind !== 'beast' && s.length > 1 && '阿小老'.includes(s[0])) s.shift(); // 阿喜→喜、小石頭→石、老何→何
+    return (kind === 'beast' ? s[s.length - 1] : s[0]) || '？';
+  },
+
+  canDo(p, l, kind, fightable) {
+    if (kind === 'player' || kind === 'sim') return [];
+    const pub = l.master?.public;
+    return [
+      !this.isBeastly(l) && 'talk',
+      l.shop && 'shop',
+      l.master && !pub && 'bai',
+      l.master && 'skills',
+      l.master && 'learn',
+      (l.has('spar') || l.master) && 'fight',
+      fightable && 'consider',
+      fightable && 'kill',
+    ].filter(Boolean);
+  },
+  isBeastly(l) {
+    return !!l.has?.('animal');
+  },
+
+  // 名字旁有 ! 或 ? 的人：直接給出那一步要下的指令，玩家不用自己猜話題
+  questDo(p, npc) {
+    const w = this.world;
+    const key = `@${npc.uid}`;
+    const step = (goal, title) => {
+      if (goal.npc !== npc.protoId) return null;
+      if (goal.type === 'ask') return { label: `問「${first(goal.topic)}」`, cmd: `ask ${key} about ${first(goal.topic)}`, title };
+      const it = p.inv.find((x) => x instanceof Item && x.protoId === goal.item);
+      return it ? { label: `交出${plain(it.name)}`, cmd: `give @${it.uid} to ${key}`, title } : null;
+    };
+    const main = w.ed.main[p.quests.main.step];
+    const found = main?.goal && ['ask', 'give'].includes(main.goal.type) ? step(main.goal, main.title) : null;
+    if (found) return found;
+    for (const [line, st] of w.d.story?.active?.(p) || []) {
+      const cur = w.d.story.current(line, st);
+      const r = cur?.goal && ['ask', 'give'].includes(cur.goal.type) ? step(cur.goal, line.title) : null;
+      if (r) return r;
+    }
+    for (const s of w.d.quest?.sectList?.(p) || []) {
+      const giver = s.giver || p.masterForFamily?.(s.family) || p.master;
+      if (s.n >= s.count && giver === npc.protoId) return { label: '回報師門任務', cmd: `ask ${key} about 任務`, title: '師門任務' };
+    }
+    for (const { line, locked } of w.d.story?.available?.(p, true) || []) {
+      if (!locked && line.giver === npc.protoId && line.topic) return { label: `問「${first(line.topic)}」`, cmd: `ask ${key} about ${first(line.topic)}`, title: line.title };
+    }
+    return null;
+  },
+
+  // ---------- 地上的東西 ----------
+  things(room) {
+    const groups = new Map();
+    for (const it of room.items()) {
+      const k = it.quality && it.quality !== 'common' ? `u${it.uid}` : it.protoId || `u${it.uid}`;
+      const g = groups.get(k);
+      if (g) g.count++;
+      else groups.set(k, { it, count: 1 });
+    }
+    return [...groups.values()].map(({ it, count }) => ({
+      key: `@${it.uid}`, name: plain(it.name), quality: it.quality || 'common', count,
+      kind: it.type === 'corpse' ? 'corpse' : 'item', fixed: it.type !== 'corpse' && it.has('noget'),
+    }));
   },
 };
 
@@ -103784,7 +104064,13 @@ __exports.default = [
     // 網頁客戶端要求重送面板資料；不產生文字輸出
     name: 'ui', free: true, hidden: true, help: '（網頁客戶端內部使用）',
     fn(me, arg, w) {
-      const panel = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'].includes(arg) ? arg : null;
+      // 畫面上有房間卡的客戶端會送 ui card on：走路時文字紀錄只留一行，描述與人物看卡片
+      const card = /^card (on|off)$/.exec(arg);
+      if (card) {
+        if (me.session) me.session.card = card[1] === 'on';
+        return;
+      }
+      const panel = ['inv', 'skills', 'quest', 'sects', 'shop', 'map', 'here'].includes(arg) ? arg : null;
       w.d.ui.push(me, panel, true);
     },
   },
@@ -108017,7 +108303,7 @@ __defs["web/brand.js"] = function (__exports, __require) {
 // 把網頁客戶端（client.html／client.js／manifest）換成指定版本的名稱與用語。
 // 伺服器（server/http.js）與打包器（tools/bundle.mjs）共用；原版原封不動。
 
-const { THEMES, themeCss } = __require("web/themes.js");
+const { FONTS, THEMES, themeCss } = __require("web/themes.js");
 
 const must = (text, from, to, file) => {
   if (!text.includes(from)) throw new Error(`brand：${file} 找不到「${from.slice(0, 40)}」，客戶端改過了，請同步更新 web/brand.js`);
@@ -108061,6 +108347,11 @@ function brand(ed, file, text) {
   } else if (file === 'client.css') {
     if (!THEME_RE.test(text)) throw new Error('brand：client.css 找不到色票區塊');
     text = text.replace(THEME_RE, (_, a, b) => `${a}${themeCss(THEMES[ed.id])}\n${b}`);
+    const font = FONTS[ed.id];
+    if (font) {
+      text = must(text, '--title: var(--sans);', `--title: "${font.family}", ${font.fallback};`, file);
+      text += `\n/* 標題字型：只收房名、人名、招式用得到的字（tools/font.py） */\n@font-face { font-family: "${font.family}"; font-weight: 700; font-display: swap; src: url("${font.file}") format("woff2"); }\n`;
+    }
   } else if (file === 'manifest.webmanifest') {
     const m = JSON.parse(text);
     const bg = THEMES[ed.id].bg;
@@ -108092,8 +108383,14 @@ const THEMES = {
 
 const themeCss = (t) => Object.entries(t).map(([k, v]) => `  --${k}: ${v};`).join('\n');
 
+// 標題字型。file 是相對於網頁的路徑：伺服器直接提供，打包時內嵌成 data URI。
+const FONTS = {
+  wuxia: { family: 'Luopan Kai', file: 'fonts/wuxia-kai.woff2', fallback: '"LXGW WenKai TC", "BiauKai", "DFKai-SB", "KaiTi", var(--sans)' },
+};
+
 Object.defineProperty(__exports, "THEMES", { enumerable: true, get: () => THEMES });
 Object.defineProperty(__exports, "themeCss", { enumerable: true, get: () => themeCss });
+Object.defineProperty(__exports, "FONTS", { enumerable: true, get: () => FONTS });
 };
 __require("web/local.js");
 })();
@@ -108124,7 +108421,7 @@ __require("web/local.js");
   let passwordMode = false;
 
   // 伺服器推來的面板資料；ready 表示已經登入（收到 vitals／room 之後才送隱藏請求）
-  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, shop: null, sr: false };
+  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, shop: null, here: null, sr: false };
   // 收到資料但分頁沒在畫面上：先記著，切過去時再畫（戰鬥中每回合都有新資料，平板上重建隱藏分頁很浪費）
   const dirty = new Set();
 
@@ -108332,6 +108629,7 @@ __require("web/local.js");
     const oldGold = S.vitals?.gold;
     const oldPower = S.vitals?.power;
     S.vitals = d;
+    document.body.classList.toggle('fighting', !!d.fighting);
     // 實力變了，地圖上的危險框也要重畫
     if (oldPower !== undefined && d.power !== oldPower && M.data) paint('map');
     setText($('#who-name'), d.name || '—');
@@ -108478,21 +108776,182 @@ __require("web/local.js");
     updateChipsFade(el);
   }
 
+  // ---------- 圖示 ----------
+  // 48 格線、2px 圓頭線條，顏色繼承文字。key 對應背包的 icon 與房間動作
+  const ICONS = {
+    sword: 'M38 6L18 28M38 6l-2 9-15 16M13 25l11 11M17 31L8 40', blade: 'M40 8Q34 26 20 32l-5-5Q22 14 40 8ZM12 24l12 12M16 32l-8 8',
+    whip: 'M8 40l9-9M14 28l6 6M19 29Q34 22 24 14T38 8', staff: 'M8 40L32 16M30 10l12-4-4 12-7 1ZM27 15l6 6M25 21q-4 0-6 4',
+    unarmed: 'M12 22v-6q0-4 4-4t4 4v4-8q0-4 4-4t4 4v8-6q0-4 4-4t4 4v14q0 10-11 10T12 32ZM12 24h10', armor: 'M17 8l7 5 7-5 9 7-5 8-4-2v19H17V21l-4 2-5-8ZM24 13v27',
+    boots: 'M16 8h13v18q0 4 6 5t6 5v4H14q0-10 2-14ZM14 34h27M16 14h13', pill: 'M19 10h10v6q8 4 8 13T24 41 11 38 11 29 19 16ZM17 10h14M18 28h12',
+    food: 'M7 22h34q0 15-12 18H19Q7 37 7 22ZM16 15q-3-4 0-8M24 15q-3-4 0-8M32 15q-3-4 0-8',
+    book: 'M12 8h22q3 0 3 3v29H15q-4 0-4-4V9ZM11 35q0-3 4-3h22M18 14v12', token: 'M16 7h16l4 6v22l-12 7-12-7V13ZM24 7V3M19 18h10M24 18v14M19 26h10',
+    bag: 'M17 15q-9 9-9 17 0 9 9 9h14q9 0 9-9 0-8-9-17ZM17 15l-3-8h20l-3 8ZM15 15h18', water: 'M24 6Q11 22 11 30a13 12 0 0 0 26 0Q37 22 24 6ZM18 31q0 5 6 6',
+    rest: 'M31 8A17 17 0 1 0 41 30 14 14 0 0 1 31 8Z', work: 'M10 40L30 18M22 10q12-4 18 10l-5 2q-4-8-13-12Z',
+    portal: 'M6 14h22v16H6ZM28 20h7l6 6v4H28M6 30h36M14 36a4 4 0 1 0 .1 0ZM34 36a4 4 0 1 0 .1 0Z', shop: 'M8 18l4-10h24l4 10v2a5 5 0 0 1-10.6 2 5 5 0 0 1-10.8 0A5 5 0 0 1 8 20ZM11 25v15h26V25M20 40V31h8v9',
+  };
+  const ico = (k) => (ICONS[k] ? sv('svg', { class: 'ico', viewBox: '0 0 48 48', 'aria-hidden': 'true' }, sv('path', { d: ICONS[k] })) : null);
+
+  // ---------- 羅盤方向鍵 ----------
+  // 側欄與手機底部各一個；格子只建一次，之後只改狀態，焦點才不會在走路時跳掉
+  const PAD_DIRS = [['north', '北'], ['northeast', '東北'], ['east', '東'], ['southeast', '東南'], ['south', '南'], ['southwest', '西南'], ['west', '西'], ['northwest', '西北']];
+  const EXTRA_DIRS = [['up', '上'], ['down', '下'], ['enter', '進'], ['out', '出']];
+  const DIR_LABEL = Object.fromEntries([...PAD_DIRS, ...EXTRA_DIRS]);
+  const padKeys = []; // { dir, el, wedge }
+  function goDir(dir) {
+    send(dir);
+    if (isPhone()) setPanel(false);
+  }
+  function createPad(host, extraHost) {
+    const at = (r, a) => `${(130 + r * Math.sin(a * Math.PI / 180)).toFixed(1)} ${(130 - r * Math.cos(a * Math.PI / 180)).toFixed(1)}`;
+    const svg = sv('svg', { class: 'pad', viewBox: '0 0 260 260', role: 'group', 'aria-label': '方向羅盤，可用方向鍵移動' },
+      sv('circle', { class: 'pad-rim', cx: 130, cy: 130, r: 129 }));
+    PAD_DIRS.forEach(([dir, label], i) => {
+      const a = i * 45;
+      const g = sv('g', { class: `pad-key${i % 2 ? ' dia' : ''}`, 'data-dir': dir, role: 'button', tabindex: -1, 'aria-disabled': 'true', onclick: () => g.classList.contains('on') && goDir(dir) },
+        sv('title'),
+        sv('path', { d: `M${at(121, a - 21.4)}A121 121 0 0 1 ${at(121, a + 21.4)}L${at(53, a + 21)}A53 53 0 0 0 ${at(53, a - 21)}Z` }),
+        sv('text', { x: at(87, a).split(' ')[0], y: at(87, a).split(' ')[1] }, label));
+      svg.append(g);
+      padKeys.push({ dir, el: g, wedge: true });
+    });
+    svg.append(sv('g', { class: 'pad-look', role: 'button', tabindex: 0, 'aria-label': '看看四周', onclick: () => send('look') },
+      sv('circle', { cx: 130, cy: 130, r: 46 }), sv('path', { class: 'needle-n', d: 'M130 94l8 36h-16Z' }), sv('path', { class: 'needle-s', d: 'M130 166l8-36h-16Z' })));
+    svg.addEventListener('keydown', (e) => {
+      const g = e.target.closest('[role="button"]');
+      if (g && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        g.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        return;
+      }
+      const dir = { ArrowUp: 'north', ArrowDown: 'south', ArrowLeft: 'west', ArrowRight: 'east' }[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      if (S.room && arr(S.room.exits).includes(dir)) goDir(dir);
+    });
+    host.append(svg);
+    for (const [dir, label] of EXTRA_DIRS) {
+      const b = h('button', { type: 'button', class: 'extra-dir', 'data-dir': dir, hidden: true, onclick: () => goDir(dir) }, label);
+      extraHost.append(b);
+      padKeys.push({ dir, el: b, wedge: false });
+    }
+  }
+  function updatePads() {
+    const exits = new Set(arr(S.room?.exits));
+    const danger = S.room?.danger || {};
+    const to = Object.fromEntries(arr(S.here?.id === S.room?.id ? S.here?.exits : []).map((x) => [x.dir, x.name]));
+    let lost = null;
+    for (const { dir, el, wedge } of padKeys) {
+      const on = exits.has(dir);
+      // 出口通往危險區域：紅＝遠比你強、會主動追殺；橘＝比你強一些
+      const lv = on ? danger[dir] : null;
+      const tip = `往${DIR_LABEL[dir]}${to[dir] ? `：${to[dir]}` : ''}${lv === 'deadly' ? '（危險：那裡的敵人遠比你強，會主動追殺）' : lv === 'risky' ? '（小心：那裡的敵人比你強一些）' : ''}`;
+      el.classList.toggle('on', on);
+      el.classList.toggle('deadly', lv === 'deadly');
+      el.classList.toggle('risky', lv === 'risky');
+      el.setAttribute('aria-label', on ? tip : `往${DIR_LABEL[dir]}沒有路`);
+      if (wedge) {
+        if (!on && document.activeElement === el) lost = el.ownerSVGElement;
+        el.setAttribute('aria-disabled', String(!on));
+        el.setAttribute('tabindex', on ? '0' : '-1');
+        setText(el.querySelector('title'), on ? tip : '');
+      } else {
+        el.hidden = !on;
+        el.title = tip;
+      }
+    }
+    // 剛走的方向在新房間沒有路：焦點移到羅盤中央，方向鍵還能繼續用
+    lost?.querySelector('.pad-look')?.focus({ preventScroll: true });
+  }
+
+  // ---------- 房間卡 ----------
+  const HERE_ACTS = {
+    rest: ['休息', 'rest', 'rest'], work: ['打工', 'work', 'work'], fill: ['裝水', 'fill', 'water'],
+    portal: ['星門', null, 'portal'],
+  };
+  const KIND_SR = { boss: '首領', beast: '野獸', foe: '敵人', folk: '', sim: '模擬玩家', player: '玩家' };
+  let descOpen = store.get('desc') === '1';
+  let hereRoom = null;
+
+  function personMenu(anchor, p) {
+    const k = p.key;
+    if (p.kind === 'player' || p.kind === 'sim') return openPop(anchor, p.name, ACTIONS[p.kind](k), p.title);
+    const can = new Set(arr(p.can));
+    const hostile = p.kind === 'foe' || p.kind === 'beast' || p.kind === 'boss';
+    const acts = [
+      p.quest && [p.quest.label, p.quest.cmd],
+      hostile && can.has('kill') && ['動手', `kill ${k}`],
+      can.has('shop') && ['買賣', 'shop', 'tab'],
+      can.has('talk') && ['打聽…', `ask ${k} about `, true],
+      ['看', `look ${k}`],
+      can.has('consider') && ['估量', `consider ${k}`],
+      can.has('bai') && ['拜師', `bai ${k}`],
+      can.has('learn') && ['學武功', 'skills', 'tab'],
+      can.has('skills') && ['會什麼武功', `skills ${k}`],
+      can.has('fight') && ['切磋', `fight ${k}`],
+      !hostile && can.has('kill') && ['動手', `kill ${k}`, 'confirm'],
+    ].filter(Boolean);
+    openPop(anchor, p.count > 1 ? `${p.name} ×${p.count}` : p.name, acts, [p.title, p.level ? `${p.level} 級` : '', p.state].filter(Boolean).join('・'));
+  }
+
+  function personChip(p) {
+    return h('button', { type: 'button', class: `who-chip k-${p.kind}`, 'data-fk': `p:${p.key}`, 'aria-haspopup': 'menu', onclick: (e) => personMenu(e.currentTarget, p) },
+      h('i', { class: 'glyph', 'aria-hidden': 'true' }, p.glyph),
+      h('span', { class: 'who-text' },
+        h('span', { class: `who-n${p.diff ? ` c-${p.diff}` : ''}` }, p.name, p.count > 1 ? ` ×${p.count}` : ''),
+        h('small', null, KIND_SR[p.kind] ? h('span', { class: 'sr-only' }, KIND_SR[p.kind]) : null, [p.level ? `${p.level} 級` : '', p.state].filter(Boolean).join('・') || p.title || '\u00a0')),
+      p.mark ? h('b', { class: 'mark', 'aria-label': p.mark.includes('?') ? '任務要找這個人' : '有事相求' }, p.mark.includes('?') ? '?' : '!') : null);
+  }
+
+  function renderHere() {
+    const d = S.here;
+    const box = $('#here');
+    box.hidden = !d;
+    if (!d) return;
+    if (d.id !== hereRoom) {
+      hereRoom = d.id;
+      box.scrollTop = 0;
+    }
+    const acts = arr(d.can).map((c) => {
+      const def = HERE_ACTS[c];
+      if (!def) return null;
+      const cmd = c === 'portal' ? (S.room?.area === 'gate' ? 'portal' : 'portal home') : def[1];
+      const cost = c === 'rest' ? (d.restCost ? `（${d.restCost}）` : '') : '';
+      return h('button', { type: 'button', class: 'act', 'data-fk': `h:${c}`, onclick: () => send(cmd) }, ico(def[2]), `${def[0]}${cost}`);
+    });
+    if (S.shop) acts.push(h('button', { type: 'button', class: 'act', 'data-fk': 'h:shop', onclick: () => openTab('shop') }, ico('shop'), '買賣'));
+    const things = arr(d.things).map((t) => h('button', {
+      type: 'button', class: `thing q-${qual(t.quality)}`, 'data-fk': `t:${t.key}`, 'aria-haspopup': 'menu',
+      onclick: (e) => openPop(e.currentTarget, t.name, t.fixed ? [['看', `look ${t.key}`]] : ACTIONS[t.kind](t.key)),
+    }, h('span', { class: 'name' }, t.name, t.count > 1 ? ` ×${t.count}` : '')));
+    const exits = arr(d.exits).map((x) => h('button', {
+      type: 'button', class: `exit${x.danger ? ` ${x.danger}` : ''}`, 'data-fk': `x:${x.dir}`, onclick: () => goDir(x.dir),
+      'aria-label': `往${DIR_LABEL[x.dir] || x.dir}到${x.name}${x.danger ? `，危險，約 ${x.level} 級` : ''}`,
+    }, h('b', null, DIR_LABEL[x.dir] || x.dir), ` ${x.name}`, x.danger ? h('small', null, ` ${x.level} 級`) : null));
+    rerender(box, [
+      h('div', { class: 'here-head' },
+        h('h2', { class: 'here-name' }, d.name),
+        h('p', { class: 'here-meta' }, [d.zone, d.when, ...arr(d.tags)].filter(Boolean).join('・')),
+        h('button', { type: 'button', class: 'here-more', 'data-fk': 'more', 'aria-label': descOpen ? '收起描述' : '看完整描述', 'aria-expanded': String(descOpen), onclick: () => { descOpen = !descOpen; store.set('desc', descOpen ? '1' : '0'); renderHere(); } }, descOpen ? '收起' : '全文')),
+      h('p', { class: `here-desc${descOpen ? ' open' : ''}` }, d.desc),
+      h('div', { class: 'here-row' }, arr(d.people).map(personChip), acts, things),
+      h('div', { class: 'here-exits', role: 'group', 'aria-label': '出口' }, exits.length ? exits : h('span', { class: 'note' }, '這裡沒有明顯的出路。')),
+    ]);
+    const p = box.querySelector('.here-desc');
+    box.querySelector('.here-more').hidden = !descOpen && p.scrollHeight <= p.clientHeight + 2;
+  }
+
+  function onHere(d) {
+    const stick = nearBottom();
+    S.here = d;
+    renderHere();
+    updatePads();
+    if (stick) toBottom();
+  }
+
   function onRoom(d) {
     S.room = d;
     updateCtxChip();
-    $('#room-name').textContent = d.name || '—';
-    $('#room-zone').textContent = d.zone || '';
-    const exits = new Set(d.exits || []);
-    const danger = d.danger || {};
-    document.querySelectorAll('[data-dir]').forEach((b) => {
-      b.disabled = !exits.has(b.dataset.dir);
-      // 出口通往危險區域：紅＝遠比你強、會主動追殺；橘＝比你強一些
-      const lv = exits.has(b.dataset.dir) ? danger[b.dataset.dir] : null;
-      b.classList.toggle('deadly', lv === 'deadly');
-      b.classList.toggle('risky', lv === 'risky');
-      b.title = lv === 'deadly' ? '危險：那裡的敵人遠比你強，會主動追殺' : lv === 'risky' ? '小心：那裡的敵人比你強一些' : '';
-    });
+    updatePads();
     const id = d.id != null ? String(d.id) : null;
     if (id !== S.roomId) {
       S.roomId = id;
@@ -108505,7 +108964,11 @@ __require("web/local.js");
     if (S.ready) return;
     S.ready = true;
     if (DATA_TABS.has(curTab) && panelVisible()) requestData(curTab);
+    cardMode();
+    sendQuiet('ui here');
   }
+  // 畫面上有房間卡，走路時文字紀錄就不必重印整段描述；報讀模式要靠文字紀錄朗讀，維持完整
+  const cardMode = () => sendQuiet(`ui card ${S.sr ? 'off' : 'on'}`);
 
   function onData(t, d) {
     if (t === 'vitals') {
@@ -108535,6 +108998,9 @@ __require("web/local.js");
     else if (t === 'map') {
       markReady();
       setMap(d || null);
+    } else if (t === 'here') {
+      markReady();
+      onHere(d || null);
     } else if (t === 'mode') onMode(d || {});
   }
 
@@ -108816,6 +109282,8 @@ __require("web/local.js");
     if (!had) return;
     const el = fk ? [...box.querySelectorAll('[data-fk]')].find((x) => x.getAttribute('data-fk') === fk) : null;
     if (el && !el.disabled) el.focus({ preventScroll: true });
+    // 從房間卡走到下一間房：焦點留在卡片的第一個出口
+    else if (box.id === 'here') box.querySelector('.exit')?.focus({ preventScroll: true });
     else if (box.id && box.id.startsWith('tp-')) tabBtn(box.id.slice(3))?.focus({ preventScroll: true });
   }
 
@@ -108878,6 +109346,9 @@ __require("web/local.js");
     const cmd = a.dataset.cmd;
     const kind = a.dataset.kind;
     if (kind === 'dir' || !ACTIONS[kind]) return send(cmd);
+    // 人還在眼前：用房間卡那份選單（有任務話題、會標出危險的動作）
+    const who = kind === 'npc' && arr(S.here?.people).find((p) => p.name === a.textContent.replace(/\(.*$/, ''));
+    if (who) return personMenu(a, who);
     const key = cmd.replace(/^look\s+/, '');
     openPop(a, a.textContent, ACTIONS[kind](key));
   }
@@ -108966,9 +109437,10 @@ __require("web/local.js");
       ? h('span', { class: 'tag slot' }, SLOT_NAMES[it.slot] || '裝備')
       : TYPE_NAMES[it.type] ? h('span', { class: 'tag' }, TYPE_NAMES[it.type]) : null;
     return h('li', null, h('button', {
-      type: 'button', class: `row q-${qual(it.quality)}${bad ? ' bad' : ''}`, 'aria-haspopup': 'menu', 'data-fk': `it:${it.key}`,
+      type: 'button', class: `row item q-${qual(it.quality)}${bad ? ' bad' : ''}`, 'aria-haspopup': 'menu', 'data-fk': `it:${it.key}`,
       onclick: (e) => itemMenu(e.currentTarget, it),
     },
+    h('span', { class: 'it-ico' }, ico(it.icon) || ico('bag')),
     h('span', { class: 'row-main' },
       typeTag,
       h('span', { class: 'name' }, it.name),
@@ -109331,6 +109803,7 @@ __require("web/local.js");
     paint('shop');
     applyTabs();
     updateCtxChip();
+    if (S.here) renderHere();
   }
 
   function renderShop() {
@@ -109820,6 +110293,7 @@ __require("web/local.js");
       out.setAttribute('aria-relevant', 'additions');
       M.listOn = true;
     }
+    if (S.ready) cardMode();
     mapListRender();
   }
 
@@ -109852,11 +110326,7 @@ __require("web/local.js");
     }
   });
 
-  // 按鈕：data-dir 走路、data-cmd 直接送出、data-fill 填進輸入框（data-tab 見上面的分頁）
-  document.querySelectorAll('[data-dir]').forEach((b) => b.addEventListener('click', () => {
-    send(b.dataset.dir);
-    if (isPhone()) setPanel(false);
-  }));
+  // 按鈕：data-cmd 直接送出、data-fill 填進輸入框（data-tab 見上面的分頁）
   document.querySelectorAll('[data-cmd]:not(#chip-ctx)').forEach((b) => b.addEventListener('click', () => {
     send(b.dataset.cmd);
     if (isPhone()) setPanel(false);
@@ -109935,6 +110405,8 @@ __require("web/local.js");
     const stick = nearBottom();
     appH = h;
     document.body.style.setProperty('--app-h', h);
+    // 鍵盤升起或螢幕很矮：收起描述與底部羅盤，把高度讓給文字紀錄
+    document.body.classList.toggle('tight', !!vv && vv.height < 620);
     if (stick) toBottom();
   }
   let vvQueued = false;
@@ -109961,6 +110433,8 @@ __require("web/local.js");
   });
   input.addEventListener('focus', () => setTimeout(toBottom, 300));
 
+  createPad($('#side-pad'), $('#side-extra'));
+  createPad($('#dock-pad'), $('#chips'));
   onRoom({ exits: [] });
   applyTabs();
   mapRender();

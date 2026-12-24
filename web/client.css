@@ -26,6 +26,7 @@
 }
 :root {
   --fs: 15px;
+  --title: var(--sans); /* 標題字：武俠版換成楷體（web/brand.js） */
   --lift: 0 10px 34px rgba(0, 0, 0, 0.6);
   --mono: "Sarasa Mono TC", "Noto Sans Mono CJK TC", "Microsoft JhengHei Mono", "MingLiU", "Consolas", monospace;
   --sans: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
@@ -49,7 +50,7 @@ body {
   background: var(--rite);
 }
 .brand { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }
-.brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.3em; color: var(--gold); font-weight: 600; }
+.brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.3em; color: var(--gold); font-weight: 600; font-family: var(--title); }
 .brand .mark { color: var(--gold); }
 .brand .sub { color: var(--dim); font-size: 13px; letter-spacing: 0.1em; }
 .tools { display: flex; align-items: center; gap: 6px; }
@@ -161,7 +162,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .side { overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 12px; background: var(--bg2); }
 .grip { display: none; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
-.who-name { color: var(--gold); font-size: 16px; letter-spacing: 0.1em; }
+.who-name { color: var(--gold); font-size: 17px; letter-spacing: 0.1em; }
 .who-realm { color: var(--dim); font-size: 13px; margin-top: 2px; }
 .stat { display: grid; grid-template-columns: 34px minmax(0, 1fr) 78px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
 .stat label { color: var(--dim); }
@@ -180,13 +181,65 @@ button:disabled { opacity: 0.4; cursor: default; }
 .num { text-align: right; font-family: var(--mono); color: var(--ink); }
 .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; font-size: 13px; color: var(--dim); margin-top: 8px; }
 .meta b { color: var(--ink); font-weight: 500; }
-.room-zone { font-size: 13px; color: var(--dim); letter-spacing: 0.1em; }
-.room-name { color: var(--accent); font-size: 15px; margin: 2px 0 10px; }
-.compass { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.compass .center { color: var(--gold); }
-.compass2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+/* 羅盤方向鍵：亮的格子才有路 */
+.pad { display: block; width: 100%; max-width: 216px; margin: 0 auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.pad-rim { fill: var(--sink); stroke: var(--gold2); stroke-width: 2; }
+.pad-key path { fill: var(--rite); opacity: 0.55; }
+.pad-key text { font-family: var(--title); font-size: 30px; font-weight: 700; fill: var(--dim); opacity: 0.55; text-anchor: middle; dominant-baseline: central; }
+.pad-key.dia text { font-size: 20px; }
+.pad-key.on { cursor: pointer; }
+.pad-key.on path { fill: var(--gold); opacity: 1; }
+.pad-key.on text { fill: var(--sink); opacity: 1; }
+.pad-key.risky path { fill: var(--warn); stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 5; }
+.pad-key.deadly path { fill: var(--bad); stroke: var(--ink); stroke-width: 4; }
+.pad-look { cursor: pointer; }
+.pad-look circle { fill: var(--panel); stroke: var(--gold2); stroke-width: 3; }
+.needle-n { fill: var(--bad); }
+.needle-s { fill: var(--ink); }
+.pad [role="button"]:focus { outline: none; }
+.pad [role="button"]:focus-visible path, .pad [role="button"]:focus-visible circle { stroke: var(--ink); stroke-width: 6; }
+.pad-key.on:hover path { fill: var(--ink); }
+.pad-extra { display: flex; gap: 6px; margin-top: 8px; }
+.pad-extra button { flex: 1; }
+.extra-dir { color: var(--gold); border-color: var(--gold2); }
+.extra-dir.risky { color: var(--warn); border-color: var(--warn); }
+.extra-dir.deadly { color: var(--bad); border-color: var(--bad); }
+#dock-pad { display: none; }
+
+/* 房間卡 */
+.here { flex: none; max-height: 46%; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 12px; background: var(--bg2); border-bottom: 1px solid var(--line); }
+.here-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.here-name { margin: 0; font-family: var(--title); font-size: 30px; line-height: 1.25; font-weight: 700; color: var(--accent); }
+.here-meta { margin: 0; font-size: 14px; color: var(--dim); }
+.here-desc { margin: 6px 0 10px; max-width: 42em; font-size: 17px; line-height: 1.75; }
+.here-more { display: none; }
+.here-row, .here-exits { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+.here-exits { margin-top: 8px; }
+.ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.here .act { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); border-color: var(--gold2); font-size: 15px; }
+.here .thing { font-size: 15px; border-style: dashed; }
+.here .exit { font-size: 15px; }
+.here .exit b { font-family: var(--title); color: var(--gold); }
+.here .exit.risky { border-color: var(--warn); }
+.here .exit.risky b, .here .exit.risky small { color: var(--warn); }
+.here .exit.deadly { border-color: var(--bad); }
+.here .exit.deadly b, .here .exit.deadly small { color: var(--bad); }
+.who-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 5px; text-align: left; border-radius: 999px; }
+.who-text { display: flex; flex-direction: column; line-height: 1.25; }
+.who-n { font-family: var(--title); font-size: 17px; font-weight: 700; white-space: nowrap; }
+.who-text small { font-size: 13px; color: var(--dim); white-space: nowrap; }
+/* 一個字代表一個人：友善＝圓、野獸＝方、敵人＝危險色框、首領＝雙框 */
+.glyph { flex: none; width: 36px; height: 36px; display: grid; place-items: center; font: 700 21px/1 var(--title); border-radius: 50%; background: var(--sink); border: 2px solid var(--gold2); color: var(--gold); }
+.k-beast .glyph { border-radius: 4px; border-color: var(--line); color: var(--ink); }
+.k-foe .glyph { border-color: var(--bad); color: var(--bad); }
+.k-boss .glyph { border-color: var(--bad); color: var(--bad); box-shadow: 0 0 0 2px var(--sink), 0 0 0 4px var(--bad); }
+.k-player .glyph, .k-sim .glyph { border-color: var(--accent); color: var(--accent); }
+.who-chip .mark { width: 24px; height: 24px; margin-right: -6px; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: var(--sink); font-size: 16px; line-height: 1; }
+/* 戰鬥中只留房名與人物，把版面讓給戰況 */
+.fighting .here-desc, .fighting .here-more, .fighting .here-exits, .fighting .here .act, .fighting .here .thing { display: none; }
+
 .quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.quick button, .compass button, .compass2 button { padding-inline: 4px; white-space: nowrap; }
+.quick button { padding-inline: 4px; white-space: nowrap; }
 .scrim { display: none; }
 .side-status { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 
@@ -246,6 +299,22 @@ button.wide { width: 100%; padding: 9px 10px; }
 /* 背包列：整列是按鈕，點了跳出動作選單 */
 .row { display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 100%; padding: 8px 10px; text-align: left; border-radius: 8px; }
 .row.bad { border-color: var(--bad); }
+/* 物品卡：品質看框線結構，不只看顏色 */
+.row.item { display: grid; grid-template-columns: 42px minmax(0, 1fr); column-gap: 10px; border-radius: 4px; transition: transform 0.15s; }
+.row.item > :not(.it-ico) { grid-column: 2; }
+.it-ico { grid-row: 1 / span 3; align-self: center; width: 42px; height: 42px; display: grid; place-items: center; background: var(--sink); border-radius: 4px; color: var(--dim); }
+.it-ico .ico { width: 30px; height: 30px; stroke-width: 2.2; }
+.item.q-fine { border: 2px solid var(--good); }
+.item.q-rare { border: 1px solid var(--blue); outline: 1px solid var(--blue); outline-offset: -5px; }
+.item.q-legend { border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: -6px; }
+.item.q-fine .it-ico { color: var(--good); }
+.item.q-rare .it-ico { color: var(--blue); }
+.item.q-legend .it-ico { color: var(--gold); }
+.item.q-rare, .item.q-legend { padding: 11px 12px; }
+.item:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .row.item:hover { transform: perspective(500px) rotateX(3deg) rotateY(-3deg); }
+}
 .q-common .name { color: var(--ink); }
 .q-fine .name { color: var(--good); }
 .q-rare .name { color: var(--blue); }
@@ -389,6 +458,33 @@ button.wide { width: 100%; padding: 9px 10px; }
   .out { padding: 10px 12px; }
   .mini { display: flex; }
   .chips .panel-btn { display: inline-block; }
+  /* 房間卡：描述先露三行，人物與動作排成一列橫滑；出口看底部羅盤 */
+  .here { max-height: 52%; padding: 8px 12px; }
+  .here-name { font-size: 25px; }
+  .here-meta { font-size: 13px; }
+  .here-desc { margin: 2px 0 6px; font-size: 16px; line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .here-desc.open { display: block; }
+  .here-head { flex-wrap: nowrap; align-items: center; }
+  .here-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .here-meta { flex: 1; line-height: 1.35; }
+  .here-more { display: block; flex: none; margin: -4px -6px -4px 0; border: 0; background: none; color: var(--gold); }
+  .here-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 2px 12px; }
+  .here-row > * { flex: none; }
+  .here-exits { display: none; }
+  /* 底部：左邊快捷鍵兩欄，右邊羅盤在拇指範圍 */
+  .dock { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 8px; align-items: center; padding: 8px 10px 0 12px; background: var(--bg2); border-top: 1px solid var(--line); }
+  .dock .chips.main:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; border: 0; overflow: visible; }
+  .dock .chips.main button { border-radius: 8px; }
+  .dock #dock-pad { display: block; }
+  .panel.room { display: none; }
+  .tight .here-desc, .tight .here-more, .tight #dock-pad, .fighting #dock-pad { display: none; }
+  .fighting .dock { display: block; padding: 0; border: 0; }
+  .tight .here-exits { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 4px -12px 0; padding: 0 12px; }
+  .tight .here-exits > * { flex: none; }
+  .tight .dock { display: block; padding: 0; }
+  .tight .dock .chips.main:not([hidden]) { display: flex; padding: 8px 12px 0; }
+  .tight .dock .chips.main button { border-radius: 999px; }
+  .tight .extra-dir { display: none; }
   .prompt { padding: 8px 10px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   .prompt button { padding: 9px 12px; }
   .side {
@@ -413,10 +509,7 @@ button.wide { width: 100%; padding: 9px 10px; }
 
 /* 螢幕閱讀器模式：清單比圖形好用，提示文字不需要 */
 body.sr .map-hint { display: none; }
-
-/* 方向鍵：通往危險區域的出口 */
-[data-dir].deadly { border-color: var(--bad); color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
-[data-dir].risky { border-color: var(--warn); color: var(--warn); }
+body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
 
 /* 本區傳送星門指示列 */
 .map-portal {

@@ -39,7 +39,7 @@ export default {
     if (!opts.silent) target.broadcast(l.mech ? `大地一陣震動，${who}走了過來。\n` : `${who}走了過來。\n`, l);
     if (l instanceof Player) {
       if (target.has('recall')) l.recall = target.id;
-      this.look(l);
+      this.arrive(l);
       this.poems(l, target);
       w.d.login.sendRoom(l);
       w.d.quest?.onEnter(l, target);
@@ -66,7 +66,7 @@ export default {
     if (msgIn) target.broadcast(msgIn, l);
     if (l instanceof Player) {
       if (target.has('recall')) l.recall = target.id;
-      this.look(l);
+      this.arrive(l);
       this.poems(l, target);
       this.world.d.login.sendRoom(l);
       this.world.d.quest?.onEnter(l, target);
@@ -92,6 +92,14 @@ export default {
 
   poemText(l) {
     return `{HIY}　　${l.proto.poem.join('\n　　')}{NOR}\n{HIW}　　——${l.name}{NOR}\n`;
+  },
+
+  // 走進房間：一般客戶端照樣印出整段；有房間卡的客戶端只印一行，加上危險警告
+  arrive(me) {
+    const room = me.room();
+    if (!room || !me.session?.card || me.settings?.screenreader) return this.look(me);
+    this.world.d.guide?.tick(me);
+    me.tell(`{HIC}▸ ${room.name}{NOR}\n${this.world.d.service?.dangerNote(me, room) || ''}`);
   },
 
   look(me) {

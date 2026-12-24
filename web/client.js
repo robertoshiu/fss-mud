@@ -22,7 +22,7 @@
   let passwordMode = false;
 
   // 伺服器推來的面板資料；ready 表示已經登入（收到 vitals／room 之後才送隱藏請求）
-  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, shop: null, sr: false };
+  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, shop: null, here: null, sr: false };
   // 收到資料但分頁沒在畫面上：先記著，切過去時再畫（戰鬥中每回合都有新資料，平板上重建隱藏分頁很浪費）
   const dirty = new Set();
 
@@ -230,6 +230,7 @@
     const oldGold = S.vitals?.gold;
     const oldPower = S.vitals?.power;
     S.vitals = d;
+    document.body.classList.toggle('fighting', !!d.fighting);
     // 實力變了，地圖上的危險框也要重畫
     if (oldPower !== undefined && d.power !== oldPower && M.data) paint('map');
     setText($('#who-name'), d.name || '—');
@@ -376,21 +377,182 @@
     updateChipsFade(el);
   }
 
+  // ---------- 圖示 ----------
+  // 48 格線、2px 圓頭線條，顏色繼承文字。key 對應背包的 icon 與房間動作
+  const ICONS = {
+    sword: 'M38 6L18 28M38 6l-2 9-15 16M13 25l11 11M17 31L8 40', blade: 'M40 8Q34 26 20 32l-5-5Q22 14 40 8ZM12 24l12 12M16 32l-8 8',
+    whip: 'M8 40l9-9M14 28l6 6M19 29Q34 22 24 14T38 8', staff: 'M8 40L32 16M30 10l12-4-4 12-7 1ZM27 15l6 6M25 21q-4 0-6 4',
+    unarmed: 'M12 22v-6q0-4 4-4t4 4v4-8q0-4 4-4t4 4v8-6q0-4 4-4t4 4v14q0 10-11 10T12 32ZM12 24h10', armor: 'M17 8l7 5 7-5 9 7-5 8-4-2v19H17V21l-4 2-5-8ZM24 13v27',
+    boots: 'M16 8h13v18q0 4 6 5t6 5v4H14q0-10 2-14ZM14 34h27M16 14h13', pill: 'M19 10h10v6q8 4 8 13T24 41 11 38 11 29 19 16ZM17 10h14M18 28h12',
+    food: 'M7 22h34q0 15-12 18H19Q7 37 7 22ZM16 15q-3-4 0-8M24 15q-3-4 0-8M32 15q-3-4 0-8',
+    book: 'M12 8h22q3 0 3 3v29H15q-4 0-4-4V9ZM11 35q0-3 4-3h22M18 14v12', token: 'M16 7h16l4 6v22l-12 7-12-7V13ZM24 7V3M19 18h10M24 18v14M19 26h10',
+    bag: 'M17 15q-9 9-9 17 0 9 9 9h14q9 0 9-9 0-8-9-17ZM17 15l-3-8h20l-3 8ZM15 15h18', water: 'M24 6Q11 22 11 30a13 12 0 0 0 26 0Q37 22 24 6ZM18 31q0 5 6 6',
+    rest: 'M31 8A17 17 0 1 0 41 30 14 14 0 0 1 31 8Z', work: 'M10 40L30 18M22 10q12-4 18 10l-5 2q-4-8-13-12Z',
+    portal: 'M6 14h22v16H6ZM28 20h7l6 6v4H28M6 30h36M14 36a4 4 0 1 0 .1 0ZM34 36a4 4 0 1 0 .1 0Z', shop: 'M8 18l4-10h24l4 10v2a5 5 0 0 1-10.6 2 5 5 0 0 1-10.8 0A5 5 0 0 1 8 20ZM11 25v15h26V25M20 40V31h8v9',
+  };
+  const ico = (k) => (ICONS[k] ? sv('svg', { class: 'ico', viewBox: '0 0 48 48', 'aria-hidden': 'true' }, sv('path', { d: ICONS[k] })) : null);
+
+  // ---------- 羅盤方向鍵 ----------
+  // 側欄與手機底部各一個；格子只建一次，之後只改狀態，焦點才不會在走路時跳掉
+  const PAD_DIRS = [['north', '北'], ['northeast', '東北'], ['east', '東'], ['southeast', '東南'], ['south', '南'], ['southwest', '西南'], ['west', '西'], ['northwest', '西北']];
+  const EXTRA_DIRS = [['up', '上'], ['down', '下'], ['enter', '進'], ['out', '出']];
+  const DIR_LABEL = Object.fromEntries([...PAD_DIRS, ...EXTRA_DIRS]);
+  const padKeys = []; // { dir, el, wedge }
+  function goDir(dir) {
+    send(dir);
+    if (isPhone()) setPanel(false);
+  }
+  function createPad(host, extraHost) {
+    const at = (r, a) => `${(130 + r * Math.sin(a * Math.PI / 180)).toFixed(1)} ${(130 - r * Math.cos(a * Math.PI / 180)).toFixed(1)}`;
+    const svg = sv('svg', { class: 'pad', viewBox: '0 0 260 260', role: 'group', 'aria-label': '方向羅盤，可用方向鍵移動' },
+      sv('circle', { class: 'pad-rim', cx: 130, cy: 130, r: 129 }));
+    PAD_DIRS.forEach(([dir, label], i) => {
+      const a = i * 45;
+      const g = sv('g', { class: `pad-key${i % 2 ? ' dia' : ''}`, 'data-dir': dir, role: 'button', tabindex: -1, 'aria-disabled': 'true', onclick: () => g.classList.contains('on') && goDir(dir) },
+        sv('title'),
+        sv('path', { d: `M${at(121, a - 21.4)}A121 121 0 0 1 ${at(121, a + 21.4)}L${at(53, a + 21)}A53 53 0 0 0 ${at(53, a - 21)}Z` }),
+        sv('text', { x: at(87, a).split(' ')[0], y: at(87, a).split(' ')[1] }, label));
+      svg.append(g);
+      padKeys.push({ dir, el: g, wedge: true });
+    });
+    svg.append(sv('g', { class: 'pad-look', role: 'button', tabindex: 0, 'aria-label': '看看四周', onclick: () => send('look') },
+      sv('circle', { cx: 130, cy: 130, r: 46 }), sv('path', { class: 'needle-n', d: 'M130 94l8 36h-16Z' }), sv('path', { class: 'needle-s', d: 'M130 166l8-36h-16Z' })));
+    svg.addEventListener('keydown', (e) => {
+      const g = e.target.closest('[role="button"]');
+      if (g && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        g.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        return;
+      }
+      const dir = { ArrowUp: 'north', ArrowDown: 'south', ArrowLeft: 'west', ArrowRight: 'east' }[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      if (S.room && arr(S.room.exits).includes(dir)) goDir(dir);
+    });
+    host.append(svg);
+    for (const [dir, label] of EXTRA_DIRS) {
+      const b = h('button', { type: 'button', class: 'extra-dir', 'data-dir': dir, hidden: true, onclick: () => goDir(dir) }, label);
+      extraHost.append(b);
+      padKeys.push({ dir, el: b, wedge: false });
+    }
+  }
+  function updatePads() {
+    const exits = new Set(arr(S.room?.exits));
+    const danger = S.room?.danger || {};
+    const to = Object.fromEntries(arr(S.here?.id === S.room?.id ? S.here?.exits : []).map((x) => [x.dir, x.name]));
+    let lost = null;
+    for (const { dir, el, wedge } of padKeys) {
+      const on = exits.has(dir);
+      // 出口通往危險區域：紅＝遠比你強、會主動追殺；橘＝比你強一些
+      const lv = on ? danger[dir] : null;
+      const tip = `往${DIR_LABEL[dir]}${to[dir] ? `：${to[dir]}` : ''}${lv === 'deadly' ? '（危險：那裡的敵人遠比你強，會主動追殺）' : lv === 'risky' ? '（小心：那裡的敵人比你強一些）' : ''}`;
+      el.classList.toggle('on', on);
+      el.classList.toggle('deadly', lv === 'deadly');
+      el.classList.toggle('risky', lv === 'risky');
+      el.setAttribute('aria-label', on ? tip : `往${DIR_LABEL[dir]}沒有路`);
+      if (wedge) {
+        if (!on && document.activeElement === el) lost = el.ownerSVGElement;
+        el.setAttribute('aria-disabled', String(!on));
+        el.setAttribute('tabindex', on ? '0' : '-1');
+        setText(el.querySelector('title'), on ? tip : '');
+      } else {
+        el.hidden = !on;
+        el.title = tip;
+      }
+    }
+    // 剛走的方向在新房間沒有路：焦點移到羅盤中央，方向鍵還能繼續用
+    lost?.querySelector('.pad-look')?.focus({ preventScroll: true });
+  }
+
+  // ---------- 房間卡 ----------
+  const HERE_ACTS = {
+    rest: ['休息', 'rest', 'rest'], work: ['打工', 'work', 'work'], fill: ['裝水', 'fill', 'water'],
+    portal: ['星門', null, 'portal'],
+  };
+  const KIND_SR = { boss: '首領', beast: '野獸', foe: '敵人', folk: '', sim: '模擬玩家', player: '玩家' };
+  let descOpen = store.get('desc') === '1';
+  let hereRoom = null;
+
+  function personMenu(anchor, p) {
+    const k = p.key;
+    if (p.kind === 'player' || p.kind === 'sim') return openPop(anchor, p.name, ACTIONS[p.kind](k), p.title);
+    const can = new Set(arr(p.can));
+    const hostile = p.kind === 'foe' || p.kind === 'beast' || p.kind === 'boss';
+    const acts = [
+      p.quest && [p.quest.label, p.quest.cmd],
+      hostile && can.has('kill') && ['動手', `kill ${k}`],
+      can.has('shop') && ['買賣', 'shop', 'tab'],
+      can.has('talk') && ['打聽…', `ask ${k} about `, true],
+      ['看', `look ${k}`],
+      can.has('consider') && ['估量', `consider ${k}`],
+      can.has('bai') && ['拜師', `bai ${k}`],
+      can.has('learn') && ['學武功', 'skills', 'tab'],
+      can.has('skills') && ['會什麼武功', `skills ${k}`],
+      can.has('fight') && ['切磋', `fight ${k}`],
+      !hostile && can.has('kill') && ['動手', `kill ${k}`, 'confirm'],
+    ].filter(Boolean);
+    openPop(anchor, p.count > 1 ? `${p.name} ×${p.count}` : p.name, acts, [p.title, p.level ? `${p.level} 級` : '', p.state].filter(Boolean).join('・'));
+  }
+
+  function personChip(p) {
+    return h('button', { type: 'button', class: `who-chip k-${p.kind}`, 'data-fk': `p:${p.key}`, 'aria-haspopup': 'menu', onclick: (e) => personMenu(e.currentTarget, p) },
+      h('i', { class: 'glyph', 'aria-hidden': 'true' }, p.glyph),
+      h('span', { class: 'who-text' },
+        h('span', { class: `who-n${p.diff ? ` c-${p.diff}` : ''}` }, p.name, p.count > 1 ? ` ×${p.count}` : ''),
+        h('small', null, KIND_SR[p.kind] ? h('span', { class: 'sr-only' }, KIND_SR[p.kind]) : null, [p.level ? `${p.level} 級` : '', p.state].filter(Boolean).join('・') || p.title || '\u00a0')),
+      p.mark ? h('b', { class: 'mark', 'aria-label': p.mark.includes('?') ? '任務要找這個人' : '有事相求' }, p.mark.includes('?') ? '?' : '!') : null);
+  }
+
+  function renderHere() {
+    const d = S.here;
+    const box = $('#here');
+    box.hidden = !d;
+    if (!d) return;
+    if (d.id !== hereRoom) {
+      hereRoom = d.id;
+      box.scrollTop = 0;
+    }
+    const acts = arr(d.can).map((c) => {
+      const def = HERE_ACTS[c];
+      if (!def) return null;
+      const cmd = c === 'portal' ? (S.room?.area === 'gate' ? 'portal' : 'portal home') : def[1];
+      const cost = c === 'rest' ? (d.restCost ? `（${d.restCost}）` : '') : '';
+      return h('button', { type: 'button', class: 'act', 'data-fk': `h:${c}`, onclick: () => send(cmd) }, ico(def[2]), `${def[0]}${cost}`);
+    });
+    if (S.shop) acts.push(h('button', { type: 'button', class: 'act', 'data-fk': 'h:shop', onclick: () => openTab('shop') }, ico('shop'), '買賣'));
+    const things = arr(d.things).map((t) => h('button', {
+      type: 'button', class: `thing q-${qual(t.quality)}`, 'data-fk': `t:${t.key}`, 'aria-haspopup': 'menu',
+      onclick: (e) => openPop(e.currentTarget, t.name, t.fixed ? [['看', `look ${t.key}`]] : ACTIONS[t.kind](t.key)),
+    }, h('span', { class: 'name' }, t.name, t.count > 1 ? ` ×${t.count}` : '')));
+    const exits = arr(d.exits).map((x) => h('button', {
+      type: 'button', class: `exit${x.danger ? ` ${x.danger}` : ''}`, 'data-fk': `x:${x.dir}`, onclick: () => goDir(x.dir),
+      'aria-label': `往${DIR_LABEL[x.dir] || x.dir}到${x.name}${x.danger ? `，危險，約 ${x.level} 級` : ''}`,
+    }, h('b', null, DIR_LABEL[x.dir] || x.dir), ` ${x.name}`, x.danger ? h('small', null, ` ${x.level} 級`) : null));
+    rerender(box, [
+      h('div', { class: 'here-head' },
+        h('h2', { class: 'here-name' }, d.name),
+        h('p', { class: 'here-meta' }, [d.zone, d.when, ...arr(d.tags)].filter(Boolean).join('・')),
+        h('button', { type: 'button', class: 'here-more', 'data-fk': 'more', 'aria-label': descOpen ? '收起描述' : '看完整描述', 'aria-expanded': String(descOpen), onclick: () => { descOpen = !descOpen; store.set('desc', descOpen ? '1' : '0'); renderHere(); } }, descOpen ? '收起' : '全文')),
+      h('p', { class: `here-desc${descOpen ? ' open' : ''}` }, d.desc),
+      h('div', { class: 'here-row' }, arr(d.people).map(personChip), acts, things),
+      h('div', { class: 'here-exits', role: 'group', 'aria-label': '出口' }, exits.length ? exits : h('span', { class: 'note' }, '這裡沒有明顯的出路。')),
+    ]);
+    const p = box.querySelector('.here-desc');
+    box.querySelector('.here-more').hidden = !descOpen && p.scrollHeight <= p.clientHeight + 2;
+  }
+
+  function onHere(d) {
+    const stick = nearBottom();
+    S.here = d;
+    renderHere();
+    updatePads();
+    if (stick) toBottom();
+  }
+
   function onRoom(d) {
     S.room = d;
     updateCtxChip();
-    $('#room-name').textContent = d.name || '—';
-    $('#room-zone').textContent = d.zone || '';
-    const exits = new Set(d.exits || []);
-    const danger = d.danger || {};
-    document.querySelectorAll('[data-dir]').forEach((b) => {
-      b.disabled = !exits.has(b.dataset.dir);
-      // 出口通往危險區域：紅＝遠比你強、會主動追殺；橘＝比你強一些
-      const lv = exits.has(b.dataset.dir) ? danger[b.dataset.dir] : null;
-      b.classList.toggle('deadly', lv === 'deadly');
-      b.classList.toggle('risky', lv === 'risky');
-      b.title = lv === 'deadly' ? '危險：那裡的敵人遠比你強，會主動追殺' : lv === 'risky' ? '小心：那裡的敵人比你強一些' : '';
-    });
+    updatePads();
     const id = d.id != null ? String(d.id) : null;
     if (id !== S.roomId) {
       S.roomId = id;
@@ -403,7 +565,11 @@
     if (S.ready) return;
     S.ready = true;
     if (DATA_TABS.has(curTab) && panelVisible()) requestData(curTab);
+    cardMode();
+    sendQuiet('ui here');
   }
+  // 畫面上有房間卡，走路時文字紀錄就不必重印整段描述；報讀模式要靠文字紀錄朗讀，維持完整
+  const cardMode = () => sendQuiet(`ui card ${S.sr ? 'off' : 'on'}`);
 
   function onData(t, d) {
     if (t === 'vitals') {
@@ -433,6 +599,9 @@
     else if (t === 'map') {
       markReady();
       setMap(d || null);
+    } else if (t === 'here') {
+      markReady();
+      onHere(d || null);
     } else if (t === 'mode') onMode(d || {});
   }
 
@@ -714,6 +883,8 @@
     if (!had) return;
     const el = fk ? [...box.querySelectorAll('[data-fk]')].find((x) => x.getAttribute('data-fk') === fk) : null;
     if (el && !el.disabled) el.focus({ preventScroll: true });
+    // 從房間卡走到下一間房：焦點留在卡片的第一個出口
+    else if (box.id === 'here') box.querySelector('.exit')?.focus({ preventScroll: true });
     else if (box.id && box.id.startsWith('tp-')) tabBtn(box.id.slice(3))?.focus({ preventScroll: true });
   }
 
@@ -776,6 +947,9 @@
     const cmd = a.dataset.cmd;
     const kind = a.dataset.kind;
     if (kind === 'dir' || !ACTIONS[kind]) return send(cmd);
+    // 人還在眼前：用房間卡那份選單（有任務話題、會標出危險的動作）
+    const who = kind === 'npc' && arr(S.here?.people).find((p) => p.name === a.textContent.replace(/\(.*$/, ''));
+    if (who) return personMenu(a, who);
     const key = cmd.replace(/^look\s+/, '');
     openPop(a, a.textContent, ACTIONS[kind](key));
   }
@@ -864,9 +1038,10 @@
       ? h('span', { class: 'tag slot' }, SLOT_NAMES[it.slot] || '裝備')
       : TYPE_NAMES[it.type] ? h('span', { class: 'tag' }, TYPE_NAMES[it.type]) : null;
     return h('li', null, h('button', {
-      type: 'button', class: `row q-${qual(it.quality)}${bad ? ' bad' : ''}`, 'aria-haspopup': 'menu', 'data-fk': `it:${it.key}`,
+      type: 'button', class: `row item q-${qual(it.quality)}${bad ? ' bad' : ''}`, 'aria-haspopup': 'menu', 'data-fk': `it:${it.key}`,
       onclick: (e) => itemMenu(e.currentTarget, it),
     },
+    h('span', { class: 'it-ico' }, ico(it.icon) || ico('bag')),
     h('span', { class: 'row-main' },
       typeTag,
       h('span', { class: 'name' }, it.name),
@@ -1229,6 +1404,7 @@
     paint('shop');
     applyTabs();
     updateCtxChip();
+    if (S.here) renderHere();
   }
 
   function renderShop() {
@@ -1718,6 +1894,7 @@
       out.setAttribute('aria-relevant', 'additions');
       M.listOn = true;
     }
+    if (S.ready) cardMode();
     mapListRender();
   }
 
@@ -1750,11 +1927,7 @@
     }
   });
 
-  // 按鈕：data-dir 走路、data-cmd 直接送出、data-fill 填進輸入框（data-tab 見上面的分頁）
-  document.querySelectorAll('[data-dir]').forEach((b) => b.addEventListener('click', () => {
-    send(b.dataset.dir);
-    if (isPhone()) setPanel(false);
-  }));
+  // 按鈕：data-cmd 直接送出、data-fill 填進輸入框（data-tab 見上面的分頁）
   document.querySelectorAll('[data-cmd]:not(#chip-ctx)').forEach((b) => b.addEventListener('click', () => {
     send(b.dataset.cmd);
     if (isPhone()) setPanel(false);
@@ -1833,6 +2006,8 @@
     const stick = nearBottom();
     appH = h;
     document.body.style.setProperty('--app-h', h);
+    // 鍵盤升起或螢幕很矮：收起描述與底部羅盤，把高度讓給文字紀錄
+    document.body.classList.toggle('tight', !!vv && vv.height < 620);
     if (stick) toBottom();
   }
   let vvQueued = false;
@@ -1859,6 +2034,8 @@
   });
   input.addEventListener('focus', () => setTimeout(toBottom, 300));
 
+  createPad($('#side-pad'), $('#side-extra'));
+  createPad($('#dock-pad'), $('#chips'));
   onRoom({ exits: [] });
   applyTabs();
   mapRender();

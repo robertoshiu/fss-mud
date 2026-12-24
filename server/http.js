@@ -16,6 +16,7 @@ const FILES = {
   '/client.js': ['client.js', 'text/javascript; charset=utf-8'],
   '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
+  '/fonts/wuxia-kai.woff2': ['fonts/wuxia-kai.woff2', 'font/woff2'],
 };
 
 export function startHttp(world, { port, host }, log = console.log) {
@@ -35,7 +36,7 @@ export function startHttp(world, { port, host }, log = console.log) {
     }
     try {
       let body = await fs.readFile(path.join(WEB, f[0]));
-      if (world.ed.id !== 'full') body = brand(world.ed, f[0], body.toString('utf8'));
+      if (world.ed.id !== 'full' && !f[0].endsWith('.woff2')) body = brand(world.ed, f[0], body.toString('utf8'));
       res.writeHead(200, { 'Content-Type': f[1], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
       res.end(body);
     } catch {

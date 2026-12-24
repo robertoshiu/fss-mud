@@ -143,3 +143,31 @@ actions 與對應指令（客戶端照這張表組指令）：
 - `room.can`：這個房間能做的事，`rest`／`work`／`fill`／`portal` 的陣列。
 - `vitals.ghost`：玩家是不是魂魄狀態。
 - 手機主快捷列固定五顆：面板、任務、打怪（`hunt go`）、情境鈕、更多。情境鈕依序看：魂魄（復生）→ 有商人（商店）→ 受傷且可休息（休息）→ 看。
+
+## here：所在（房間卡）
+
+走路、有人進出、時辰天氣改變時推送；`ui here` 可要求重送。由 `core/daemons/here.js` 產生。
+
+```js
+{
+  id: 'liuxi/square', name: '老柳樹下', zone: '柳溪鎮', desc: '……',
+  outdoor: true, hour: 9, weather: '晴朗', when: '酉時，晴朗',   // hour 0–11，子時起算
+  tags: ['安全'],
+  exits: [{ dir: 'north', name: '石板街', danger: null, level: 0 }], // danger：null | risky | deadly
+  people: [{
+    key: '@543', name: '柳里正', title: '柳溪鎮里正', glyph: '柳',   // glyph：代表字，資料可用 proto.glyph 指定
+    kind: 'folk',                 // folk | foe | beast | boss | sim | player
+    count: 1, level: 0, diff: 'HIG', // diff：勝算顏色，沒有就空字串
+    mark: '?', state: '',         // ! 有事相求　? 任務要找他
+    quest: { label: '問「劫鏢」', cmd: 'ask @543 about 劫鏢', title: '劫後餘生' } | null,
+    can: ['talk', 'shop', 'bai', 'skills', 'learn', 'fight', 'consider', 'kill'],
+  }],
+  things: [{ key: '@545', name: '布告', quality: 'common', count: 1, kind: 'item', fixed: true }],
+  can: ['rest', 'work', 'fill', 'portal'], restCost: 0,
+}
+```
+
+客戶端送出隱藏指令 `ui card on` 之後，走路時文字紀錄只印「▸ 房名」與危險警告；`look` 仍印完整內容。報讀模式會送 `ui card off`。沒送過的客戶端（telnet、Mudlet）行為不變。
+
+`inv` 的每樣東西多一個 `icon`：sword、blade、whip、staff、unarmed、armor、boots、pill、food、water、book、token、bag。
+
