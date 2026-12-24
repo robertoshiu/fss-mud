@@ -1,6 +1,8 @@
 // 把網頁客戶端（client.html／client.js／manifest）換成指定版本的名稱與用語。
 // 伺服器（server/http.js）與打包器（tools/bundle.mjs）共用；原版原封不動。
 
+import { THEMES, themeCss } from './themes.js';
+
 const must = (text, from, to, file) => {
   if (!text.includes(from)) throw new Error(`brand：${file} 找不到「${from.slice(0, 40)}」，客戶端改過了，請同步更新 web/brand.js`);
   return text.split(from).join(to);
@@ -8,6 +10,9 @@ const must = (text, from, to, file) => {
 
 // 各版本 localStorage 的前綴：同一個網域放兩個版本時，存檔與偏好不會互相覆蓋
 export const savePrefixOf = (id) => (id === 'full' ? 'fss-mud:' : `fss-mud-${id}:`);
+
+// client.css 開頭的色票區塊
+const THEME_RE = /(:root \{\n)(?: {2}--[\w-]+: #[0-9a-f]{6};\n)+(\})/;
 
 export function brand(ed, file, text) {
   if (!ed || ed.id === 'full') return text;
@@ -20,6 +25,7 @@ export function brand(ed, file, text) {
     rep('究加太陽星團・星團曆 2988', ed.subtitle);
     text = text.replace(/(<meta name="claude:search" content=")[^"]*/, `$1${c.search}`);
     rep('<button type="button" data-cmd="fatima">法提瑪</button>', '<button type="button" data-cmd="sects">師門</button>');
+    rep('content="#0b0f1a"', `content="${THEMES[ed.id].rite}"`);
     rep('星團幣', c.money);
     rep('傳送星門', c.gate);
     rep('<span>MH</span>', '<span></span>');
@@ -36,9 +42,13 @@ export function brand(ed, file, text) {
     rep('傳送星門', c.gate);
     rep('前往星門', `前往${c.gate}`);
     rep("'星門'", `'${c.gate}'`);
+  } else if (file === 'client.css') {
+    if (!THEME_RE.test(text)) throw new Error('brand：client.css 找不到色票區塊');
+    text = text.replace(THEME_RE, (_, a, b) => `${a}${themeCss(THEMES[ed.id])}\n${b}`);
   } else if (file === 'manifest.webmanifest') {
     const m = JSON.parse(text);
-    text = `${JSON.stringify({ ...m, name: ed.title, short_name: ed.title, description: c.description }, null, 2)}\n`;
+    const bg = THEMES[ed.id].bg;
+    text = `${JSON.stringify({ ...m, background_color: bg, theme_color: THEMES[ed.id].rite, name: ed.title, short_name: ed.title, description: c.description }, null, 2)}\n`;
   }
   return text;
 }

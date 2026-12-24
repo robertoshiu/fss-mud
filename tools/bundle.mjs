@@ -92,10 +92,11 @@ export async function bundle(entry, { edition = 'full' } = {}) {
 async function build(ed, outFile, site) {
   const js = await bundle('web/local.js', { edition: ed.id });
   const read = (f) => fs.readFile(path.join(ROOT, f), 'utf8');
-  const [html0, css, client0, icon, manifest0] = await Promise.all([
+  const [html0, css0, client0, icon, manifest0] = await Promise.all([
     read('web/client.html'), read('web/client.css'), read('web/client.js'), read('web/icon.svg'), read('web/manifest.webmanifest'),
   ]);
   const html = brand(ed, 'client.html', html0);
+  const css = brand(ed, 'client.css', css0);
   const client = brand(ed, 'client.js', client0);
   const manifest = brand(ed, 'manifest.webmanifest', manifest0);
   const safe = (s) => s.replace(/<\/script/gi, '<\\/script');

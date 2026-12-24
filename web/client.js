@@ -1342,11 +1342,11 @@
     const vh = M.h / M.scale;
     const vb = `${(M.cx - vw / 2).toFixed(1)} ${(M.cy - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`;
     if (svg.getAttribute('viewBox') !== vb) svg.setAttribute('viewBox', vb);
-    // 放大到看得清楚時才顯示每個地點的名字；字的大小維持在約 11px（縮放倍率沒變就不動樣式）
+    // 放大到看得清楚時才顯示每個地點的名字；字的大小維持在 13px（縮放倍率沒變就不動樣式）
     if (M.scale !== lastScale) {
       lastScale = M.scale;
       svg.classList.toggle('zoomed', M.scale >= 1.35);
-      svg.style.setProperty('--lf', `${(11 / M.scale).toFixed(2)}px`);
+      svg.style.setProperty('--lf', `${(13 / M.scale).toFixed(2)}px`);
     }
   }
   // 拖曳與雙指縮放時每個畫格最多更新一次（Safari 每改一次 viewBox 就重畫整張 SVG）
@@ -1398,24 +1398,29 @@
     return d >= p + 15 ? ' deadly' : d >= p + 5 ? ' risky' : '';
   }
 
-  function roomNode(r, x, y, n, faint) {
-    const id = String(r.id);
-    const cur = id === S.roomId;
-    const hit = n > 1 ? RS + 4 : CELL - 6;
-    const dc = dangerClass(r);
+  // 房間的標記，重要的在前：地圖方格只放得下一個字，其餘在提示文字與清單裡
+  function roomFlags(r) {
     const flags = [];
+    if (r.questTarget) flags.push(['任', '目前任務目標']);
     if (r.portal) flags.push(['門', '傳送星門']);
     if (r.hasMaster) {
       const mList = arr(r.masterNames);
       flags.push(['師', mList.length ? `師父：${mList.join('、')}` : '有師父可拜師／學藝']);
     }
     if (r.hasShop) flags.push(['店', '有商店']);
-    if (r.questTarget) flags.push(['任', '目前任務目標']);
-    else if (r.hasQuest) flags.push(['任', '有任務可接']);
-    if (r.safe) flags.push(['安', '安全區']);
     if (r.inn) flags.push(['宿', '可休息']);
-    const badges = faint ? null : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
-      sv('text', { x: x - RS / 2 + 3 + (i % 2) * 7, y: y - RS / 2 + 6 + Math.floor(i / 2) * 6 }, ch)));
+    if (!r.questTarget && r.hasQuest) flags.push(['任', '有任務可接']);
+    if (r.safe) flags.push(['安', '安全區']);
+    return flags;
+  }
+
+  function roomNode(r, x, y, n, faint) {
+    const id = String(r.id);
+    const cur = id === S.roomId;
+    const hit = n > 1 ? RS + 4 : CELL - 6;
+    const dc = dangerClass(r);
+    const flags = roomFlags(r);
+    const badges = faint || !flags.length ? null : sv('g', { class: 'm-badges' }, sv('text', { x, y }, flags[0][0]));
     const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${flags.length ? `　${flags.map(([, t]) => t).join('、')}` : ''}`;
     return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.portal ? ' portal' : ''}${r.questTarget ? ' quest-target' : ''}`, 'data-id': id },
       sv('title', null, tip),
@@ -1532,7 +1537,11 @@
         }
       }
       const node = roomNode(r, x, y, n, false);
-      const label = sv('text', { class: id === S.roomId ? 'cur' : null, x, y: y + RS / 2 + 3 }, shortName(r.name));
+      // 超過四個字就折成兩行，相鄰的房名才不會互相蓋住
+      const nm = String(shortName(r.name));
+      const cut = nm.length > 4 ? Math.ceil(nm.length / 2) : nm.length;
+      const label = sv('text', { class: id === S.roomId ? 'cur' : null, x, y: y + RS / 2 + 3 },
+        sv('tspan', { x }, nm.slice(0, cut)), cut < nm.length ? sv('tspan', { x, dy: '1.05em' }, nm.slice(cut)) : null);
       if (id === S.roomId) {
         curNode = node;
         curLabel = label;
@@ -1569,8 +1578,7 @@
             ? h('span', { class: 'map-here' }, `${r.name}（你在這裡）`)
             : h('button', { type: 'button', 'data-fk': `map:${id}`, 'aria-label': `走到${r.name}`, onclick: () => act(`travel ${id}`, true) }, r.name),
           multi ? h('span', { class: 'tag' }, floorName(zOf(r))) : null,
-          r.portal ? h('span', { class: 'tag on' }, '傳送星門') : null,
-          r.questTarget ? h('span', { class: 'tag on' }, '目前任務目標') : null,
+          roomFlags(r).map(([, t], i) => h('span', { class: i === 0 && (r.questTarget || r.portal) ? 'tag on' : 'tag' }, t)),
           h('span', { class: 'exits' }, ex ? `出口：${ex}` : '沒有出口'));
       })),
     ]);
@@ -1758,13 +1766,14 @@
 
   // ---------- 字體大小 ----------
   let fs = Number(store.get('fs')) || 0;
+  if (fs && fs < 13) fs = 13; // 舊偏好可能存過更小的字級
   function applyFont() {
     if (fs) document.documentElement.style.setProperty('--fs', `${fs}px`);
     reportCols();
   }
   function bumpFont(d) {
     const cur = fs || parseFloat(getComputedStyle(out).fontSize) || 15;
-    fs = Math.max(11, Math.min(22, cur + d));
+    fs = Math.max(13, Math.min(22, cur + d));
     store.set('fs', String(fs));
     applyFont();
   }

@@ -213,7 +213,7 @@ map.rooms[].alt     = 0.72   // 可省略</pre></div></div>
   <tr><td>單機檔總量</td><td>目前 5.8 MB</td><td>7 MB</td><td>字型內嵌後約增加 0.75 MB</td></tr></tbody></table>
   <p class="s dim">手機上的畫面流暢度還沒有量測，列為第三步的驗收項目。</p>
   <h3 class="gap">兩個版本，同一套骨架</h3>
-  <p>把 93 種寫死的顏色收成 14 個變數之後，《星團群俠錄》只換材質：羅盤換成星盤，朱漆換成夜藍，楷體換成黑體。</p>
+  <p>把 93 種寫死的顏色收成 22 個變數（14 個介面色、8 個文字色）之後，《星團群俠錄》只換材質：羅盤換成星盤，朱漆換成夜藍，楷體換成黑體。</p>
   <div class="skin" id="skin"></div>
 </div></section>
 
@@ -550,7 +550,7 @@ $('#mom').innerHTML = [['登入開場，1.6 秒', '羅盤先是平面標誌，�
 // 動態、換膚、步驟
 $('#mv').innerHTML = [['按鈕按下', 80, 0], ['面板切換', 160, 0], ['換房景', 200, 0], ['受擊晃動', 340, 1], ['羅盤轉到世界', 900, 1], ['三種儀式', 1600, 1], ['蓄力環', 2000, 1]].map(([n, t, c]) => `<div><span>${n}</span><i style="--w:${t / 2000 * 68}%"><b class="${c ? 'c' : ''}"></b><span>${t} 毫秒</span></i></div>`).join('');
 $('#skin').innerHTML = `<div style="background:#0b1a1c">${pad({ north: 'street', east: 'east-road', south: 'clinic', west: 'field' }).replaceAll('role="button" tabindex="0"', '')}<div><h3>壬申羅盤令</h3><p class="s">朱漆、黃銅、深水青。標題楷體，標誌是壬申兩格的羅盤。</p></div></div><div style="background:#0b0f1a">${pad({ north: 'street', east: 'east-road', south: 'clinic', west: 'field' }).replaceAll('role="button" tabindex="0"', '').replaceAll('#5d190f', '#1d2b50').replaceAll('#3d1009', '#111a35').replaceAll('#a5604d', '#6f83b5').replaceAll('#e0b86e', '#9fd8ff').replaceAll('#2a1a05', '#0b1530').replaceAll('#17383b', '#0b0f1a').replaceAll('#d8432b', '#e6c36a').replaceAll('class="kai"', 'font-weight="700"')}<div><h3 style="font-family:var(--sans)">星團群俠錄</h3><p class="s">夜藍、冷光、恆星金。標題黑體，標誌沿用現在的星與軌道。</p></div></div>`;
-$('#steps').innerHTML = [['中', '收斂樣式', '93 種顏色收成 14 個變數，最小字級 13 px，觸控區 44 px。', '樣式檔裡沒有寫死的顏色；360 px 寬不橫向捲動；所有文字對比高於 4.5。'], ['中', '2D 資訊層', '房間卡、羅盤方向鍵、圖示、物品卡、楷體標題。', '不看紀錄也能說出房名、出口與人物；鍵盤與報讀模式可走完新手鎮。'], ['大', '2.5D 房景', '九種地貌、十二時辰、六種天氣，兩版全部房間有景。', '每間房都有地貌；同一間房每次相同；中階手機換房不掉到 30 格以下。'], ['中', '等角地圖', '取代現在的方格地圖，保留平面切換。', '最大的俠客古道 175 房可以順暢拖動；點房間自動前往的功能不變。'], ['中', '棋子與戰鬥', '人物棋子、蓄力環、傷害數字。', '蓄力環與伺服器出手時間相差 0.25 秒以內；戰鬥規則與數值不變。'], ['中', '3D 時刻與沙盤', '登入、選世界、突破、合牌，以及可選的沙盤。', '沒有 WebGL 時自動改用等角；可跳過；離開畫面就停止繪製。'], ['小', '星團換膚', '同一套骨架換材質。', '只改變數與字型設定，不改版面程式。']].map(([z, n, a, b]) => `<li><span class="sz">${z}</span><div><b class="kai">${n}</b><p class="s">${a}</p></div><p class="s">完成條件：${b}</p></li>`).join('');
+$('#steps').innerHTML = [['中', '收斂樣式', '93 種顏色收成 22 個變數，最小字級 13 px，觸控區 44 px。', '已完成。樣式檔裡沒有寫死的顏色；360 px 寬不橫向捲動；所有文字對比高於 4.5。'], ['中', '2D 資訊層', '房間卡、羅盤方向鍵、圖示、物品卡、楷體標題。', '不看紀錄也能說出房名、出口與人物；鍵盤與報讀模式可走完新手鎮。'], ['大', '2.5D 房景', '九種地貌、十二時辰、六種天氣，兩版全部房間有景。', '每間房都有地貌；同一間房每次相同；中階手機換房不掉到 30 格以下。'], ['中', '等角地圖', '取代現在的方格地圖，保留平面切換。', '最大的俠客古道 175 房可以順暢拖動；點房間自動前往的功能不變。'], ['中', '棋子與戰鬥', '人物棋子、蓄力環、傷害數字。', '蓄力環與伺服器出手時間相差 0.25 秒以內；戰鬥規則與數值不變。'], ['中', '3D 時刻與沙盤', '登入、選世界、突破、合牌，以及可選的沙盤。', '沒有 WebGL 時自動改用等角；可跳過；離開畫面就停止繪製。'], ['小', '星團換膚', '同一套骨架換材質。', '只改變數與字型設定，不改版面程式。']].map(([z, n, a, b]) => `<li><span class="sz">${z}</span><div><b class="kai">${n}</b><p class="s">${a}</p></div><p class="s">完成條件：${b}</p></li>`).join('');
 $('#copy').addEventListener('click', async (e) => { try { await navigator.clipboard.writeText($('#spec').textContent); e.target.textContent = '已複製'; } catch { e.target.textContent = '請手動選取'; } setTimeout(() => { e.target.textContent = '複製'; }, 1600); });
 $$('.stack td').forEach((c) => { c.dataset.l = c.closest('table').rows[0].cells[c.cellIndex].textContent; });
 scene(); drawMap();
