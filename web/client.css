@@ -365,9 +365,28 @@ button.wide { width: 100%; padding: 9px 10px; }
 .map-tools button { flex: none; min-width: 34px; padding: 4px 8px; white-space: nowrap; }
 .map-tools button[aria-pressed="true"] { color: var(--gold); border-color: var(--gold2); }
 .map-wrap { position: relative; height: clamp(220px, 40vh, 420px); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--sink); }
-.map-svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.map-stage { position: absolute; inset: -30%; will-change: transform; } /* 四周多畫三成，拖曳時只平移（client.js 的 OVER） */
+.map-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.map-svg { position: relative; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .map-svg:active { cursor: grabbing; }
 .map-empty { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 14px; pointer-events: none; }
+/* 等角：地塊由 isomap.js 畫在底下的 canvas，這裡只有外框、標記與文字 */
+.iso .m-room .box, .iso .m-room.cur .box { fill: none; stroke: transparent; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.iso .m-room.deadly .box { stroke: var(--bad); stroke-width: 4; stroke-dasharray: none; }
+.iso .m-room.risky .box { stroke: var(--warn); }
+.iso .m-room.inn:not(.cur) .box, .iso .m-room.portal .box { stroke: transparent; stroke-width: 3; }
+.iso .m-room.quest-target:not(.cur) .box { stroke: var(--gold); }
+.iso .m-room.cur .box { stroke: var(--ink); stroke-width: 3; }
+.iso .m-room:hover .box { stroke: var(--ink); }
+.iso .m-room.faint { opacity: 0; }
+.iso .m-badges circle { r: calc(var(--lf, 13px) * 0.7); fill: var(--gold); stroke: var(--sink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.iso .m-badges text { fill: var(--sink); }
+.iso .m-room.quest-target .m-badges circle { fill: var(--bad); }
+.map-svg.iso .m-labels text.cull, .map-svg.iso .m-badges.cull { display: none; }
+.m-pin { fill: var(--bad); stroke: var(--ink); stroke-width: 1.6; pointer-events: none; }
+/* 等角時北在右上：羅盤與地圖方向不同，角落標出來 */
+.map-north { position: absolute; top: 8px; right: 10px; font: 700 15px/1 var(--title); color: var(--gold); pointer-events: none; }
+.map-north::before { content: ""; position: absolute; right: 100%; top: 100%; width: 20px; height: 2px; margin: 1px -2px 0 0; background: var(--gold); transform-origin: right; transform: rotate(-30deg); }
 .m-link { stroke: var(--line); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .m-link.dash { stroke-dasharray: 4 3; }
 .m-room { cursor: pointer; }

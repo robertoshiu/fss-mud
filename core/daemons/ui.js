@@ -3,6 +3,7 @@
 
 import { Item, Npc } from '../entity.js';
 import { DIR_VEC } from '../text.js';
+import { altitudes } from '../content/terrain.js';
 
 const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map', 'here'];
 
@@ -419,6 +420,8 @@ export default {
         }
       }
     }
+    const scenes = new Map(ids.map((id) => [id, w.d.here.scene(w.room(id))]));
+    const alt = altitudes(ids.map((id) => w.room(id)), scenes);
     const data = {
       zone: zoneId, name: z?.name || zoneId, portalInfo: w.d.nav?.portalInfo?.(zoneId) || null,
       rooms: ids.map((id) => {
@@ -438,7 +441,7 @@ export default {
           || Object.keys(n.ask || {}).some((k) => /任務|劇情|懸賞|委託|quest|打聽/i.test(k)));
         // danger：會主動攻擊的敵人最高等級（客戶端拿去和玩家實力比，畫紅框或橘框）
         return {
-          id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits },
+          id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits }, ...scenes.get(id), alt: alt.get(id),
           danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r),
           safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, portal: r.has?.('portal') ?? r.flags?.has?.('portal') ?? false, hasMaster, masterNames, hasShop, hasQuest, quest: hasQuest, questTarget: false,
         };

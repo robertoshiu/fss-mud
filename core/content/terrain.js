@@ -68,3 +68,33 @@ export function sceneOf(room, zone) {
   const style = /諾頓|諾達尼亞|聖騎士/.test(name) || WEST.has(room.zone) ? 'west' : zone?.world || room.zone === 'liuxi' || room.zone === 'ghost' ? 'east' : 'star';
   return { terrain, prop, style };
 }
+
+// 等角地圖的高度：離平地越遠的山路越高。只看同一區的連線，不需要另外標資料。
+// 山地＝地貌是山嶺、雪原，或名字裡有山、寨之類；其餘是平地（高度 0，水邊略低）。
+const HIGH = /山(?!門)|嶺|峰|崖|巔|寨|天梯|棧道/;
+export function altitudes(rooms, sceneById) {
+  const ids = new Set(rooms.map((r) => r.id));
+  const high = (r) => ['山嶺', '雪原'].includes(sceneById.get(r.id).terrain) || HIGH.test(last(r.name));
+  // 無向連線：上下樓不算（那是另一層）
+  const near = new Map(rooms.map((r) => [r.id, new Set()]));
+  for (const r of rooms) {
+    for (const [dir, to] of Object.entries(r.exits)) {
+      if (dir === 'up' || dir === 'down' || !ids.has(to)) continue;
+      near.get(r.id).add(to);
+      near.get(to).add(r.id);
+    }
+  }
+  const depth = new Map();
+  let ring = rooms.filter((r) => !high(r)).map((r) => r.id);
+  for (const id of ring) depth.set(id, 0);
+  while (ring.length) {
+    const next = [];
+    for (const id of ring) for (const to of near.get(id)) if (!depth.has(to)) { depth.set(to, depth.get(id) + 1); next.push(to); }
+    ring = next;
+  }
+  // 整區都是山（沒有平地可以量）：一律當作第一階
+  return new Map(rooms.map((r) => {
+    const d = depth.get(r.id) ?? 1;
+    return [r.id, d ? Math.min(1.6, Math.round((0.35 + (d - 1) * 0.28) * 100) / 100) : sceneById.get(r.id).terrain === '水畔' ? -0.08 : 0];
+  }));
+}

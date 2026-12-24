@@ -134,21 +134,27 @@
           <button type="button" id="map-out" aria-label="縮小地圖">−</button>
           <button type="button" id="map-in" aria-label="放大地圖">＋</button>
           <button type="button" id="map-center" aria-label="回到目前位置"><span aria-hidden="true">◎</span></button>
+          <button type="button" id="map-mode" aria-pressed="false">平面</button>
           <button type="button" id="map-listbtn" aria-pressed="false" aria-controls="map-list">清單</button>
         </div>
       </div>
       <div class="map-portal" id="map-portal" hidden></div>
       <div class="map-wrap" id="map-wrap">
+        <div class="map-stage" id="map-stage">
+        <canvas id="map-cv" class="map-cv" aria-hidden="true" hidden></canvas>
         <svg id="map-svg" class="map-svg" role="img" aria-label="尚未取得地圖" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <span class="map-north" id="map-north" aria-hidden="true" hidden>北</span>
         <p class="map-empty" id="map-empty">尚未取得地圖。</p>
       </div>
-      <p class="note map-hint" id="map-hint">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。<br>圖示：門 傳送星門／師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。</p>
+      <p class="note map-hint" id="map-hint">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。<br>圖示：門 傳送星門／師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。紅邊危險、橘邊小心。</p>
       <div class="map-list" id="map-list" hidden></div>
     </section>
   </aside>
 </main>
 <div class="pop" id="pop" role="menu" hidden></div>
 <script src="scene.js"></script>
+<script src="isomap.js"></script>
 <script src="client.js"></script>
 </body>
 </html>

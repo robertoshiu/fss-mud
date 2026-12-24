@@ -381,9 +381,28 @@ button.wide { width: 100%; padding: 9px 10px; }
 .map-tools button { flex: none; min-width: 34px; padding: 4px 8px; white-space: nowrap; }
 .map-tools button[aria-pressed="true"] { color: var(--gold); border-color: var(--gold2); }
 .map-wrap { position: relative; height: clamp(220px, 40vh, 420px); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--sink); }
-.map-svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.map-stage { position: absolute; inset: -30%; will-change: transform; } /* 四周多畫三成，拖曳時只平移（client.js 的 OVER） */
+.map-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.map-svg { position: relative; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .map-svg:active { cursor: grabbing; }
 .map-empty { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 14px; pointer-events: none; }
+/* 等角：地塊由 isomap.js 畫在底下的 canvas，這裡只有外框、標記與文字 */
+.iso .m-room .box, .iso .m-room.cur .box { fill: none; stroke: transparent; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.iso .m-room.deadly .box { stroke: var(--bad); stroke-width: 4; stroke-dasharray: none; }
+.iso .m-room.risky .box { stroke: var(--warn); }
+.iso .m-room.inn:not(.cur) .box, .iso .m-room.portal .box { stroke: transparent; stroke-width: 3; }
+.iso .m-room.quest-target:not(.cur) .box { stroke: var(--gold); }
+.iso .m-room.cur .box { stroke: var(--ink); stroke-width: 3; }
+.iso .m-room:hover .box { stroke: var(--ink); }
+.iso .m-room.faint { opacity: 0; }
+.iso .m-badges circle { r: calc(var(--lf, 13px) * 0.7); fill: var(--gold); stroke: var(--sink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.iso .m-badges text { fill: var(--sink); }
+.iso .m-room.quest-target .m-badges circle { fill: var(--bad); }
+.map-svg.iso .m-labels text.cull, .map-svg.iso .m-badges.cull { display: none; }
+.m-pin { fill: var(--bad); stroke: var(--ink); stroke-width: 1.6; pointer-events: none; }
+/* 等角時北在右上：羅盤與地圖方向不同，角落標出來 */
+.map-north { position: absolute; top: 8px; right: 10px; font: 700 15px/1 var(--title); color: var(--gold); pointer-events: none; }
+.map-north::before { content: ""; position: absolute; right: 100%; top: 100%; width: 20px; height: 2px; margin: 1px -2px 0 0; background: var(--gold); transform-origin: right; transform: rotate(-30deg); }
 .m-link { stroke: var(--line); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .m-link.dash { stroke-dasharray: 4 3; }
 .m-room { cursor: pointer; }
@@ -683,15 +702,20 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
           <button type="button" id="map-out" aria-label="縮小地圖">−</button>
           <button type="button" id="map-in" aria-label="放大地圖">＋</button>
           <button type="button" id="map-center" aria-label="回到目前位置"><span aria-hidden="true">◎</span></button>
+          <button type="button" id="map-mode" aria-pressed="false">平面</button>
           <button type="button" id="map-listbtn" aria-pressed="false" aria-controls="map-list">清單</button>
         </div>
       </div>
       <div class="map-portal" id="map-portal" hidden></div>
       <div class="map-wrap" id="map-wrap">
+        <div class="map-stage" id="map-stage">
+        <canvas id="map-cv" class="map-cv" aria-hidden="true" hidden></canvas>
         <svg id="map-svg" class="map-svg" role="img" aria-label="尚未取得地圖" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <span class="map-north" id="map-north" aria-hidden="true" hidden>北</span>
         <p class="map-empty" id="map-empty">尚未取得地圖。</p>
       </div>
-      <p class="note map-hint" id="map-hint">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。<br>圖示：門 驛站／師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。</p>
+      <p class="note map-hint" id="map-hint">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。<br>圖示：門 驛站／師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。紅邊危險、橘邊小心。</p>
       <div class="map-list" id="map-list" hidden></div>
     </section>
   </aside>
@@ -1132,6 +1156,311 @@ body.sr .here-exits { display: flex !important; flex-wrap: wrap; }
     // 每層一張 SVG，各自位移：滑鼠移動時只要合成、不用重畫
     deep: (spec, wide = false) => layers(spec).map(([, d, g]) => `<svg class="sl" data-d="${d}" ${view(wide)}>${g}</svg>`).join(''),
   };
+})();
+
+</script>
+<script>
+// 等角地圖的底圖：把每間房畫成一塊有高度、有地貌的地塊。獨立的傳統 script，掛在 window.FSS_ISO。
+// 每種地塊只算一次、存成小圖，拖曳時重複貼上，所以一百多間房也順。
+// 位置、手勢、點選、文字標記都在 client.js；這裡只負責畫。
+(() => {
+  'use strict';
+  // 地圖座標 → 畫面單位（和 SVG 的 viewBox 同一套單位）
+  const A = 46; // 往東一格：右 A、下 B
+  const B = 26;
+  const H = 34; // 高度 1 的單位
+  const T = 0.33; // 地塊半邊長（格）
+  const project = (gx, gy, alt = 0) => [(gx - gy) * A, (gx + gy) * B - alt * H];
+
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => {
+    const P = rgb(a);
+    const Q = rgb(b);
+    return `#${P.map((v, i) => Math.round(v + (Q[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+  };
+  const rnd = (seed) => {
+    let h = 2166136261;
+    for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    return () => {
+      h = Math.imul(h ^ (h >>> 15), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      return ((h ^= h >>> 16) >>> 0) / 4294967296;
+    };
+  };
+
+  const TOP = { 城街: '#9db3a6', 屋內: '#c9a567', 原野: '#8a9a5b', 水畔: '#3f8fa0', 山嶺: '#7c8c84', 竹林: '#5a8a5a', 洞窟: '#6e6152', 雪原: '#e6eeec', 異域: '#4a4458' };
+  const topOf = (t, p) => (t === '原野' && p === '漠' ? '#c99a5e' : t === '原野' && p === '田' ? '#d9b84f' : t === '異域' && p === '天' ? '#dfe6e6' : t === '城街' && p === '寨' ? '#8c5a3c' : TOP[t] || TOP.原野);
+
+  // ---------- 幾何 ----------
+  // 地塊座標：x 東、y 南、z 上，地塊佔 -0.5～0.5。面的點序由外側看為逆時針，用來判斷朝向
+  function geometry(terrain, prop, style, v) {
+    const R = rnd(`${terrain}|${prop}|${style}|${v}`);
+    const F = [];
+    const face = (pts, col, lit = false) => F.push({ pts, col, lit });
+    const box = (x0, y0, z0, x1, y1, z1, col, side = mix(col, '#1a2020', 0.3), lid = true) => {
+      if (lid) face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], col);
+      face([[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]], side);
+      face([[x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x1, y0, z0]], side);
+    };
+    const hip = (x0, y0, x1, y1, z, h, col, o = 0.06) => {
+      const my = (y0 + y1) / 2;
+      const rx = (x1 - x0) * 0.24;
+      x0 -= o; y0 -= o; x1 += o; y1 += o;
+      const [a, b, c, d, p, q] = [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [x0 + rx, my, z + h], [x1 - rx, my, z + h]];
+      face([d, p, q, c], col);
+      face([c, q, b], col);
+      face([b, q, p, a], col);
+    };
+    const gable = (x0, y0, x1, y1, z, h, col, wall) => {
+      const mx = (x0 + x1) / 2;
+      face([[x1 + 0.04, y1 + 0.04, z - 0.02], [mx, y1 + 0.04, z + h], [mx, y0 - 0.04, z + h], [x1 + 0.04, y0 - 0.04, z - 0.02]], col);
+      face([[x0, y1, z], [mx, y1, z + h], [x1, y1, z]], wall);
+    };
+    const cone = (x, y, z, r, h, col, n = 6, off = 0.3) => {
+      const p = [...Array(n)].map((_, i) => [x + r * Math.cos(off + i * 2 * Math.PI / n), y + r * Math.sin(off + i * 2 * Math.PI / n), z]);
+      p.forEach((a, i) => face([a, p[(i + 1) % n], [x, y, z + h]], col));
+    };
+    // 圓球狀樹冠：上下兩個錐
+    const puff = (x, y, z, r, col) => {
+      const n = 7;
+      const p = [...Array(n)].map((_, i) => [x + r * Math.cos(i * 2 * Math.PI / n), y + r * Math.sin(i * 2 * Math.PI / n), z + r * 0.7]);
+      p.forEach((a, i) => { const b = p[(i + 1) % n]; face([a, b, [x, y, z + r * 1.7]], col); face([b, a, [x, y, z]], mix(col, '#14241c', 0.25)); });
+    };
+    const win = (x, y1, z, w, h) => face([[x - w / 2, y1 + 0.004, z], [x - w / 2, y1 + 0.004, z + h], [x + w / 2, y1 + 0.004, z + h], [x + w / 2, y1 + 0.004, z]], '#3a2a1c', true);
+    const roofE = ['#2f5a5c', '#3b6a62', '#35505a'][v % 3];
+    const roofW = ['#7a3f34', '#5a4a6a', '#4a5a78'][v % 3];
+    const hut = (x, y, w, d, h, roof = style === 'east' ? roofE : roofW, wall = style === 'east' ? '#e8d9b4' : '#cfcabf') => {
+      box(x - w / 2, y - d / 2, 0, x + w / 2, y + d / 2, h, wall, mix(wall, '#3a2a1c', 0.22), false);
+      win(x, y + d / 2, 0, w * 0.22, h * 0.7);
+      if (style === 'east') hip(x - w / 2, y - d / 2, x + w / 2, y + d / 2, h, h * 0.75, roof);
+      else gable(x - w / 2, y - d / 2, x + w / 2, y + d / 2, h, h * 0.95, roof, wall);
+    };
+    const tower = (x, y, w, tiers, roof) => {
+      let z = 0;
+      for (let i = 0; i < tiers; i++) {
+        const k = w * (1 - i * 0.18) / 2;
+        const F0 = F.length;
+        box(x - k, y - k, z, x + k, y + k, z + w * 0.42, '#e8d9b4', mix('#e8d9b4', '#3a2a1c', 0.22), false);
+        win(x, y + k, z + 0.03, w * 0.2, w * 0.26);
+        hip(x - k, y - k, x + k, y + k, z + w * 0.42, i === tiers - 1 ? w * 0.42 : w * 0.24, roof);
+        for (let j = F0; j < F.length; j++) F[j].tier = i;
+        z += w * 0.52;
+      }
+    };
+    const spire = (x, y, r, h, col) => {
+      box(x - r, y - r, 0, x + r, y + r, h, '#c4c0b6', mix('#c4c0b6', '#2a2a34', 0.28), false);
+      win(x, y + r, h * 0.55, r * 0.7, r * 0.9);
+      const F0 = F.length;
+      if (style === 'star') { box(x - r * 1.15, y - r * 1.15, h, x + r * 1.15, y + r * 1.15, h + r * 0.5, '#7fb8d8', mix('#7fb8d8', '#1a2a4a', 0.3)); box(x - 0.012, y - 0.012, h + r * 0.5, x + 0.012, y + 0.012, h + r * 2.4, '#dfe9ee'); } else cone(x, y, h, r * 1.7, r * 3.2, col, 4, Math.PI / 4);
+      for (let j = F0; j < F.length; j++) F[j].tier = 1;
+    };
+    const tree = (x, y, k = 1, c = '#3f8a56') => { box(x - 0.022 * k, y - 0.022 * k, 0, x + 0.022 * k, y + 0.022 * k, 0.16 * k, '#5b3a22'); const F0 = F.length; cone(x, y, 0.1 * k, 0.16 * k, 0.26 * k, c); cone(x, y, 0.25 * k, 0.115 * k, 0.24 * k, mix(c, '#ffffff', 0.1)); for (let j = F0; j < F.length; j++) F[j].tier = 1; };
+    const round = (x, y, k, c) => { box(x - 0.025 * k, y - 0.025 * k, 0, x + 0.025 * k, y + 0.025 * k, 0.2 * k, '#5b3a22'); const F0 = F.length; puff(x, y, 0.14 * k, 0.2 * k, c); for (let j = F0; j < F.length; j++) F[j].tier = 1; };
+    const dead = (x, y, k) => { box(x - 0.018, y - 0.018, 0, x + 0.018, y + 0.018, 0.42 * k, '#4a4038'); box(x, y - 0.012, 0.26 * k, x + 0.13 * k, y + 0.012, 0.29 * k, '#4a4038'); box(x - 0.11 * k, y - 0.012, 0.18 * k, x, y + 0.012, 0.21 * k, '#4a4038'); };
+    const reeds = () => { box(-0.5, -0.5, -0.06, -0.3, 0.5, 0.03, '#8a9a5b'); for (let i = 0; i < 5; i++) cone(-0.4 + R() * 0.08, -0.4 + i * 0.2, 0.03, 0.03, 0.26, '#8fb06a', 4); };
+    const p = prop;
+
+    if (terrain === '屋內') {
+      if (style === 'star') { box(-0.34, -0.3, 0, 0.34, 0.24, 0.26, '#a9b6c4', '#6f7f92'); win(0, 0.24, 0.03, 0.2, 0.18); box(-0.2, -0.2, 0.26, 0.2, 0.12, p === '機' ? 0.5 : 0.36, '#c2ccd6', '#7f8da0'); if (p === '機') box(-0.02, -0.06, 0.5, 0.02, -0.02, 0.74, '#dfe9ee'); } else if (p === '廟') { if (style === 'east') tower(0, -0.04, 0.52, 2, '#b8301c'); else { hut(0, 0.02, 0.44, 0.44, 0.3); spire(-0.26, -0.2, 0.09, 0.5, roofW); } } else hut(0, -0.05, 0.62, 0.48, 0.28, p === '酒' ? '#8a4a2c' : p === '牢' ? '#3a3f42' : p === '武' ? '#5a2a22' : undefined);
+      if (p === '酒' && style === 'east') { box(0.34, 0.26, 0, 0.36, 0.28, 0.44, '#5b3a22'); face([[0.36, 0.28, 0.24], [0.36, 0.28, 0.42], [0.48, 0.28, 0.4], [0.48, 0.28, 0.26]], '#d8432b'); } else if (p === '武') for (let i = 0; i < 3; i++) box(0.28 + i * 0.07, 0.34, 0, 0.3 + i * 0.07, 0.36, 0.24, '#7a4a2c'); else if (v % 2 && style !== 'star') tree(0.36, 0.34, 0.65);
+    } else if (terrain === '城街') {
+      if (p === '門') { box(-0.5, -0.1, 0, -0.14, 0.1, 0.34, '#a8a692'); box(0.14, -0.1, 0, 0.5, 0.1, 0.34, '#a8a692'); const F0 = F.length; box(-0.2, -0.12, 0.34, 0.2, 0.12, 0.52, '#e8d9b4', undefined, false); if (style === 'east') hip(-0.2, -0.12, 0.2, 0.12, 0.52, 0.18, roofE); else gable(-0.2, -0.12, 0.2, 0.12, 0.52, 0.2, roofW, '#cfcabf'); for (let j = F0; j < F.length; j++) F[j].tier = 1; } else if (p === '殿') { box(-0.4, -0.4, 0, 0.4, 0.36, 0.06, '#c8c4b0'); if (style === 'east') tower(0, -0.05, 0.5, 2 + v % 2, '#b8301c'); else { hut(0, 0, 0.4, 0.4, 0.34); spire(-0.28, 0.1, 0.09, 0.56, roofW); spire(0.28, -0.12, 0.09, 0.56, roofW); } } else if (p === '市') for (const [x, y, c] of [[-0.22, -0.24, '#d8432b'], [0.24, -0.2, '#e0b86e'], [-0.2, 0.24, '#48716f'], [0.24, 0.24, '#d8432b']]) { box(x - 0.12, y - 0.08, 0, x + 0.12, y + 0.08, 0.1, '#8a5a3c'); const F0 = F.length; box(x - 0.15, y - 0.12, 0.2, x + 0.15, y + 0.12, 0.23, c); for (let j = F0; j < F.length; j++) F[j].tier = 1; } else if (p === '寨') { for (let i = 0; i < 7; i++) if (i !== 3) cone(-0.45 + i * 0.15, 0.44, 0, 0.055, 0.32, '#6d3b22', 5); hut(0, -0.14, 0.56, 0.36, 0.26, '#3a1d14', '#7a4a2c'); box(0.4, -0.42, 0, 0.43, -0.39, 0.8, '#3a1d14'); face([[0.43, -0.1, 0.58], [0.43, -0.1, 0.72], [0.43, -0.4, 0.78], [0.43, -0.4, 0.56]], '#d8432b'); } else if (p === '柳') { round(-0.04, -0.06, 1.9, '#5fa463'); box(0.22, 0.2, 0, 0.4, 0.38, 0.08, '#c8c4b0'); } else if (p === '驛') { hut(-0.12, -0.2, 0.5, 0.32, 0.22, '#b8301c'); box(0.12, 0.18, 0.06, 0.38, 0.34, 0.2, '#8a5a3c'); box(-0.1, 0.22, 0, 0.04, 0.3, 0.16, '#5b4030'); } else { hut(-0.2, -0.22, 0.42, 0.3, 0.2); hut(0.26, 0.2, 0.3, 0.26, 0.17, style === 'east' ? '#5a6a4a' : undefined); if (v === 2) tree(-0.3, 0.32, 0.7); else if (style === 'star') spire(0.34, -0.34, 0.06, 0.4, roofW); }
+    } else if (terrain === '原野') {
+      if (p === '田') { for (let i = 0; i < 5; i++) box(-0.42, -0.42 + i * 0.18, 0, 0.42, -0.33 + i * 0.18, 0.07, '#ecd06a', '#b9922f'); } else if (p === '漠') { cone(-0.12, -0.1, 0, 0.4, 0.18, '#d9ad70', 7); cone(0.26, 0.22, 0, 0.24, 0.1, '#d0a062', 7); if (v % 2) dead(0.3, -0.3, 1); } else { tree(-0.3, -0.28, 0.85); if (v) round(0.3, -0.26, 0.7, '#6f9a4e'); if (v === 2) tree(-0.34, 0.32, 0.6); box(0.1, 0.24, 0, 0.2, 0.32, 0.05, '#9a9a88'); }
+    } else if (terrain === '水畔') {
+      if (p === '橋') { for (let i = 0; i < 6; i++) { const z = 0.06 + Math.sin((i + 0.5) / 6 * Math.PI) * 0.16; box(-0.5 + i / 6, -0.1, z - 0.05, -0.5 + (i + 1) / 6, 0.1, z, '#c4a878', '#7a5a3c'); } } else if (p === '瀑') { box(-0.5, -0.5, 0, 0.5, -0.24, 0.62, '#7c8c84'); face([[-0.14, -0.236, 0], [-0.14, -0.236, 0.62], [0.14, -0.236, 0.62], [0.14, -0.236, 0]], '#e6f4f2'); tree(-0.38, -0.36, 0.01); } else if (p === '港') { box(-0.5, -0.5, -0.06, -0.12, 0.5, 0.05, '#9a7448', '#5b3a22'); box(-0.42, -0.4, 0.05, -0.26, -0.24, 0.2, '#8a5a3c'); box(0.06, -0.12, -0.02, 0.4, 0.1, 0.07, '#5b3a22'); box(0.22, -0.02, 0.07, 0.24, 0, 0.52, '#3a2a1c'); face([[0.23, 0.2, 0.14], [0.23, -0.01, 0.5], [0.23, -0.01, 0.14]], '#efe6cf'); } else { reeds(); if (v === 1) box(0.08, 0, -0.03, 0.34, 0.12, 0.04, '#5b3a22'); }
+    } else if (terrain === '山嶺') {
+      if (p === '崖') { box(-0.5, -0.5, 0, 0.1, 0.1, 0.44, '#8f9e95', '#5f6e68'); tree(-0.2, -0.2, 0.01); const F0 = F.length; cone(-0.24, -0.24, 0.44, 0.2, 0.4, '#a9b6ae', 5); for (let j = F0; j < F.length; j++) F[j].tier = 1; } else if (p === '亭') { for (const [x, y] of [[-0.16, 0.16], [0.16, 0.16], [0.16, -0.16]]) box(x - 0.02, y - 0.02, 0, x + 0.02, y + 0.02, 0.26, '#7a2418'); const F0 = F.length; cone(0, 0, 0.26, 0.34, 0.24, '#2f5a5c', 4, Math.PI / 4); for (let j = F0; j < F.length; j++) F[j].tier = 1; tree(-0.36, 0.34, 0.7); } else { cone(-0.12, -0.16, 0, 0.32, 0.5 + v * 0.1, '#8f9e95', 5, R() * 3); cone(0.26, -0.26, 0, 0.2, 0.34, '#7c8c84', 5, R() * 3); tree(0.32, 0.3, 0.7); }
+    } else if (terrain === '竹林') {
+      const spots = [[-0.3, -0.3], [0.04, -0.34], [0.32, -0.26], [-0.34, 0.04], [0.34, 0.1], [-0.26, 0.34], [0.12, 0.34]];
+      if (p === '竹') for (let i = 0; i < 14; i++) { const x = -0.42 + R() * 0.84; const y = -0.42 + R() * 0.84; const z = 0.4 + R() * 0.2; box(x - 0.014, y - 0.014, 0, x + 0.014, y + 0.014, z, '#7cc07a'); const F0 = F.length; cone(x, y, z - 0.1, 0.075, 0.26, '#3f8a56', 4); for (let j = F0; j < F.length; j++) F[j].tier = 1; } else for (const [x, y] of spots) { const k = 0.75 + R() * 0.45; if (p === '桃') round(x, y, k, '#e79aa8'); else if (p === '楓') round(x, y, k, '#d8582f'); else if (p === '枯') dead(x, y, k); else if (R() > 0.4) tree(x, y, k * 1.1, '#3f7a50'); else round(x, y, k, '#5a9a5a'); }
+    } else if (terrain === '洞窟') {
+      if (style === 'star') { box(-0.36, -0.36, 0, 0.36, 0.2, 0.34, '#6f7c90', '#465266'); face([[-0.12, 0.204, 0], [-0.12, 0.204, 0.24], [0.12, 0.204, 0.24], [0.12, 0.204, 0]], '#7fd1ff', true); box(-0.3, 0.3, 0, 0.3, 0.34, 0.03, '#7fd1ff'); } else { cone(0, -0.12, 0, 0.44, 0.5, v ? '#7d7264' : '#8a5a3c', 7); face([[-0.12, 0.262, 0], [-0.1, 0.2, 0.18], [0.1, 0.2, 0.18], [0.12, 0.262, 0]], '#14100e'); if (p === '墓') box(0.26, 0.26, 0, 0.36, 0.3, 0.2, '#b9b4a2'); if (p === '水') box(-0.42, 0.3, 0, 0.1, 0.46, 0.01, '#3f8fa0'); if (p === '牢') for (let i = 0; i < 4; i++) box(-0.09 + i * 0.055, 0.262, 0, -0.075 + i * 0.055, 0.275, 0.19, '#2a3236'); }
+    } else if (terrain === '雪原') {
+      if (v === 0) cone(-0.14, -0.16, 0, 0.32, 0.5, '#f4f8f8', 5, 1);
+      tree(0.28, -0.24, 0.95, '#4f8a74');
+      if (v) tree(-0.28, -0.28, 0.8, '#4f8a74');
+      cone(0.3, 0.28, 0, 0.1, 0.22, '#a9d8e4', 4);
+    } else if (p === '天') {
+      if (style === 'star') { box(-0.3, -0.04, 0, -0.22, 0.04, 0.62, '#9fd8ff'); box(0.22, -0.04, 0, 0.3, 0.04, 0.62, '#9fd8ff'); const F0 = F.length; box(-0.3, -0.04, 0.62, 0.3, 0.04, 0.7, '#cfeeff'); for (let j = F0; j < F.length; j++) F[j].tier = 1; face([[-0.22, 0, 0], [-0.22, 0, 0.62], [0.22, 0, 0.62], [0.22, 0, 0]], '#7fd1ff', true); } else { puff(-0.3, 0.26, 0, 0.16, '#f4f1e8'); puff(0.3, 0.3, 0, 0.13, '#f4f1e8'); puff(0.34, -0.28, 0, 0.16, '#f4f1e8'); if (v) tower(-0.06, -0.12, 0.38, 2, '#b8301c'); }
+    } else { cone(-0.1, -0.14, 0, 0.16, 0.6, '#6a5a86', 5); cone(0.2, 0.06, 0, 0.12, 0.4, '#8a5a8a', 5); box(-0.44, 0.2, 0.005, 0.4, 0.26, 0.012, '#ff7452'); }
+    return F;
+  }
+
+  // ---------- 著色 ----------
+  const SUN = [0.35, 0.62, 0.7];
+  const NIGHT = '#0c1c34';
+  function shade(col, n, night, lit) {
+    if (lit) return night ? '#ffc46b' : col;
+    const k = 0.56 + 0.52 * Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]);
+    const c = k < 1 ? mix('#0b1a1c', col, k) : mix(col, '#ffffff', Math.min(0.18, k - 1));
+    return night ? mix(c, NIGHT, 0.5) : c;
+  }
+  const normal = ([a, b, c]) => {
+    const u = b.map((q, i) => q - a[i]);
+    const w = c.map((q, i) => q - a[i]);
+    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const l = Math.hypot(...n) || 1;
+    return n.map((q) => q / l);
+  };
+  const U = 2 * T; // 地塊邊長（格）
+  const local = ([x, y, z]) => [(x - y) * U * A, (x + y) * U * B - z * U * A];
+  // 地上的東西：朝後的面不畫，其餘由遠到近
+  function decor(terrain, prop, style, v, night) {
+    const out = [];
+    for (const f of geometry(terrain, prop, style, v)) {
+      let n = normal(f.pts);
+      if (f.pts.every((q) => Math.abs(q[2] - f.pts[0][2]) < 1e-6)) n = [0, 0, 1];
+      if (n[0] + n[1] + n[2] * 0.9 < -0.02) continue;
+      const c = f.pts.reduce((s, q) => [s[0] + q[0], s[1] + q[1], s[2] + q[2]], [0, 0, 0]).map((q) => q / f.pts.length);
+      out.push({ key: c[0] + c[1] + c[2] * 0.55 + (f.tier || 0) * 0.12, pts: f.pts.map(local), col: shade(f.col, n, night, f.lit) });
+    }
+    return out.sort((a, b) => a.key - b.key);
+  }
+
+  // ---------- 小圖快取 ----------
+  const SW = 72; // 小圖涵蓋的範圍（單位）
+  const UP = 74;
+  const DOWN = 22;
+  const cache = new Map();
+  function sprite(r, night, px) {
+    // 縮放分段：同一段共用一張，連續縮放時不必一直重畫
+    const step = Math.pow(1.3, Math.ceil(Math.log(Math.max(0.4, px)) / Math.log(1.3)));
+    const key = `${r.terrain}|${r.prop}|${r.style}|${r.v}|${night ? 1 : 0}|${step.toFixed(3)}`;
+    let c = cache.get(key);
+    if (c) return c;
+    if (cache.size > 400) cache.clear();
+    c = document.createElement('canvas');
+    c.width = Math.ceil(SW * step);
+    c.height = Math.ceil((UP + DOWN) * step);
+    const g = c.getContext('2d');
+    g.setTransform(step, 0, 0, step, SW / 2 * step, UP * step);
+    g.lineJoin = 'round';
+    const poly = (pts, col) => {
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.closePath();
+      g.fillStyle = col;
+      g.fill();
+      g.strokeStyle = col; // 補掉相鄰面之間的細縫
+      g.lineWidth = 0.35;
+      g.stroke();
+    };
+    poly([[-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0], [-0.5, 0.5, 0]].map(local), shade(topOf(r.terrain, r.prop), [0, 0, 1], night));
+    for (const f of decor(r.terrain, r.prop, r.style, r.v, night)) poly(f.pts, f.col);
+    cache.set(key, c);
+    return c;
+  }
+
+  // ---------- 畫整張 ----------
+  // rooms：[{ id, gx, gy, alt, k（同格擠在一起時縮小）, terrain, prop, style, faint, lift }]；links：[{ a, b, dash }]
+  function prepare(rooms, links) {
+    const by = new Map();
+    for (const r of rooms) {
+      const h = rnd(r.id)();
+      by.set(r.id, { ...r, v: Math.floor(h * 3), at: project(r.gx, r.gy, r.alt + (r.lift || 0)), front: [] });
+    }
+    for (const l of links) {
+      const a = by.get(l.a);
+      const b = by.get(l.b);
+      if (!a || !b) continue;
+      // 路畫在「比較靠前」那塊地之前：蓋得住後面的山壁，又被前面的地塊蓋住
+      const [back, near] = a.gx + a.gy <= b.gx + b.gy ? [a, b] : [b, a];
+      near.front.push({ from: back, to: near, dash: l.dash });
+    }
+    return [...by.values()].sort((a, b) => (a.faint ? 0 : 1) - (b.faint ? 0 : 1) || a.gx + a.gy - b.gx - b.gy || a.gx - b.gx);
+  }
+
+  function draw(canvas, scene, view) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.round(view.w * dpr);
+    const Hh = Math.round(view.h * dpr);
+    if (canvas.width !== W || canvas.height !== Hh) {
+      canvas.width = W;
+      canvas.height = Hh;
+    }
+    const g = canvas.getContext('2d');
+    const s = view.scale * dpr;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, W, Hh);
+    if (!scene) return 0;
+    const ox = W / 2 - view.cx * s;
+    const oy = Hh / 2 - view.cy * s;
+    g.setTransform(s, 0, 0, s, ox, oy);
+    const x0 = view.cx - view.w / view.scale / 2 - 60;
+    const x1 = view.cx + view.w / view.scale / 2 + 60;
+    const y0 = view.cy - view.h / view.scale / 2 - 90;
+    const y1 = view.cy + view.h / view.scale / 2 + 90;
+    const night = !!view.night;
+    const road = night ? mix('#d8cba4', NIGHT, 0.5) : '#d8cba4';
+    let n = 0;
+    for (const r of scene) {
+      const [x, y] = r.at;
+      for (const l of r.front) {
+        const { from: a, to: b } = l;
+        if (Math.max(a.at[0], b.at[0]) < x0 || Math.min(a.at[0], b.at[0]) > x1 || Math.max(a.at[1], b.at[1]) < y0 || Math.min(a.at[1], b.at[1]) > y1) continue;
+        const len = Math.hypot(b.gx - a.gx, b.gy - a.gy);
+        if (len < 0.01) continue; // 疊在同一點（例如上下樓），沒有路可畫
+        const ux = (b.gx - a.gx) / len;
+        const uy = (b.gy - a.gy) / len;
+        const edge = T / Math.max(Math.abs(ux), Math.abs(uy)) * 0.94;
+        const ha = a.alt + (a.lift || 0);
+        const hb = b.alt + (b.lift || 0);
+        const p = project(a.gx + ux * edge * a.k, a.gy + uy * edge * a.k, ha);
+        const q = project(b.gx - ux * edge * b.k, b.gy - uy * edge * b.k, hb);
+        const w = project(-uy * 0.07, ux * 0.07);
+        if (l.dash) {
+          g.setLineDash([5, 4]);
+          g.strokeStyle = road;
+          g.lineWidth = 3;
+          g.beginPath();
+          g.moveTo(...p);
+          g.lineTo(...q);
+          g.stroke();
+          g.setLineDash([]);
+        } else {
+          g.fillStyle = road;
+          g.beginPath();
+          g.moveTo(p[0] + w[0], p[1] + w[1]);
+          g.lineTo(q[0] + w[0], q[1] + w[1]);
+          g.lineTo(q[0] - w[0], q[1] - w[1]);
+          g.lineTo(p[0] - w[0], p[1] - w[1]);
+          g.closePath();
+          g.fill();
+        }
+      }
+      if (x < x0 || x > x1 || y < y0 || y > y1 + r.alt * H) continue;
+      n++;
+      g.globalAlpha = r.faint ? 0.2 : 1;
+      // 地塊的兩面側壁，一路到地面
+      const hw = U * A * r.k;
+      const hh = U * B * r.k;
+      const drop = Math.max(0, r.alt) * H + 9;
+      const col = topOf(r.terrain, r.prop);
+      g.fillStyle = shade(mix(col, '#1a2020', 0.3), [0, 1, 0], night);
+      g.beginPath();
+      g.moveTo(x - hw, y);
+      g.lineTo(x, y + hh);
+      g.lineTo(x, y + hh + drop);
+      g.lineTo(x - hw, y + drop);
+      g.fill();
+      g.fillStyle = shade(mix(col, '#1a2020', 0.3), [1, 0, 0], night);
+      g.beginPath();
+      g.moveTo(x + hw, y);
+      g.lineTo(x, y + hh);
+      g.lineTo(x, y + hh + drop);
+      g.lineTo(x + hw, y + drop);
+      g.fill();
+      const c = sprite(r, night, s * r.k);
+      g.drawImage(c, x - SW / 2 * r.k, y - UP * r.k, SW * r.k, (UP + DOWN) * r.k);
+      g.globalAlpha = 1;
+    }
+    return n;
+  }
+
+  // 地塊上緣的菱形（給 SVG 的點選範圍與外框用）
+  const diamond = (x, y, k = 1) => [[x, y - U * B * k], [x + U * A * k, y], [x, y + U * B * k], [x - U * A * k, y]];
+  window.FSS_ISO = { A, B, H, project, prepare, draw, diamond, terrains: Object.keys(TOP) };
 })();
 
 </script>
@@ -97065,6 +97394,7 @@ __defs["core/daemons/ui.js"] = function (__exports, __require) {
 
 const { Item, Npc } = __require("core/entity.js");
 const { DIR_VEC } = __require("core/text.js");
+const { altitudes } = __require("core/content/terrain.js");
 
 const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map', 'here'];
 
@@ -97481,6 +97811,8 @@ __exports.default = {
         }
       }
     }
+    const scenes = new Map(ids.map((id) => [id, w.d.here.scene(w.room(id))]));
+    const alt = altitudes(ids.map((id) => w.room(id)), scenes);
     const data = {
       zone: zoneId, name: z?.name || zoneId, portalInfo: w.d.nav?.portalInfo?.(zoneId) || null,
       rooms: ids.map((id) => {
@@ -97500,7 +97832,7 @@ __exports.default = {
           || Object.keys(n.ask || {}).some((k) => /任務|劇情|懸賞|委託|quest|打聽/i.test(k)));
         // danger：會主動攻擊的敵人最高等級（客戶端拿去和玩家實力比，畫紅框或橘框）
         return {
-          id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits },
+          id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits }, ...scenes.get(id), alt: alt.get(id),
           danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r),
           safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, portal: r.has?.('portal') ?? r.flags?.has?.('portal') ?? false, hasMaster, masterNames, hasShop, hasQuest, quest: hasQuest, questTarget: false,
         };
@@ -97566,6 +97898,112 @@ __exports.default = {
 };
 
 
+};
+__defs["core/content/terrain.js"] = function (__exports, __require) {
+// 房景的地貌判定：房名關鍵字 → 房間旗標 → 描述關鍵字 → 區域預設。
+// 推錯的寫進下面的 PINNED。畫法在 web/scene.js。
+
+const TERRAINS = ['城街', '屋內', '原野', '水畔', '山嶺', '竹林', '洞窟', '雪原', '異域'];
+
+// 指定的房間：[地貌, 擺設]
+const PINNED = {
+  'liuxi/square': ['城街', '柳'], 'liuxi/street': ['城街', '市'], 'liuxi/shrine': ['城街', '殿'], 'liuxi/east-road': ['原野', ''], 'liuxi/old-road': ['山嶺', ''],
+  'liuxi/kiln': ['洞窟', ''], 'liuxi/field': ['原野', '田'], 'liuxi/clinic': ['屋內', '店'], 'liuxi/dojo': ['屋內', '武'], 'liuxi/stockade': ['屋內', '武'],
+  'gate/hall': ['異域', '天'], 'w-xiake/entry': ['水畔', '港'], 'w-eastern/entry': ['城街', '驛'], 'w-jianghu/entry': ['城街', '驛'],
+  'capital/hangar': ['屋內', '機'], 'village/crash-site': ['原野', '漠'],
+};
+
+// 整個名字裡只要出現就算，不管最後一段是什麼
+const STRONG = [['異域', /太虛|星骸海|天界|冥界|魔域/], ['城街', /廣場|大街|長街/], ['洞窟', /凌雲窟|迷宮|地宮/], ['竹林', /竹海/]];
+
+// 依序比對，先中先贏。out：只在室外適用；in：只在室內適用
+const RULES = [
+  ['雪原', /雪|冰(?!心|人)|霜嶺|寒潭|凍/, 'out'],
+  ['異域', /虛空|太虛|星骸|魔域|魔界|冥界|幽冥|黃泉|奈何|酆都|森羅|地府|裂隙|虛數|星海|天外|九重天|雲階|南天門|凌霄|瑤池|死國|異度|深淵|彗星|夢境|幻境|靈界|鏡之間|復生/],
+  ['洞窟', /洞|窟|墓|(?<!丘)陵(?!園)|牢|獄|地宮|密道|地道|地底|地下|礦|窯|塚|礦坑|石室|秘道|巢穴|淵底|迷宮|下水道|甬道/],
+  ['水畔', /江(?!湖)|河(?!洛)|湖|(?<![雲山竹天])海|(?<!柳)溪|(?<!雲)渡(?!劫)|碼頭|池|泉|潭|洲|礁|港|橋|灘|瀑|舟|船|水榭|島|浦|岸|澤|沼/, 'out'],
+  ['竹林', /竹|(?<![少武])林|森|桃花(?!扇)|杏子|樹|藤|叢/, 'out'],
+  ['城街', /街|城|廣場|市|門(?!派)|鎮|村|大道|巷|坊|集|驛|寨|營|衙|宮|殿|府|莊|樓|臺|台|院|堂|閣|館|祠|廟|寺|觀|庵|亭|壇|場|哨|牌坊/, 'out'],
+  ['山嶺', /山|峰|崖|嶺|坡|谷|頂|岩|壁|峽|石階|棧道|巔|隘|關|懸|磴|脊/, 'out'],
+  ['原野', /原|野|草|田|漠|沙|丘|荒|道|徑|路|郊|園|圃|牧|坪|地/, 'out'],
+];
+// 山門前、山道上的建築：名字有山也有殿時，看最後一段
+const last = (name) => String(name).split(/[・·]/).pop();
+
+const ZONE_DEFAULT = {
+  village: '原野', capital: '城街', mountains: '山嶺', wilds: '原野', ruins: '洞窟', starport: '城街', tower: '屋內', eastwood: '竹林',
+  abyss: '洞窟', peak: '山嶺', hasuha: '城街', fillmore: '城街', gate: '異域', ghost: '異域', liuxi: '城街', 'w-xiuzhen': '山嶺',
+};
+
+// 小道具：同一種地貌裡再分出不同的擺設
+const PROPS = {
+  屋內: [
+    ['牢', /牢|獄|囚/], ['廟', /廟|殿|寺|祠|庵|觀|壇|佛|神|靈堂|教堂|聖/], ['書', /書|經|學|塾|藏|翰|卷|圖/], ['武', /武|練|兵|劍|刀|鏢|鍛|鐵|鑄|校/],
+    ['機', /機庫|工房|艙|控制|MH|機房|實驗|星港|船塢|整備/], ['店', /店|舖|鋪|莊|行|藥|醫|堂|市|坊|當|錢/], ['酒', /客棧|酒|樓|茶|館|食|宴|廚/],
+  ],
+  城街: [['門', /門|關|牌坊|隘/], ['寨', /寨|營|哨|鏢/], ['市', /市|集|坊|街|廣場|碼頭/], ['驛', /驛|站/], ['殿', /宮|殿|府|寺|廟|觀|閣|樓|塔|臺|台|衙|祠|壇/]],
+  水畔: [['橋', /橋/], ['瀑', /瀑|泉/], ['港', /港|碼頭|海|渡|船|礁|島/]],
+  原野: [['漠', /漠|沙|戈壁|荒原|焦/], ['田', /田|麥|圃|農|稻/]],
+  竹林: [['竹', /竹|篁/], ['桃', /桃|梅|花|杏/], ['楓', /楓/], ['枯', /枯|焦|荊棘|雷|隕|晶/], ['林', /./]],
+  山嶺: [['亭', /亭|閣|觀|寺|宮|廟|劍廬|殿|台|臺/], ['崖', /崖|巔|頂|峰|懸/]],
+  洞窟: [['墓', /墓|陵|塚|棺|秦皇/], ['牢', /牢|獄/], ['水', /水|池|潭|海|沉/]],
+  異域: [['天', /天|雲|凌霄|瑤|星|虛/]],
+};
+
+const WEST = new Set(['w-kok', 'w-lost']);
+
+// zone：{ id, world }；回傳 { terrain, prop, style }
+function sceneOf(room, zone) {
+  const name = String(room.name);
+  const tail = last(name);
+  const pin = PINNED[room.id];
+  const out = !!room.outdoor;
+  const ok = ([, , where]) => !where || (where === 'out') === out;
+  const find = (text) => RULES.find((r) => ok(r) && r[1].test(text))?.[0];
+  let terrain = pin?.[0] || STRONG.find(([, re]) => re.test(name) && (out || !/莊|殿|樓/.test(tail)))?.[0];
+  if (!terrain && room.has?.('water') && out && /江|河|湖|海|溪|池|潭|渡/.test(name)) terrain = '水畔';
+  terrain ||= find(tail) || (tail !== name ? find(name) : null);
+  // 名字看不出來：室內就是屋內；室外看描述的第一句，再看區域
+  if (!terrain) terrain = out ? find(String(room.desc || '').split('。')[0]) || ZONE_DEFAULT[room.zone] || '原野' : ZONE_DEFAULT[room.zone] === '洞窟' ? '洞窟' : '屋內';
+  if (terrain === '屋內' && out && !pin) terrain = '城街';
+  const prop = pin ? pin[1] : (PROPS[terrain] || []).find(([, re]) => re.test(tail))?.[0] || (PROPS[terrain] || []).find(([, re]) => re.test(name))?.[0] || '';
+  const style = /諾頓|諾達尼亞|聖騎士/.test(name) || WEST.has(room.zone) ? 'west' : zone?.world || room.zone === 'liuxi' || room.zone === 'ghost' ? 'east' : 'star';
+  return { terrain, prop, style };
+}
+
+// 等角地圖的高度：離平地越遠的山路越高。只看同一區的連線，不需要另外標資料。
+// 山地＝地貌是山嶺、雪原，或名字裡有山、寨之類；其餘是平地（高度 0，水邊略低）。
+const HIGH = /山(?!門)|嶺|峰|崖|巔|寨|天梯|棧道/;
+function altitudes(rooms, sceneById) {
+  const ids = new Set(rooms.map((r) => r.id));
+  const high = (r) => ['山嶺', '雪原'].includes(sceneById.get(r.id).terrain) || HIGH.test(last(r.name));
+  // 無向連線：上下樓不算（那是另一層）
+  const near = new Map(rooms.map((r) => [r.id, new Set()]));
+  for (const r of rooms) {
+    for (const [dir, to] of Object.entries(r.exits)) {
+      if (dir === 'up' || dir === 'down' || !ids.has(to)) continue;
+      near.get(r.id).add(to);
+      near.get(to).add(r.id);
+    }
+  }
+  const depth = new Map();
+  let ring = rooms.filter((r) => !high(r)).map((r) => r.id);
+  for (const id of ring) depth.set(id, 0);
+  while (ring.length) {
+    const next = [];
+    for (const id of ring) for (const to of near.get(id)) if (!depth.has(to)) { depth.set(to, depth.get(id) + 1); next.push(to); }
+    ring = next;
+  }
+  // 整區都是山（沒有平地可以量）：一律當作第一階
+  return new Map(rooms.map((r) => {
+    const d = depth.get(r.id) ?? 1;
+    return [r.id, d ? Math.min(1.6, Math.round((0.35 + (d - 1) * 0.28) * 100) / 100) : sceneById.get(r.id).terrain === '水畔' ? -0.08 : 0];
+  }));
+}
+
+Object.defineProperty(__exports, "TERRAINS", { enumerable: true, get: () => TERRAINS });
+Object.defineProperty(__exports, "sceneOf", { enumerable: true, get: () => sceneOf });
+Object.defineProperty(__exports, "altitudes", { enumerable: true, get: () => altitudes });
 };
 __defs["core/daemons/here.js"] = function (__exports, __require) {
 // HERE_D：「所在」面板——網頁客戶端的房間卡。把 look 看得到的東西整理成結構化資料：
@@ -97738,81 +98176,6 @@ __exports.default = {
 };
 
 
-};
-__defs["core/content/terrain.js"] = function (__exports, __require) {
-// 房景的地貌判定：房名關鍵字 → 房間旗標 → 描述關鍵字 → 區域預設。
-// 推錯的寫進下面的 PINNED。畫法在 web/scene.js。
-
-const TERRAINS = ['城街', '屋內', '原野', '水畔', '山嶺', '竹林', '洞窟', '雪原', '異域'];
-
-// 指定的房間：[地貌, 擺設]
-const PINNED = {
-  'liuxi/square': ['城街', '柳'], 'liuxi/street': ['城街', '市'], 'liuxi/shrine': ['城街', '殿'], 'liuxi/east-road': ['原野', ''], 'liuxi/old-road': ['山嶺', ''],
-  'liuxi/kiln': ['洞窟', ''], 'liuxi/field': ['原野', '田'], 'liuxi/clinic': ['屋內', '店'], 'liuxi/dojo': ['屋內', '武'], 'liuxi/stockade': ['屋內', '武'],
-  'gate/hall': ['異域', '天'], 'w-xiake/entry': ['水畔', '港'], 'w-eastern/entry': ['城街', '驛'], 'w-jianghu/entry': ['城街', '驛'],
-  'capital/hangar': ['屋內', '機'], 'village/crash-site': ['原野', '漠'],
-};
-
-// 整個名字裡只要出現就算，不管最後一段是什麼
-const STRONG = [['異域', /太虛|星骸海|天界|冥界|魔域/], ['城街', /廣場|大街|長街/], ['洞窟', /凌雲窟|迷宮|地宮/], ['竹林', /竹海/]];
-
-// 依序比對，先中先贏。out：只在室外適用；in：只在室內適用
-const RULES = [
-  ['雪原', /雪|冰(?!心|人)|霜嶺|寒潭|凍/, 'out'],
-  ['異域', /虛空|太虛|星骸|魔域|魔界|冥界|幽冥|黃泉|奈何|酆都|森羅|地府|裂隙|虛數|星海|天外|九重天|雲階|南天門|凌霄|瑤池|死國|異度|深淵|彗星|夢境|幻境|靈界|鏡之間|復生/],
-  ['洞窟', /洞|窟|墓|(?<!丘)陵(?!園)|牢|獄|地宮|密道|地道|地底|地下|礦|窯|塚|礦坑|石室|秘道|巢穴|淵底|迷宮|下水道|甬道/],
-  ['水畔', /江(?!湖)|河(?!洛)|湖|(?<![雲山竹天])海|(?<!柳)溪|(?<!雲)渡(?!劫)|碼頭|池|泉|潭|洲|礁|港|橋|灘|瀑|舟|船|水榭|島|浦|岸|澤|沼/, 'out'],
-  ['竹林', /竹|(?<![少武])林|森|桃花(?!扇)|杏子|樹|藤|叢/, 'out'],
-  ['城街', /街|城|廣場|市|門(?!派)|鎮|村|大道|巷|坊|集|驛|寨|營|衙|宮|殿|府|莊|樓|臺|台|院|堂|閣|館|祠|廟|寺|觀|庵|亭|壇|場|哨|牌坊/, 'out'],
-  ['山嶺', /山|峰|崖|嶺|坡|谷|頂|岩|壁|峽|石階|棧道|巔|隘|關|懸|磴|脊/, 'out'],
-  ['原野', /原|野|草|田|漠|沙|丘|荒|道|徑|路|郊|園|圃|牧|坪|地/, 'out'],
-];
-// 山門前、山道上的建築：名字有山也有殿時，看最後一段
-const last = (name) => String(name).split(/[・·]/).pop();
-
-const ZONE_DEFAULT = {
-  village: '原野', capital: '城街', mountains: '山嶺', wilds: '原野', ruins: '洞窟', starport: '城街', tower: '屋內', eastwood: '竹林',
-  abyss: '洞窟', peak: '山嶺', hasuha: '城街', fillmore: '城街', gate: '異域', ghost: '異域', liuxi: '城街', 'w-xiuzhen': '山嶺',
-};
-
-// 小道具：同一種地貌裡再分出不同的擺設
-const PROPS = {
-  屋內: [
-    ['牢', /牢|獄|囚/], ['廟', /廟|殿|寺|祠|庵|觀|壇|佛|神|靈堂|教堂|聖/], ['書', /書|經|學|塾|藏|翰|卷|圖/], ['武', /武|練|兵|劍|刀|鏢|鍛|鐵|鑄|校/],
-    ['機', /機庫|工房|艙|控制|MH|機房|實驗|星港|船塢|整備/], ['店', /店|舖|鋪|莊|行|藥|醫|堂|市|坊|當|錢/], ['酒', /客棧|酒|樓|茶|館|食|宴|廚/],
-  ],
-  城街: [['門', /門|關|牌坊|隘/], ['寨', /寨|營|哨|鏢/], ['市', /市|集|坊|街|廣場|碼頭/], ['驛', /驛|站/], ['殿', /宮|殿|府|寺|廟|觀|閣|樓|塔|臺|台|衙|祠|壇/]],
-  水畔: [['橋', /橋/], ['瀑', /瀑|泉/], ['港', /港|碼頭|海|渡|船|礁|島/]],
-  原野: [['漠', /漠|沙|戈壁|荒原|焦/], ['田', /田|麥|圃|農|稻/]],
-  竹林: [['竹', /竹|篁/], ['桃', /桃|梅|花|杏/], ['楓', /楓/], ['枯', /枯|焦|荊棘|雷|隕|晶/], ['林', /./]],
-  山嶺: [['亭', /亭|閣|觀|寺|宮|廟|劍廬|殿|台|臺/], ['崖', /崖|巔|頂|峰|懸/]],
-  洞窟: [['墓', /墓|陵|塚|棺|秦皇/], ['牢', /牢|獄/], ['水', /水|池|潭|海|沉/]],
-  異域: [['天', /天|雲|凌霄|瑤|星|虛/]],
-};
-
-const WEST = new Set(['w-kok', 'w-lost']);
-
-// zone：{ id, world }；回傳 { terrain, prop, style }
-function sceneOf(room, zone) {
-  const name = String(room.name);
-  const tail = last(name);
-  const pin = PINNED[room.id];
-  const out = !!room.outdoor;
-  const ok = ([, , where]) => !where || (where === 'out') === out;
-  const find = (text) => RULES.find((r) => ok(r) && r[1].test(text))?.[0];
-  let terrain = pin?.[0] || STRONG.find(([, re]) => re.test(name) && (out || !/莊|殿|樓/.test(tail)))?.[0];
-  if (!terrain && room.has?.('water') && out && /江|河|湖|海|溪|池|潭|渡/.test(name)) terrain = '水畔';
-  terrain ||= find(tail) || (tail !== name ? find(name) : null);
-  // 名字看不出來：室內就是屋內；室外看描述的第一句，再看區域
-  if (!terrain) terrain = out ? find(String(room.desc || '').split('。')[0]) || ZONE_DEFAULT[room.zone] || '原野' : ZONE_DEFAULT[room.zone] === '洞窟' ? '洞窟' : '屋內';
-  if (terrain === '屋內' && out && !pin) terrain = '城街';
-  const prop = pin ? pin[1] : (PROPS[terrain] || []).find(([, re]) => re.test(tail))?.[0] || (PROPS[terrain] || []).find(([, re]) => re.test(name))?.[0] || '';
-  const style = /諾頓|諾達尼亞|聖騎士/.test(name) || WEST.has(room.zone) ? 'west' : zone?.world || room.zone === 'liuxi' || room.zone === 'ghost' ? 'east' : 'star';
-  return { terrain, prop, style };
-}
-
-Object.defineProperty(__exports, "TERRAINS", { enumerable: true, get: () => TERRAINS });
-Object.defineProperty(__exports, "sceneOf", { enumerable: true, get: () => sceneOf });
 };
 __defs["core/daemons/service.js"] = function (__exports, __require) {
 // SERVICE_D：旅店休息、打工賺錢、補給導航、危險區域標示與攻略流程。
@@ -109569,6 +109932,7 @@ __require("web/local.js");
     const stick = nearBottom();
     S.here = d;
     renderHere();
+    if (iso() && M.data && tabShown('map') && isNight() !== isoNight) mapView(); // 天黑、天亮
     updatePads();
     if (stick) toBottom();
   }
@@ -110470,6 +110834,12 @@ __require("web/local.js");
   const DIR_CN = { north: '北', south: '南', east: '東', west: '西', northeast: '東北', northwest: '西北', southeast: '東南', southwest: '西南', up: '上', down: '下', enter: '進', out: '出' };
   const DIR_ORDER = Object.keys(DIR_CN);
   const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1' };
+  // 等角（預設）或平面；沒有 canvas 引擎時一律平面
+  const ISO = window.FSS_ISO || null;
+  let mapMode = store.get('mapmode') === 'flat' ? 'flat' : 'iso';
+  const iso = () => !!ISO && mapMode === 'iso';
+  const LIFT = 1.9; // 等角時上下樓層錯開的高度
+  const mapCv = $('#map-cv');
   const zOf = (r) => Number(r?.z) || 0;
   const floorName = (z) => (z === 0 ? '地面' : z > 0 ? `上 ${z} 層` : `地下 ${-z} 層`);
   const shortName = (s) => {
@@ -110493,7 +110863,19 @@ __require("web/local.js");
     M.zone = zone;
     M.data = rooms.length ? d : null;
     M.byId = new Map(rooms.map((r) => [String(r.id), r]));
+    layoutMap();
+    M.floors = rooms.length ? [...new Set(rooms.map(zOf))].sort((a, b) => a - b) : [0];
+    const cur = M.byId.get(S.roomId);
+    M.viewZ = cur ? zOf(cur) : M.floors.includes(0) ? 0 : M.floors[0];
+    M.asked = null;
+    paint('map');
+  }
+
+  // 房間在畫面上的位置：平面是方格，等角是投影後的地塊中心
+  function layoutMap() {
+    const rooms = [...M.byId.values()];
     M.pos = new Map();
+    M.grid = new Map();
     // 同一格有好幾間房：沿對角線錯開
     const groups = new Map();
     for (const r of rooms) {
@@ -110503,15 +110885,17 @@ __require("web/local.js");
     }
     for (const g of groups.values()) {
       g.forEach((r, i) => {
+        if (iso()) {
+          // 橫著錯開、縮小一點，兩塊都點得到
+          const d = (i - (g.length - 1) / 2) * 0.46;
+          const at = { gx: (Number(r.x) || 0) + d, gy: (Number(r.y) || 0) - d, alt: Number(r.alt) || 0, k: g.length > 1 ? 0.66 : 1 };
+          M.grid.set(String(r.id), at);
+          return M.pos.set(String(r.id), [...ISO.project(at.gx, at.gy, at.alt), g.length]);
+        }
         const off = (i - (g.length - 1) / 2) * 0.36 * CELL;
-        M.pos.set(String(r.id), [(Number(r.x) || 0) * CELL + off, (Number(r.y) || 0) * CELL + off, g.length]);
+        return M.pos.set(String(r.id), [(Number(r.x) || 0) * CELL + off, (Number(r.y) || 0) * CELL + off, g.length]);
       });
     }
-    M.floors = rooms.length ? [...new Set(rooms.map(zOf))].sort((a, b) => a - b) : [0];
-    const cur = M.byId.get(S.roomId);
-    M.viewZ = cur ? zOf(cur) : M.floors.includes(0) ? 0 : M.floors[0];
-    M.asked = null;
-    paint('map');
   }
 
   function mapBounds(z) {
@@ -110531,7 +110915,7 @@ __require("web/local.js");
   }
 
   function mapMeasure() {
-    const r = svg.getBoundingClientRect();
+    const r = $('#map-wrap').getBoundingClientRect();
     if (r.width > 0 && r.height > 0) {
       M.w = r.width;
       M.h = r.height;
@@ -110540,18 +110924,69 @@ __require("web/local.js");
     return false;
   }
 
+  // 畫布比看得到的範圍大：每邊多三成。拖曳時只平移整層，快露出邊緣或放手時才重畫
+  const OVER = 0.3;
+  const stage = $('#map-stage');
+  let drawn = null;
   let lastScale = 0;
   let viewQueued = false;
-  function mapView() {
-    const vw = M.w / M.scale;
-    const vh = M.h / M.scale;
+  function mapView(panning = false) {
+    if (panning && drawn && drawn.scale === M.scale) {
+      const tx = (drawn.cx - M.cx) * M.scale;
+      const ty = (drawn.cy - M.cy) * M.scale;
+      if (Math.abs(tx) < M.w * OVER && Math.abs(ty) < M.h * OVER) {
+        stage.style.transform = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0)`;
+        return;
+      }
+    }
+    stage.style.transform = '';
+    drawn = { cx: M.cx, cy: M.cy, scale: M.scale };
+    const vw = M.w * (1 + OVER * 2) / M.scale;
+    const vh = M.h * (1 + OVER * 2) / M.scale;
     const vb = `${(M.cx - vw / 2).toFixed(1)} ${(M.cy - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`;
     if (svg.getAttribute('viewBox') !== vb) svg.setAttribute('viewBox', vb);
     // 放大到看得清楚時才顯示每個地點的名字；字的大小維持在 13px（縮放倍率沒變就不動樣式）
     if (M.scale !== lastScale) {
       lastScale = M.scale;
-      svg.classList.toggle('zoomed', M.scale >= 1.35);
+      svg.classList.toggle('zoomed', iso() || M.scale >= 1.35);
       svg.style.setProperty('--lf', `${(13 / M.scale).toFixed(2)}px`);
+      if (iso()) cullLabels();
+    }
+    if (iso()) drawIso();
+  }
+  const isNight = () => {
+    const h = S.here?.hour;
+    return h != null && (h <= 2 || h >= 10);
+  };
+  let isoNight = false;
+  function drawIso() {
+    isoNight = isNight();
+    ISO.draw(mapCv, M.data ? M.iso : null, { cx: M.cx, cy: M.cy, scale: M.scale, w: M.w * (1 + OVER * 2), h: M.h * (1 + OVER * 2), night: isoNight });
+  }
+  // 等角時房名比較擠：重要的先放，會互相蓋住的先藏起來，放大就會出現
+  function cullLabels() {
+    const lf = 13 / M.scale;
+    const taken = [];
+    // 圓牌先放（它們說的是「能做什麼」），再放房名
+    const r = lf * 0.72;
+    for (const b of M.badges || []) {
+      const box = [b.x - r, b.y - r, b.x + r, b.y + r];
+      const hit = (b.rank > 2 && M.scale < 1) || taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]);
+      b.el.classList.toggle('cull', hit);
+      if (!hit) taken.push(box);
+    }
+    // 縮得比較小的時候，只標目前位置、相鄰的房間和有標記的地方
+    const all = M.scale >= 1.3;
+    for (const l of M.labels || []) {
+      if (!all && l.rank > 3) {
+        l.el.classList.add('cull');
+        continue;
+      }
+      const w = l.wide * lf / 2 + 2;
+      const box = [l.x - w, l.y, l.x + w, l.y + l.rows * lf * 1.08];
+      const hit = taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]);
+      l.el.classList.toggle('cull', hit);
+      if (!hit) taken.push(box);
     }
   }
   // 拖曳與雙指縮放時每個畫格最多更新一次（Safari 每改一次 viewBox 就重畫整張 SVG）
@@ -110560,12 +110995,19 @@ __require("web/local.js");
     viewQueued = true;
     requestAnimationFrame(() => {
       viewQueued = false;
-      mapView();
+      mapView(!!gesture?.moved);
     });
   }
 
   // 置中在目前位置；不在地圖上就置中在這一層的中間
-  function mapCenter() {
+  function mapCenter(toMe = false) {
+    // 等角而且整區放得下：置中整張圖，不必跟著人跑
+    const all = iso() && !toMe ? mapBounds(M.viewZ) : null;
+    if (all && (all.x1 - all.x0 + 70) * M.scale <= M.w && (all.y1 - all.y0 + 70) * M.scale <= M.h) {
+      M.cx = (all.x0 + all.x1) / 2;
+      M.cy = (all.y0 + all.y1) / 2 - 6;
+      return;
+    }
     const p = M.pos.get(S.roomId);
     const cur = M.byId.get(S.roomId);
     if (p && zOf(cur) === M.viewZ) {
@@ -110586,8 +111028,8 @@ __require("web/local.js");
       // 第一次看到這個區域：縮放到整層大致放得下（太大的區域就維持可讀的大小，靠拖曳）
       const b = mapBounds(M.viewZ);
       if (b) {
-        const s = Math.min(M.w / (b.x1 - b.x0 + CELL * 1.6), M.h / (b.y1 - b.y0 + CELL * 1.6));
-        M.scale = clamp(s, 0.75, 1.6);
+        const s = iso() ? Math.min(M.w / (b.x1 - b.x0 + 80), M.h / (b.y1 - b.y0 + 120)) : Math.min(M.w / (b.x1 - b.x0 + CELL * 1.6), M.h / (b.y1 - b.y0 + CELL * 1.6));
+        M.scale = iso() ? clamp(s, 0.72, 1.5) : clamp(s, 0.75, 1.6);
       }
       M.fitPending = false;
     }
@@ -110625,19 +111067,27 @@ __require("web/local.js");
     const hit = n > 1 ? RS + 4 : CELL - 6;
     const dc = dangerClass(r);
     const flags = roomFlags(r);
-    const badges = faint || !flags.length ? null : sv('g', { class: 'm-badges' }, sv('text', { x, y }, flags[0][0]));
     const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${flags.length ? `　${flags.map(([, t]) => t).join('、')}` : ''}`;
+    const flat = !iso();
+    const k = flat ? 1 : M.grid.get(id).k;
+    // 等角圖上「安全」太常見，只留在提示與清單
+    if (!flat && flags[0]?.[0] === '安') flags.length = 0;
+    const badges = faint || !flags.length ? null : sv('g', { class: 'm-badges' }, flat ? null : sv('circle', { cx: x, cy: y - 34 * k, r: 10 }), sv('text', { x, y: flat ? y : y - 34 * k }, flags[0][0]));
     return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.portal ? ' portal' : ''}${r.questTarget ? ' quest-target' : ''}`, 'data-id': id },
       sv('title', null, tip),
-      sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
+      flat ? null : [sv('polygon', { class: 'hit', points: pts([...ISO.diamond(x, y, k * 1.15).slice(1), [x - 16 * k, y - 34 * k], [x + 16 * k, y - 34 * k]]) }),
+        // 外框只畫靠前的兩邊，不會切過房子
+        sv('polyline', { class: 'box', points: pts(ISO.diamond(x, y + 1, k * 1.04).slice(1)) }),
+        cur ? sv('path', { class: 'm-pin', d: `M${x} ${y - 12}l8 -15a10 10 0 1 0 -16 0Z` }) : badges],
+      !flat ? null : [sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
       cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
       sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }),
-      badges);
+      badges]);
   }
 
   function stairMark(x, y, up) {
-    const cx = x + RS / 2 + 5;
-    const cy = up ? y - RS / 2 + 2 : y + RS / 2 - 2;
+    const cx = iso() ? x - 27 : x + RS / 2 + 5;
+    const cy = iso() ? y + (up ? -7 : 7) : up ? y - RS / 2 + 2 : y + RS / 2 - 2;
     const a = 4;
     return sv('polygon', { class: 'm-stair', points: pts(up
       ? [[cx, cy - a], [cx - a, cy + a * 0.8], [cx + a, cy + a * 0.8]]
@@ -110645,14 +111095,16 @@ __require("web/local.js");
   }
 
   // 跨區出口：往外的短箭頭
-  function arrowMark(x, y, v) {
+  function arrowMark(x, y, v0) {
+    const v = iso() ? ISO.project(v0[0], v0[1]) : v0;
     const len = Math.hypot(v[0], v[1]);
     const ux = v[0] / len;
     const uy = v[1] / len;
-    const ex = x + ux * (RS / 2 + 12);
-    const ey = y + uy * (RS / 2 + 12);
+    const r0 = iso() ? len * 0.36 - 3 : RS / 2;
+    const ex = x + ux * (r0 + 12);
+    const ey = y + uy * (r0 + 12);
     return sv('g', { class: 'm-arrow' },
-      sv('line', { x1: x + ux * (RS / 2 + 3), y1: y + uy * (RS / 2 + 3), x2: ex, y2: ey }),
+      sv('line', { x1: x + ux * (r0 + 3), y1: y + uy * (r0 + 3), x2: ex, y2: ey }),
       sv('polygon', { points: pts([[ex + ux * 5, ey + uy * 5], [ex - uy * 3.5, ey + ux * 3.5], [ex + uy * 3.5, ey - ux * 3.5]]) }));
   }
 
@@ -110695,8 +111147,17 @@ __require("web/local.js");
     $('#map-zdown').hidden = !multi;
     $('#map-zup').disabled = zi < 0 || zi >= M.floors.length - 1;
     $('#map-zdown').disabled = zi <= 0;
+    const im = iso();
+    mapCv.hidden = !im || !d;
+    $('#map-north').hidden = !im || !d;
+    svg.classList.toggle('iso', im);
+    const mb = $('#map-mode');
+    mb.hidden = !ISO;
+    mb.textContent = im ? '平面' : '等角';
+    mb.setAttribute('aria-label', im ? '改用平面地圖' : '改用等角地圖');
     if (!d) {
       svg.replaceChildren();
+      if (im) drawIso();
       svg.setAttribute('aria-label', '尚未取得地圖');
       mapListRender();
       return;
@@ -110707,12 +111168,20 @@ __require("web/local.js");
     const gRooms = sv('g', { class: 'm-rooms' });
     const gMarks = sv('g', { class: 'm-marks' });
     const gLabels = sv('g', { class: 'm-labels' });
+    const near = new Set(Object.values(M.byId.get(S.roomId)?.exits || {}).map(String));
+    const isoRooms = [];
+    const isoLinks = [];
+    M.labels = [];
+    M.badges = [];
     const seen = new Set();
     let curNode = null;
     let curLabel = null;
     for (const r of M.byId.values()) {
       const id = String(r.id);
-      const [x, y, n] = M.pos.get(id);
+      const [x, y0, n] = M.pos.get(id);
+      const lift = im ? (zOf(r) - z) * LIFT : 0;
+      const y = y0 - lift * (im ? ISO.H : 0);
+      if (im) isoRooms.push({ id, ...M.grid.get(id), terrain: r.terrain || '原野', prop: r.prop || '', style: r.style || 'east', faint: zOf(r) !== z, lift });
       // 其他樓層淡淡地畫，不畫連線
       if (zOf(r) !== z) {
         gOther.append(roomNode(r, x, y, n, true));
@@ -110728,7 +111197,8 @@ __require("web/local.js");
           if (seen.has(key)) continue;
           seen.add(key);
           const [x2, y2] = M.pos.get(to);
-          gLinks.append(sv('line', { class: v ? 'm-link' : 'm-link dash', x1: x, y1: y, x2, y2 }));
+          if (im) isoLinks.push({ a: id, b: to, dash: !v });
+          else gLinks.append(sv('line', { class: v ? 'm-link' : 'm-link dash', x1: x, y1: y, x2, y2 }));
         } else if (dir === 'up' || dir === 'down' || t) {
           // 上下樓：小三角
           const up = dir === 'up' || (dir !== 'down' && zOf(t) > z);
@@ -110743,10 +111213,14 @@ __require("web/local.js");
       }
       const node = roomNode(r, x, y, n, false);
       // 超過四個字就折成兩行，相鄰的房名才不會互相蓋住
-      const nm = String(shortName(r.name));
+      // 等角圖上「風雲城・南城門」只寫「南城門」：同一張圖都是同一座城
+      const nm = String(shortName(im ? String(r.name ?? '').split('・').pop() : r.name));
       const cut = nm.length > 4 ? Math.ceil(nm.length / 2) : nm.length;
-      const label = sv('text', { class: id === S.roomId ? 'cur' : null, x, y: y + RS / 2 + 3 },
+      const bd = im && node.querySelector('.m-badges');
+      if (bd) M.badges.push({ el: bd, x, y: y - 34 * M.grid.get(id).k, rank: { 任: r.questTarget ? 0 : 4, 門: 1, 師: 2, 店: 3, 宿: 3 }[bd.textContent] ?? 5 });
+      const label = sv('text', { class: id === S.roomId ? 'cur' : null, x, y: y + (im ? 16 : RS / 2 + 3) },
         sv('tspan', { x }, nm.slice(0, cut)), cut < nm.length ? sv('tspan', { x, dy: '1.05em' }, nm.slice(cut)) : null);
+      if (im) M.labels.push({ el: label, x, y: y + 16, wide: cut, rows: cut < nm.length ? 2 : 1, rank: id === S.roomId ? 0 : r.questTarget ? 1 : near.has(id) || r.portal ? 2 : r.hasMaster ? 3 : r.hasShop || r.inn ? 4 : 5 });
       if (id === S.roomId) {
         curNode = node;
         curLabel = label;
@@ -110759,6 +111233,13 @@ __require("web/local.js");
     if (curNode) gRooms.append(curNode);
     if (curLabel) gLabels.append(curLabel);
     svg.replaceChildren(gOther, gLinks, gRooms, gMarks, gLabels);
+    if (im) {
+      M.iso = ISO.prepare(isoRooms, isoLinks);
+      M.labels.sort((a, b) => a.rank - b.rank);
+      M.badges.sort((a, b) => a.rank - b.rank);
+      cullLabels();
+      mapView();
+    }
     svg.setAttribute('aria-label', mapSummary());
     mapListRender();
   }
@@ -110841,8 +111322,17 @@ __require("web/local.js");
       M.viewZ = zOf(cur);
       mapRender();
     }
-    mapCenter();
+    mapCenter(true);
     mapView();
+  });
+  $('#map-mode').addEventListener('click', () => {
+    mapMode = iso() ? 'flat' : 'iso';
+    store.set('mapmode', mapMode);
+    layoutMap();
+    lastScale = 0;
+    M.fitPending = true;
+    mapRender();
+    mapFit();
   });
   $('#map-listbtn').addEventListener('click', () => {
     M.listOn = !M.listOn;
@@ -110889,6 +111379,7 @@ __require("web/local.js");
     if (ptrs.size === 0) {
       const g = gesture;
       gesture = null;
+      if (g?.moved) mapView();
       if (g && !g.moved && g.target && e.type === 'pointerup') mapTap(g.target);
     } else if (gesture) {
       const [p] = ptrs.values();
@@ -110909,7 +111400,7 @@ __require("web/local.js");
       if (!mapMeasure()) return;
       if (M.fitPending) mapFit();
       else mapView();
-    }).observe(svg);
+    }).observe($('#map-wrap'));
   }
 
   // ---------- 螢幕閱讀器模式 ----------

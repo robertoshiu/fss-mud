@@ -172,3 +172,6 @@ actions 與對應指令（客戶端照這張表組指令）：
 
 `inv` 的每樣東西多一個 `icon`：sword、blade、whip、staff、unarmed、armor、boots、pill、food、water、book、token、bag。
 
+## map：等角地圖用的欄位
+
+`map.rooms[]` 每間房另外帶 `terrain`、`prop`、`style`（與 `here.scene` 相同）和 `alt`（高度，0 是平地，最高 1.6，水邊略低於 0）。客戶端不認得時可以忽略，仍可用 `x`、`y`、`z`、`exits` 畫平面地圖。

@@ -15,6 +15,7 @@ const FILES = {
   '/client.css': ['client.css', 'text/css; charset=utf-8'],
   '/client.js': ['client.js', 'text/javascript; charset=utf-8'],
   '/scene.js': ['scene.js', 'text/javascript; charset=utf-8'],
+  '/isomap.js': ['isomap.js', 'text/javascript; charset=utf-8'],
   '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/fonts/wuxia-kai.woff2': ['fonts/wuxia-kai.woff2', 'font/woff2'],
