@@ -32,7 +32,7 @@ node tools/bundle.mjs
 
 會產生 `dist/fss-mud.html`（單一檔案，直接用瀏覽器開啟即可）與 `dist/site/`（部署到 Pages 用的網站目錄），以及武俠版的 `dist/wuxia.html` 與 `dist/site/wuxia/`。
 
-**武俠版《江湖令》**（暫定名稱）：同一套引擎，只留五個武俠世界，加上自己的新手鎮與主線。
+**武俠版《江湖令》**（暫定名稱）：同一套引擎，留下六個武俠世界（東方故事、再戰江湖、俠客古道、風雲城、金庸修真錄、霹靂的苦境武林），加上自己的新手鎮與主線。
 
 - 單機：用瀏覽器開 `dist/wuxia.html`；部署後網址是 Pages 網址後面加 `wuxia/`。存檔前綴是 `fss-mud-wuxia:`，和原版互不覆蓋，也不能互相匯入。
 - 伺服器：設環境變數 `FSS_EDITION=wuxia`（或在 `config.json` 加 `"edition": "wuxia"`），存檔預設放 `data-wuxia/`。

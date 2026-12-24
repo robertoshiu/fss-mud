@@ -36,10 +36,14 @@ test('v109：武俠版自成一體——內容檢查全過、沒有指向外部�
   assert.deepEqual(w.content.pruned, { drops: 0, weapon: 0, wear: 0, carry: 0, sells: 0, spawns: 0 });
   assert.deepEqual(w.logs, []);
   assert.deepEqual([...w.zones.keys()], EDITIONS.wuxia.zones);
+  // 六個武俠世界都在，霹靂的人物與武功保留原名
+  assert.deepEqual(w.d.nav.worlds().map((x) => x.key).sort(), ['eastern', 'fengyun', 'jianghu', 'pili', 'xiake', 'xiuzhen']);
+  for (const id of ['su-huanzhen', 'yiyeshu']) assert.ok(w.protos.get(`w-pili/${id}`), id);
+  assert.equal(applyTerms(w.ed, w.content.skills['nazhen-shenjue'].name), '納真神訣');
   for (const t of [...w.ed.sectTargets, ...w.ed.bounties]) assert.ok(w.protos.has(t.target), t.target);
   for (const s of w.ed.sectErrands) assert.ok(w.protos.has(s.item), s.item);
   for (const [n, room] of w.ed.landmarks) assert.ok(w.room(room), `${n} ${room}`);
-  assert.ok(w.ed.sectTargets.length >= 40 && w.ed.bounties.length >= 20 && Object.keys(w.ed.families).length >= 45);
+  assert.ok(w.ed.sectTargets.length >= 80 && w.ed.bounties.length >= 50 && Object.keys(w.ed.families).length === 55);
 });
 
 test('v109：停用的系統沒有指令，突破用品在武俠版買得到', () => {
@@ -63,7 +67,7 @@ test('v109：柳溪鎮每個五級帶都有可重複打的怪，每間房都走�
 });
 
 // 掃過玩家看得到的文字，不能出現星團設定
-const LEAK = /星團|法提瑪|Fatima|\bMH\b|究加|(?<!聖|諾頓|我們)騎士團|史坦德|異界|星門|機甲|彗星|格利斯|德爾塔|星墜(?!坑)|王都|伊斯塔|星港|KOK|坦格拉|苦境|異想世界|失落的國度|凡人修仙|納真|靈根|掌天瓶|修真|星際|致敬|\bportal\b|各江湖各地|江湖各地(?:代號|的入口)|的江湖各地|江湖江湖|京師(?:鐵匠|練武|中央)|復刻|經驛站|undefined|\[object/;
+const LEAK = /星團|法提瑪|Fatima|\bMH\b|究加|(?<!聖|諾頓|我們)騎士團|史坦德|異界|星門|機甲|彗星|格利斯|德爾塔|星墜(?!坑)|(?<!冥)王都|伊斯塔|星港|KOK|坦格拉|異想世界|失落的國度|凡人修仙|靈根|掌天瓶|(?<!南)修真|星際|致敬|\bportal\b|各江湖各地|江湖各地(?:代號|的入口)|的江湖各地|江湖江湖|京師(?:鐵匠|練武|中央)|復刻|經驛站|undefined|\[object/;
 
 test('v109：指令輸出與面板資料沒有星團用語', async () => {
   const w = makeWorld({ edition: 'wuxia' });
@@ -117,6 +121,15 @@ test('v109：房間、人物、物品、劇情的文字沒有星團用語', () =
   for (const m of w.ed.main) walk(m, `主線.${m.id}`);
   for (const b of w.ed.bounties) walk(b, '懸賞');
   assert.deepEqual(bad, []);
+});
+
+test('v109：用語替換不會誤傷人名、劇情名與一般句子', () => {
+  const ed = EDITIONS.wuxia;
+  for (const s of ['冥帝冥王都不是好惹的', '號「南修真」', '銀白南修真道袍', '歸元金丹', '九轉金丹', '九重天劫・問道凌霄', '每日養花、觀蝶、練氣，說起周伯通時', '納真神訣', '苦境武林', '異度魔界', '朱皇寶典']) {
+    assert.equal(applyTerms(ed, s), s);
+  }
+  assert.equal(applyTerms(ed, '賞你 300 枚星團幣，回王都去'), '賞你 300 兩，回京師去');
+  assert.equal(applyTerms(ed, '練氣 → 築基 → 金丹 → 元嬰'), '後天 → 先天 → 宗師 → 大宗師');
 });
 
 test('v109：四種預設配點，照主線指示打第一場都能贏八成五以上', async () => {

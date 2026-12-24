@@ -1,6 +1,6 @@
 // 版本定義：同一套引擎與內容，組成不同的遊戲。
 // - full：星團群俠錄（原版），全部內容。
-// - wuxia：武俠版，只留五個武俠世界，加上自己的新手鎮、主線與用語。
+// - wuxia：武俠版，只留六個武俠世界，加上自己的新手鎮、主線與用語。
 //
 // 每個欄位的意思見 full；其他版本沒寫的欄位沿用 full。內容怎麼裁切見 core/content/build.js，
 // daemon 一律透過 world.ed 讀取（world.ed.main、world.ed.families……），不直接 import 全域清單。
@@ -80,10 +80,10 @@ const wuxia = {
   id: 'wuxia',
   title: '江湖令', // 暫定名稱；改這裡就好，網頁標題、首頁、主畫面圖示名稱都會跟著變
   subtitle: '一枚令牌・五湖四海',
-  tagline: '東方故事 × 再戰江湖 × 俠客古道 × 風雲城 × 武林神話',
+  tagline: '東方故事 × 再戰江湖 × 俠客古道 × 風雲城 × 武林神話 × 苦境武林',
   opening: `三十年沒有現世的江湖令，斷成兩半，出現在一個不起眼的小鎮。
   持此令者，見天下不平，當管一管。`,
-  zones: ['common', 'ghost', 'liuxi', 'w-eastern', 'w-jianghu', 'w-xiake', 'w-fengyun', 'w-xiuzhen', 'sim'],
+  zones: ['common', 'ghost', 'liuxi', 'w-eastern', 'w-jianghu', 'w-xiake', 'w-fengyun', 'w-xiuzhen', 'w-pili', 'sim'],
   startRoom: 'liuxi/clinic',
   recallRoom: 'liuxi/inn',
   startZone: 'liuxi',
@@ -105,7 +105,7 @@ const wuxia = {
   disabledHints: ['shikigami', 'jobtree', 'enchant', 'refit', 'resonance', 'alchemy', 'capital', 'comet', 'fatima', 'mh', 'planned', 'exam'],
   client: {
     money: '銀兩', gate: '驛站', gateOpen: '看各地車馬', gateBack: '搭車回柳溪',
-    description: '一枚斷成兩半的江湖令，四十六個門派，五個武俠世界的中文文字 MUD',
+    description: '一枚斷成兩半的江湖令，五十五個門派，六個武俠世界的中文文字 MUD',
     search: '繁體中文武俠文字泥巴（MUD）遊戲。玩家輸入文字指令，或點選出口、人物與面板上的按鈕來探索、拜師學武、戰鬥、闖蕩江湖。深色終端機風格畫面，側欄（手機上是可拉起的面板）有背包、武功、任務、商店與圖形地圖分頁。',
   },
   homePlanet: '柳溪鎮',
