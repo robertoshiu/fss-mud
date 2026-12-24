@@ -78,10 +78,10 @@ const full = {
 const wuxia = {
   ...full,
   id: 'wuxia',
-  title: '江湖令', // 暫定名稱；改這裡就好，網頁標題、首頁、主畫面圖示名稱都會跟著變
+  title: '壬申羅盤令', // 改這裡，網頁標題、首頁、主畫面圖示名稱都會跟著變
   subtitle: '一枚令牌・五湖四海',
   tagline: '東方故事 × 再戰江湖 × 俠客古道 × 風雲城 × 武林神話 × 苦境武林',
-  opening: `三十年沒有現世的江湖令，斷成兩半，出現在一個不起眼的小鎮。
+  opening: `三十年沒有現世的壬申羅盤令，斷成兩半，出現在一個不起眼的小鎮。
   持此令者，見天下不平，當管一管。`,
   zones: ['common', 'ghost', 'liuxi', 'w-eastern', 'w-jianghu', 'w-xiake', 'w-fengyun', 'w-xiuzhen', 'w-pili', 'sim'],
   startRoom: 'liuxi/clinic',
@@ -105,16 +105,16 @@ const wuxia = {
   disabledHints: ['shikigami', 'jobtree', 'enchant', 'refit', 'resonance', 'alchemy', 'capital', 'comet', 'fatima', 'mh', 'planned', 'exam'],
   client: {
     money: '銀兩', gate: '驛站', gateOpen: '看各地車馬', gateBack: '搭車回柳溪',
-    description: '一枚斷成兩半的江湖令，五十五個門派，六個武俠世界的中文文字 MUD',
+    description: '一枚斷成兩半的壬申羅盤令，五十五個門派，六個武俠世界的中文文字 MUD',
     search: '繁體中文武俠文字泥巴（MUD）遊戲。玩家輸入文字指令，或點選出口、人物與面板上的按鈕來探索、拜師學武、戰鬥、闖蕩江湖。深色終端機風格畫面，側欄（手機上是可拉起的面板）有背包、武功、任務、商店與圖形地圖分頁。',
   },
   homePlanet: '柳溪鎮',
-  whoTitle: '江湖令',
+  whoTitle: '壬申羅盤令',
   commandHelp: WUXIA_COMMAND_HELP,
   patches: WUXIA_PATCHES,
   homeName: '柳溪',
   mainTitle: '鐵牌記',
-  mainDone: '江湖令靜靜躺在你掌心，背面的字已經寫滿。主線「鐵牌記」全部完成——要不要把它劈成兩半，由你自己決定。',
+  mainDone: '壬申羅盤令靜靜躺在你掌心，背面的字已經寫滿。主線「鐵牌記」全部完成——要不要把它劈成兩半，由你自己決定。',
   main: MAIN_WUXIA,
   starterItems: ['common/cloth', 'common/bread', 'common/bread', 'common/waterskin', 'liuxi/iron-token'],
   wakeText: `你在一股濃重的藥味中醒來。記憶的最後一幕，是夜裡忽然亮起的火把、鏢師的喊聲，還有一隻把你推進草叢的手。

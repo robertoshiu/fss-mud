@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>江湖令（單機版）</title>
+<title>壬申羅盤令（單機版）</title>
 <meta name="claude:search" content="繁體中文武俠文字泥巴（MUD）遊戲。玩家輸入文字指令，或點選出口、人物與面板上的按鈕來探索、拜師學武、戰鬥、闖蕩江湖。深色終端機風格畫面，側欄（手機上是可拉起的面板）有背包、武功、任務、商店與圖形地圖分頁。">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0f1a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="江湖令">
+<meta name="apple-mobile-web-app-title" content="壬申羅盤令">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%0A%20%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%2296%22%20fill%3D%22%230b0f1a%22%2F%3E%0A%20%20%3Cellipse%20cx%3D%22256%22%20cy%3D%22268%22%20rx%3D%22200%22%20ry%3D%2270%22%20fill%3D%22none%22%20stroke%3D%22%237fd1ff%22%20stroke-width%3D%2214%22%20stroke-opacity%3D%220.55%22%20transform%3D%22rotate(-18%20256%20268)%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M256%2092%20L296%20212%20L422%20212%20L320%20286%20L358%20408%20L256%20334%20L154%20408%20L192%20286%20L90%20212%20L216%20212%20Z%22%20fill%3D%22%23e6c36a%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22420%22%20cy%3D%22132%22%20r%3D%2214%22%20fill%3D%22%23ffffff%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2298%22%20cy%3D%22372%22%20r%3D%229%22%20fill%3D%22%237fd1ff%22%2F%3E%0A%3C%2Fsvg%3E" type="image/svg+xml">
 <style>
@@ -436,7 +436,7 @@ body.sr .map-hint { display: none; }
 <header class="bar">
   <div class="brand">
     <span class="mark" aria-hidden="true">★</span>
-    <h1>江湖令</h1>
+    <h1>壬申羅盤令</h1>
     <span class="sub">一枚令牌・五湖四海</span>
   </div>
   <div class="tools">
@@ -21411,10 +21411,10 @@ const full = {
 const wuxia = {
   ...full,
   id: 'wuxia',
-  title: '江湖令', // 暫定名稱；改這裡就好，網頁標題、首頁、主畫面圖示名稱都會跟著變
+  title: '壬申羅盤令', // 改這裡，網頁標題、首頁、主畫面圖示名稱都會跟著變
   subtitle: '一枚令牌・五湖四海',
   tagline: '東方故事 × 再戰江湖 × 俠客古道 × 風雲城 × 武林神話 × 苦境武林',
-  opening: `三十年沒有現世的江湖令，斷成兩半，出現在一個不起眼的小鎮。
+  opening: `三十年沒有現世的壬申羅盤令，斷成兩半，出現在一個不起眼的小鎮。
   持此令者，見天下不平，當管一管。`,
   zones: ['common', 'ghost', 'liuxi', 'w-eastern', 'w-jianghu', 'w-xiake', 'w-fengyun', 'w-xiuzhen', 'w-pili', 'sim'],
   startRoom: 'liuxi/clinic',
@@ -21438,16 +21438,16 @@ const wuxia = {
   disabledHints: ['shikigami', 'jobtree', 'enchant', 'refit', 'resonance', 'alchemy', 'capital', 'comet', 'fatima', 'mh', 'planned', 'exam'],
   client: {
     money: '銀兩', gate: '驛站', gateOpen: '看各地車馬', gateBack: '搭車回柳溪',
-    description: '一枚斷成兩半的江湖令，五十五個門派，六個武俠世界的中文文字 MUD',
+    description: '一枚斷成兩半的壬申羅盤令，五十五個門派，六個武俠世界的中文文字 MUD',
     search: '繁體中文武俠文字泥巴（MUD）遊戲。玩家輸入文字指令，或點選出口、人物與面板上的按鈕來探索、拜師學武、戰鬥、闖蕩江湖。深色終端機風格畫面，側欄（手機上是可拉起的面板）有背包、武功、任務、商店與圖形地圖分頁。',
   },
   homePlanet: '柳溪鎮',
-  whoTitle: '江湖令',
+  whoTitle: '壬申羅盤令',
   commandHelp: WUXIA_COMMAND_HELP,
   patches: WUXIA_PATCHES,
   homeName: '柳溪',
   mainTitle: '鐵牌記',
-  mainDone: '江湖令靜靜躺在你掌心，背面的字已經寫滿。主線「鐵牌記」全部完成——要不要把它劈成兩半，由你自己決定。',
+  mainDone: '壬申羅盤令靜靜躺在你掌心，背面的字已經寫滿。主線「鐵牌記」全部完成——要不要把它劈成兩半，由你自己決定。',
   main: MAIN_WUXIA,
   starterItems: ['common/cloth', 'common/bread', 'common/bread', 'common/waterskin', 'liuxi/iron-token'],
   wakeText: `你在一股濃重的藥味中醒來。記憶的最後一幕，是夜裡忽然亮起的火把、鏢師的喊聲，還有一隻把你推進草叢的手。
@@ -22055,28 +22055,28 @@ const MAIN_WUXIA = [
     id: 'chief', title: '夜上黑風寨',
     desc: '穿過黑風嶺北邊的寨門到聚義廳，擊敗「黑風寨主」，拿到另外半枚鐵牌，帶回來交給嚴館主（give 寨主鐵牌 to 館主）。寨主約 17 級，蓄力時記得 defend；建議練到 16 級、換上雜貨舖的好兵器再去。',
     goal: { type: 'give', npc: 'liuxi/trainer', item: 'liuxi/token-half' },
-    done: '兩半鐵牌一合，斷口竟嚴絲合縫地咬在一起，背面浮出一行小字：「持此令者，見天下不平，當管一管。」嚴館主把令牌推回你面前：「這是江湖令。發令的人三十年前就不見了，想知道他是誰，你得自己走進江湖。」',
+    done: '兩半鐵牌一合，斷口竟嚴絲合縫地咬在一起，背面浮出一行小字：「持此令者，見天下不平，當管一管。」嚴館主把令牌推回你面前：「這是壬申羅盤令。發令的人三十年前就不見了，想知道他是誰，你得自己走進江湖。」',
     reward: { exp: 3000, pot: 1000, gold: 1000, items: ['liuxi/whole-token'], title: '持令人' },
   },
   {
     id: 'road', title: '走進江湖',
     desc: '到鎮北的驛站（travel 驛站），輸入 portal 看各地適不適合你，搭上車馬離開柳溪鎮（portal 〈代號〉）。第一次出門建議先去天朝（portal eastern）。',
     goal: { type: 'world' },
-    done: '車輪碾過石子，柳溪鎮的老柳樹越來越小。懷裡的江湖令輕輕硌著你的胸口，像是在提醒你：路才剛開始。',
+    done: '車輪碾過石子，柳溪鎮的老柳樹越來越小。懷裡的壬申羅盤令輕輕硌著你的胸口，像是在提醒你：路才剛開始。',
     reward: { exp: 2000, pot: 800, gold: 500 },
   },
   {
     id: 'join', title: '投師學藝',
     desc: '在江湖上找一個門派拜師（bai 〈師父〉）。輸入 sect 看所有門派與路線；look 師父、ask 師父 about 拜師 可以先打聽。',
     goal: { type: 'join' },
-    done: '你叩首起身，從此有了師門。師父看見你腰間的江湖令，沉默了一會兒，只說：「戴著它的人，沒有一個過得安穩。」頓了頓，又說：「也沒有一個後悔。」',
+    done: '你叩首起身，從此有了師門。師父看見你腰間的壬申羅盤令，沉默了一會兒，只說：「戴著它的人，沒有一個過得安穩。」頓了頓，又說：「也沒有一個後悔。」',
     reward: { exp: 3000, pot: 1200, gold: 800 },
   },
   {
     id: 'first', title: '管一管',
-    desc: '江湖令上寫著「見天下不平，當管一管」。完成任何一條江湖故事（stories 看可以接的故事；到了各地，名字旁有 ! 的人物就有事相求）。',
+    desc: '壬申羅盤令上寫著「見天下不平，當管一管」。完成任何一條江湖故事（stories 看可以接的故事；到了各地，名字旁有 ! 的人物就有事相求）。',
     goal: { type: 'lines', count: 1 },
-    done: '事情了結的那晚，江湖令背面又多浮出一個字。原來它記的不是發令的人，而是持令人做過的事。',
+    done: '事情了結的那晚，壬申羅盤令背面又多浮出一個字。原來它記的不是發令的人，而是持令人做過的事。',
     reward: { exp: 8000, pot: 3000, gold: 3000, items: ['common/comet-crystal'] },
   },
   {
@@ -22088,7 +22088,7 @@ const MAIN_WUXIA = [
   },
   {
     id: 'legend', title: '令出誰手',
-    desc: '累計完成十二條江湖故事，走過至少四個地方，讓江湖令寫完最後一個字。',
+    desc: '累計完成十二條江湖故事，走過至少四個地方，讓壬申羅盤令寫完最後一個字。',
     goal: { type: 'lines', count: 12, worlds: 4, onlyWorlds: true },
     done: '最後一個字浮現時，你終於看懂了：這三十年來根本沒有什麼發令人。每一任持令人做完自己的事，就把令牌劈成兩半，託給不相干的人帶走，等下一個肯管閒事的人撿到。你把令牌握在手裡，想了一夜，沒有急著把它劈開。',
     reward: { exp: 160000, pot: 40000, gold: 60000, items: ['common/comet-core'], title: '一代大俠' },
@@ -22401,9 +22401,9 @@ __exports.default = {
     },
   },
   items: {
-    'iron-token': { name: '半枚鐵牌', ids: ['token', '鐵牌', '半枚鐵牌'], desc: '一枚從中間斷開的鐵牌，斷口鋸齒分明，正面只看得見半個「令」字。你昏迷時一直攥在手裡，掌心還留著印子。', type: 'misc', value: 0, weight: 1, unit: '枚', flags: ['quest'] },
+    'iron-token': { name: '半枚鐵牌', ids: ['token', '鐵牌', '半枚鐵牌'], desc: '一枚從中間斷開的鐵牌，斷口鋸齒分明，正面只看得見半圈羅盤刻度和半個「令」字。你昏迷時一直攥在手裡，掌心還留著印子。', type: 'misc', value: 0, weight: 1, unit: '枚', flags: ['quest'] },
     'token-half': { name: '寨主的半枚鐵牌', ids: ['half token', '寨主鐵牌', '寨主的半枚鐵牌'], desc: '和你手裡那枚嚴絲合縫的另一半，背面刻著一行極細的小字，要湊在燈下才看得清。', type: 'misc', value: 0, weight: 1, unit: '枚', flags: ['quest'] },
-    'whole-token': { name: '江湖令', ids: ['jianghu token', '江湖令', '令牌'], desc: '合而為一的鐵牌，正面「江湖令」三個字，背面刻著：「持此令者，見天下不平，當管一管。」沉甸甸的，貼身帶著竟有一絲暖意。', type: 'armor', armor: { slot: 'accessory', ac: 3 }, value: 100, weight: 1, unit: '枚' },
+    'whole-token': { name: '壬申羅盤令', ids: ['compass token', 'jianghu token', '壬申羅盤令', '羅盤令', '江湖令', '令牌'], desc: '合而為一的鐵牌，正面刻著一圈羅盤刻度，正中是「壬申羅盤令」五個字，背面刻著：「持此令者，見天下不平，當管一管。」沉甸甸的，貼身帶著竟有一絲暖意。', type: 'armor', armor: { slot: 'accessory', ac: 3 }, value: 100, weight: 1, unit: '枚' },
     'nine-ring-blade': { name: '九環刀', ids: ['nine ring blade', '九環刀'], desc: '刀背穿著九枚銅環的厚背刀，一動就響，偷襲是用不上的。', type: 'weapon', weapon: { skill: 'blade', damage: 20 }, value: 380, weight: 8, unit: '把' },
     'chief-armor': { name: '黑風鐵甲', ids: ['blackwind armor', '黑風鐵甲'], desc: '寨主的鐵片甲，胸口有一處補過的刀痕，補得很仔細。', type: 'armor', armor: { slot: 'body', ac: 9 }, value: 360, weight: 12, unit: '件' },
     'steel-sword': { name: '柳溪鋼劍', ids: ['liuxi sword', '鋼劍', '柳溪鋼劍'], desc: '鎮上鐵匠的得意之作，劍脊筆直，沒有多餘的花樣。', type: 'weapon', weapon: { skill: 'sword', damage: 18 }, value: 260, weight: 5, unit: '把' },
@@ -32299,7 +32299,7 @@ const WUXIA_TERMS = [
   // 地點與稱呼
   ['格利斯王都中央廣場往下的', '柳溪鎮北的'], ['王都中央廣場往下的', '柳溪鎮北的'], ['（王都中央廣場往下）', '（柳溪鎮北）'], ['王都中央廣場往下', '柳溪鎮北'],
   ['通往王都萬界星門', '通往柳溪驛站'], ['與王都、萬界星門都相通', '與柳溪、臨安、風雲城都相通'], ['與王都、萬界星門相通', '與柳溪、揚州相通'],
-  ['王都鐵匠、揚州榮寶齋、哈斯哈軍火商', '柳溪雜貨舖、揚州榮寶齋'], ['王都法提瑪工房裡的晶片', '那枚江湖令上的刻痕'],
+  ['王都鐵匠、揚州榮寶齋、哈斯哈軍火商', '柳溪雜貨舖、揚州榮寶齋'], ['王都法提瑪工房裡的晶片', '那枚壬申羅盤令上的刻痕'],
   ['格利斯王都', '京師'], [/(?<!冥)王都/g, '京師'], // 「冥帝冥王都不是」不是地名
   ['騎士團步兵', '軍中槍兵'], ['史坦德彗星', '天外'],
   // 世界與交通
@@ -32308,7 +32308,7 @@ const WUXIA_TERMS = [
   ['揚州・古渡星門', '揚州・古渡口'], ['古渡星門', '古渡口'],
   ['萬界星門', '柳溪驛站'], ['傳送星門', '驛站'], ['開啟驛站', '看各地車馬'], ['星門', '驛站'],
   ['星團本土', '柳溪'], ['異界入口', '下車的地方'], ['異界鑄兵師', '鑄兵師'], ['異界劇情', '江湖故事'], ['異界', '江湖各地'],
-  ['星團的守護', '江湖令的暖意'], ['星團法', '江湖規矩'], ['全星團', '全江湖'], ['星團', '江湖'],
+  ['星團的守護', '壬申羅盤令的暖意'], ['星團法', '江湖規矩'], ['全星團', '全江湖'], ['星團', '江湖'],
   ['虛數迴廊・資料長廊', '黃泉路・長亭'], ['虛數迴廊', '黃泉路'], ['復生之門', '還陽橋'], ['星符', '神行符'],
   [/恆星錢莊/g, '寶通錢莊'], ['騎士光劍', '玄光劍'], ['騎士鎧', '精鋼鎧'], ['魔導杖', '法杖'],
   ['MH 戰場、', ''],
@@ -89561,7 +89561,7 @@ Object.assign(help, {
   風雲城（45 級起）：天下會、無雙城、金錢幫，還有古龍筆下的浪子與名劍。
   武林神話（70 級起）：武當、少林、獨孤劍塚，傳說中的人物都還活著。
   苦境武林（80 級起）：素還真、一頁書與三教先天，對上異度魔界，神州存亡在此一戰。
-三十年前，持江湖令的人忽然消失。如今令牌斷成兩半，又出現在這個小鎮上。
+三十年前，持壬申羅盤令的人忽然消失。如今令牌斷成兩半，又出現在這個小鎮上。
 `,
   realm: `{HIY}◎ 武學境界 ◎{NOR}
 未入流 → 後天 → 先天 → 宗師 → 大宗師 → 天人
@@ -89599,7 +89599,7 @@ Object.assign(help, {
 每個地方都有好幾條江湖故事：
   名字旁有 ! 的人物有事相求，ask 他們就能接；綠色 ? 表示可以回報。
   stories 看所有故事與進度；quest 看手上的事；travel quest 直接過去。
-主線「鐵牌記」後半要你完成這些故事，江湖令會一一記下。
+主線「鐵牌記」後半要你完成這些故事，壬申羅盤令會一一記下。
 `,
   items: line(line(base.items.replace(/^.*騎士團 騎士槍術.*\n/m, ''), /找鐵匠 enhance 〈裝備〉（王都鐵匠鋪、防具鋪，或各異界的鑄兵師）/, '找各地的鑄兵師 enhance 〈裝備〉'), /異界劇情結束後/, '江湖故事結束後'),
   supply: line(line(base.supply, /神殿或異界入口/, '寺廟或下車的地方'), /在麥田、農舍、雜貨鋪、王都西市集、流星酒館、機庫、獵人小屋、星港碼頭、各異界的鏢局酒樓輸入 work/, '在麥田、鏢局、酒樓輸入 work'),

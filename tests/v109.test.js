@@ -169,7 +169,7 @@ test('v109：主線從黑風寨一路做到拜師，只用玩家指令', async (
   await walk('travel quest'); for (let i = 0; i < 3; i++) await beat('毛賊');
   assert.equal(w.ed.main[p.quests.main.step].id, 'chief');
   await walk('travel 黑風寨'); await beat('寨主'); await walk('travel 武館'); await c.cmd('give 寨主鐵牌 to 館主');
-  assert.ok(p.inv.some((i) => i.protoId === 'liuxi/whole-token'), '拿到江湖令');
+  assert.ok(p.inv.some((i) => i.protoId === 'liuxi/whole-token'), '拿到壬申羅盤令');
   assert.match(await walk('travel quest'), /柳溪驛站/);
   assert.match(await c.cmd('ride'), /輿圖/);
   await c.cmd('ride eastern');

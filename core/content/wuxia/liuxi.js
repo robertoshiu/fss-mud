@@ -301,9 +301,9 @@ export default {
     },
   },
   items: {
-    'iron-token': { name: '半枚鐵牌', ids: ['token', '鐵牌', '半枚鐵牌'], desc: '一枚從中間斷開的鐵牌，斷口鋸齒分明，正面只看得見半個「令」字。你昏迷時一直攥在手裡，掌心還留著印子。', type: 'misc', value: 0, weight: 1, unit: '枚', flags: ['quest'] },
+    'iron-token': { name: '半枚鐵牌', ids: ['token', '鐵牌', '半枚鐵牌'], desc: '一枚從中間斷開的鐵牌，斷口鋸齒分明，正面只看得見半圈羅盤刻度和半個「令」字。你昏迷時一直攥在手裡，掌心還留著印子。', type: 'misc', value: 0, weight: 1, unit: '枚', flags: ['quest'] },
     'token-half': { name: '寨主的半枚鐵牌', ids: ['half token', '寨主鐵牌', '寨主的半枚鐵牌'], desc: '和你手裡那枚嚴絲合縫的另一半，背面刻著一行極細的小字，要湊在燈下才看得清。', type: 'misc', value: 0, weight: 1, unit: '枚', flags: ['quest'] },
-    'whole-token': { name: '江湖令', ids: ['jianghu token', '江湖令', '令牌'], desc: '合而為一的鐵牌，正面「江湖令」三個字，背面刻著：「持此令者，見天下不平，當管一管。」沉甸甸的，貼身帶著竟有一絲暖意。', type: 'armor', armor: { slot: 'accessory', ac: 3 }, value: 100, weight: 1, unit: '枚' },
+    'whole-token': { name: '壬申羅盤令', ids: ['compass token', 'jianghu token', '壬申羅盤令', '羅盤令', '江湖令', '令牌'], desc: '合而為一的鐵牌，正面刻著一圈羅盤刻度，正中是「壬申羅盤令」五個字，背面刻著：「持此令者，見天下不平，當管一管。」沉甸甸的，貼身帶著竟有一絲暖意。', type: 'armor', armor: { slot: 'accessory', ac: 3 }, value: 100, weight: 1, unit: '枚' },
     'nine-ring-blade': { name: '九環刀', ids: ['nine ring blade', '九環刀'], desc: '刀背穿著九枚銅環的厚背刀，一動就響，偷襲是用不上的。', type: 'weapon', weapon: { skill: 'blade', damage: 20 }, value: 380, weight: 8, unit: '把' },
     'chief-armor': { name: '黑風鐵甲', ids: ['blackwind armor', '黑風鐵甲'], desc: '寨主的鐵片甲，胸口有一處補過的刀痕，補得很仔細。', type: 'armor', armor: { slot: 'body', ac: 9 }, value: 360, weight: 12, unit: '件' },
     'steel-sword': { name: '柳溪鋼劍', ids: ['liuxi sword', '鋼劍', '柳溪鋼劍'], desc: '鎮上鐵匠的得意之作，劍脊筆直，沒有多餘的花樣。', type: 'weapon', weapon: { skill: 'sword', damage: 18 }, value: 260, weight: 5, unit: '把' },
