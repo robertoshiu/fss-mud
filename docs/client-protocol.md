@@ -175,3 +175,16 @@ actions 與對應指令（客戶端照這張表組指令）：
 ## map：等角地圖用的欄位
 
 `map.rooms[]` 每間房另外帶 `terrain`、`prop`、`style`（與 `here.scene` 相同）和 `alt`（高度，0 是平地，最高 1.6，水邊略低於 0）。客戶端不認得時可以忽略，仍可用 `x`、`y`、`z`、`exits` 畫平面地圖。
+
+## battle：戰況（網頁客戶端的對戰場）
+
+戰鬥中每個脈衝（0.25 秒）整理一次，有變才送；下指令後也會馬上送一次。
+
+```
+{ me, foes: [單位], allies: [單位], more, fx: [出招] }
+{ over: true, fx: [出招] }                       戰鬥結束，只送一次
+```
+
+- 單位：`key`（`@編號`，可直接當指令對象）、`name`、`glyph`、`kind`（`me` `player` `sim` `folk` `foe` `beast` `boss`）、`rank`、`hp`、`maxHp`、`guard`、`busy`、`down`、`charging`。`foes[0]` 是目前主要對手；一邊最多 8 個，其餘人數在 `more`。
+- `charging`：`{ name, id, left, total }`。`left` 是送出當下距離出手的毫秒數，`total` 是整段蓄力的長度；同一次蓄力 `id` 不變。被定住時 `id` 與 `left` 會更新；昏迷中說不準何時出手，`left` 是 `null`。
+- 出招：`{ kind, from, to, dmg?, crit?, guard?, special? }`，`kind` 是 `hit` `dodge` `parry` `heal` `down`。`dmg` 是實際扣掉的氣血；`special` 表示特殊招式（包括蓄力後的那一擊）。

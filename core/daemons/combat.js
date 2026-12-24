@@ -748,6 +748,7 @@ export default {
 
     if (result === 'dodge') {
       this.msg(room, `${tpl}${S.dodgeMsg(t, t.defending.dodge)}`, a, t, vars, { minor: true });
+      w.d.duel?.note('dodge', a, t, opts.special ? { special: true } : {});
       if (t.isPlayer && rng.chance(0.3)) this.combatGain(t, 'dodge', t.defending.dodge, (1 + rng.int(3)) * S.COMBAT_MULT);
       return { result };
     }
@@ -758,6 +759,7 @@ export default {
       const pw = (t.weapons?.() || []).find((x) => pcats.includes(x.weapon.skill)) || t.weapon();
       const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(pw ? pw.name : '雙手', WEAPON_COLOR));
       this.msg(room, `${tpl}${own}`, a, t, vars, { minor: true });
+      w.d.duel?.note('parry', a, t, opts.special ? { special: true } : {});
       if (t.isPlayer && rng.chance(0.3)) this.combatGain(t, 'parry', t.defending.parry, (1 + rng.int(3)) * S.COMBAT_MULT);
       return { result };
     }
@@ -803,7 +805,7 @@ export default {
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
     if (a.isPlayer && rng.chance(0.25)) this.combatGain(a, cat, sp, (1 + rng.int(3)) * S.COMBAT_MULT);
     w.d.cultivate?.absorb(a, t);
-    this.receiveDamage(t, dmg, a, { crit });
+    this.receiveDamage(t, dmg, a, { crit, special: opts.special });
     if (a.isPlayer) w.d.jobtree?.onDealDamage?.(a, t, dmg);
     if (a.isPlayer) w.d.enchant?.onHit?.(a, t, dmg, { crit, cat });
     return { result, dmg };
@@ -878,6 +880,7 @@ export default {
       t.damageBy[key] = (Number(t.damageBy[key]) || 0) + dmg;
       t.damageTotal = (Number(t.damageTotal) || 0) + dmg;
     }
+    this.world.d.duel?.note('hit', a, t, { dmg, crit: !!opts.crit, guard: t.guard > 0, ...(opts.special ? { special: true } : {}) });
     t.hp -= dmg;
     if (t.isPlayer) this.world.d.login.sendVitals(t);
     const subdueOwner = t instanceof Npc ? (a?.isPlayer ? a : (t.spar?.player || null)) : null;
@@ -964,6 +967,7 @@ export default {
         return;
       }
     }
+    w.d.duel?.note('down', killer, t);
     w.d.formation?.onDeath?.(t);
     if (room) this.msg(room, '{HIR}$n慘叫一聲，倒在地上，死了。{NOR}', killer || t, t);
     this.stopAll(t);
@@ -1062,6 +1066,7 @@ export default {
       if (ab.once) a.usedOnce.add(ab.name);
       if (ab.charge) {
         a.charging = ab;
+        a.chargedAt = w.pulses; // 給畫面算蓄力環用
         this.msg(room, `{HIY}⚠ ${ab.warn || `$N開始蓄力，準備施展「${ab.name}」！`}{NOR}`, a, t);
         for (const p of a.targets) if (p.isPlayer && p.room() === room) p.tell('{YEL}（輸入 defend 架起防禦可以擋下一半傷害，或 flee 逃跑。）{NOR}\n');
         return true;
@@ -1092,6 +1097,7 @@ export default {
       case 'heal': {
         const heal = Math.round(a.maxHp * (ab.amount || 0.15));
         a.hp = Math.min(a.maxHp, a.hp + heal);
+        w.d.duel?.note('heal', a, a, { dmg: heal });
         this.msg(room, `${title}${ab.msg || '$N的傷勢迅速復原了。'}`, a, t);
         break;
       }

@@ -263,7 +263,8 @@ node --test tests/*.test.js
 | 2 2D 資訊層 | 完成。房間卡（`core/daemons/here.js` 的 `here` 面板）、羅盤方向鍵、圖示、物品品質框、武俠版楷體標題（`web/fonts/`，559 KB 子集）。大量新增房名或人名後要重跑 `python3 tools/font.py`。`tests/v111.test.js` 會檢查 |
 | 3 2.5D 房景 | 完成。`web/scene.js` 由地貌、擺設、風格、時辰、天氣與房間代號即時畫出 SVG；地貌由 `core/content/terrain.js` 依房名判定，判錯的寫進同檔的 `PINNED`。玩家可在「更多」切換精簡或關閉，畫格太低會自動精簡。`tests/v112.test.js` 會檢查 |
 | 4 等角地圖 | 完成。`web/isomap.js` 把每間房畫成有地貌與高度的地塊；高度由 `terrain.js` 的 `altitudes` 依離平地多遠推算。地圖右上可切回平面。拖曳、縮放、點房間自動前往都沿用原本的程式。`tests/v113.test.js` 會檢查 |
-| 5 棋子與戰鬥　6 3D 時刻　7 星團換膚 | 未開始 |
+| 5 棋子與戰鬥 | 完成。人物改用棋子（`web/piece.js`）；戰鬥時房間卡變成對戰場，有蓄力環、傷害數字與受擊動作。資料來自 `core/daemons/duel.js`，它只旁聽戰鬥，不改規則與亂數。`tests/v114.test.js` 會檢查 |
+| 6 3D 時刻　7 星團換膚 | 未開始 |
 
 改顏色只動色票；新規則一律用 `var(--…)`，不要寫死色碼。
 

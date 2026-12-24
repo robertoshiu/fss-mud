@@ -47,6 +47,7 @@
     <!-- 房間卡：這裡是哪裡、有誰、能做什麼。內容由 client.js 的 renderHere 畫 -->
     <section class="here" id="here" aria-label="所在地點" hidden>
       <div class="here-scene" id="here-scene" aria-hidden="true" hidden></div>
+      <div class="arena" id="arena" role="group" aria-label="戰況" hidden><div class="camp" id="camp-ally"></div><div class="camp foes" id="camp-foe"></div></div>
       <div class="here-body" id="here-body"></div>
     </section>
     <div id="out" class="out" aria-live="polite" role="log"></div>
@@ -54,7 +55,7 @@
       <div class="combat-ctrl">
         <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side" aria-label="面板">☰</button>
         <button type="button" data-cmd="flee" class="warn">逃跑</button>
-        <button type="button" data-cmd="defend">防禦</button>
+        <button type="button" data-cmd="defend" id="btn-defend">防禦</button>
         <button type="button" data-cmd="exert recover">運功療傷</button>
         <button type="button" data-cmd="eat best">療傷藥</button>
         <button type="button" data-cmd="hp">氣血</button>
@@ -155,6 +156,7 @@
 <div class="pop" id="pop" role="menu" hidden></div>
 <script src="scene.js"></script>
 <script src="isomap.js"></script>
+<script src="piece.js"></script>
 <script src="client.js"></script>
 </body>
 </html>

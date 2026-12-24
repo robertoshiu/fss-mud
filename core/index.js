@@ -27,6 +27,7 @@ import items from './daemons/items.js';
 import guide from './daemons/guide.js';
 import ui from './daemons/ui.js';
 import here from './daemons/here.js';
+import duel from './daemons/duel.js';
 import service from './daemons/service.js';
 import require from './daemons/require.js';
 import sim from './daemons/sim.js';
@@ -64,7 +65,7 @@ import securityCmds from './commands/security.js';
 export function createWorld(opts = {}) {
   const edition = opts.edition || opts.config?.edition || opts.content?.edition;
   const w = new World({ ...opts, config: { ...(opts.config || {}), edition } });
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, here, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, sect, security };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, here, duel, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, sect, security };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds, sectCmds, securityCmds]) w.registerCommands(list.filter((c) => !w.ed.disabledCommands.includes(c.name)));
   w.load(opts.content || getContent(w.ed.id));

@@ -236,13 +236,57 @@ button:disabled { opacity: 0.4; cursor: default; }
 .who-text { display: flex; flex-direction: column; line-height: 1.25; }
 .who-n { font-family: var(--title); font-size: 17px; font-weight: 700; white-space: nowrap; }
 .who-text small { font-size: 13px; color: var(--dim); white-space: nowrap; }
-/* 一個字代表一個人：友善＝圓、野獸＝方、敵人＝危險色框、首領＝雙框 */
-.glyph { flex: none; width: 36px; height: 36px; display: grid; place-items: center; font: 700 21px/1 var(--title); border-radius: 50%; background: var(--sink); border: 2px solid var(--gold2); color: var(--gold); }
-.k-beast .glyph { border-radius: 4px; border-color: var(--line); color: var(--ink); }
-.k-foe .glyph { border-color: var(--bad); color: var(--bad); }
-.k-boss .glyph { border-color: var(--bad); color: var(--bad); box-shadow: 0 0 0 2px var(--sink), 0 0 0 4px var(--bad); }
-.k-player .glyph, .k-sim .glyph { border-color: var(--accent); color: var(--accent); }
+/* 棋子：畫在 piece.js。一個字代表一個人，棋形與顏色分敵友 */
+.glyph { flex: none; width: 40px; line-height: 0; }
+.piece { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--title); }
 .who-chip .mark { width: 24px; height: 24px; margin-right: -6px; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: var(--sink); font-size: 16px; line-height: 1; }
+/* 戰況：戰鬥時房間卡變成對戰場，房景當背景，我方在左、敵方在右 */
+.duel .here { position: relative; flex: 0 0 clamp(210px, 32vh, 290px); max-height: none; }
+.duel .here-body, .duel #foe { display: none; }
+.duel .here-scene { position: absolute; inset: 0; min-height: 0; }
+.arena { position: relative; flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 26px 4% 8px; overflow: hidden; background: linear-gradient(to bottom, transparent 45%, var(--sink)); }
+.arena[data-more]:not([data-more=""])::after { content: attr(data-more); position: absolute; right: 12px; top: 8px; font-size: 13px; color: var(--ink); background: var(--sink); padding: 2px 8px; border-radius: 8px; }
+.camp { display: flex; align-items: flex-end; gap: 4px 8px; min-width: 0; }
+.camp.foes { justify-content: flex-end; }
+.unit { flex: 0 1 100px; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; border-radius: 8px; }
+.unit.lead { flex: 0 0 150px; }
+.crowd .camp { display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: auto; align-items: end; }
+.crowd .unit.lead { grid-row: span 2; width: 126px; }
+.crowd .unit:not(.lead) { width: 44px; }
+.crowd .unit:not(.lead) .u-stand { width: 38px; }
+.crowd .unit:not(.lead) .u-plate { margin-top: -2px; padding: 0; border: 0; background: none; }
+.crowd .unit:not(.lead) .u-name, .crowd .unit:not(.lead) .u-note { display: none; }
+.u-stand { position: relative; width: 74%; }
+.u-body { display: block; transition: opacity 0.3s; }
+.u-body .glyph { display: block; width: 100%; }
+.u-plate { width: 100%; max-width: 150px; margin-top: -6px; padding: 3px 8px 4px; display: flex; flex-direction: column; gap: 3px; background: var(--sink); border: 1px solid var(--line); border-radius: 8px; line-height: 1.2; }
+.u-name { font: 700 15px/1.2 var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.u-bar { height: 7px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.u-bar .fill { background: var(--good); }
+.unit.s-foe .u-bar .fill { background: var(--bad); }
+.u-note { font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unit.charging .u-plate { border-color: var(--bad); }
+.unit.charging .u-note { color: var(--gold); }
+.unit.down .u-body { opacity: 0.55; transform: rotate(-14deg); }
+.unit.out .u-body { opacity: 0; transform: translateY(18%) rotate(70deg); transition: opacity 0.6s 0.15s, transform 0.5s ease-in; }
+.unit.out .u-plate { opacity: 0.5; }
+.u-guard { display: none; position: absolute; right: -8%; top: 0; width: 28px; height: 28px; place-items: center; border-radius: 50%; background: var(--gold); color: var(--sink); font: 700 16px/1 var(--title); }
+.unit.guard .u-guard { display: grid; }
+
+.unit:not(.lead) .u-guard { width: 20px; height: 20px; font-size: 13px; }
+.ch-ring { position: absolute; left: -9%; top: -7%; width: 118%; aspect-ratio: 1; overflow: visible; pointer-events: none; transform: rotate(-90deg); }
+.ch-ring circle { fill: none; stroke-width: 7; }
+.ch-bg { stroke: var(--sink); opacity: 0.7; }
+.ch-on { stroke: var(--bad); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: charge var(--ring, 2s) linear var(--ring-skip, 0s) forwards; }
+.ch-ring.held .ch-on { animation-play-state: paused; }
+@keyframes charge { to { stroke-dashoffset: 0; } }
+.u-dmg { position: absolute; left: var(--hit-x, 0); right: calc(-1 * var(--hit-x, 0%)); top: -4%; z-index: 2; text-align: center; font: 700 30px/1 var(--title); color: var(--ink); white-space: nowrap; pointer-events: none; -webkit-text-stroke: 5px var(--sink); paint-order: stroke fill; }
+.u-dmg.crit { font-size: 40px; color: var(--gold); }
+.u-dmg.dodge, .u-dmg.parry, .u-dmg.guarded { font-size: 24px; color: var(--accent); }
+.u-dmg.heal { color: var(--good); }
+.crowd .unit:not(.lead) .u-dmg { font-size: 20px; }
+/* 對方在蓄力：把「防禦」點亮 */
+.chips.combat .urge { color: var(--sink); background: var(--gold); border-color: var(--gold); font-weight: 700; }
 /* 戰鬥中只留房名與人物，把版面讓給戰況 */
 .fighting .here-desc, .fighting .here-more, .fighting .here-exits, .fighting .here .act, .fighting .here .thing { display: none; }
 
@@ -514,7 +558,20 @@ button.wide { width: 100%; padding: 9px 10px; }
   .dock .chips.main button { border-radius: 8px; }
   .dock #dock-pad { display: block; }
   .panel.room { display: none; }
-  .tight .here-scene, .fighting .here-scene { display: none; }
+  .tight .here-scene, .fighting:not(.duel) .here-scene { display: none; }
+  .duel .here { flex-basis: clamp(158px, 23vh, 200px); }
+  .duel.tight .here { flex-basis: 112px; }
+  .duel.tight .arena { padding-top: 14px; }
+  .duel.tight .u-note { display: none; }
+  .arena { padding: 20px 8px 6px; gap: 6px; }
+  .camp { gap: 2px 4px; }
+  .unit.lead, .crowd .unit.lead { flex-basis: 112px; width: 112px; }
+  .duel.tight .unit.lead { width: 84px; }
+  @media (max-width: 385px) { .unit.lead, .crowd .unit.lead { flex-basis: 95px; width: 95px; } }
+  .duel.tight .unit:not(.lead) .u-stand { width: 28px; }
+  .u-plate { padding: 2px 5px 3px; }
+  .u-dmg { font-size: 26px; }
+  .u-dmg.crit { font-size: 34px; }
   .tight .here.pic .here-head, .fighting .here.pic .here-head { margin: 0; padding: 0; background: none; }
   .tight .here.pic .here-body, .fighting .here.pic .here-body { padding-top: 8px; }
   .tight .here-desc, .tight .here-more, .tight #dock-pad, .fighting #dock-pad { display: none; }
@@ -546,6 +603,8 @@ button.wide { width: 100%; padding: 9px 10px; }
 @media (prefers-reduced-motion: reduce) {
   .side, .fill, .sl { transition: none; }
   .sc.in { animation: none; }
+  .ch-on { animation-timing-function: steps(8); }
+  .unit.out .u-body { transition: none; }
 }
 
 /* 螢幕閱讀器模式：清單比圖形好用，提示文字不需要 */

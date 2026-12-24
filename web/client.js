@@ -495,13 +495,161 @@
     openPop(anchor, p.count > 1 ? `${p.name} ×${p.count}` : p.name, acts, [p.title, p.level ? `${p.level} 級` : '', p.state].filter(Boolean).join('・'));
   }
 
+  // 棋子的畫法在 piece.js
+  function piece(glyph, kind) {
+    const box = h('span', { class: 'glyph', 'aria-hidden': 'true' });
+    box.innerHTML = window.FSS_PIECE ? window.FSS_PIECE.draw(glyph, kind) : esc(glyph);
+    return box;
+  }
+
   function personChip(p) {
     return h('button', { type: 'button', class: `who-chip k-${p.kind}`, 'data-fk': `p:${p.key}`, 'aria-haspopup': 'menu', onclick: (e) => personMenu(e.currentTarget, p) },
-      h('i', { class: 'glyph', 'aria-hidden': 'true' }, p.glyph),
+      piece(p.glyph, p.kind),
       h('span', { class: 'who-text' },
         h('span', { class: `who-n${p.diff ? ` c-${p.diff}` : ''}` }, p.name, p.count > 1 ? ` ×${p.count}` : ''),
         h('small', null, KIND_SR[p.kind] ? h('span', { class: 'sr-only' }, KIND_SR[p.kind]) : null, [p.level ? `${p.level} 級` : '', p.state].filter(Boolean).join('・') || p.title || '\u00a0')),
       p.mark ? h('b', { class: 'mark', 'aria-label': p.mark.includes('?') ? '任務要找這個人' : '有事相求' }, p.mark.includes('?') ? '?' : '!') : null);
+  }
+
+  // ---------- 戰況 ----------
+  // 戰鬥中房間卡換成對戰場：我方在左、敵方在右。棋子的元素一直沿用，動畫才不會被重畫打斷
+  const arena = $('#arena');
+  const units = new Map(); // key → { el, … }
+  const LUNGE = 260;
+  let arenaOff = 0;
+  const big = (n) => (n >= 1e8 ? `${(n / 1e8).toFixed(1)} 億` : n >= 1e5 ? `${(n / 1e4).toFixed(1)} 萬` : String(n));
+
+  function unitEl(u, side) {
+    const R = sv('svg', { class: 'ch-ring', viewBox: '0 0 120 120', 'aria-hidden': 'true' }, sv('circle', { class: 'ch-bg', cx: 60, cy: 60, r: 54, pathLength: 100 }), sv('circle', { class: 'ch-on', cx: 60, cy: 60, r: 54, pathLength: 100 }));
+    const body = h('span', { class: 'u-body' }, piece(u.glyph, u.kind), h('span', { class: 'u-guard', 'aria-hidden': 'true' }, '守'));
+    const fill = h('i', { class: 'fill' });
+    const el = h('button', { type: 'button', class: `unit s-${side} k-${u.kind}`, onclick: () => {
+      const p = arr(S.here?.people).find((x) => x.key === u.key);
+      if (p) personMenu(el, p);
+      else if (u.kind === 'me') openPop(el, u.name, [['狀態', 'score']]);
+    } }, h('span', { class: 'u-stand' }, body), h('span', { class: 'u-plate', 'aria-hidden': 'true' }, h('b', { class: 'u-name' }), h('span', { class: 'u-bar' }, fill), h('small', { class: 'u-note' })));
+    return { el, body, fill, ring: R, stand: el.firstChild, side, ringId: '' };
+  }
+
+  function drawUnit(x, u, lead) {
+    const pc = u.hp <= 0 ? 0 : Math.max(1, Math.round((u.hp / Math.max(1, u.maxHp)) * 100));
+    const c = u.charging;
+    x.el.classList.toggle('lead', lead);
+    x.el.classList.toggle('guard', !!u.guard);
+    x.el.classList.toggle('down', !!u.down);
+    x.el.classList.toggle('charging', !!c);
+    const rank = u.rank === 'boss' ? '《首領》' : u.rank === 'elite' ? '《菁英》' : '';
+    setText(x.el.querySelector('.u-name'), u.kind === 'me' ? '你' : u.name);
+    setFill(x.fill, pc, 100);
+    const note = c ? `蓄力：${c.name}` : u.down ? '昏迷' : u.busy ? '動彈不得' : u.guard ? '防禦中' : `${pc}%`;
+    setText(x.el.querySelector('.u-note'), note);
+    x.el.setAttribute('aria-label', `${rank}${u.kind === 'me' ? '你' : u.name}，氣血 ${pc}%${note.endsWith('%') ? '' : `，${note}`}`);
+    // 蓄力環：走完就是出手。伺服器給剩餘毫秒，已走的部分用負延遲補上；同一次蓄力不重來
+    const id = c ? c.id : '';
+    if (id !== x.ringId) {
+      x.ringId = id;
+      x.ring.remove();
+      if (c) {
+        const held = c.left === null;
+        x.ring.classList.toggle('held', held);
+        x.ring.dataset.k = `${u.key}:${id}`;
+        x.ring.dataset.left = held ? '' : c.left;
+        x.ring.style.setProperty('--ring', `${held ? 2000 : c.total}ms`);
+        x.ring.style.setProperty('--ring-skip', `${held ? -1000 : c.left - c.total}ms`);
+        x.stand.append(x.ring);
+      }
+    }
+  }
+
+  const go = (el, frames, duration) => (CALM.matches || !el.animate ? null : el.animate(frames, { duration, easing: 'ease-out' }));
+  function playFx(f) {
+    const a = units.get(f.from);
+    const t = units.get(f.to);
+    if (!t) return;
+    const dir = t.side === 'foe' ? 1 : -1; // 往外退的方向
+    if (a && a !== t && f.kind !== 'down') go(a.body, [{ transform: 'none' }, { transform: `translate(${dir * 34}%,-14%) rotate(${dir * 8}deg)`, offset: 0.4 }, { transform: 'none' }], LUNGE);
+    if (f.kind === 'down') {
+      t.dying = true;
+      t.el.classList.add('out');
+      return;
+    }
+    if (f.kind === 'hit') go(t.body, [{ transform: 'none' }, { transform: `translateX(${dir * (f.guard ? 5 : 16)}%) rotate(${dir * (f.guard ? 1 : 7)}deg)`, offset: 0.35 }, { transform: `translateX(${dir * -5}%)`, offset: 0.7 }, { transform: 'none' }], 340);
+    if (f.kind === 'dodge') go(t.body, [{ transform: 'none' }, { transform: `translate(${dir * 24}%,10%)`, offset: 0.4 }, { transform: 'none' }], 340);
+    const word = f.kind === 'dodge' ? '閃' : f.kind === 'parry' ? '架' : f.kind === 'heal' ? `+${big(f.dmg)}` : `${f.guard ? '擋 ' : ''}${big(f.dmg)}`;
+    const n = h('b', { class: `u-dmg ${f.kind}${f.crit ? ' crit' : ''}${f.guard ? ' guarded' : ''}`, 'aria-hidden': 'true' }, word);
+    // 同一個人連續挨打：數字左右錯開
+    n.style.setProperty('--hit-x', `${((t.nth = ((t.nth || 0) + 1) % 3) - 1) * 34}%`);
+    t.stand.append(n);
+    go(n, [{ opacity: 0, transform: 'translateY(30%) scale(.7)' }, { opacity: 1, transform: 'translateY(0) scale(1.1)', offset: 0.12 }, { opacity: 1, transform: 'translateY(-30%)', offset: 0.6 }, { opacity: 0, transform: 'translateY(-80%)' }], 950);
+    setTimeout(() => n.remove(), 930);
+  }
+
+  function setArena(on) {
+    if (arena.hidden !== on) return;
+    const stick = nearBottom();
+    arena.hidden = !on;
+    document.body.classList.toggle('duel', on);
+    if (!on) {
+      for (const x of units.values()) x.el.remove();
+      units.clear();
+    }
+    renderScene();
+    if (stick) toBottom();
+  }
+
+  function onBattle(d) {
+    clearTimeout(arenaOff);
+    if (S.sr || !d) return setArena(false);
+    if (!d.over) {
+      setArena(true);
+      // 窄畫面或人多時：主將照常，其他人縮成小棋格（點了看名字）；放不下的只報人數
+      const narrow = arena.clientWidth < 700;
+      const pals = arr(d.allies).slice(0, narrow ? 2 : 6);
+      const foes = arr(d.foes).slice(0, !narrow ? 8 : arena.clientWidth <= 520 && pals.length ? 5 : 7);
+      arena.classList.toggle('crowd', narrow || foes.length + pals.length > 5);
+      const rows = [[d.me, 'ally', true], ...pals.map((u) => [u, 'ally', false]), ...foes.map((u, i) => [u, 'foe', i === 0])];
+      const live = new Set(rows.map(([u]) => u.key));
+      for (const [u, side, lead] of rows) {
+        let x = units.get(u.key);
+        if (!x || x.side !== side) {
+          x?.el.remove();
+          x = unitEl(u, side);
+          units.set(u.key, x);
+        }
+        drawUnit(x, u, lead);
+      }
+      // 倒下的先演完再收走；走掉的直接收走。順序有變才搬動元素
+      for (const [k, x] of units) {
+        if (live.has(k)) continue;
+        x.gone = true;
+        setTimeout(() => { if (units.get(k) === x && x.gone) { units.delete(k); x.el.remove(); } }, arr(d.fx).some((f) => f.kind === 'down' && f.to === k) ? 800 : 0);
+      }
+      for (const u of live) units.get(u).gone = false;
+      for (const side of ['ally', 'foe']) {
+        const camp = $(`#camp-${side}`);
+        const order = rows.filter((r) => r[1] === side).map(([u]) => units.get(u.key).el);
+        let at = camp.firstChild;
+        for (const el of order) {
+          while (at && !order.includes(at)) at = at.nextSibling;
+          if (at === el) at = at.nextSibling;
+          else camp.insertBefore(el, at);
+        }
+      }
+      const rest = d.more + arr(d.foes).length - foes.length;
+      arena.dataset.more = rest ? `還有 ${rest} 個敵人` : '';
+      const threat = arr(d.foes).some((u) => u.charging);
+      $('#btn-defend').classList.toggle('urge', threat && !d.me.guard);
+    } else {
+      $('#btn-defend').classList.remove('urge');
+      for (const x of units.values()) { x.ring.remove(); x.ringId = ''; }
+      // 留一點時間看清楚最後一擊
+      arenaOff = setTimeout(() => setArena(false), units.size ? 1300 : 0);
+    }
+    // 蓄力的那一擊最先演，和環走完的時刻對齊；其他依序錯開，全部在 1 秒內演完
+    const fx = arr(d.fx).filter((f) => units.has(f.to)).sort((a, b) => (b.special ? 1 : 0) - (a.special ? 1 : 0));
+    const gap = Math.min(150, 900 / Math.max(1, fx.length));
+    fx.forEach((f, i) => (i ? setTimeout(() => playFx(f), i * gap) : playFx(f)));
+    return undefined;
   }
 
   // ---------- 房景 ----------
@@ -679,6 +827,9 @@
     } else if (t === 'here') {
       markReady();
       onHere(d || null);
+    } else if (t === 'battle') {
+      markReady();
+      onBattle(d || null);
     } else if (t === 'mode') onMode(d || {});
   }
 
@@ -2110,6 +2261,7 @@
       M.listOn = true;
     }
     if (S.ready) cardMode();
+    if (S.sr) onBattle(null);
     renderScene();
     mapListRender();
   }

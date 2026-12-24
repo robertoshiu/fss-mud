@@ -295,6 +295,7 @@ ${GIFT_PRESETS.map((g, i) => `  ${i + 1}) {HIY}${g.name}{NOR}（${g.gift.join(' 
     if (this.player) {
       this.world.d.login.sendVitals(this.player);
       this.world.d.ui?.push(this.player);
+      this.world.d.duel?.push(this.player);
     }
     if (this.conn.prompt) this.conn.prompt();
   }

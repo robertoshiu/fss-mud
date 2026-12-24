@@ -355,6 +355,7 @@ ${nexts.join('\n')}
     const dp = t.mech ? this.pilot(t) + t.mech.armor * 2 : w.d.skills.eff(t, 'dodge') * 2 + t.attr('dex');
     if (!opts.noDefense && !burst && rng.random() * (ap + dp) < dp * 0.6) {
       C.msg(room, `${tpl}${t.mech ? '但$n的機體側身一閃，避開了攻擊。' : '$n就地一滾，險險避開。'}`, a, t, vars, { minor: true });
+      w.d.duel?.note('dodge', a, t, opts.special ? { special: true } : {});
       return { result: 'dodge' };
     }
     let dmg;
@@ -384,6 +385,7 @@ ${nexts.join('\n')}
       }
       dealt = Math.max(1, dealt);
       t.mech.hp -= dealt;
+      w.d.duel?.note('hit', a, t, { dmg: dealt, crit: false, guard: t.guard > 0, ...(opts.special ? { special: true } : {}) });
       C.msg(room, `${tpl}{RED}結果擊中了$n的機體，裝甲迸出一片火花！{NOR}`, a, t, vars, { dmg });
       if (t.isPlayer) w.d.login.sendVitals(t);
       if (t.mech.hp <= 0) {
@@ -398,7 +400,7 @@ ${nexts.join('\n')}
     }
     dmg = C.mitigate(dmg, t);
     C.msg(room, `${tpl}${C.hitText(dmg, t)}`, a, t, vars, { dmg });
-    C.receiveDamage(t, dmg, a);
+    C.receiveDamage(t, dmg, a, { special: opts.special });
     return { result: 'hit', dmg, ...(burst ? { resonance: true } : {}) };
   },
 

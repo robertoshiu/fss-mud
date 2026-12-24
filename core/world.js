@@ -7,7 +7,7 @@ import { FANREN_LEVEL_CAP } from './fanren-realms.js';
 import { GROUND_RESET } from './content/training-grounds.js';
 
 export const PULSE_MS = 250;
-const PULSES_PER_HB = 8; // 2 秒
+export const PULSES_PER_HB = 8; // 2 秒
 const PULSES_PER_MIN = 240;
 // v94：全服模擬玩家固定 222 位；啟動與 validate 都據此驗收。
 export const EXPECTED_SIM_PLAYERS = 222;
@@ -281,6 +281,7 @@ export class World {
       for (const z of this.zones.values()) if (sec >= z.nextReset) this.resetZone(z);
       if (sec >= (this.nextTraining ?? 0)) this.resetTraining();
     }
+    this.safe(() => this.d.duel?.pulse());
   }
 
   // 測試用：快轉 n 秒

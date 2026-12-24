@@ -21,7 +21,7 @@ test('v110：色票以外沒有寫死的顏色，也沒有用到不存在的變�
   const rules = css.slice(css.indexOf('* { box-sizing'));
   assert.deepEqual(rules.match(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\([^)]*\)/g) || [], []);
   assert.deepEqual(js.match(/['"`]#[0-9a-fA-F]{6}['"`]/g) || [], [], 'client.js 也不寫死顏色');
-  const known = new Set([...Object.keys(tokens(css)), 'fs', 'title', 'lift', 'mono', 'sans', 'lf', 'app-h']);
+  const known = new Set([...Object.keys(tokens(css)), 'fs', 'title', 'lift', 'mono', 'sans', 'lf', 'app-h', 'ring', 'ring-skip', 'hit-x']);
   for (const [, k] of rules.matchAll(/var\(--([\w-]+)/g)) assert.ok(known.has(k), `沒有定義 --${k}`);
 });
 
