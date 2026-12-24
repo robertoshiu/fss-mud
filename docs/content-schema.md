@@ -779,3 +779,10 @@ poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言
 - 新增 `tests/v100.test.js`（17）；`node --test tests/*.test.js` → **642 tests / 642 pass / 0 fail**；`world.validate() == []`。
 - 全圖 **823 房／24 有房區、124 條 story、93 個 duel 步驟、BOUNTIES 84 筆**；`sim.all()==222`；最高 L1110。
 - `node tools/bundle.mjs` → `dist/fss-mud.html`（約 3737 KB）；bundle 2/2 pass；README／`docs/content-schema.md` 已補本章節。
+
+## 練功區與棲地（2026-12）
+
+- 房間旗標 `training`：每 120 秒自己補怪（`world.resetTraining`），不等整區重生。
+- `core/content/training-grounds.js`：`GROUNDS` 每筆是一個四房環狀練功區，欄位有 `zone`、`attach`（接在哪間既有死路）、`dir`（從死路往哪走）、`turn`（環的轉向）、`from`（起始等級）、`step`（每房跨幾級，預設 20）、`lore`、`loot`。每房依序是名稱、描述、細節、不主動的怪、主動的強敵；方向說明、問答與等級由安裝程式補上。
+- 換方向後要跑 `tests/v52.test.js`，確認地圖排版沒有和既有房間重疊。
+- 裝備需求等級由威力換算（`items.js` 的 `POWER_LEVEL`），需要例外時在原型寫 `req: { level }`。

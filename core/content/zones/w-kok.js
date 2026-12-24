@@ -676,7 +676,7 @@ const zoneData = {
       weapon: 'common/wand',
       gold: [400, 900],
       drops: [{ item: 'worn-out-robe', chance: 0.45 }, { item: 'common/jindan-pill', chance: 0.3 }],
-      flags: ['elite', 'aggressive'],
+      flags: ['elite'],
       abilities: [
         { name: '大驅散・連鎖閃電', kind: 'damage', mult: 2.3, chance: 0.16, msg: '$N冷哼一聲施展驅散（dispel）破去護盾，隨即萬道藍白閃電轟然劈落$n頭頂！' },
         { name: '流星火雨', kind: 'aoe', mult: 1.5, chance: 0.13, msg: '$N高舉法杖詠唱遠古火咒，整座魔法塔閣樓頓時降下焚天火雨！' },

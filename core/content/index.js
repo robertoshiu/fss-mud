@@ -44,6 +44,7 @@ import { installXiuzhenBridge } from './xiuzhen-bridge.js';
 import { applyAllPerformRenames } from './perform-renames.js';
 import { applyOuterStories } from './outer-stories.js';
 import { installWeaponSchools } from './weapon-schools.js';
+import { installTrainingGrounds } from './training-grounds.js';
 
 // 《凡人修仙傳・人界篇》19 派內功／21 門鎮派武學（v94）：在 SECT_ZONES 與 installSects 之前注入 skills。
 installFanrenArts(skills);
@@ -95,6 +96,9 @@ const REBALANCE_ZONES = {
 installLevelRebalance(REBALANCE_ZONES, skills);
 // 所有武功檔（含 extra-sects、jinyong-arts、fengyun-arts2、gulong-arts、fanren-arts）合併完畢後統一套用更名補丁。
 applyAllPerformRenames(skills);
+// L140–459 練功地：接在既有死路後面的 12 個環狀練功區（48 房）與銜接等級空窗的兵器。
+// 放在戰力重構之後、掉落分級之前：等級照這裡寫的，掉落和其他怪物一樣依等級帶分配。
+installTrainingGrounds({ capital, 'w-xiake': wXiake, 'w-jianghu': wJianghu, 'w-eastern': wEastern, 'w-fengyun': wFengyun, 'w-xiuzhen': wXiuzhen, 'w-pili': wPili });
 // 所有可擊殺角色（含野獸、NPC、師父、模擬玩家）依等級帶平均分配新防具與既有裝備掉落。
 installLevelLoot({
   common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood,

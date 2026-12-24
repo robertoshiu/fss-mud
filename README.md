@@ -224,6 +224,20 @@ node --test tests/*.test.js
 - **組隊**：`team invite/join/leave`，隊員自動跟隨隊長，同房間的隊友分享擊殺經驗；`tsay` 是隊伍頻道。
 - **試煉塔**：每層擊敗守關者才能上樓。首次通關給獎勵，每五層另有寶物，登頂得到稱號「登塔者」；`top tower` 看排行。
 
+## 2026-12 體檢修正與練功區
+
+- **越級跳級**：打倒高 10 級以上的敵人，跳升等級差的三成（× 傷害占比），單次最多 9 級。
+- **練功**：`hunt go` 走到最近還有怪的地方並直接開打；打光了會說多久重生。勝算把裝備、武功、絕招都算進去。
+- **裝備需求**：依威力換算等級；築基以上的境界需求只出現在 230 級以後的裝備。
+- **練功區**：14 個環狀練功區（56 房，L100–459），接在七個世界原有的死路後面，兩分鐘重生。資料在 `core/content/training-grounds.js`。
+- **凡人界靈獸棲地**：19 間（`core/content/fanren-lairs.js`），主線房間不再擠滿靈獸。
+- **新手**：建角有四個天賦預設；20 級前可用 `respec` 免費重配一次；在星墜村有新手護持。
+- **公告**：`set news important|all|off`，預設不顯示模擬玩家的勝負；輸入 `news` 看紀錄。
+- **管理**：玩家 `ignore`、`report`；巫師 `mute`、`kick`、`ban`、`reports`、`audit`。角色不能與其他玩家或 NPC 同名。
+- **手機**：快捷列固定五顆，中間一顆依情境變成商店、休息或復生。
+
+體檢全文見 [docs/specs/2026-12-24-fss-mud-health-check.md](docs/specs/2026-12-24-fss-mud-health-check.md)，武俠內容切割評估見 [docs/specs/2026-12-24-wuxia-split-evaluation.md](docs/specs/2026-12-24-wuxia-split-evaluation.md)。
+
 ## 目錄
 
 ```

@@ -120,6 +120,7 @@ export default {
         const isGate = room.id === 'gate/hall';
         can.push(isGate ? `${link('portal', 'portal', 'dir')} 開啟傳送星門` : `${link('portal home', 'portal home', 'dir')} 經傳送星門返回萬界星門`);
       }
+      if (room.has('training')) out += '    {CYN}這裡是練功地，怪物兩分鐘就會重新聚集。{NOR}\n';
       if (can.length) out += `    {CYN}這裡可以：${can.join('、')}{NOR}\n`;
       out += S.dangerNote(me, room);
     }
@@ -290,6 +291,7 @@ export default {
     const seen = new Set([start.id]);
     const queue = [[start, 0, 0]];
     grid.set('0,0', start);
+    const omitted = [];
     while (queue.length) {
       const [room, x, y] = queue.shift();
       for (const [dir, to] of Object.entries(room.exits)) {
@@ -299,9 +301,13 @@ export default {
         const ny = y + v[1];
         if (Math.abs(nx) > R || Math.abs(ny) > R) continue;
         const key = `${nx},${ny}`;
-        if (grid.has(key)) continue;
         const r = w.room(to);
         if (!r || r.zone !== start.zone) continue;
+        // 兩個房間攤平後落在同一格：畫不下的那間改用文字列在下面
+        if (grid.has(key)) {
+          if (!seen.has(to) && omitted.length < 3) omitted.push(`${room === start ? '這裡' : room.name}往${DIR_NAMES[dir] || dir}是${r.name}`);
+          continue;
+        }
         seen.add(to);
         grid.set(key, r);
         queue.push([r, nx, ny]);
@@ -325,7 +331,7 @@ export default {
       if (y < R) lines.push(link.trimEnd());
     }
     const other = Object.entries(start.exits).filter(([d]) => !DIR_VEC[d]).map(([d, to]) => `${DIR_NAMES[d]}(${d})：${w.room(to)?.name || '?'}`);
-    me.tell(`{HIC}${w.zones.get(start.zone)?.name}・附近地圖{NOR}\n${lines.filter((l) => width(l) > 0).join('\n')}\n${other.length ? '其他出口：' + other.join('、') + '\n' : ''}`);
+    me.tell(`{HIC}${w.zones.get(start.zone)?.name}・附近地圖{NOR}\n${lines.filter((l) => width(l) > 0).join('\n')}\n${omitted.length ? `地圖畫不下：${omitted.join('、')}\n` : ''}${other.length ? '其他出口：' + other.join('、') + '\n' : ''}`);
   },
 
   exits(me) {

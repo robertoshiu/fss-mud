@@ -400,10 +400,10 @@ test('v100 取得法寶／傀儡／靈獸提示一次性；guide.checkHints 可�
   assert.deepEqual(again, [], '已提示過不再重複');
 });
 
-test('v100 world.validate()==[] 且新功能不破壞既有世界資料（823 房／124 story／93 duel／222 sims）', async () => {
+test('v100 world.validate()==[] 且新功能不破壞既有世界資料（898 房／124 story／93 duel／222 sims）', async () => {
   const { w } = await setup();
   assert.deepEqual(w.validate(), []);
-  assert.equal(w.rooms.size, 823);
+  assert.equal(w.rooms.size, 898);
   assert.equal(w.d.story.lines.size, 124);
   assert.equal(w.d.sim.all().length, 222);
   const duels = [...w.d.story.lines.values()].flatMap((l) => l.steps).filter((s) => s.goal?.type === 'duel').length;

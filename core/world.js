@@ -5,6 +5,7 @@ import { makeRng } from './rng.js';
 import { MAIN } from './content/quests.js';
 import { FAMILIES } from './realms.js';
 import { FANREN_LEVEL_CAP } from './fanren-realms.js';
+import { GROUND_RESET } from './content/training-grounds.js';
 
 export const PULSE_MS = 250;
 const PULSES_PER_HB = 8; // 2 秒
@@ -92,6 +93,7 @@ export class World {
       }
     }
     for (const zone of this.zones.values()) this.resetZone(zone);
+    this.nextTraining = GROUND_RESET;
     // 模擬玩家：開服就在各世界的練功路線上生成（見 daemons/sim.js）
     if (this.zones.has('sim')) this.safe(() => this.d.sim?.spawnAll());
   }
@@ -272,6 +274,7 @@ export class World {
     if (this.pulses % 4 === 0) {
       const sec = this.pulses / 4;
       for (const z of this.zones.values()) if (sec >= z.nextReset) this.resetZone(z);
+      if (sec >= (this.nextTraining ?? 0)) this.resetTraining();
     }
   }
 
@@ -320,7 +323,24 @@ export class World {
 
   resetZone(zone) {
     zone.nextReset = this.pulses / 4 + Math.min(zone.reset, this.isLowZone(zone) ? 240 : 420);
-    for (const room of zone.rooms) {
+    this.resetRooms(zone, zone.rooms);
+  }
+
+  // 練功房（training 旗標）每 GROUND_RESET 秒自己補一次怪，不必等整區重生
+  resetTraining() {
+    this.nextTraining = this.pulses / 4 + GROUND_RESET;
+    this.trainingRooms ||= [...this.rooms.values()].filter((r) => r.has('training'));
+    for (const room of this.trainingRooms) this.resetRooms(this.zones.get(room.zone), [room]);
+  }
+
+  // 這個房間還要幾秒才補怪
+  respawnIn(room) {
+    const at = room.has('training') ? Math.min(this.nextTraining ?? Infinity, this.zones.get(room.zone).nextReset) : this.zones.get(room.zone)?.nextReset || 0;
+    return Math.max(0, Math.ceil(at - this.pulses / 4));
+  }
+
+  resetRooms(zone, rooms) {
+    for (const room of rooms) {
       for (const s of room.spawns) {
         if (!this.protos.has(s.id)) continue;
         if (s.kind === 'npc') {

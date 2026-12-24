@@ -325,3 +325,26 @@ test('手機主快捷列只有五顆，情境欄位由伺服器提供', async ()
   assert.ok(room.can.includes('rest'));
   assert.equal(c.data.filter((d) => d.type === 'vitals').at(-1).obj.ghost, false);
 });
+
+test('WebSocket：定期 ping；有回應就保持，三個週期沒動靜就斷線', async () => {
+  const net = await import('node:net');
+  const { wrapSocket, encodeMaskedFrame } = await import('../server/ws.js');
+  const closed = [];
+  let n = 0;
+  const server = net.createServer((s) => { const id = n++; wrapSocket(s, { pingMs: 30, onClose: () => closed.push(id) }); });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const { port } = server.address();
+  const connect = () => new Promise((r) => { const s = net.connect(port, '127.0.0.1', () => r(s)); s.on('error', () => {}); });
+  const alive = await connect();
+  let pings = 0;
+  alive.on('data', (b) => { if (b[0] === 0x89) { pings++; alive.write(encodeMaskedFrame('', 0xa)); } });
+  await new Promise((r) => setTimeout(r, 20));
+  const silent = await connect();
+  silent.resume();
+  await new Promise((r) => setTimeout(r, 300));
+  assert.deepEqual(closed, [1], '只有不回應的那條被斷線');
+  assert.ok(pings >= 3);
+  alive.destroy();
+  silent.destroy();
+  await new Promise((r) => server.close(r));
+});

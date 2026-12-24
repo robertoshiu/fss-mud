@@ -5,6 +5,7 @@ import { REALMS } from '../realms.js';
 import { MAIN } from '../content/quests.js';
 import JOBS from '../content/jobs.js';
 import { makeRng } from '../rng.js';
+import { groundsFor } from '../content/training-grounds.js';
 
 const DEADLY = 15; // 主動攻擊的怪物比你強這麼多級：危險，走進去前要再確認
 const RISKY = 5; // 比你強這麼多級：小心
@@ -219,8 +220,7 @@ export default {
   },
 
   respawnText(room) {
-    const w = this.world;
-    const sec = Math.max(0, Math.ceil((w.zones.get(room.zone)?.nextReset || 0) - w.pulses / 4));
+    const sec = this.world.respawnIn(room);
     return sec >= 90 ? `約 ${Math.round(sec / 60)} 分鐘後重生` : `約 ${Math.max(1, sec)} 秒後重生`;
   },
 
@@ -378,8 +378,17 @@ export default {
     const power = w.d.skills.power(p);
     const inWorld = w.d.nav.planet(p.room().id).startsWith('world:');
     const fit = this.worldsFor(power);
+    // 140 級以後各世界的主線區間都打完了，直接指出等級相當的練功區
+    const grounds = groundsFor(power).map((x) => ({ ...x, room: w.room(x.room) })).filter((x) => x.room);
+    const here = w.d.nav.planet(p.room().id);
+    const gtext = grounds.map(({ g, to, room }) => {
+      const same = here === `world:${g.zone}`;
+      const x = w.d.nav.worlds().find((y) => y.zone === g.zone);
+      return `${g.title}（${g.from}–${to} 級，${same ? '就在這個世界' : `portal ${x?.key}`}，travel ${room.name}）`;
+    }).join('、');
     const names = fit.map((x) => `${x.name}（${x.levels}，portal ${x.key}）`).join('、');
     let o = fit.length ? `適合你等級的異界：${names}。\n` : '';
+    if (gtext) o += `適合你等級的練功區：${gtext}。\n`;
     o += inWorld
       ? '換世界：回到這個異界的入口輸入 portal home 回萬界星門，再 portal 〈代號〉 到別的異界（portal 不加代號會列出全部）。\n'
       : '怎麼去異界：travel 萬界星門（王都中央廣場往下），在那裡輸入 portal 〈代號〉；要回來時到異界入口輸入 portal home。\n';
