@@ -66,8 +66,10 @@ test('v116：每個版本有自己的標誌、圖示與造型', () => {
     assert.equal(brand(e, 'icon.svg', read('web/icon.svg')), ICONS[id]);
     assert.ok(brand(e, 'client.js', js).includes(`const ART = '${e.client.art}';`));
   }
-  assert.equal(read('dist/site/icon.svg'), read('web/icon.svg'));
-  assert.equal(read('dist/site/wuxia/icon.svg'), ICONS.wuxia);
+  // dist/site/ 不進版本庫，改看有提交的單一檔案裡內嵌的圖示
+  const inlined = (f) => decodeURIComponent(read(f).match(/rel="icon" href="data:image\/svg\+xml,([^"]+)"/)[1]);
+  assert.equal(inlined('dist/fss-mud.html'), read('web/icon.svg').trim());
+  assert.equal(inlined('dist/wuxia.html'), ICONS.wuxia.trim());
   assert.notEqual(ICONS.wuxia, read('web/icon.svg'));
 });
 
