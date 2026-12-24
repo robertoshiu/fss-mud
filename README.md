@@ -261,7 +261,8 @@ node --test tests/*.test.js
 | --- | --- |
 | 1 收斂樣式 | 完成。顏色只寫在色票（14 個介面色＋8 個文字色）：原版在 `web/client.css` 開頭，武俠版在 `web/themes.js`。最小字級 13 px，觸控與窄螢幕按鈕 44 px，文字對比高於 4.5。`tests/v110.test.js` 會檢查 |
 | 2 2D 資訊層 | 完成。房間卡（`core/daemons/here.js` 的 `here` 面板）、羅盤方向鍵、圖示、物品品質框、武俠版楷體標題（`web/fonts/`，559 KB 子集）。大量新增房名或人名後要重跑 `python3 tools/font.py`。`tests/v111.test.js` 會檢查 |
-| 3 房景　4 等角地圖　5 棋子與戰鬥　6 3D 時刻　7 星團換膚 | 未開始 |
+| 3 2.5D 房景 | 完成。`web/scene.js` 由地貌、擺設、風格、時辰、天氣與房間代號即時畫出 SVG；地貌由 `core/content/terrain.js` 依房名判定，判錯的寫進同檔的 `PINNED`。玩家可在「更多」切換精簡或關閉，畫格太低會自動精簡。`tests/v112.test.js` 會檢查 |
+| 4 等角地圖　5 棋子與戰鬥　6 3D 時刻　7 星團換膚 | 未開始 |
 
 改顏色只動色票；新規則一律用 `var(--…)`，不要寫死色碼。
 

@@ -260,6 +260,7 @@
     setText($('#gold'), String(d.gold ?? 0));
     // 進出戰鬥會改變絕招能不能按；錢變了要重算商店買不買得起
     if (!!d.fighting !== wasFighting && S.skills) paint('skills');
+    if (!!d.fighting !== wasFighting) renderScene();
     if (d.gold !== oldGold && S.shop) paint('shop');
     updateCtxChip();
   }
@@ -503,11 +504,86 @@
       p.mark ? h('b', { class: 'mark', 'aria-label': p.mark.includes('?') ? '任務要找這個人' : '有事相求' }, p.mark.includes('?') ? '?' : '!') : null);
   }
 
+  // ---------- 房景 ----------
+  // 畫法在 scene.js；這裡管什麼時候畫、畫多細。等級：2 分層視差、1 精簡、0 關閉
+  const HOVER = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const CALM = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let sceneSet = store.get('scene') || 'auto'; // auto | lite | off
+  let sceneLite = !!navigator.connection?.saveData;
+  let sceneKey = '';
+  let slow = 0;
+  const sceneOff = () => !window.FSS_SCENE || sceneSet === 'off' || S.sr;
+  function renderScene() {
+    const box = $('#here-scene');
+    const d = S.here;
+    const off = sceneOff() || !d?.scene;
+    box.hidden = off;
+    $('#here').classList.toggle('pic', !off);
+    if (off) {
+      sceneKey = '';
+      box.replaceChildren();
+      return;
+    }
+    // 沒有顯示（鍵盤升起、手機戰鬥中）就先不畫，顯示時再補
+    const w = box.clientWidth;
+    const ht = box.clientHeight;
+    if (!w || !ht) return;
+    const lite = sceneSet === 'lite' || sceneLite;
+    const wide = w / ht > 2.7;
+    const deep = !lite && HOVER.matches && !CALM.matches;
+    const spec = { ...d.scene, hour: d.hour, weather: d.weather, seed: d.id, lite };
+    const key = JSON.stringify([spec, wide, deep]);
+    if (key === sceneKey) return;
+    sceneKey = key;
+    const el = h('div', { class: 'sc' });
+    el.innerHTML = window.FSS_SCENE[deep ? 'deep' : 'flat'](spec, wide);
+    const old = [...box.children];
+    box.append(el);
+    // 新景淡入蓋住舊景，再移除舊的
+    if (old.length && !CALM.matches) {
+      el.classList.add('in');
+      setTimeout(() => old.forEach((x) => x.remove()), 240);
+    } else old.forEach((x) => x.remove());
+    if (sceneSet === 'auto') watchFrames();
+  }
+  // 換景後量 0.4 秒的畫格；連續三次平均低於 30 格就自動換精簡，還是慢就關掉
+  function watchFrames() {
+    const t0 = performance.now();
+    let n = 0;
+    const tick = (t) => {
+      n++;
+      if (t - t0 < 400) return requestAnimationFrame(tick);
+      if (document.hidden) return undefined;
+      slow = (t - t0) / n > 33.4 ? slow + 1 : 0;
+      if (slow < 3) return undefined;
+      slow = 0;
+      if (!sceneLite) sceneLite = true;
+      else setScene('off');
+      sceneKey = '';
+      return renderScene();
+    };
+    requestAnimationFrame(tick);
+  }
+  function setScene(v) {
+    sceneSet = v;
+    store.set('scene', v);
+    sceneKey = '';
+    renderScene();
+  }
+  $('#here').addEventListener('pointermove', (e) => {
+    if (!HOVER.matches || CALM.matches) return;
+    const r = $('#here').getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    for (const l of document.querySelectorAll('#here-scene .sl')) l.style.transform = `translate3d(${(-x * l.dataset.d * 22).toFixed(1)}px,0,0)`;
+  });
+  if (window.ResizeObserver) new ResizeObserver(() => renderScene()).observe($('#here-scene'));
+
   function renderHere() {
     const d = S.here;
-    const box = $('#here');
-    box.hidden = !d;
+    $('#here').hidden = !d;
     if (!d) return;
+    renderScene();
+    const box = $('#here-body');
     if (d.id !== hereRoom) {
       hereRoom = d.id;
       box.scrollTop = 0;
@@ -865,7 +941,8 @@
     if (!pop.hidden) return closePop();
     const can = arr(S.room?.can);
     const here = [can.includes('rest') && ['休息', 'rest'], can.includes('work') && ['打工', 'work'], can.includes('fill') && ['裝水', 'fill'], can.includes('portal') && ['星門', S.room?.area === 'gate' ? 'portal' : 'portal home']].filter(Boolean);
-    openPop(e.currentTarget, '更多指令', [...here, ...MORE]);
+    const pic = window.FSS_SCENE ? [sceneSet === 'off' ? ['房景：開', () => setScene('auto')] : sceneSet === 'lite' ? ['房景：關', () => setScene('off')] : ['房景：精簡', () => setScene('lite')]] : [];
+    openPop(e.currentTarget, '更多指令', [...here, ...MORE, ...pic]);
   });
   $('#chip-ctx')?.addEventListener('click', () => {
     const b = $('#chip-ctx');
@@ -884,7 +961,7 @@
     const el = fk ? [...box.querySelectorAll('[data-fk]')].find((x) => x.getAttribute('data-fk') === fk) : null;
     if (el && !el.disabled) el.focus({ preventScroll: true });
     // 從房間卡走到下一間房：焦點留在卡片的第一個出口
-    else if (box.id === 'here') box.querySelector('.exit')?.focus({ preventScroll: true });
+    else if (box.id === 'here-body') box.querySelector('.exit')?.focus({ preventScroll: true });
     else if (box.id && box.id.startsWith('tp-')) tabBtn(box.id.slice(3))?.focus({ preventScroll: true });
   }
 
@@ -933,6 +1010,10 @@
     if (mode === 'confirm') return openPop(anchor, `確定要${label}「${title}」嗎？`, [[label, cmd], ['取消', null, 'cancel']]);
     if (mode !== true && anchor?.isConnected) anchor.focus?.({ preventScroll: true });
     if (mode === 'cancel' || cmd == null) return;
+    if (typeof cmd === 'function') {
+      cmd();
+      return;
+    }
     if (mode === 'tab') return openTab(cmd);
     if (mode === true) {
       input.value = cmd;
@@ -1895,6 +1976,7 @@
       M.listOn = true;
     }
     if (S.ready) cardMode();
+    renderScene();
     mapListRender();
   }
 

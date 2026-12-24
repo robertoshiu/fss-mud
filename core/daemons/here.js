@@ -4,6 +4,7 @@
 
 import { Item, Npc, Player } from '../entity.js';
 import { SHICHEN } from './nature.js';
+import { sceneOf } from '../content/terrain.js';
 
 const first = (topic) => String(topic || '').split('|')[0];
 // 房名、人名裡不該有色碼；以防萬一還是去掉
@@ -12,6 +13,12 @@ const plain = (s) => String(s ?? '').replace(/\{[A-Z]{3}\}/g, '');
 export default {
   init(world) {
     this.world = world;
+    this.scenes = new Map(); // 房間 id → 地貌；內容不會變，算一次就好
+  },
+
+  scene(room) {
+    if (!this.scenes.has(room.id)) this.scenes.set(room.id, sceneOf(room, this.world.zones.get(room.zone)));
+    return this.scenes.get(room.id);
   },
 
   build(p) {
@@ -31,6 +38,7 @@ export default {
       hour: now.shichen, // 0–11，子時起算
       weather,
       when: room.outdoor ? `${SHICHEN[now.shichen]}時，${weather}` : `${SHICHEN[now.shichen]}時`,
+      scene: this.scene(room),
       tags: [room.has('safe') && '安全', room.has('training') && '練功地', room.has('dark') && '昏暗'].filter(Boolean),
       exits: Object.entries(room.exits).map(([dir, to]) => {
         const t = w.room(to);

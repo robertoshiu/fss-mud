@@ -207,7 +207,15 @@ button:disabled { opacity: 0.4; cursor: default; }
 #dock-pad { display: none; }
 
 /* 房間卡 */
-.here { flex: none; max-height: 46%; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 12px; background: var(--bg2); border-bottom: 1px solid var(--line); }
+.here { flex: none; display: flex; flex-direction: row-reverse; max-height: 48%; min-height: 0; background: var(--bg2); border-bottom: 1px solid var(--line); }
+.here-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 12px; }
+/* 房景：電腦在房間卡右側，平板與手機在上方當標題的背景 */
+.here-scene { position: relative; flex: 0 0 42%; min-height: 230px; overflow: hidden; background: var(--sink); }
+.sc { position: absolute; inset: 0; }
+.sc.in { animation: scene-in 0.22s ease-out; }
+@keyframes scene-in { from { opacity: 0; } }
+.sc svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.sl { transition: transform 0.25s ease-out; will-change: transform; }
 .here-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
 .here-name { margin: 0; font-family: var(--title); font-size: 30px; line-height: 1.25; font-weight: 700; color: var(--accent); }
 .here-meta { margin: 0; font-size: 14px; color: var(--dim); }
@@ -428,6 +436,13 @@ button.wide { width: 100%; padding: 9px 10px; }
 }
 
 /* 平板 */
+@media (max-width: 1199px) {
+  .here { flex-direction: column; max-height: 54%; }
+  .here-scene { flex: 0 0 clamp(120px, 18vh, 200px); min-height: 0; }
+  /* 房名壓在房景下緣，用底色漸層托住，字的對比不靠圖 */
+  .here.pic .here-head { position: relative; z-index: 1; margin: -58px -18px 0; padding: 26px 18px 2px; background: linear-gradient(to bottom, transparent, var(--bg2) 58%); }
+  .here.pic .here-body { overflow: visible; padding-top: 0; }
+}
 @media (max-width: 1023px) {
   button, .prompt input, .sect-search { min-height: 44px; }
   .tools button, .map-tools button { min-width: 44px; }
@@ -459,7 +474,10 @@ button.wide { width: 100%; padding: 9px 10px; }
   .mini { display: flex; }
   .chips .panel-btn { display: inline-block; }
   /* 房間卡：描述先露三行，人物與動作排成一列橫滑；出口看底部羅盤 */
-  .here { max-height: 52%; padding: 8px 12px; }
+  .here { max-height: 56%; }
+  .here-body { padding: 8px 12px; }
+  .here-scene { flex-basis: clamp(74px, 13vh, 118px); }
+  .here.pic .here-head { margin: -50px -12px 0; padding: 16px 12px 0; }
   .here-name { font-size: 25px; }
   .here-meta { font-size: 13px; }
   .here-desc { margin: 2px 0 6px; font-size: 16px; line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -477,6 +495,9 @@ button.wide { width: 100%; padding: 9px 10px; }
   .dock .chips.main button { border-radius: 8px; }
   .dock #dock-pad { display: block; }
   .panel.room { display: none; }
+  .tight .here-scene, .fighting .here-scene { display: none; }
+  .tight .here.pic .here-head, .fighting .here.pic .here-head { margin: 0; padding: 0; background: none; }
+  .tight .here.pic .here-body, .fighting .here.pic .here-body { padding-top: 8px; }
   .tight .here-desc, .tight .here-more, .tight #dock-pad, .fighting #dock-pad { display: none; }
   .fighting .dock { display: block; padding: 0; border: 0; }
   .tight .here-exits { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 4px -12px 0; padding: 0 12px; }
@@ -504,7 +525,8 @@ button.wide { width: 100%; padding: 9px 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .side, .fill { transition: none; }
+  .side, .fill, .sl { transition: none; }
+  .sc.in { animation: none; }
 }
 
 /* 螢幕閱讀器模式：清單比圖形好用，提示文字不需要 */

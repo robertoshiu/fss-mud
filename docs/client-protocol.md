@@ -152,6 +152,7 @@ actions 與對應指令（客戶端照這張表組指令）：
 {
   id: 'liuxi/square', name: '老柳樹下', zone: '柳溪鎮', desc: '……',
   outdoor: true, hour: 9, weather: '晴朗', when: '酉時，晴朗',   // hour 0–11，子時起算
+  scene: { terrain: '城街', prop: '柳', style: 'east' }, // 房景：九種地貌、擺設、建築風格（east | west | star）
   tags: ['安全'],
   exits: [{ dir: 'north', name: '石板街', danger: null, level: 0 }], // danger：null | risky | deadly
   people: [{

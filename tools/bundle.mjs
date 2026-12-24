@@ -92,8 +92,8 @@ export async function bundle(entry, { edition = 'full' } = {}) {
 async function build(ed, outFile, site) {
   const js = await bundle('web/local.js', { edition: ed.id });
   const read = (f) => fs.readFile(path.join(ROOT, f), 'utf8');
-  const [html0, css0, client0, icon, manifest0] = await Promise.all([
-    read('web/client.html'), read('web/client.css'), read('web/client.js'), read('web/icon.svg'), read('web/manifest.webmanifest'),
+  const [html0, css0, client0, icon, manifest0, scene] = await Promise.all([
+    read('web/client.html'), read('web/client.css'), read('web/client.js'), read('web/icon.svg'), read('web/manifest.webmanifest'), read('web/scene.js'),
   ]);
   const html = brand(ed, 'client.html', html0);
   let css = brand(ed, 'client.css', css0);
@@ -107,8 +107,9 @@ async function build(ed, outFile, site) {
     .replace('<link rel="stylesheet" href="client.css">', () => `<style>\n${css}\n</style>`)
     .replace('<link rel="icon" href="icon.svg" type="image/svg+xml">', () => `<link rel="icon" href="${iconUri}" type="image/svg+xml">`)
     .replace(`<title>${ed.title}</title>`, `<title>${ed.title}（單機版）</title>`)
-    .replace('<script src="client.js"></script>', () => `<script>\n${safe(js)}\n</script>\n<script>\n${safe(client)}\n</script>`);
-  if (page.includes('src="client.js"') || page.includes('href="client.css"')) throw new Error('內嵌失敗：client.html 的標籤和打包器預期的不一樣');
+    .replace('<script src="scene.js"></script>\n', '')
+    .replace('<script src="client.js"></script>', () => `<script>\n${safe(scene)}\n</script>\n<script>\n${safe(js)}\n</script>\n<script>\n${safe(client)}\n</script>`);
+  if (page.includes('src="client.js"') || page.includes('src="scene.js"') || page.includes('href="client.css"')) throw new Error('內嵌失敗：client.html 的標籤和打包器預期的不一樣');
   await fs.mkdir(site, { recursive: true });
   await fs.writeFile(outFile, page, 'utf8');
   // GitHub Pages 用的網站目錄：單一頁面 + 安裝到主畫面用的 manifest 與圖示
