@@ -2,7 +2,7 @@
 
 import { World } from './world.js';
 import { Session } from './session.js';
-import content from './content/index.js';
+import { getContent } from './content/build.js';
 import skills from './daemons/skills.js';
 import combat from './daemons/combat.js';
 import life from './daemons/life.js';
@@ -61,11 +61,12 @@ import security from './daemons/security.js';
 import securityCmds from './commands/security.js';
 
 export function createWorld(opts = {}) {
-  const w = new World(opts);
+  const edition = opts.edition || opts.config?.edition || opts.content?.edition;
+  const w = new World({ ...opts, config: { ...(opts.config || {}), edition } });
   const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, sect, security };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
-  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds, sectCmds, securityCmds]) w.registerCommands(list);
-  w.load(opts.content || content);
+  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds, sectCmds, securityCmds]) w.registerCommands(list.filter((c) => !w.ed.disabledCommands.includes(c.name)));
+  w.load(opts.content || getContent(w.ed.id));
   // 遺跡寶箱／開鎖工具：在房間與模擬玩家生成後以 runtime 注入既有房間（不改 zone 原始檔）。
   w.d.treasure.install(w);
   return w;

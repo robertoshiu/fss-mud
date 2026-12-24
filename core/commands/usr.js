@@ -1,7 +1,7 @@
 // 使用者指令：狀態、說話、名單、說明、別名、設定、存檔、離開。
 
 import { Player } from '../entity.js';
-import { REALMS, ORIGINS } from '../realms.js';
+import { REALMS } from '../realms.js';
 import { fanrenStageOf } from '../fanren-realms.js';
 import { bar, pad, fmtNum } from '../text.js';
 import { WIZ_NAMES } from '../daemons/rank.js';
@@ -16,7 +16,7 @@ export default [
       const R = w.d.rank;
       const t = REALMS[me.realm];
       const curLevel = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
-      const unifiedRealm = fanrenStageOf(curLevel);
+      const unifiedRealm = w.ed.cultivation ? fanrenStageOf(curLevel) : w.ed.realmNames[me.realm || 0];
       const realmCap = w.d.leveling?.getCurrentRealmCap?.(curLevel) ?? 458;
       const L = (s) => `  ${s}\n`;
       const sects = me.sectList?.() || (me.family ? [{ family: me.family, master: me.master, contrib: me.contrib, region: '星團' }] : []);
@@ -25,7 +25,7 @@ export default [
       const contribText = sects.length <= 1 ? (sects[0]?.contrib || 0) : sects.map((s) => `${R.familyName(s.family)} ${s.contrib}`).join('、');
       let o = `${R.title(me)} ${me.short()}\n`;
       o += ' ─────────────────────────────────────────\n';
-      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${unifiedRealm}{NOR}（破境第 ${me.realm} 階）　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
+      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${w.ed.origins[me.origin]?.name || '？'}　境界：{HIY}${unifiedRealm}{NOR}（破境第 ${me.realm} 階）　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
       o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
       const sectSummary = w.d.quest?.sectSummary?.(me);
       if (sectSummary) o += L(`身負師門：${sectSummary}`);
@@ -45,9 +45,9 @@ export default [
       o += L(`食物：${bar(me.food, me.maxFood)} ${pc(me.food, me.maxFood)}　飲水：${bar(me.water, me.maxWater)} ${pc(me.water, me.maxWater)}`);
       o += L(`殺敵：${me.kills}　死亡：${me.deaths}　通緝：${me.wanted > 0 ? `{HIR}懸賞 ${me.wanted}{NOR}` : '無'}${me.deviation > 0 ? '　{HIR}走火入魔中{NOR}' : ''}`);
       const f = me.fatima;
-      o += L(`法提瑪：${f ? `{HIM}${f.name}{NOR}（好感 ${f.affinity}）` : '無'}　MH：${me.mhOwned.length ? me.mhOwned.map((m) => w.d.mecha.modelName(m)).join('、') : '無'}${me.mech ? '　{HIW}搭乘中{NOR}' : ''}`);
+      if (!w.ed.disabledCommands.includes('fatima')) o += L(`法提瑪：${f ? `{HIM}${f.name}{NOR}（好感 ${f.affinity}）` : '無'}　MH：${me.mhOwned.length ? me.mhOwned.map((m) => w.d.mecha.modelName(m)).join('、') : '無'}${me.mech ? '　{HIW}搭乘中{NOR}' : ''}`);
       const nation = me.nation ? w.state.nations[me.nation] : null;
-      o += L(`國家：${nation ? `${nation.name}（${nation.members[me.id]}）` : '無'}　配偶：${me.spouse?.name || '無'}　結拜：${me.sworn.length ? me.sworn.map((s) => s.name).join('、') : '無'}`);
+      o += L(`${w.ed.disabledCommands.includes('nation') ? '' : `國家：${nation ? `${nation.name}（${nation.members[me.id]}）` : '無'}　`}配偶：${me.spouse?.name || '無'}　結拜：${me.sworn.length ? me.sworn.map((s) => s.name).join('、') : '無'}`);
       if (me.titles.length) o += L(`稱號：${me.titles.join('、')}`);
       o += ' ─────────────────────────────────────────\n';
       me.tell(o);
@@ -118,7 +118,7 @@ export default [
     name: 'who', aliases: ['名單'], free: true, help: '列出線上的玩家。',
     fn(me, arg, w) {
       const list = w.onlinePlayers().sort((a, b) => (b.wiz - a.wiz) || (b.exp - a.exp));
-      let o = `{HIC}◎ 究加太陽星團・線上人物 ◎{NOR}\n`;
+      let o = `{HIC}◎ ${w.ed.whoTitle}・線上人物 ◎{NOR}\n`;
       for (const p of list) o += `  ${w.d.rank.title(p)} ${p.short()}${p.ghost ? ' {CYN}（魂魄）{NOR}' : ''}\n`;
       o += `共有 ${list.length} 位玩家在線上。\n`;
       me.tell(o);
@@ -137,7 +137,7 @@ export default [
         : w.d.rank.familyName(data.family);
       me.tell(`${data.name}(${data.id})　${fams}　境界：${REALMS[data.realm || 0].name}
   ${p?.session ? '{HIG}目前在線上{NOR}' : '目前不在線上'}　遊戲時間：${Math.floor((data.playTime || 0) / 60)} 小時
-  配偶：${data.spouse?.name || '無'}　法提瑪：${data.fatima?.name || '無'}　名聲：${data.fame || 0}\n`);
+  配偶：${data.spouse?.name || '無'}${w.ed.disabledCommands.includes('fatima') ? '' : `　法提瑪：${data.fatima?.name || '無'}`}　名聲：${data.fame || 0}\n`);
     },
   },
   {
@@ -169,6 +169,7 @@ export default [
           }
           let extra = '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';
           for (const [id, desc] of Object.entries(EXTRA_FAMILY_DESC)) {
+            if (!w.ed.families[id]) continue;
             extra += `{HIY}${w.d.rank.familyName(id)}{NOR}\n${desc}\n`;
           }
           extra += '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';

@@ -12,6 +12,7 @@ export function makeWorld(opts = {}) {
     seed: opts.seed ?? 42,
     config: { cometEveryMin: 0, ceremonySec: 30, ...(opts.config || {}) },
     content: opts.content,
+    edition: opts.edition,
     logger: (...a) => logs.push(a.join(' ')),
   });
   w.logs = logs;

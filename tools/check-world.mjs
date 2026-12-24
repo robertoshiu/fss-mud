@@ -1,4 +1,4 @@
-// 區域檔驗證：node tools/check-world.mjs [額外的區域檔 ...]
+// 區域檔驗證：node tools/check-world.mjs [--edition=wuxia] [額外的區域檔 ...]
 // 會載入整個世界（加上還沒放進 core/content/index.js 的區域檔），檢查出口、spawn、物品、技能、劇情線的參照，
 // 以及區域內出口是否雙向、異界入口是否有 portal 旗標。沒有問題時輸出 OK 並以 0 結束。
 
@@ -6,17 +6,20 @@ import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { default: content } = await import(pathToFileURL(path.join(ROOT, 'core/content/index.js')).href);
+const args = process.argv.slice(2);
+const edition = args.find((a) => a.startsWith('--edition='))?.slice(10) || 'full';
+const { getContent } = await import(pathToFileURL(path.join(ROOT, 'core/content/build.js')).href);
+const content = getContent(edition);
 const { createWorld } = await import(pathToFileURL(path.join(ROOT, 'core/index.js')).href);
 const { MemoryStorage } = await import(pathToFileURL(path.join(ROOT, 'core/storage-memory.js')).href);
 
 const extra = [];
-for (const f of process.argv.slice(2)) {
+for (const f of args.filter((a) => !a.startsWith('--'))) {
   const m = (await import(pathToFileURL(path.resolve(f)).href)).default;
   if (!content.zones.some((z) => z.id === m.id)) extra.push(m);
 }
 const zones = [...content.zones, ...extra];
-const w = createWorld({ storage: new MemoryStorage(), content: { ...content, zones }, logger: (...a) => console.log('[載入]', ...a) });
+const w = createWorld({ edition, storage: new MemoryStorage(), content: { ...content, zones }, logger: (...a) => console.log('[載入]', ...a) });
 const problems = w.validate();
 
 // 劇情目標（NPC 對話／交付／擊殺／切磋／制服）必須真的生成在至少一個房間，

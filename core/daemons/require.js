@@ -1,9 +1,8 @@
 // REQUIRE_D：任務的額外條件與取得方法。主線、師門、懸賞、劇情遇到「需要 MH」「需要法提瑪」「要先拜師」
 // 「要先完成前一條劇情」「要交出某件東西」這類條件時，一律說清楚去哪裡、找誰、怎麼做。
 
-import { FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS } from '../realms.js';
+import { FAMILIES } from '../realms.js';
 import MODELS from '../content/mecha.js';
-import { MAIN } from '../content/quests.js';
 
 export default {
   init(world) {
@@ -40,14 +39,14 @@ export default {
   familyHowTo(p) {
     const w = this.world;
     const groups = new Map();
-    for (const f of Object.values(FAMILIES)) {
+    for (const f of Object.values(this.world.ed.families)) {
       const world = f.world || '星團';
       if (!groups.has(world)) groups.set(world, []);
       groups.get(world).push(f.name);
     }
     const here = p?.room?.() ? w.d.ui?.worldOf(p.room().zone) : null;
     const local = here && groups.has(here) ? `${here}有：${groups.get(here).join('、')}。` : '';
-    return `拜師：每個區域通常可拜一位師父；${EXTRA_SECT_WORLDS.join('、')}因門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 ${SECT_TOTAL_SLOTS} 門師門（10 個區域＋3 個加拜名額）；同區已有兩位想換，先叛出其中一門（betray 門派名 yes）或整區（betray 該區 yes）。${local}其他區域的門派見 help family。找收新人的師父（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
+    return `拜師：每個區域通常可拜一位師父；${this.world.ed.extraSectWorlds.join('、')}因門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 ${this.world.ed.totalSlots} 門師門（10 個區域＋3 個加拜名額）；同區已有兩位想換，先叛出其中一門（betray 門派名 yes）或整區（betray 該區 yes）。${local}其他區域的門派見 help family。找收新人的師父（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
   },
 
   fatimaHowTo(p) {
@@ -207,7 +206,7 @@ export default {
   roomLocation(p, room) {
     if (!room) return '';
     const w = this.world;
-    const world = w.d.ui?.worldOf?.(room.zone) || room.zone || '星團';
+    const world = w.d.ui?.worldOf?.(room.zone) || room.zone || w.ed.homeName;
     let s = `「${room.name}」（${world}）；travel ${room.name}`;
     const here = p?.room?.() ? w.d.nav.planet(p.room().id) : null;
     const there = w.d.nav.planet(room.id);
@@ -237,9 +236,9 @@ export default {
       case 'collect':
         return goal.room || nav.spawnRoomOf(goal.item) || nav.dropRoomOf(goal.item);
       case 'enter': return goal.room;
-      case 'join': return 'capital/training-yard';
+      case 'join': return this.world.ed.startZone === 'village' ? 'capital/training-yard' : null;
       case 'fatima': return 'capital/fatima-workshop';
-      case 'world': case 'lines': return 'gate/hall';
+      case 'world': case 'lines': return this.world.ed.gateRoom;
       case 'trial': return 'tower/hall';
       case 'chapter': {
         if (goal.room) return goal.room;
@@ -469,7 +468,7 @@ export default {
     const nav = w.d.nav;
     const out = new Set();
     const add = (id) => { if (id && w.room(id)) out.add(id); };
-    const main = MAIN[p.quests.main.step];
+    const main = this.world.ed.main[p.quests.main.step];
     if (main) add(this.goalRoomId(p, main.goal, { kind: 'main' }));
     for (const [line, st] of w.d.story?.active(p) || []) {
       const step = w.d.story.current(line, st);

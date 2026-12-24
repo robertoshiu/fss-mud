@@ -79,7 +79,7 @@ export default [
         const box = findIn([...room.inv, ...me.inv], m[2], (o) => o instanceof Item && o.isContainer);
         if (!box) return me.tell('這裡沒有那樣容器。\n');
         if (m[1] === 'all') return takeAll(me, box, w);
-        if (/^(gold|money|錢|星團幣)$/.test(m[1])) {
+        if (/^(gold|money|錢|星團幣|銀兩|銀子)$/.test(m[1])) {
           if (!box.gold) return me.tell('裡面沒有錢。\n');
           me.gold += box.gold;
           me.tell(`你從${box.name}裡拿到 ${box.gold} 枚星團幣。\n`);
@@ -163,7 +163,7 @@ export default [
 
       const m = trimmed.match(/^(.+?)\s+to\s+(.+)$/i);
       if (m) {
-        const gm = m[1].match(/^(\d+)(?:\s*(?:gold|coins?|g|星團幣|幣|錢))?$/i);
+        const gm = m[1].match(/^(\d+)(?:\s*(?:gold|coins?|g|星團幣|幣|錢|兩|銀兩|銀子))?$/i);
         if (gm) return transferGold(m[2], gm[1]);
         const t = findLiving(me, m[2]);
         if (!t || t === me) return me.tell('這裡沒有這個人。\n');
@@ -188,7 +188,7 @@ export default [
       }
 
       // 直覺語序：give 〈玩家〉 〈數目〉 [星團幣|gold|幣|錢]
-      const directGold = trimmed.match(/^(\S+)\s+(\d+)(?:\s*(?:gold|coins?|g|星團幣|幣|錢))?$/i);
+      const directGold = trimmed.match(/^(\S+)\s+(\d+)(?:\s*(?:gold|coins?|g|星團幣|幣|錢|兩|銀兩|銀子))?$/i);
       if (directGold) return transferGold(directGold[1], directGold[2]);
       return me.tell('用法：give 〈物品〉 to 〈對象〉  或  give 〈玩家〉 〈數目〉 星團幣\n');
     },

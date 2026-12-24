@@ -2,7 +2,6 @@
 
 import { REALMS } from '../realms.js';
 import { Item } from '../entity.js';
-import { AREAS } from '../content/atlas.js';
 
 export const QUALITY = {
   common: { name: '普通', color: '', affixes: 0 },
@@ -113,7 +112,7 @@ export default {
   // 區域的入口等級：異界看 world.levels，星團看區域表
   zoneLevel(zoneId) {
     const z = this.world.zones.get(zoneId);
-    const txt = z?.world?.levels || AREAS.find((a) => a.zone === zoneId)?.levels;
+    const txt = z?.world?.levels || this.world.ed.areas.find((a) => a.zone === zoneId)?.levels;
     const m = String(txt || '').match(/\d+/);
     return m ? Number(m[0]) : undefined;
   },

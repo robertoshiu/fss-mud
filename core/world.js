@@ -2,8 +2,7 @@
 
 import { Room, Item, Npc, Living, Player } from './entity.js';
 import { makeRng } from './rng.js';
-import { MAIN } from './content/quests.js';
-import { FAMILIES } from './realms.js';
+import { resolveEdition } from './editions.js';
 import { FANREN_LEVEL_CAP } from './fanren-realms.js';
 import { GROUND_RESET } from './content/training-grounds.js';
 
@@ -16,7 +15,11 @@ export const EXPECTED_SIM_PLAYERS = 222;
 export class World {
   constructor({ storage, seed, config = {}, logger } = {}) {
     this.storage = storage;
-    this.config = { startRoom: 'village/clinic', autosaveMin: 5, cometEveryMin: 120, cometLastMin: 15, ...config };
+    this.ed = resolveEdition(config.edition);
+    this.config = { startRoom: this.ed.startRoom, autosaveMin: 5, cometEveryMin: 120, cometLastMin: 15, ...config };
+    if (!this.ed.comet) this.config.cometEveryMin = 0;
+    // 其他版本不吃原版 config.json 的起始房間
+    if (this.ed.zones && !this.ed.zones.includes(String(this.config.startRoom).split('/')[0])) this.config.startRoom = this.ed.startRoom;
     this.rng = makeRng(seed);
     this.log = logger || ((...a) => console.log('[world]', ...a));
     this.protos = new Map();
@@ -41,7 +44,8 @@ export class World {
   }
 
   registerCommands(list) {
-    for (const c of list) {
+    for (const base of list) {
+      const c = this.ed.commandHelp[base.name] ? { ...base, ...this.ed.commandHelp[base.name] } : base;
       this.cmdList.push(c);
       for (const n of [c.name, ...(c.aliases || [])]) this.cmds.set(n, c);
     }
@@ -117,7 +121,7 @@ export class World {
       for (const s of room.spawns) if (!this.protos.has(s.id)) problems.push(`${room.id} spawn ${s.id} 不存在`);
     }
     const skills = this.content.skills || {};
-    for (const [id, f] of Object.entries(FAMILIES)) {
+    for (const [id, f] of Object.entries(this.ed.families)) {
       if (!this.rooms.has(f.home)) problems.push(`門派 ${id} 的 home ${f.home} 不存在`);
       if (f.force && !skills[f.force]) problems.push(`門派 ${id} 的內功 ${f.force} 不存在`);
       if ((f.ranks || []).length !== 6) problems.push(`門派 ${id} 的稱號要有 6 個`);
@@ -130,7 +134,7 @@ export class World {
         }
         for (const s of Object.keys(p.skills || {})) if (!skills[s]) problems.push(`${p.id} 技能 ${s} 不存在`);
         for (const s of Object.keys(p.master?.teaches || {})) if (!skills[s]) problems.push(`${p.id} 教授 ${s} 不存在`);
-        if (p.master && !p.master.public && !FAMILIES[p.master.family]) problems.push(`${p.id} 拜師門派 ${p.master.family} 不存在`);
+        if (p.master && !p.master.public && !this.ed.families[p.master.family]) problems.push(`${p.id} 拜師門派 ${p.master.family} 不存在`);
         for (const ref of p.shop?.sells || []) if (!this.protos.has(this.resolveId(p.zone, ref))) problems.push(`${p.id} 販售 ${ref} 不存在`);
       }
       if (p.kind === 'item' && p.weapon && !skills[p.weapon.skill]) problems.push(`${p.id} 武器技能 ${p.weapon.skill} 不存在`);
@@ -149,12 +153,13 @@ export class World {
     }
     // v94：222 位模擬玩家啟動防重名（不改世界狀態；只讀目前存活且在場的模擬玩家）。
     const sims = this.d.sim?.all?.() || [];
-    if (sims.length !== EXPECTED_SIM_PLAYERS) {
-      problems.push(`模擬玩家應有 ${EXPECTED_SIM_PLAYERS} 位，實際 ${sims.length} 位`);
+    const expected = this.ed.zones ? this.ed.simSects.reduce((n, s) => n + Math.min(3, s.members.length), 0) : EXPECTED_SIM_PLAYERS;
+    if (sims.length !== expected) {
+      problems.push(`模擬玩家應有 ${expected} 位，實際 ${sims.length} 位`);
     }
     const simNames = new Set(sims.map((s) => s.name));
-    if (simNames.size !== EXPECTED_SIM_PLAYERS) {
-      problems.push(`模擬玩家應有 ${EXPECTED_SIM_PLAYERS} 個唯一名稱，實際 ${simNames.size} 個`);
+    if (simNames.size !== expected) {
+      problems.push(`模擬玩家應有 ${expected} 個唯一名稱，實際 ${simNames.size} 個`);
     }
     const npcNames = [...new Set([...this.protos.values()]
       .filter((p) => p.kind === 'npc' && !p.sim && p.zone !== 'sim')
@@ -309,7 +314,7 @@ export class World {
     const p = this.protos.get(protoId);
     if (!p?.level || !this.isLowZone(zone)) return 0;
     // 主線指定要打的那一隻不加（例如墜落地點的晶化野獸），免得新手被兩隻圍毆
-    if (MAIN.some((q) => q.goal.target === protoId)) return 0;
+    if (this.ed.main.some((q) => q.goal.target === protoId)) return 0;
     const f = p.flags || [];
     // 只加不主動攻擊的「怪物」：野獸、機械、非人的東西；師父、會說話的人物、商人、試煉塔的關卡都不加
     if (['boss', 'elite', 'shopkeeper', 'spar', 'guard', 'tower'].some((x) => f.includes(x))) return 0;

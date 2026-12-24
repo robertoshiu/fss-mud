@@ -66,7 +66,7 @@ ${lost}
 
   revive(p) {
     const w = this.world;
-    const room = w.room(p.recall) || w.room('village/temple');
+    const room = w.room(p.recall) || w.room(w.ed.recallRoom);
     p.ghost = false;
     p.knockedOut = false;
     // 復活時氣血、精神、內力全滿

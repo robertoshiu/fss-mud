@@ -3,8 +3,6 @@
 
 import { Item, Npc } from '../entity.js';
 import { DIR_VEC } from '../text.js';
-import { SECT_TOTAL_SLOTS } from '../realms.js';
-import { MAIN } from '../content/quests.js';
 
 const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'];
 
@@ -146,7 +144,7 @@ export default {
   // 任務屬於哪個世界：異界用世界名，星團本土統稱「星團」
   worldOf(zoneId) {
     const z = this.world.zones.get(zoneId);
-    return z?.world?.name || '星團';
+    return z?.world?.name || this.world.ed.homeName;
   },
 
   // 有劇情的世界一覽（任務分類頁籤用）：就算某個世界目前沒有進行中或可接的任務，
@@ -155,7 +153,7 @@ export default {
     const w = this.world;
     const out = [];
     const add = (x) => { if (x && !out.includes(x)) out.push(x); };
-    add('星團');
+    add(this.world.ed.homeName);
     add(this.worldOf(p.room()?.zone));
     for (const x of w.d.nav?.worlds?.() || []) add(x.name);
     for (const z of w.zones.values()) add(z.world?.name);
@@ -166,10 +164,10 @@ export default {
     const w = this.world;
     const R = w.d.require;
     const entries = [];
-    const main = MAIN[p.quests.main.step];
+    const main = this.world.ed.main[p.quests.main.step];
     if (main) {
       entries.push({
-        kind: 'main', world: '星團', title: main.title, step: p.quests.main.step + 1, total: MAIN.length, desc: [main.desc, ...w.d.require.goalHints(p, main.goal)].join('　▸ '),
+        kind: 'main', world: this.world.ed.homeName, title: main.title, step: p.quests.main.step + 1, total: this.world.ed.main.length, desc: [main.desc, ...w.d.require.goalHints(p, main.goal)].join('　▸ '),
         progress: main.goal.count > 1 ? `${w.d.quest.progress(p, main)}/${main.goal.count}` : null,
         guide: R?.questGuide?.(p, main.goal, { kind: 'main', step: main, title: main.title }),
       });
@@ -235,7 +233,7 @@ export default {
     }
     // 已完成：主線各步與完成的劇情線
     const done = [
-      ...MAIN.slice(0, p.quests.main.step).map((q) => ({ kind: 'done', world: '星團', title: `主線：${q.title}`, desc: q.desc })),
+      ...this.world.ed.main.slice(0, p.quests.main.step).map((q) => ({ kind: 'done', world: this.world.ed.homeName, title: `主線：${q.title}`, desc: q.desc })),
       ...(p.quests.linesDone || []).map((id) => w.d.story?.lines.get(id)).filter(Boolean)
         .map((line) => ({ kind: 'done', world: this.worldOf(line.zone), title: line.title, desc: line.finale || line.thanks || '' })),
     ];
@@ -269,7 +267,7 @@ export default {
       const step = w.d.story.current(line, st);
       if (step?.goal && ['ask', 'give'].includes(step.goal.type) && step.goal.npc && w.d.nav.spawnRoomOf(step.goal.npc) === here) add(step.goal.npc, 'ask');
     }
-    const main = MAIN[p.quests.main.step];
+    const main = this.world.ed.main[p.quests.main.step];
     if (main?.goal && ['ask', 'give'].includes(main.goal.type) && main.goal.npc && w.d.nav.spawnRoomOf(main.goal.npc) === here) add(main.goal.npc, 'ask');
     for (const s of w.d.quest?.sectList?.(p) || (p.quests.sect ? [p.quests.sect] : [])) {
       if (s.n >= s.count) {
@@ -286,7 +284,7 @@ export default {
     const w = this.world;
     const S = w.d.sect;
     const here = this.worldOf(p.room()?.zone);
-    if (!S) return { worlds: [], here, joinedCount: 0, totalSlots: SECT_TOTAL_SLOTS, sects: [] };
+    if (!S) return { worlds: [], here, joinedCount: 0, totalSlots: this.world.ed.totalSlots, sects: [] };
     const joinedMap = new Map((p.sectList?.() || []).map((x) => [x.family, x]));
     const worlds = S.worlds().map((wg) => ({
       name: wg.world,
@@ -328,7 +326,7 @@ export default {
         title: s.title,
       };
     });
-    return { worlds, here, joinedCount: joinedMap.size, totalSlots: SECT_TOTAL_SLOTS, sects };
+    return { worlds, here, joinedCount: joinedMap.size, totalSlots: this.world.ed.totalSlots, sects };
   },
 
   // ---------- 商店 ----------

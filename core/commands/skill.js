@@ -492,10 +492,10 @@ export default [
       if (m.rank === 2) return npc.say(`本座不收來歷不明的人。先拜入${fam.name}，跟著師兄們打好根基吧。`);
       me.setSect(region, m.family, npc.protoId, 0);
       me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭，拜入${fam.name}。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
-      const extraText = EXTRA_SECT_WORLDS.includes(region)
+      const extraText = w.ed.extraSectWorlds.includes(region)
         ? (mine.length + 1 < limit ? `你在${region}可拜 ${limit} 個師門，還可以再拜一位；` : `你在${region}已拜滿 ${limit} 位師門；`)
         : '每個區域一位；';
-      npc.say(`好，從今以後你就是${fam.name}的弟子了。${extraText}不同區域可以同時拜師，最多同時保有 ${SECT_TOTAL_SLOTS} 門師門；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
+      npc.say(`好，從今以後你就是${fam.name}的弟子了。${extraText}不同區域可以同時拜師，最多同時保有 ${w.ed.totalSlots} 門師門；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
       w.d.channel.system(`{HIC}【江湖】${me.name}拜入了${fam.name}。{NOR}`);
       w.d.quest?.onJoin(me);
       w.d.guide?.hint(me, 'family');

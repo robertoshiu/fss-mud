@@ -4,6 +4,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { EDITIONS } from '../core/editions.js';
+import { brand } from '../web/brand.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rel = (p) => path.relative(ROOT, p).split(path.sep).join('/');
@@ -61,13 +63,14 @@ export function transform(src, file, resolve) {
   return { code: `${code}\n${getters}`, deps };
 }
 
-export async function bundle(entry) {
+// edition：要打包的版本；只換掉 web/edition.js 這一個模組
+export async function bundle(entry, { edition = 'full' } = {}) {
   const mods = new Map();
   async function visit(abs) {
     const key = rel(abs);
     if (mods.has(key)) return key;
     mods.set(key, null);
-    const src = await fs.readFile(abs, 'utf8');
+    const src = key === 'web/edition.js' ? `export const EDITION = ${JSON.stringify(edition)};\n` : await fs.readFile(abs, 'utf8');
     const resolve = (spec) => {
       if (!spec.startsWith('.')) throw new Error(`${key} 引用了外部模組 ${spec}，單機版不支援`);
       return rel(path.resolve(path.dirname(abs), spec));
@@ -85,30 +88,40 @@ export async function bundle(entry) {
   return out;
 }
 
-async function main() {
-  const js = await bundle('web/local.js');
+// 產出一個版本的單一頁面與它的網站目錄
+async function build(ed, outFile, site) {
+  const js = await bundle('web/local.js', { edition: ed.id });
   const read = (f) => fs.readFile(path.join(ROOT, f), 'utf8');
-  const [html, css, client, icon, manifest] = await Promise.all([
+  const [html0, css, client0, icon, manifest0] = await Promise.all([
     read('web/client.html'), read('web/client.css'), read('web/client.js'), read('web/icon.svg'), read('web/manifest.webmanifest'),
   ]);
+  const html = brand(ed, 'client.html', html0);
+  const client = brand(ed, 'client.js', client0);
+  const manifest = brand(ed, 'manifest.webmanifest', manifest0);
   const safe = (s) => s.replace(/<\/script/gi, '<\\/script');
   const iconUri = `data:image/svg+xml,${encodeURIComponent(icon.trim())}`;
   const page = html
     .replace('<link rel="stylesheet" href="client.css">', () => `<style>\n${css}\n</style>`)
     .replace('<link rel="icon" href="icon.svg" type="image/svg+xml">', () => `<link rel="icon" href="${iconUri}" type="image/svg+xml">`)
-    .replace('<title>星團群俠錄</title>', '<title>星團群俠錄（單機版）</title>')
+    .replace(`<title>${ed.title}</title>`, `<title>${ed.title}（單機版）</title>`)
     .replace('<script src="client.js"></script>', () => `<script>\n${safe(js)}\n</script>\n<script>\n${safe(client)}\n</script>`);
   if (page.includes('src="client.js"') || page.includes('href="client.css"')) throw new Error('內嵌失敗：client.html 的標籤和打包器預期的不一樣');
-  const dist = path.join(ROOT, 'dist');
-  const site = path.join(dist, 'site');
   await fs.mkdir(site, { recursive: true });
-  await fs.writeFile(path.join(dist, 'fss-mud.html'), page, 'utf8');
+  await fs.writeFile(outFile, page, 'utf8');
   // GitHub Pages 用的網站目錄：單一頁面 + 安裝到主畫面用的 manifest 與圖示
   await fs.writeFile(path.join(site, 'index.html'), page, 'utf8');
   await fs.writeFile(path.join(site, 'manifest.webmanifest'), manifest, 'utf8');
   await fs.writeFile(path.join(site, 'icon.svg'), icon, 'utf8');
+  console.log(`已輸出 ${rel(outFile)} 與 ${rel(site)}/（${(page.length / 1024).toFixed(0)} KB）`);
+}
+
+async function main() {
+  const dist = path.join(ROOT, 'dist');
+  const site = path.join(dist, 'site');
+  await build(EDITIONS.full, path.join(dist, 'fss-mud.html'), site);
+  // 武俠版：單檔 dist/wuxia.html，網站放在子目錄 wuxia/
+  await build(EDITIONS.wuxia, path.join(dist, 'wuxia.html'), path.join(site, 'wuxia'));
   await fs.writeFile(path.join(site, '.nojekyll'), '', 'utf8');
-  console.log(`已輸出 dist/fss-mud.html 與 dist/site/（${(page.length / 1024).toFixed(0)} KB）`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

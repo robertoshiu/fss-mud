@@ -2,7 +2,6 @@
 
 import LODGES from '../content/lodges.js';
 import { REALMS } from '../realms.js';
-import { MAIN } from '../content/quests.js';
 import JOBS from '../content/jobs.js';
 import { makeRng } from '../rng.js';
 import { groundsFor } from '../content/training-grounds.js';
@@ -158,7 +157,7 @@ export default {
 
   // ---------- 打工 ----------
   jobAt(room) {
-    return JOBS[room.id] || null;
+    return this.world.ed.jobs[room.id] || JOBS[room.id] || null;
   },
 
   work(p) {
@@ -575,11 +574,12 @@ export default {
   guide(p) {
     const w = this.world;
     const power = w.d.skills.power(p);
-    const stage = this.STAGES.find((s) => power <= s.max) || this.STAGES[this.STAGES.length - 1];
-    const idx = this.STAGES.indexOf(stage);
-    const q = MAIN[p.quests.main.step];
+    const stages = this.world.ed.stages || this.STAGES;
+    const stage = stages.find((s) => power <= s.max) || stages[stages.length - 1];
+    const idx = stages.indexOf(stage);
+    const q = this.world.ed.main[p.quests.main.step];
     const realm = REALMS[p.realm]?.name || '';
-    let out = `{HIC}◎ 攻略 ◎{NOR}　你的實力約 ${power}（${realm}），目前在「${stage.title}」階段（${idx + 1}/${this.STAGES.length}）。\n`;
+    let out = `{HIC}◎ 攻略 ◎{NOR}　你的實力約 ${power}（${realm}），目前在「${stage.title}」階段（${idx + 1}/${stages.length}）。\n`;
     out += stage.lines.map((l) => `  ・${l}`).join('\n') + '\n';
     if (q) out += `{HIY}主線：${q.title}{NOR}——${q.desc}\n`;
     const tips = w.d.guide.next(p).filter((t) => !/^主線「/.test(t));
@@ -590,7 +590,7 @@ export default {
     const spot = this.huntSpots(p, 1)[0];
     out += `{CYN}練功：{NOR}${spot ? `Lv${spot.proto.level} ${spot.proto.name}，${spot.room.name}（${spot.dist} 步）` : '附近沒有適合的對手'}　（hunt 看完整清單，travel 練功 直接過去）\n`;
     if (power >= 12) out += this.worldHint(p);
-    const next = this.STAGES[idx + 1];
+    const next = stages[idx + 1];
     if (next) out += `下一階段：${next.title}（實力約 ${stage.max} 以上）。\n`;
     out += '危險的地方會用紅色標出；自動導航會繞開，非經過不可時會先提醒你。\n';
     p.tell(out);

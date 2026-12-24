@@ -41,7 +41,7 @@ export default [
     },
   },
   {
-    name: 'portal', aliases: ['星門', '傳送門'], usage: 'portal [異界代號|home]', help: '在萬界星門（王都中央廣場往下）開啟通往異界的門；在異界入口用 portal home 回來。不加參數列出異界。',
+    name: 'portal', aliases: ['星門', '傳送門', 'ride', '搭車', '車馬'], usage: 'portal [異界代號|home]', help: '在萬界星門（王都中央廣場往下）開啟通往異界的門；在異界入口用 portal home 回來。不加參數列出異界。',
     fn(me, arg, w) {
       w.d.nav.portal(me, arg);
     },

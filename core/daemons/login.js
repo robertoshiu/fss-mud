@@ -1,6 +1,6 @@
 // LOGIN_D：新角色初始化、進入遊戲、斷線、重連、離開、存檔、狀態列資料。
 
-import { REALMS, fanrenStageOf } from '../realms.js';
+import { fanrenStageOf } from '../realms.js';
 
 export default {
   init(world) {
@@ -13,7 +13,7 @@ export default {
     if (origin === 'commoner') p.skills.force = 5;
     if (origin === 'drifter') p.skills.dodge = 5;
     if ((w.config.admins || []).includes(p.id)) p.wiz = 5;
-    for (const id of ['common/cloth', 'common/bread', 'common/bread', 'common/waterskin', 'village/crystal-shard']) {
+    for (const id of w.ed.starterItems) {
       if (!w.protos.has(id)) continue;
       const it = w.clone(id);
       it.moveTo(p);
@@ -46,15 +46,13 @@ export default {
     if (isNew) {
       p.tell(`
 {HIW}……{NOR}
-你在一陣刺鼻的焦味中醒來。記憶的最後一幕，是運輸船的警報聲，以及舷窗外那道越來越亮的彗星尾光。
-史坦德彗星的碎片擊中了船身，你搭乘的救生艙一路燃燒著墜向德爾塔・貝倫的大地。
-你的手心緊緊握著一枚發著微光的晶片碎片——你不記得它是從哪裡來的。
+${w.ed.wakeText}
 
 {HIY}（輸入 help newbie 看新手導覽；輸入 quest 看目前的任務。）{NOR}
 
 `);
     } else {
-      p.tell(`\n{HIG}歡迎回到究加太陽星團，${p.name}。{NOR}\n\n`);
+      p.tell(`\n{HIG}${w.ed.welcome}，${p.name}。{NOR}\n\n`);
     }
     room.broadcast(`${p.name}連線進入這個世界。\n`, p);
     w.d.move.look(p);
@@ -68,7 +66,7 @@ export default {
     if (p.settings?.screenreader) session.data('mode', { screenreader: true });
     w.d.quest?.onLogin(p, isNew);
     if (isNew) {
-      w.d.channel?.system(`{HIG}【新手】新人 ${p.name}(${p.id}) 墜落在德爾塔・貝倫，大家多多照顧！{NOR}`);
+      w.d.channel?.system(`{HIG}【新手】${w.ed.newcomer(p)}{NOR}`);
       await this.save(p);
     }
     if (w.d.leveling?.isActive?.(p) && p.level > w.d.skills.power(p)) {
@@ -118,7 +116,7 @@ export default {
       p.leader.followers = p.leader.followers.filter((x) => x !== p);
       p.leader = null;
     }
-    if (!silent) p.tell('\n歡迎下次再來究加太陽星團。\n');
+    if (!silent) p.tell(`\n${w.ed.goodbye}\n`);
     p.room()?.broadcast(`${p.name}離開了這個世界。\n`, p);
     w.removeLiving(p);
     const s = p.session;
@@ -149,7 +147,7 @@ export default {
     p.session.data('vitals', {
       name: p.name, hp: p.hp, maxHp: p.maxHp, jing: p.jing, maxJing: p.maxJing,
       neili: p.neili, maxNeili: p.maxNeili, food: p.food, maxFood: p.maxFood, water: p.water, maxWater: p.maxWater,
-      exp: p.exp, pot: p.pot, gold: p.gold, realm: fanrenStageOf(level), power: level,
+      exp: p.exp, pot: p.pot, gold: p.gold, realm: this.world.ed.cultivation ? fanrenStageOf(level) : this.world.ed.realmNames[p.realm || 0], power: level,
       mech: p.mech ? { name: p.mech.name, hp: p.mech.hp, maxHp: p.mech.maxHp } : null,
       fighting: p.isFighting(),
       ghost: !!p.ghost,

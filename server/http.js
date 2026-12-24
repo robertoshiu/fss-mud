@@ -1,5 +1,6 @@
 // HTTP 外殼：提供網頁客戶端靜態檔，並在 /ws 升級成 WebSocket。
 
+import { brand } from '../web/brand.js';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -33,7 +34,8 @@ export function startHttp(world, { port, host }, log = console.log) {
       return res.end('找不到頁面');
     }
     try {
-      const body = await fs.readFile(path.join(WEB, f[0]));
+      let body = await fs.readFile(path.join(WEB, f[0]));
+      if (world.ed.id !== 'full') body = brand(world.ed, f[0], body.toString('utf8'));
       res.writeHead(200, { 'Content-Type': f[1], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
       res.end(body);
     } catch {

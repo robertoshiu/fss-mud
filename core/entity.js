@@ -402,7 +402,7 @@ export class Player extends Living {
     this.sworn = data.sworn || [];
     this.nation = data.nation || null;
     this.wiz = data.wiz || 0;
-    this.recall = data.recall || 'village/temple';
+    this.recall = data.recall || world.ed?.recallRoom || 'village/temple';
     this.created = data.created || Date.now();
     this.playTime = data.playTime || 0;
     this.betrayals = data.betrayals || 0;

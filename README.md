@@ -30,7 +30,12 @@ node server/main.js
 node tools/bundle.mjs
 ```
 
-會產生 `dist/fss-mud.html`（單一檔案，直接用瀏覽器開啟即可）與 `dist/site/`（部署到 Pages 用的網站目錄）。
+會產生 `dist/fss-mud.html`（單一檔案，直接用瀏覽器開啟即可）與 `dist/site/`（部署到 Pages 用的網站目錄），以及武俠版的 `dist/wuxia.html` 與 `dist/site/wuxia/`。
+
+**武俠版《江湖令》**（暫定名稱）：同一套引擎，只留五個武俠世界，加上自己的新手鎮與主線。
+
+- 單機：用瀏覽器開 `dist/wuxia.html`；部署後網址是 Pages 網址後面加 `wuxia/`。存檔前綴是 `fss-mud-wuxia:`，和原版互不覆蓋，也不能互相匯入。
+- 伺服器：設環境變數 `FSS_EDITION=wuxia`（或在 `config.json` 加 `"edition": "wuxia"`），存檔預設放 `data-wuxia/`。
 
 **測試**：
 
@@ -237,6 +242,16 @@ node --test tests/*.test.js
 - **手機**：快捷列固定五顆，中間一顆依情境變成商店、休息或復生。
 
 體檢全文見 [docs/specs/2026-12-24-fss-mud-health-check.md](docs/specs/2026-12-24-fss-mud-health-check.md)，武俠內容切割評估見 [docs/specs/2026-12-24-wuxia-split-evaluation.md](docs/specs/2026-12-24-wuxia-split-evaluation.md)。
+
+## 兩個版本（原版與武俠版）
+
+版本設定都在 `core/editions.js`：區域、起始房間、主線、停用的指令、用語、標題。daemon 透過 `world.ed` 讀取，不直接引用全域清單。
+
+- **內容組裝**：`core/content/build.js` 的 `getContent('full'|'wuxia')`。原版裝在原始區域物件上；武俠版從乾淨複本組裝，掉落只在自己的區域內分配。
+- **武俠版專屬內容**：`core/content/wuxia/`——`liuxi.js`（柳溪鎮，1–20 級，19 房）、`main.js`（主線「鐵牌記」10 步）、`help.js`、`terms.js`（用語替換、攻略階段、指令說明、個別房間改寫）。
+- **改名稱或貨幣**：名稱改 `core/editions.js` 的 `title`；貨幣改 `terms.js` 最前面的貨幣規則與 `client.money`。
+- **網頁**：`web/brand.js` 替換標題與按鈕文字；`web/edition.js` 決定單機版跑哪個版本，由打包器換掉。
+- **檢查**：`node tools/check-world.mjs --edition=wuxia`；`tests/v109.test.js` 會掃描全部指令與內容，出現星團用語就失敗。新增內容時若冒出原版用語，在 `terms.js` 補規則。
 
 ## 目錄
 

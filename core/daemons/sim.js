@@ -9,7 +9,6 @@ import { Npc } from '../entity.js';
 import { makeRng } from '../rng.js';
 import { pad } from '../text.js';
 import { REALMS } from '../realms.js';
-import { SIM_SECTS } from '../content/sims.js';
 
 export default {
   RESPAWN_SEC: 540, // 陣亡後 9 分鐘才重生
@@ -24,11 +23,11 @@ export default {
   },
 
   sects() {
-    return SIM_SECTS;
+    return this.world.ed.simSects;
   },
 
   sect(id) {
-    return SIM_SECTS.find((s) => s.id === id) || null;
+    return this.world.ed.simSects.find((s) => s.id === id) || null;
   },
 
   // 門派活動的區域：zones（幾個區域，例如王國本土）或 zone 一個
@@ -69,7 +68,7 @@ export default {
 
   // 生成缺的模擬玩家（每個門派補到最多 2 名；剛死的要等冷卻）
   spawnAll() {
-    for (const s of SIM_SECTS) {
+    for (const s of this.world.ed.simSects) {
       // 在門派的大本營（zone）出生，之後才慢慢走遍整個活動範圍
       const all = this.region(s);
       const home = all.filter((r) => r.zone === s.zone);

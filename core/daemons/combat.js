@@ -839,7 +839,7 @@ export default {
   // 讓四種天賦配點都打得過主線第一戰；離開村子或成長之後就沒有了。
   noviceGuard(p, foe) {
     return !!p?.isPlayer && foe instanceof Npc && (foe.level || 0) <= 12 && (p.exp || 0) < 1000
-      && p.room?.()?.zone === 'village' && this.world.d.skills.power(p) <= 12;
+      && p.room?.()?.zone === this.world.ed.startZone && this.world.d.skills.power(p) <= 12;
   },
 
   receiveDamage(t, dmg, a, opts = {}) {

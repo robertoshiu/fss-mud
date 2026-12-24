@@ -46,7 +46,7 @@ export default {
       w.d.guide?.onEnterRoom?.(l, target);
       if (from?.zone !== target.zone) w.d.sim?.onEnter(l, target);
       if (target.zone === 'capital') w.d.guide?.hint(l, 'capital');
-      if (target.id === 'gate/hall') w.d.guide?.hint(l, 'gate');
+      if (target.id === w.ed.gateRoom) w.d.guide?.hint(l, 'gate');
     }
     for (const f of [...l.followers]) {
       if (f.room() === from && !f.isFighting() && f.unconscious <= 0) {
@@ -117,7 +117,7 @@ export default {
       if (S.jobAt(room)) can.push(`${link('work', 'work', 'dir')} 打工`);
       if (room.has('water')) can.push(`${link('fill', 'fill', 'dir')} 裝水`);
       if (room.has('portal')) {
-        const isGate = room.id === 'gate/hall';
+        const isGate = room.id === w.ed.gateRoom;
         can.push(isGate ? `${link('portal', 'portal', 'dir')} 開啟傳送星門` : `${link('portal home', 'portal home', 'dir')} 經傳送星門返回萬界星門`);
       }
       if (room.has('training')) out += '    {CYN}這裡是練功地，怪物兩分鐘就會重新聚集。{NOR}\n';

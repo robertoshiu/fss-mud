@@ -2,16 +2,15 @@
 
 import { Player } from './entity.js';
 import { execute } from './parser.js';
-import { ORIGINS } from './realms.js';
+import { applyTerms } from './editions.js';
 import { sanitizeInput, forScreenReader } from './text.js';
 
-const BANNER = `
-{HIY}            ★　星　團　群　俠　錄　★{NOR}
-{HIC}        ──  究加太陽星團・星團曆 2988 年  ──{NOR}
-{WHT}      五星物語 × 金庸武俠 × 修真 × 萬王之王{NOR}
+const bannerOf = (ed) => `
+{HIY}            ★　${[...ed.title].join('　')}　★{NOR}
+{HIC}        ──  ${ed.subtitle}  ──{NOR}
+{WHT}      ${ed.tagline}{NOR}
 
-  史坦德彗星再度劃過夜空，古代超帝國的遺跡在星光下甦醒。
-  騎士與法提瑪、劍俠與修士，都在這片星團上尋找自己的道。
+  ${ed.opening}
 
 `;
 
@@ -39,12 +38,13 @@ export class Session {
   }
 
   start() {
-    this.write(BANNER);
+    this.write(bannerOf(this.world.ed));
     this.ask('請輸入你的英文代號（3–12 個小寫英文字母）：');
   }
 
   write(text) {
     if (this.closed) return;
+    text = applyTerms(this.world.ed, text);
     this.conn.send(this.player?.settings?.screenreader ? forScreenReader(text) : text);
   }
 
@@ -54,7 +54,7 @@ export class Session {
   }
 
   data(type, obj) {
-    if (!this.closed && this.conn.data) this.conn.data(type, obj);
+    if (!this.closed && this.conn.data) this.conn.data(type, applyTerms(this.world.ed, obj));
   }
 
   ask(q) {
@@ -191,7 +191,7 @@ export class Session {
       case 'gift-confirm': {
         if (/^y/i.test(line)) {
           this.state = 'origin';
-          const list = Object.entries(ORIGINS).map(([, o], i) => `  ${i + 1}) {HIY}${o.name}{NOR}：${o.desc}`).join('\n');
+          const list = Object.entries(w.ed.origins).map(([, o], i) => `  ${i + 1}) {HIY}${o.name}{NOR}：${o.desc}`).join('\n');
           return this.ask(`\n選擇你的出身：\n${list}\n請輸入 1–3：`);
         }
         if (/^r/i.test(line)) {
@@ -202,7 +202,7 @@ export class Session {
         return this.askGift();
       }
       case 'origin': {
-        const keys = Object.keys(ORIGINS);
+        const keys = Object.keys(w.ed.origins);
         const k = keys[Number(line) - 1];
         if (!k) return this.ask('請輸入 1–3：');
         return this.create(k);

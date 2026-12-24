@@ -1,5 +1,20 @@
 // 境界進度指令（v99）：查看越級跳級／破境契機／大境界上限；leveling set N 供測試與除錯設定 p.level。
 import { fanrenStageOf } from '../fanren-realms.js';
+import { REALMS } from '../realms.js';
+
+// 沒有修仙系統的版本：只說等級、境界、下一步要準備什麼
+function plainRealm(me, w) {
+  const L = w.d.leveling;
+  const cur = REALMS[me.realm || 0];
+  const next = REALMS[(me.realm || 0) + 1];
+  const cap = L.getRealmInfo(L.levelOf(me)).cap;
+  let o = `{HIY}◎ 武學境界 ◎{NOR}\n  等級：${L.levelOf(me)}　境界：${cur.name}　目前最高可升到 ${cap} 級\n`;
+  if (next) {
+    const pill = next.item && w.protos.get(next.item);
+    o += `  下一境界「${next.name}」：經驗 ${next.exp}、內力上限 ${next.neili}${pill ? `、${pill.name}` : ''}（備齊後輸入 breakthrough）\n`;
+  }
+  return o + '  頓悟：打倒高你 10 級以上的對手，跳升等級差的三成，單次最多 9 級。說明見 help realm。\n';
+}
 
 export default [
   {
@@ -10,6 +25,7 @@ export default [
       const L = w.d.leveling;
       const F = w.d.fanren;
       const raw = String(arg || '').trim();
+      if (!w.ed.cultivation) return me.tell(plainRealm(me, w));
       if (/^(aura|靈氣|灵气|權限|权限)$/i.test(raw)) {
         if (!F?.auraOf) return me.tell('靈氣界資訊尚未開啟。\n');
         const aura = F.auraOf(me);

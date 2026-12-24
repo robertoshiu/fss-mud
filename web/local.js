@@ -2,6 +2,7 @@
 
 import { createWorld, restoreState } from '../core/index.js';
 import { Session } from '../core/session.js';
+import { EDITION } from './edition.js';
 import { MemoryStorage } from '../core/storage-memory.js';
 import {
   SAVE_PREFIX, buildSavePackage, serializeSavePackage, buildSaveJson, parseSavePackage,
@@ -176,7 +177,7 @@ export async function downloadSaveFile() {
   const d = new Date();
   const p2 = (n) => String(n).padStart(2, '0');
   const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
-  triggerDownload(`fss-mud-save-${stamp}.json`, json);
+  triggerDownload(`fss-mud${EDITION === 'full' ? '' : `-${EDITION}`}-save-${stamp}.json`, json);
   return json;
 }
 
@@ -188,7 +189,7 @@ let suppressAutoSave = false;
 function boot() {
   if (world) return ready;
   const storage = new BrowserStorage();
-  world = createWorld({ storage, config: { cometEveryMin: 60, cometLastMin: 10 }, logger: (...a) => console.warn('[world]', ...a) });
+  world = createWorld({ storage, edition: EDITION, config: { cometEveryMin: 60, cometLastMin: 10 }, logger: (...a) => console.warn('[world]', ...a) });
   ready = restoreState(world).then(() => {
     world.start();
     const save = () => {

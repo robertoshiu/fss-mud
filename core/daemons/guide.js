@@ -1,9 +1,6 @@
 // GUIDE_D：新手引導。重要時機第一次發生時跳出一句提示（每種只出現一次，set hints off 可關），
 // 以及 next 指令的「下一步做什麼」建議。
 
-import { REALMS } from '../realms.js';
-import { MAIN } from '../content/quests.js';
-import { AREAS } from '../content/atlas.js';
 
 export const HINTS = {
   firstFight: '戰鬥開始了。打不過就 flee 逃跑，對方蓄力時用 defend 防禦；學了門派武功後可以用 perform 放絕招。網頁版下方會換成戰鬥按鈕。',
@@ -131,6 +128,12 @@ Object.assign(HINTS, {
 export default {
   init(world) {
     this.world = world;
+    const ed = world.ed;
+    if (!ed?.zones) return;
+    // 其他版本：換上自己的提示與地點，拿掉停用的系統
+    this.hints = this.HINTS = { ...HINTS, ...ed.hints };
+    this.featureData = FEATURES.filter((f) => !ed.disabledFeatures.includes(f.id)).map((f) => ({ ...f, ...(ed.features[f.id] || {}) }));
+    this.plannedFeatures = [];
   },
   hints: HINTS,
   HINTS,
@@ -140,7 +143,7 @@ export default {
   hint(p, key) {
     if (!p?.isPlayer || p.settings?.hints === false) return;
     p.hintsSeen ||= [];
-    if (p.hintsSeen.includes(key) || !HINTS[key]) return;
+    if (p.hintsSeen.includes(key) || !this.HINTS[key] || this.world.ed.disabledHints.includes(key) || (!this.world.ed.cultivation && key.startsWith('xiuxian_'))) return;
     p.hintsSeen.push(key);
     // 系統介紹類的提示一次只說一則，其餘排隊，隔一分鐘再說；戰鬥、飢餓等當下要用的提示立刻顯示
     const w = this.world;
@@ -152,7 +155,7 @@ export default {
       }
       p.lastFeatureHint = w.pulses;
     }
-    p.tell(`{HIG}【提示】${HINTS[key]}{NOR}\n`);
+    p.tell(`{HIG}【提示】${this.HINTS[key]}{NOR}\n`);
   },
 
   flushHints(p) {
@@ -160,7 +163,7 @@ export default {
     if (!p.hintQueue?.length || p.isFighting() || p.ghost || p.settings?.hints === false) return;
     if ((p.lastFeatureHint ?? -Infinity) + HINT_GAP > w.pulses) return;
     p.lastFeatureHint = w.pulses;
-    p.tell(`{HIG}【提示】${HINTS[p.hintQueue.shift()]}{NOR}\n`);
+    p.tell(`{HIG}【提示】${this.HINTS[p.hintQueue.shift()]}{NOR}\n`);
   },
 
   // 新手階段：還沒拜師、實力不到 10，只給主線與練功兩項，不提進階系統
@@ -174,7 +177,7 @@ export default {
     const power = w.d.skills.power(p);
     if (p.ghost) return ['沿著虛數迴廊往北走，到「復生之門」輸入 out 就能復活。'];
     const tips = [];
-    const q = MAIN[p.quests.main.step];
+    const q = this.world.ed.main[p.quests.main.step];
     if (q) tips.push(`① 主線下一步「${q.title}」：${q.desc}（travel quest 自動前往）`);
     else {
       const story = w.d.story?.active(p)[0];
@@ -252,12 +255,12 @@ export default {
   featureList(p) {
     const power = this.world.d.skills.power(p);
     const seen = p.featuresSeen || [];
-    const out = FEATURES.map((f) => ({
+    const out = this.featureData.map((f) => ({
       ...f, implemented: true, unlocked: power >= f.min,
       seen: seen.includes(f.id) || this.featureEvidence(p, f.id),
       status: power >= f.min ? '已解鎖' : '未解鎖',
     }));
-    for (const f of PLANNED_FEATURES) {
+    for (const f of this.plannedFeatures) {
       out.push({ ...f, min: null, travel: null, where: null, command: '（尚未開放）', desc: '規劃中／尚未開放', implemented: false, unlocked: false, seen: false, status: '規劃中／尚未開放' });
     }
     return out;
@@ -304,7 +307,7 @@ export default {
 
   hasDuelGoal(p) {
     const w = this.world;
-    const main = MAIN[p.quests.main.step];
+    const main = this.world.ed.main[p.quests.main.step];
     if (main?.goal?.type === 'duel' || main?.goal?.type === 'survive') return true;
     for (const [line, st] of w.d.story?.active?.(p) || []) {
       const step = w.d.story.current(line, st);
@@ -339,7 +342,7 @@ export default {
       if ((p.hintsSeen?.length || 0) > before) {
         fired.push(key);
         const fid = key === 'sectContrib' ? 'sect' : key;
-        if (FEATURES.some((f) => f.id === fid)) {
+        if (this.featureData.some((f) => f.id === fid)) {
           p.featuresSeen ||= [];
           if (!p.featuresSeen.includes(fid)) p.featuresSeen.push(fid);
         }
@@ -372,7 +375,7 @@ export default {
     const active = new Set(Object.keys(p.quests.lines || {}));
     const worlds = w.d.nav?.worlds() || [];
     const allLines = [...(w.d.story?.lines.values() || [])];
-    const wantWorld = power >= 25 || p.quests.main.step >= MAIN.findIndex((q) => q.id === 'portal');
+    const wantWorld = power >= 25 || p.quests.main.step >= this.world.ed.main.findIndex((q) => q.id === 'portal');
     if (wantWorld) {
       const pickWorld = worlds
         .filter((x) => fits(x.levels))
@@ -389,9 +392,9 @@ export default {
         return `以你目前的實力（約 ${power}），可以去異界「${x.name.replace(/^異界・/, '')}」：到萬界星門輸入 portal ${x.key}，那裡的劇情線「${line.title}」你還沒走過。`;
       }
     }
-    const home = AREAS.filter((a) => (a.zone !== 'village' || power < 10) && fits(a.levels)).sort((a, b) => gap(a.levels) - gap(b.levels))[0];
+    const home = this.world.ed.areas.filter((a) => (a.zone !== w.ed.startZone || power < w.ed.startZoneMax) && fits(a.levels)).sort((a, b) => gap(a.levels) - gap(b.levels))[0];
     const z = home && w.zones.get(home.zone);
-    if (z) return z.id === 'village' ? `以你目前的實力（約 ${power}），先在星墜村附近練練：村東的野豬、墜落地點的晶化野獸，再到練武場 learn trainer 學基本功。` : `以你目前的實力（約 ${power}），適合去「${z.name}」練功：${home.how}。`;
+    if (z) return z.id === w.ed.startZone ? `以你目前的實力（約 ${power}），${typeof w.ed.startZoneHint === 'function' ? w.ed.startZoneHint(power) : w.ed.startZoneHint}。` : `以你目前的實力（約 ${power}），適合去「${z.name}」練功：${home.how}。`;
     const any = wantWorld && worlds.find((x) => fits(x.levels, 10));
     if (any) return `以你目前的實力（約 ${power}），可以去異界「${any.name.replace(/^異界・/, '')}」練功（萬界星門 portal ${any.key}）。`;
     return null;
@@ -399,7 +402,7 @@ export default {
   // ---------- v100：修仙主題導引、首次情境提示、aura 橫幅 ----------
   topic(p, arg) {
     const raw = String(arg || '').trim();
-    if (!raw) return null;
+    if (!raw || !this.world.ed.cultivation) return null;
     const low = raw.toLowerCase();
     const alias = { spirit: 'pet', '靈獸': 'pet', '神識海': 'spirit', '修仙': 'xiuxian', '靈根': 'linggen', '掌天瓶': 'bottle', '法寶': 'fabao', '化身': 'deploy', '境界': 'realm', '飛昇': 'ascend' };
     const key = XIUXIAN_TOPICS[low] ? low : (alias[raw] || alias[low] || low);
@@ -428,7 +431,7 @@ export default {
     if (!l?.isPlayer || !target) return [];
     const w = this.world;
     const aura = w.zones.get(target.zone)?.aura || 'mortal_wuxia';
-    if (l.lastAura !== aura) {
+    if (w.ed.cultivation && l.lastAura !== aura) {
       l.lastAura = aura;
       // 還沒接觸修仙系統的人，看靈氣規則只會一頭霧水：進凡人修仙人界或 60 級以後才顯示
       const f = l.fanren || {};
